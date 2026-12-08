@@ -136,7 +136,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### Installing and updating
 
-- `toy` is one arm64 binary, signed and notarized, for macOS 27 and nothing older, which runs only on Apple silicon.
+- `toy` is one arm64 binary for macOS 27 and nothing older, which runs only on Apple silicon. It ships ad hoc signed, which Homebrew, the install script and `toy update` need nothing more than, and the release signs it with a Developer ID and notarizes it once the repository has the Mac app's signing secrets.
 - Each release is on GitHub. A Homebrew tap and an install script fetch it, and `toy update` updates it, leaving Homebrew's copies to Homebrew.
 - Shell completions for zsh, bash and fish.
 - `toy --once` prints the channel list with its totals and exits, saving nothing and sending nothing, so a script or a benchmark can check a server.
@@ -229,5 +229,5 @@ Benchmarks/
 
 ## Decisions for the user
 
-- **Signing.** Notarizing the Mac binary takes the Developer ID and notarization credentials the Mac app already uses, as GitHub secrets.
+- **Notarizing.** A binary downloaded from the Releases page in a browser needs a Developer ID signature and notarization to open without a warning. That takes the Mac app's three signing secrets in this repository, whenever the user wants it.
 - **Homebrew.** The formula needs a tap, such as `lostintangent/homebrew-tap`.
