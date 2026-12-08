@@ -124,26 +124,26 @@ function makeTheme(terminal, appearance) {
 // Agents carry the server's avatar: a fill, an ink and a 24-unit SVG mark. A cell can't draw the mark,
 // so a tile shows the name's initial, as the Apple apps do for an agent without one.
 const AGENTS = {
-  lead: { name: "Lead", fill: "#6d28d9", ink: "#ffffff", role: "Leads the launch" },
-  ada: { name: "Ada", fill: "#ea580c", ink: "#ffffff", role: "Builds the page" },
-  iris: { name: "Iris", fill: "#0d9488", ink: "#ffffff", role: "Tests on real phones" },
-  kit: { name: "Kit", fill: "#db2777", ink: "#ffffff", role: "Writes the launch copy" },
-  pixel: { name: "Pixel", fill: "#2563eb", ink: "#ffffff", role: "Designs the hero" },
+  lead: { name: "Lead", fill: "#6d28d9", ink: "#ffffff", role: "Leads the launch", mark: "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7z" },
+  ada: { name: "Ada", fill: "#ea580c", ink: "#ffffff", role: "Builds the page", mark: "M8 6l-5 6 5 6M16 6l5 6-5 6M13.5 5l-3 14" },
+  iris: { name: "Iris", fill: "#0d9488", ink: "#ffffff", role: "Tests on real phones", mark: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" },
+  kit: { name: "Kit", fill: "#db2777", ink: "#ffffff", role: "Writes the launch copy", mark: "M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" },
+  pixel: { name: "Pixel", fill: "#2563eb", ink: "#ffffff", role: "Designs the hero", mark: "M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7z" },
 };
-for (const a of Object.values(AGENTS)) a.initial = a.name[0].toUpperCase();
-const EVERYONE = { name: "Everyone", initial: "*", fill: null };
+for (const a of Object.values(AGENTS)) { a.initial = a.name[0].toUpperCase(); a.shape = "circle"; }
+const EVERYONE = { name: "Everyone", initial: "*", fill: null, shape: "circle", mark: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M18 15c2 .6 3 2.4 3 5" };
 // ToyBoxKit's reactions: the one place toy draws emoji, each exactly two columns wide.
 const REACTIONS = { looking: "👀", working: "🏃", done: "✅", agree: "👍", celebrate: "🎉", love: "❤️", laugh: "😂" };
 
 const CHANNELS = [
-  { server: "mac-studio", group: "Pinned", name: "Launch site", fill: "#7c3aed", time: "8:30 PM", sub: "Ship the landing page for 1.0", attention: "waiting", working: ["ada", "iris"] },
-  { server: "mac-studio", group: "Recent", name: "Recipe box", fill: "#d97706", time: "8:27 PM", sub: "A tiny app for the family", working: ["kit"] },
-  { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", fill: "#0f766e", time: "8:18 PM", sub: "Plan four days in Lisbon", attention: "waiting" },
-  { server: "mac-studio", group: "Recent", name: "Bug bash", fill: "#be123c", time: "7:55 PM", sub: "~/Developer/api", attention: "finished" },
-  { server: "mac-studio", group: "Recent", name: "Weekly digest", fill: "#1d4ed8", time: "6:10 PM", sub: "Summarize the week's work", attention: "unread" },
-  { server: "mac-studio", group: "Recent", name: "Docs refresh", fill: "#475569", time: "Tuesday", sub: "~/Developer/docs-site" },
-  { server: "mac-mini", group: "Recent", name: "Trail Mix", fill: "#c2410c", time: "5:02 PM", sub: "My own mail client", attention: "unread", working: ["lead"] },
-  { server: "mac-mini", group: "Recent", name: "Holiday season", fill: "#0e7490", time: "Yesterday", sub: "Plan the family holidays" },
+  { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "M12 3c4 3 5 8 3 13H9C7 11 8 6 12 3zM9 16l-3 4M15 16l3 4M12 9v.01", fill: "#7c3aed", time: "8:30 PM", sub: "Ship the landing page for 1.0", attention: "waiting", working: ["ada", "iris"] },
+  { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "M4 10h16v10H4zM7 10V6h10v4M9 14h6", fill: "#d97706", time: "8:27 PM", sub: "A tiny app for the family", working: ["kit"] },
+  { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", mark: "M3 12l18-8-6 17-3-7z", fill: "#0f766e", time: "8:18 PM", sub: "Plan four days in Lisbon", attention: "waiting" },
+  { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "M8 9h8v8a4 4 0 0 1-8 0zM12 9V5M4 13h4M16 13h4M9 5l1.5 2M15 5l-1.5 2", fill: "#be123c", time: "7:55 PM", sub: "~/Developer/api", attention: "finished" },
+  { server: "mac-studio", group: "Recent", name: "Weekly digest", mark: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", fill: "#1d4ed8", time: "6:10 PM", sub: "Summarize the week's work", attention: "unread" },
+  { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4", fill: "#475569", time: "Tuesday", sub: "~/Developer/docs-site" },
+  { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "M3 6h18v12H3zM3 6l9 7 9-7", fill: "#c2410c", time: "5:02 PM", sub: "My own mail client", attention: "unread", working: ["lead"] },
+  { server: "mac-mini", group: "Recent", name: "Holiday season", mark: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9", fill: "#0e7490", time: "Yesterday", sub: "Plan the family holidays" },
 ];
 const ARCHIVED = 12;
 
@@ -225,12 +225,12 @@ const len = (s) => graphemes(s).reduce((n, g) => n + width(g), 0);
 const take = (s, w) => { let out = "", n = 0; for (const g of graphemes(s)) { const k = width(g); if (n + k > w) break; out += g; n += k; } return out; };
 const clip = (s, w) => w <= 0 ? "" : len(s) <= w ? s : take(s, w - 1) + "…";
 class Grid {
-  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.c = Array.from({ length: cols * rows }, () => ({ ch: " " })); }
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.c = Array.from({ length: cols * rows }, () => ({ ch: " " })); this.placements = []; }
   at(x, y) { return x < 0 || y < 0 || x >= this.cols || y >= this.rows ? null : this.c[y * this.cols + x]; }
   put(x, y, ch, st = {}) {
     const cell = this.at(x, y); if (!cell) return;
     const bg = "bg" in st ? st.bg : cell.bg;
-    this.c[y * this.cols + x] = { ch, fg: st.fg, bg, b: st.b, i: st.i, u: st.u, tile: st.tile, w: 1 };
+    this.c[y * this.cols + x] = { ch, fg: st.fg, bg, b: st.b, i: st.i, u: st.u, tile: st.tile, w: 1, img: undefined };
   }
   fill(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) this.put(q, r, " ", { bg }); }
   wash(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { const c = this.at(q, r); if (c) c.bg = bg; } }
@@ -249,8 +249,10 @@ class Grid {
   }
   // Mixes every cell in a region toward the canvas, as a drawer or the palette dims what's under it.
   dim(x, y, w, h, T, amount = 0.45) {
+    // An image dims as text does: a variant of it at 45% opacity over the dimmed surface.
+    for (const p of this.placements) if (p.x >= x && p.x < x + w && p.y >= y && p.y < y + h && !p.dimmed) { p.alpha *= amount; p.dimmed = true; }
     for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { const c = this.at(q, r); if (!c) continue;
-      c.fg = mix(T.bg, c.fg || T.fg, amount); if (c.bg) c.bg = mix(T.bg, c.bg, amount); }
+      c.fg = mix(T.bg, c.fg || T.fg, amount); if (c.bg) c.bg = mix(T.bg, c.bg, amount); if (c.image && typeof c.image === "object") c.image = { ...c.image, alpha: amount }; }
   }
 }
 const segLen = (segs) => segs.reduce((n, [t]) => n + len(t), 0);
@@ -343,14 +345,27 @@ function runEvents() { const t = now(); const due = S.events.filter((e) => e.at 
 
 // ─── Avatars ───
 // A tile is two cells of the avatar's fill, with half blocks rounding its ends and its initial on it.
-function tile(g, x, y, who, surface, T, fade = 1) {
+// Where the terminal draws images, the same three cells hold the avatar itself: one image three columns
+// wide, one row tall inline and two rows tall at the head of a row, with transparent corners so the
+// surface shows through. It's placed with kitty's Unicode placeholders, so it's cells like any other.
+const avatarsDrawn = () => graphicsProtocol() && S.images !== false;
+function tile(g, x, y, who, surface, T, fade = 1, rows = 1) {
+  if (avatarsDrawn() && !who.placeholder) {
+    const visible = Math.max(1, Math.min(rows, (g.clipBottom ?? g.rows) - y));
+    const p = { id: (who.name || who.initial) + (who.shape || ""), who, x, y, rows, visible, alpha: S.reduced ? (fade > 0 ? 1 : 0) : Math.ceil(fade * 4) / 4, surface };
+    g.placements.push(p);
+    for (let r = 0; r < visible; r++) for (let k = 0; k < 3; k++) { const c = g.at(x + k, y + r); if (!c) continue; c.ch = " "; c.fg = undefined; if (r === 0) c.bg = surface; c.img = p; c.imgPart = k + "," + r; }
+    return x + 3;
+  }
   // An agent with no avatar takes the Apple apps' cyan at 15%, and a removed one the raise.
-  if (!who.fill) { const fill = who.removed ? T.raise : mix(surface || T.bg, "#06b6d4", 0.15), ink = who.removed ? T.secondary : T.fg;
+  if (!who.fill) { const fill = who.removed ? T.raise : mix(surface || T.bg, "#06b6d4", 0.15), ink = who.removed ? T.secondary : T.dark ? "#67e8f9" : "#0e7490";
     g.put(x, y, "▐", { fg: fill, bg: surface }); g.put(x + 1, y, who.initial, { fg: ink, bg: fill, b: true, tile: true }); g.put(x + 2, y, "▌", { fg: fill, bg: surface }); return x + 3; }
   const fill = fade < 1 ? mix(surface, who.fill, fade) : who.fill, ink = fade < 1 ? mix(surface, who.ink, fade) : who.ink;
   g.put(x, y, "▐", { fg: fill, bg: surface, tile: "edge" }); g.put(x + 1, y, who.initial, { fg: ink, bg: fill, b: true, tile: true }); g.put(x + 2, y, "▌", { fg: fill, bg: surface, tile: "edge" });
   return x + 3;
 }
+// A channel's avatar is a rounded square of its fill with its mark, as ChannelMark draws it.
+const channelAvatar = (c) => ({ name: c.name, initial: c.name[0], fill: c.fill, ink: "#ffffff", mark: c.mark, shape: "square" });
 // Where a person is a detail rather than a row's head, the initial alone in their color stands in.
 const initial = (who, surface, T) => [who.initial, { fg: T.ink(who.fill, surface), bg: surface, b: true }];
 
@@ -382,7 +397,7 @@ function drawTopBar(g, L, T) {
   g.fill(0, 0, L.cols, 1, T.panel);
   const totals = totalsSegs(T, T.panel, L.compact);
   const tw = segLen(totals);
-  let x = tile(g, 1, 0, { initial: "L", fill: CHANNELS[0].fill, ink: "#ffffff" }, T.panel, T) + 1;
+  let x = tile(g, 1, 0, channelAvatar(CHANNELS[0]), T.panel, T) + 1;
   x = g.text(x, 0, "Launch site", { fg: T.fg, bg: T.panel, b: true });
   const room = L.cols - tw - x - 4;
   if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
@@ -443,7 +458,7 @@ function drawChannelList(g, L, T) {
       // Three placeholder rows, as the Mac shows while a server's first load runs.
       // Their bars are upper half blocks, so each reads as a thin rounded bar with room around it.
       const ph = { fg: T.selection, bg: T.panel };
-      for (let k = 0; k < 3 && y < L.bottom - 4; k++) { tile(g, x0 + 2, y, { initial: " ", fill: T.selection, ink: T.selection }, T.panel, T);
+      for (let k = 0; k < 3 && y < L.bottom - 4; k++) { tile(g, x0 + 2, y, { initial: " ", fill: T.selection, ink: T.selection, placeholder: true }, T.panel, T);
         g.hline(x0 + 6, y, 12 - k * 2, ph, "▀"); g.hline(x0 + iw - 5, y, 4, ph, "▀"); g.hline(x0 + 6, y + 1, 8 + k * 2, ph, "▀"); y += 2; }
       return;
     }
@@ -455,7 +470,7 @@ function drawChannelList(g, L, T) {
       // The open channel has the selection's fill. The cursor, while the list has focus, is the accent bar.
       const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : T.panel;
       g.fill(x0, y, iw, 2, bg); if (cursor) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
-      tile(g, x0 + 2, y, { initial: c.name[0], fill: c.fill, ink: "#ffffff" }, bg, T);
+      tile(g, x0 + 2, y, channelAvatar(c), bg, T, 1, 2);
       const strong = c.attention === "waiting" || c.attention === "unread";
       g.text(x0 + 6, y, clip(c.name, iw - 7 - len(c.time) - 1), { fg: T.fg, bg, b: strong, u: open && (S.depth === "16" || S.depth === "none") });
       g.text(x0 + iw - 1 - len(c.time), y, c.time, { fg: T.secondary, bg });
@@ -493,7 +508,7 @@ function drawOverview(g, L, T) {
   for (const id of ["lead", "ada", "iris", "kit", "pixel"]) {
     if (y > L.bottom - 3) break;
     const a = AGENTS[id], st = S.status[id];
-    tile(g, x, y, a, P, T); g.text(x + 4, y, a.name, { fg: T.fg, bg: P, b: true });
+    tile(g, x, y, a, P, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg: P, b: true });
     if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg: P });
     const dx = x + 4, dw = w - 4;
     if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, P), bg: P }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, P); }
@@ -619,6 +634,7 @@ function drawTranscript(g, L, T) {
   const top = L.top, bottom = presenceY;
   const { lines, px, av, bw, compact } = transcriptLines(W, T, L);
   const viewH = bottom - top - 1;
+  g.clipBottom = top + 1 + viewH;
   S.maxScroll = Math.max(0, lines.length - viewH);
   const off = Math.round(Math.min(S.maxScroll, Math.max(0, S.scroll)));
   const start = Math.max(0, lines.length - viewH - off);
@@ -650,9 +666,10 @@ function drawTranscript(g, L, T) {
       if (st.avatarInline) { x = tile(g, x, y, st.avatarInline, l.sel ? T.selection : T.bg, T, fade) + 1; continue; }
       x = g.text(x, y, t, style(st));
     }
-    if (l.avatar) tile(g, cx, y, l.avatar, l.sel ? T.selection : T.bg, T, fade);
+    if (l.avatar) tile(g, cx, y, l.avatar, l.sel ? T.selection : T.bg, T, fade, 2);
     if (l.icon) g.text(compact ? cx : cx + 1, y, l.icon, { fg: T.secondary, bg: l.sel ? T.selection : undefined });
   }
+  g.clipBottom = undefined;
   if (off > 0) { const pill = S.newBelow ? [["↓", { fg: T.unread, bg: T.raise, b: true }], [` ${S.newBelow} new `, { fg: T.fg, bg: T.raise, b: true }]] : [["↓", { fg: T.secondary, bg: T.raise }], [" Latest ", { fg: T.fg, bg: T.raise }], ["⌃J ", { fg: T.secondary, bg: T.raise }]];
     const pw = segLen(pill) + 1; const px0 = x0 + Math.floor((W - pw) / 2); g.put(px0, bottom - 1, " ", { bg: T.raise }); g.segs(px0 + 1, bottom - 1, pill); }
   drawPresence(g, L, T, x0 + px, presenceY, W - px * 2, compact);
@@ -737,7 +754,7 @@ function drawMentionMenu(g, T, x, y, w) {
   const q = m[1].toLowerCase();
   const items = [{ who: EVERYONE, detail: "Wake everyone in the channel" }, ...Object.values(AGENTS).map((a) => ({ who: a, detail: S.status[a.name.toLowerCase()]?.state === "working" ? S.status[a.name.toLowerCase()].text : a.role }))]
     .filter((i) => i.who.name.toLowerCase().startsWith(q));
-  if (!items.length) items.push({ who: { name: q[0].toUpperCase() + q.slice(1), initial: "+", fill: null }, detail: "Create and onboard through this conversation" });
+  if (!items.length) items.push({ who: { name: q[0].toUpperCase() + q.slice(1), initial: "+", fill: null, shape: "circle", mark: "M12 6v12M6 12h12", create: true }, detail: "Create and onboard through this conversation" });
   const bw = Math.min(56, w - 2), bh = items.length + 2, by = y - bh;
   g.fill(x + 1, by, bw, bh, T.raise); g.box(x + 1, by, bw, bh, { fg: T.rule, bg: T.raise });
   items.forEach((it, i) => { const bg = i === 0 ? T.selection : T.raise; const ry = by + 1 + i;
@@ -790,7 +807,7 @@ function drawPalette(g, L, T) {
   const maxRows = Math.max(4, Math.min(12, L.rows - y - 8));
   const items = paletteItems(T).map((it) => ({ it, hits: q ? fuzzy(q, it[2]) : [] })).filter((r) => r.hits).slice(0, maxRows);
   const groups = new Set(items.map((r) => r.it[0])).size;
-  const h = Math.max(1, items.length) + groups + 5;
+  const h = Math.max(1, items.length) + groups + 6;
   g.fill(x, y, w, h, T.raise); g.box(x, y, w, h, { fg: T.rule, bg: T.raise });
   g.text(x + 2, y + 1, "›", { fg: T.accent, bg: T.raise, b: true });
   if (S.paletteQuery) g.text(x + 4, y + 1, S.paletteQuery, { fg: T.fg, bg: T.raise });
@@ -803,7 +820,7 @@ function drawPalette(g, L, T) {
     if (grp !== group) { group = grp; g.text(x + 2, yy++, grp, { fg: T.secondary, bg: T.raise, b: true }); }
     const sel = i === S.paletteIndex; const bg = sel ? T.selection : T.raise;
     g.fill(x + 1, yy, w - 2, 1, bg); if (sel) g.put(x + 1, yy, "▌", { fg: T.accent, bg });
-    if (icon[0] === "tile") tile(g, x + 3, yy, { initial: icon[1].name[0], fill: icon[1].fill, ink: "#ffffff" }, bg, T);
+    if (icon[0] === "tile") tile(g, x + 3, yy, channelAvatar(icon[1]), bg, T);
     else if (icon[0] === "agent") tile(g, x + 3, yy, icon[1], bg, T);
     else g.text(x + 4, yy, icon[1], { fg: T.secondary, bg });
     [...title].forEach((ch, k) => g.put(x + 7 + k, yy, ch, { fg: T.fg, bg, b: hits.includes(k) || (!q && sel) }));
@@ -873,7 +890,7 @@ function drawSheet(g, L, T) {
   // Avatars: agents, a channel, no avatar, a removed agent, and reactions.
   const ay = Math.max(y, y2, y3) + 1; g.text(2, ay, "Avatars", { fg: T.fg, b: true });
   let x = 2; for (const a of Object.values(AGENTS)) { x = tile(g, x, ay + 2, a, undefined, T) + 1; }
-  tile(g, 24, ay + 2, { initial: "#", fill: "#0891b2", ink: "#ffffff" }, undefined, T); tile(g, 34, ay + 2, { initial: "N", fill: null }, undefined, T); tile(g, 44, ay + 2, { initial: "×", fill: null, removed: true }, undefined, T);
+  tile(g, 24, ay + 2, { name: "#", initial: "#", fill: "#0891b2", ink: "#ffffff", shape: "square", mark: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" }, undefined, T); tile(g, 34, ay + 2, { name: "Nova", initial: "N", fill: null, shape: "circle" }, undefined, T); tile(g, 44, ay + 2, { name: "×", initial: "×", fill: null, removed: true, shape: "circle", mark: "M8 8l8 8M16 8l-8 8" }, undefined, T);
   g.text(2, ay + 4, "Agents", { fg: T.secondary }); g.text(24, ay + 4, "Channel", { fg: T.secondary }); g.text(34, ay + 4, "No mark", { fg: T.secondary }); g.text(44, ay + 4, "Removed", { fg: T.secondary });
   g.text(66, ay, "Reactions", { fg: T.fg, b: true }); let rx = 66;
   for (const e of Object.values(REACTIONS)) rx = g.text(rx, ay + 2, e) + 1;
@@ -968,22 +985,55 @@ function drawSpecial(ch, x, y, w, h, color) {
   }
   return false;
 }
-function key(c) { return `${c.ch}|${c.fg}|${c.bg}|${c.b ? 1 : 0}${c.i ? 1 : 0}${c.u ? 1 : 0}${c.cursor ? 1 : 0}|${c.image ? c.image.row + ":" + c.image.col : ""}|${c.w}`; }
+function key(c) { return `${c.ch}|${c.fg}|${c.bg}|${c.b ? 1 : 0}${c.i ? 1 : 0}${c.u ? 1 : 0}${c.cursor ? 1 : 0}|${c.image ? c.image.row + ":" + c.image.col + ":" + (c.image.alpha ?? 1) : ""}|${c.w}|${c.img ? c.img.id + ":" + c.img.alpha + ":" + c.img.visible + ":" + c.imgPart : ""}`; }
+// Draws an avatar as toy rasterizes it with CoreGraphics: its shape filled with a soft top light, and its
+// mark stroked at 64% of the side, 2.25 units wide with round ends, or its initial when it has no mark.
+function drawAvatar(p, T, g) {
+  const { who, x, y, rows, visible } = p;
+  const bx = x * cellW, by = y * cellH, bw = 3 * cellW, bh = rows * cellH;
+  const side = rows === 2 ? Math.min(bw, bh) - cellW / 2 : cellH - 2;
+  const cx = bx + bw / 2, cy = by + bh / 2, r = side / 2;
+  // Only the cells that still hold the image show it, so anything drawn over them covers it, as with text.
+  ctx.save(); ctx.beginPath();
+  for (let rr = 0; rr < visible; rr++) for (let k = 0; k < 3; k++) { const c = g.at(x + k, y + rr); if (c && c.img === p) ctx.rect((x + k) * cellW, (y + rr) * cellH, cellW, cellH); }
+  ctx.clip();
+  ctx.globalAlpha = p.alpha;
+  ctx.beginPath();
+  if (p.who.shape === "square") ctx.roundRect(cx - r, cy - r, side, side, side * 0.26); else ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const base = p.surface || T.bg;
+  const fill = who.removed ? T.raise : who.create ? mix(base, T.fg, 0.1) : who.fill || mix(base, "#06b6d4", 0.15);
+  const ink = who.removed ? T.secondary : who.create ? T.fg : who.fill ? who.ink : T.dark ? "#67e8f9" : "#0e7490";
+  const grad = ctx.createLinearGradient(0, cy - r, 0, cy + r); grad.addColorStop(0, who.fill ? mix(fill, "#ffffff", 0.14) : fill); grad.addColorStop(1, fill);
+  ctx.fillStyle = grad; ctx.fill();
+  if (who.fill && who.shape === "square" && !who.mark) { ctx.strokeStyle = T.dark ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.1)"; ctx.lineWidth = 1; ctx.stroke(); }
+  if (who.mark) {
+    const m = side * 0.64; ctx.translate(cx - m / 2, cy - m / 2); ctx.scale(m / 24, m / 24);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.25; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(new Path2D(who.mark));
+  } else {
+    ctx.fillStyle = ink; ctx.font = `700 ${Math.round(side * 0.42)}px -apple-system, "SF Pro", system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(who.initial, cx, cy + side * 0.03);
+  }
+  ctx.restore();
+}
 function paint(g, T) {
   const t0 = performance.now(); let changed = 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = "middle";
   const keys = g.c.map(key);
+  // An image whose cells changed repaints all of them, then draws once over them.
+  const cellsOf = (p) => { const out = []; for (let r = 0; r < p.visible; r++) for (let k = 0; k < 3; k++) { const i = (p.y + r) * g.cols + p.x + k; if (g.c[i] && g.c[i].img === p) out.push(i); } return out; };
+  const dirty = g.placements.filter((p) => cellsOf(p).some((i) => !prev || prev[i] !== keys[i]));
+  const force = new Set(dirty.flatMap(cellsOf));
   for (let y = 0; y < g.rows; y++) for (let x = 0; x < g.cols; x++) {
     const i = y * g.cols + x, c = g.c[i];
-    if (prev && prev[i] === keys[i] && !(c.w === 2 && prev[i + 1] !== keys[i + 1])) continue;
+    if (prev && prev[i] === keys[i] && !force.has(i) && !(c.w === 2 && prev[i + 1] !== keys[i + 1])) continue;
     if (c.ch === "") continue; // The wide cell before it paints both columns.
     changed++;
     const px = x * cellW, py = y * cellH, pw = cellW;
     ctx.fillStyle = c.bg || T.bg; ctx.fillRect(px, py, c.w === 2 ? pw * 2 : pw, cellH);
     if (c.ch === "") continue;
     if (c.image && typeof c.image === "object") {
-      const { row, rows, col, cols } = c.image; ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(heroCanvas, col / cols * 360, row / rows * 160, 360 / cols, 160 / rows, px, py, pw, cellH); continue;
+      const { row, rows, col, cols } = c.image; ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = c.image.alpha ?? 1;
+      ctx.drawImage(heroCanvas, col / cols * 360, row / rows * 160, 360 / cols, 160 / rows, px, py, pw, cellH); ctx.globalAlpha = 1; continue;
     }
     const color = c.fg || T.fg;
     if (c.ch !== " ") {
@@ -998,6 +1048,7 @@ function paint(g, T) {
     if (c.u) { ctx.fillStyle = color; ctx.fillRect(px, py + cellH - Math.max(1, Math.round(cellH / 10)) - 1, pw, Math.max(1, cellH / 16)); }
     if (c.cursor) { ctx.fillStyle = T.fg; ctx.fillRect(px, py + 1, Math.max(1.5, cellW / 7), cellH - 2); }
   }
+  for (const p of dirty) drawAvatar(p, T, g);
   prev = keys;
   lastStats = `${String(changed).padStart(5)} cells changed · paint ${(performance.now() - t0).toFixed(1)} ms`;
 }
@@ -1108,6 +1159,7 @@ function renderControls() {
   Object.entries(TERMINALS).forEach(([id, t]) => button(groups.terminals, t.label, S.terminal === id, () => { S.terminal = id; prev = null; }));
   button(groups.terminals, "Light", S.appearance === "light", () => { S.appearance = S.appearance === "light" ? "dark" : "light"; document.body.classList.toggle("light", S.appearance === "light"); prev = null; });
   for (const [d, label] of [["truecolor", "Truecolor"], ["256", "256"], ["16", "16"], ["none", "NO_COLOR"]]) button(groups.modes, label, S.depth === d, () => { S.depth = d; prev = null; });
+  button(groups.modes, "Images", avatarsDrawn(), () => { S.images = S.images === false; });
   button(groups.modes, "Reduce motion", S.reduced, () => { S.reduced = !S.reduced; });
   button(groups.modes, "Unfocused", !S.focused, () => { S.focused = !S.focused; S.frozenAt = S.t; });
   const L = layout();

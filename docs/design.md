@@ -2,7 +2,7 @@
 
 **`toy` is the channel, drawn in your terminal's own colors.** One transcript fills the screen, with a top bar above it, the composer pinned under it and a status bar at the foot. The channel list and the overview dock beside the transcript when there's room and slide over it as drawers when there isn't. [The spec](README.md) says what `toy` does, and this document says how it looks and moves.
 
-![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. The top bar holds Launch site's tile, name and purpose, then "? 2 need you" in amber and "4 working" with a spinner. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, a presence row and the composer, whose top edge carries the newest artifact, the tasks and the preview, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
+![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. Ghostty draws real avatars and Terminal.app their tiles. The top bar holds Launch site's avatar, name and purpose, then "? 2 need you" in amber and "4 working" with a spinner. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, a presence row and the composer, whose top edge carries the newest artifact, the tasks and the preview, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
 
 Every picture here is drawn by [the living mock](prototype.html). The mock builds a real grid of cells each frame, diffs it with the last frame and paints only the cells that changed, so it can't show anything a terminal can't. It draws box-drawing characters and blocks as shapes, as Ghostty and iTerm2 do. Its widths and glyphs are the ones Starling uses. Its timings are the mock's and haven't yet been stepped through in a recording of `toy`.
 
@@ -36,7 +36,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | 96 | A drawer | A drawer | 96 columns |
 | 58 | A drawer | A drawer | 58 columns, compact |
 
-![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's tile beside their name. At 80 by 24 the top bar has folded into the status bar, which ends with "? 2" and the working count.](widths-narrow.png)
+![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which ends with "? 2" and the working count.](widths-narrow.png)
 
 **Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
 
@@ -132,7 +132,7 @@ There are two inks, and no third, fainter one. Placeholders, hints and times use
 
 Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests rule out `▶ ↗ ♥ ❤ ☺ ✔ ⏸ ⚠ ☰`. Each of those looks right in one terminal but takes two columns or turns into an emoji in another.
 
-![Every glyph toy draws, in dark and light: the attention marks, the statuses, the connection, the task marks, the marks for things and events, the selection and progress marks, the keys, the avatar tiles, and ToyBoxKit's seven reactions with a reaction chip.](glyphs.png)
+![Every glyph toy draws, in dark and light: the attention marks, the statuses, the connection, the task marks, the marks for things and events, the selection and progress marks, the keys, the avatars, drawn as images in dark and as tiles in light, and ToyBoxKit's seven reactions with a reaction chip.](glyphs.png)
 
 | Glyph | Means | Ink |
 | --- | --- | --- |
@@ -161,18 +161,51 @@ SF Mono covers every glyph above except braille, which falls back to Apple Brail
 
 ## Avatars
 
-**An avatar is a tile: two cells of the avatar's fill with its initial on it.** The server gives each agent and channel a fill, an ink and a 24-unit SVG mark. A cell can't draw the mark, so the tile shows the name's first letter, uppercased and bold, as the Apple apps do for an agent without a mark. The tile is three cells: `▐`, the initial on the fill, then `▌`. The half blocks round its ends, so it reads as two cells of color, about as wide as it is tall.
+**Where the terminal draws images, an avatar is the server's own: its mark on its fill.** Everywhere else it's a tile, its initial on its fill. Both take the same three columns, so text never moves when one stands in for the other.
+
+![Avatars at 140 columns in Ghostty. In dark, the channel list and transcript with real avatars: each channel's mark in a rounded square of its color, two rows tall beside its name and purpose, and each agent's mark in a circle beside its run. Beside it, the same frame with images off, where each avatar is a tile with its initial. In light, the overview as a drawer: the team members' avatars at full strength, and the transcript's avatars dimmed with the text under the drawer.](avatars.png)
+
+### Images
+
+`toy` rasterizes each avatar with CoreGraphics, as the Apple apps' `AvatarFace` and `ChannelMark` draw them, and places it with the kitty graphics protocol's Unicode placeholders. That makes an avatar ordinary cells, which scroll, clip and diff like text.
+
+| Where | Cells | The avatar |
+| --- | --- | --- |
+| Heading a row: a channel in the list, an agent's run, a team member | The tile's 3 columns, on the row and the one under it | A square `min(3w, 2h) − w/2` pixels on a side, centered in the 3 by 2 box, for cells `w` by `h` pixels. With 8 by 17 cells that's 20. |
+| Inline: the top bar, the mention menu, the palette, a compact run's header | The tile's 3 columns, on one row | A square `h − 2` pixels on a side, centered |
+
+| Avatar | Is drawn as |
+| --- | --- |
+| An agent's | A circle of its fill, lit softly from the top, with its mark stroked in ToyBoxKit's `resolvedInk` at 64% of the side, 2.25 units of 24 wide, with round ends and joins |
+| A channel's mark | The same, in a rounded square with corners 26% of the side |
+| A channel's image | The image, scaled to fill the rounded square, with a hairline of the foreground at 10% |
+| No avatar | The web's cyan: a circle of cyan at 15% with the initial in cyan 300 in dark or 700 in light, bold, at 42% of the side. A channel with none is a white `#` on `#0891B2`. |
+| A removed agent | A circle of the raise with `×` in the secondary ink |
+
+Outside its shape an avatar is transparent, so the surface under it shows through: the canvas, the panel, the selection's fill or a wash. A selected row needs nothing more.
+
+| State | The avatar |
+| --- | --- |
+| Under a drawer, the palette or a menu | A variant at 45% opacity, so it dims as the text beside it does. Images in messages dim the same way. |
+| Arriving | It steps through 25, 50, 75 and 100% opacity during its row's 240 ms fade. With reduced motion it appears at once. |
+| Covered | Whatever draws over its cells hides that part of it, as with text |
+
+Each variant is its own image, sent once and kept by its avatar, the cell size, the appearance and the opacity. Placeholders carry their image's number in their foreground color, so dimming or fading an avatar changes only its cells' colors, which costs a few bytes. A new cell size from a resize or a font change draws each avatar again at that size.
+
+Images draw where the terminal answers kitty's graphics query and draws Unicode placeholders, in truecolor or 256 colors. Starling's capabilities say which terminals do: Ghostty and kitty, and iTerm2 if it passes. Everywhere else, including Terminal.app, Mutation until Thrush draws images, 16 colors and no color, it's the tile.
+
+### The tile
+
+**The tile is two cells of the avatar's fill with its initial on it.** It's three cells: `▐`, the initial on the fill, then `▌`. The half blocks round its ends, so it reads as two cells of color, about as wide as it is tall. It sits on the row's first line.
 
 | Avatar | Tile |
 | --- | --- |
-| An agent's | The avatar's fill, with the initial in ToyBoxKit's `resolvedInk`: the server's ink when it keeps 3:1 on the fill, otherwise white or black |
-| No avatar | The Apple apps' cyan at 15% over the surface, with the initial in ink |
+| An agent's | The avatar's fill, with the initial in ToyBoxKit's `resolvedInk`, uppercased and bold |
+| No avatar | Cyan at 15% over the surface, with the initial in cyan 300 or 700 |
 | A removed agent | `×` on the raise, in the secondary ink |
-| A channel's | The same tile, with the channel's initial on its fill. A channel with no avatar shows a white `#` on the Apple apps' cyan, `#0891B2`. An image avatar shows its average color, worked out once with ImageIO, with the initial on it. |
+| A channel's | The same, with the channel's initial on its fill. A channel with no avatar shows a white `#` on `#0891B2`. An image avatar shows its average color, worked out once with ImageIO, with the initial on it. |
 
-**A tile heads a row, and an initial marks a detail.** A tile heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor or a task's owner, their initial stands alone, bold, in their color at 4.5:1.
-
-Agents' real marks, drawn as small images where the terminal can draw images, are in the spec's Later.
+**An avatar heads a row, and an initial marks a detail.** An avatar heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor or a task's owner, their initial stands alone, bold, in their color at 4.5:1. A cell is too narrow for a face, so details keep their initials even where images draw.
 
 ## The channel list
 
@@ -252,7 +285,7 @@ F2 switches between All and Yours. Yours keeps your messages, the agents' messag
 
 ## The composer
 
-![The composer three ways at 140 columns. Empty with a request open: the accent border, the tray on its top edge, "To Lead" and "? Input needed" on its bottom edge, and the cursor at the start of the placeholder. Mentioning: "Looks great @i" with the mention menu above it showing Iris's tile, name and status. In light, with "@zed" in a two-line draft: the bottom edge warns "! No one will be notified" in amber.](composer.png)
+![The composer three ways at 140 columns. Empty with a request open: the accent border, the tray on its top edge, "To Lead" and "? Input needed" on its bottom edge, and the cursor at the start of the placeholder. Mentioning: "Looks great @i" with the mention menu above it showing Iris's avatar, name and status. In light, with "@zed" in a two-line draft: the bottom edge warns "! No one will be notified" in amber.](composer.png)
 
 | Part | Is |
 | --- | --- |
@@ -320,7 +353,7 @@ With nothing typed, the palette lists recent channels first, the ones that need 
 | --- | --- | --- | --- |
 | **Working** | The spinner steps through ten braille frames | One turn every 1.5 s, 150 ms a frame | `⋯`, held still |
 | **A status shimmers** | A highlight five cells wide sweeps along the status, from the secondary ink to ink and back | A cell every 50 ms, resting 18 cells' worth between sweeps | None: the status stays in the secondary ink |
-| **A message arrives** | Its row fades in from the canvas to its own colors | 240 ms, ease-out cubic | It appears |
+| **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
 | **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
 | **The palette, a menu, the keys** | Everything under it dims | 120 ms | At once |
@@ -346,4 +379,4 @@ The spinner and the shimmer are the only motions that last. A shimmer frame chan
 - **The cursor.** The real terminal cursor placed in the composer, with DECSCUSR's bar, steady under reduced motion.
 - **Blends.** Styles whose colors mix toward the canvas, for arrivals, drawers and dimming, computed per frame without allocating.
 - **One clock.** A frame clock that ticks only while a motion is live, at the rate that motion needs: 150 ms for spinners alone, 50 ms for a shimmer, 60 frames a second for springs and fades.
-- **Images.** The kitty graphics protocol and iTerm2's inline images in a box of cells, with half blocks from ImageIO otherwise.
+- **Images.** The kitty graphics protocol with Unicode placeholders, so an image is cells, and iTerm2's inline images for attachments where kitty's isn't spoken. Half blocks from ImageIO otherwise. The cell's size in pixels (`CSI 16 t`, and again on every resize), images that keep their transparency, and an image's variants told apart by the placeholders' foreground color.
