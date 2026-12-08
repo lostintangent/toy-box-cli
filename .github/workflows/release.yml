@@ -98,6 +98,8 @@ jobs:
               xcrun notarytool log "$(jq -r .id <<< "$result")" "${credentials[@]}" || true
               exit 1
             fi
+            # Gatekeeper finds the ticket online, as it will for a downloaded toy.
+            codesign --verify --strict -R=notarized --check-notarization .build/dist/toy
           fi
           shasum -a 256 toy-macos.zip > toy-macos.zip.sha256
           ditto -c -k --norsrc --noextattr --noacl --keepParent .build/dist/toy.dSYM toy.dSYM.zip
