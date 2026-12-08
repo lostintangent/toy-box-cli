@@ -38,8 +38,7 @@ jobs:
       - name: Build and test
         run: |
           swift build
-          # Until the first test target lands, swift test finds nothing and fails.
-          if swift package dump-package | jq -e 'any(.targets[]; .type == "test")' > /dev/null; then swift test; fi
+          swift test
       # codesign reads the identity from a keychain, and one of the job's own asks for no password. An exported identity
       # leaves out the certificates that issued it, so the keychain takes Apple's from apple.com.
       - name: Add the Developer ID to a keychain

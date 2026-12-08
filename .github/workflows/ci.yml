@@ -44,7 +44,9 @@ jobs:
       - name: Build and test
         run: |
           swift build
-          # Until the first test target lands, swift test finds nothing and fails.
-          if swift package dump-package | jq -e 'any(.targets[]; .type == "test")' > /dev/null; then swift test; fi
-      - name: Build toy and the benchmarks for release, and check what they reach
-        run: scripts/bench.sh --build-only
+          swift test
+      # A hosted Mac judges no bars, so this plays only the benchmark that needs no server, to check it runs.
+      - name: Build toy and the benchmarks for release, check what they reach, and play StarlingBench
+        run: |
+          scripts/bench.sh --build-only
+          scripts/bench.sh --no-build StarlingBench

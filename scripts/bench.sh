@@ -9,7 +9,8 @@
 #   scripts/bench.sh --build-only       build and stop, as CI does
 #
 # Arguments after `--` reach each benchmark. Each is an executable target in Benchmarks, played as
-# `NAME --report FILE [ARGUMENTS]` with the release toy's path in TOY. It prints what it measured and writes FILE as
+# `NAME --report FILE [ARGUMENTS]` with the release toy's path in TOY and a demo server's address in TOY_SERVER. It
+# prints what it measured and writes FILE as
 #   {"measurements": [{"name": "...", "unit": "ms", "value": 1.2, "bar": 4}]}
 # where value is what the bar judges, bar is the spec's, if it sets one, and lower is better. A measurement can carry
 # more, such as its median and maximum. Builds use the scratch path in SCRATCH_PATH, or .build.
@@ -61,8 +62,25 @@ until mkdir "$lock" 2>/dev/null; do
 done
 echo $$ >"$lock/process"
 work=$(mktemp -d)
-trap 'rm -rf "$lock" "$work"' EXIT
+server=
+trap 'if [[ -n "$server" ]]; then kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; fi; rm -rf "$lock" "$work"' EXIT
 mkdir -p "$reports"
+
+# Each run serves the benchmarks a fresh demo server of its own on a free port, from the toy-box-apple that toy built
+# against, so a run never shares a teammate's demo server or reaches a real one. It takes bun.
+if command -v bun >/dev/null; then
+    core=$(swift package --scratch-path "$scratch" show-dependencies --format json |
+        jq -r 'first(.. | objects | select(.identity? == "toy-box-apple") | .path)')
+    port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+    TOY_BOX_DEMO_PORT=$port bun "$core/scripts/demo-server/index.ts" >"$work/server.log" 2>&1 &
+    server=$!
+    export TOY_SERVER="http://127.0.0.1:$port"
+    answers() { curl -fs --max-time 1 -o /dev/null "$TOY_SERVER/api/v1/channels"; }
+    for _ in $(seq 100); do if answers; then break; fi; sleep 0.1; done
+    answers || { cat "$work/server.log" >&2; echo "The demo server didn't start." >&2; exit 1; }
+else
+    echo "There's no bun to serve toy-box-apple's demo server, so a benchmark that needs a server fails."
+fi
 
 # Writes the named report with the machine it ran on and the load before and after, then prints it against its bars.
 report() {
