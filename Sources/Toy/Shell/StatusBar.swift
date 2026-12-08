@@ -8,21 +8,18 @@ struct StatusBar: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
-    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         let summary = Summary(app.servers)
-        let connection: Text = switch summary.connection {
-        case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) \(summary.words)")
-        case .connecting:
-            Text("\(Glyphs.working(reduceMotion: reduceMotion)) \(summary.words)").foregroundStyle(theme.secondary)
-        case .reconnecting:
-            Text("\(Text(Glyphs.working(reduceMotion: reduceMotion)).foregroundStyle(theme.secondary)) \(summary.words)")
-        case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) \(summary.words)")
-        }
         HStack(spacing: 0) {
             Text(" ")
-            connection.lineLimit(1).truncationMode(.tail)
+            switch summary.connection {
+            case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) ")
+            case .connecting, .reconnecting: HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
+            case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
+            }
+            Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
+                .lineLimit(1).truncationMode(.tail)
             keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words))
             Spacer(minLength: 0)
         }

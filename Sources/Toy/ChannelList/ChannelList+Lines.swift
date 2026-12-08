@@ -51,16 +51,14 @@ extension ChannelList {
     }
 
     /// The lines of every section, with the open channel and the cursor marked.
-    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, theme: Theme, reduceMotion: Bool,
-                      now: Date) -> [Line] {
+    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, theme: Theme, now: Date) -> [Line] {
         var lines: [Line] = []
         for server in sections {
             if !lines.isEmpty { lines.append(.gap(server.id)) }
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
                                                waits: server.isFolded && server.waits,
-                                               hasCursor: cursor == .server(server.id), accent: accent, theme: theme,
-                                               working: Glyphs.working(reduceMotion: reduceMotion))))
+                                               hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
             for group in server.groups ?? [] {
                 if group.kind == .archived {
                     lines.append(.archived(ArchivedHeading(server: server.id, count: group.count, isOpen: group.isOpen,
@@ -73,7 +71,7 @@ extension ChannelList {
                     let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now) } ?? ""
                     lines.append(.channel(ChannelRow(row: row, time: time, isOpen: row.target == open,
                                                      hasCursor: cursor == .channel(row.target), accent: accent,
-                                                     theme: theme, working: Glyphs.working(reduceMotion: reduceMotion))))
+                                                     theme: theme)))
                 }
             }
         }
@@ -90,7 +88,6 @@ extension ChannelList {
         let hasCursor: Bool
         let accent: Color
         let theme: Theme
-        let working: String
 
         var body: some View {
             let bar = Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)
@@ -110,20 +107,18 @@ extension ChannelList {
                     Text("\(bar)     ")
                     Text(row.detail ?? "").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 1)
-                    spinners(on: surface).layoutPriority(1)
+                    HStack(spacing: 0) {
+                        ForEach(row.working.prefix(3)) { agent in
+                            ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill, on: surface))
+                        }
+                    }
+                    .layoutPriority(1)
                     Text(" ")
                     row.attention.map { Glyphs.attention($0, theme: theme) } ?? Text(" ")
                     Text(" ")
                 }
             }
             .background(surface)
-        }
-
-        /// A spinner for each of the first three working agents, in their colors, each held to 3:1 on the row.
-        private func spinners(on surface: Color) -> Text {
-            row.working.prefix(3).reduce(Text("")) { spinners, agent in
-                Text("\(spinners)\(Text(working).foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill, on: surface)))")
-            }
         }
     }
 
@@ -138,14 +133,13 @@ extension ChannelList {
         let hasCursor: Bool
         let accent: Color
         let theme: Theme
-        let working: String
 
         var body: some View {
             HStack(spacing: 0) {
                 Text("\(Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)) ")
                 switch connection {
                 case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
-                case .reconnecting: Text("\(Text(working).foregroundStyle(theme.secondary)) ")
+                case .reconnecting: HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
                 case .connecting, .connected: EmptyView()
                 }
                 Text(name).bold().foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)

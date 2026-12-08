@@ -10,7 +10,6 @@ struct TopBar: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
-    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         let totals = Totals(app.servers, open: app.openChannel)
@@ -28,21 +27,19 @@ struct TopBar: View {
                 }
             }
             Spacer(minLength: 2)
-            totalsText(totals, isCompact: isCompact).lineLimit(1).layoutPriority(2)
+            if totals.waiting > 0 {
+                Text("\(Text("? \(totals.waiting)").bold())\(isCompact ? "" : totals.waiting == 1 ? " needs you" : " need you")")
+                    .foregroundStyle(theme.waiting).lineLimit(1).layoutPriority(2)
+            }
+            if totals.working > 0 {
+                Text(totals.waiting > 0 ? "  " : "")
+                ProgressView().foregroundStyle(theme.secondary)
+                Text(" \(totals.working)\(isCompact ? "" : " working")").foregroundStyle(theme.secondary).lineLimit(1)
+                    .layoutPriority(2)
+            }
             Text(" ")
         }
         .background(theme.panel)
-    }
-
-    private func totalsText(_ totals: Totals, isCompact: Bool) -> Text {
-        let waiting = totals.waiting == 0 ? Text("")
-            : Text("\(Text("? \(totals.waiting)").bold())\(isCompact ? "" : totals.waiting == 1 ? " needs you" : " need you")")
-                .foregroundStyle(theme.waiting)
-        let gap = totals.waiting > 0 && totals.working > 0 ? "  " : ""
-        let working = totals.working == 0 ? Text("")
-            : Text("\(Glyphs.working(reduceMotion: reduceMotion)) \(totals.working)\(isCompact ? "" : " working")")
-                .foregroundStyle(theme.secondary)
-        return Text("\(waiting)\(gap)\(working)")
     }
 }
 

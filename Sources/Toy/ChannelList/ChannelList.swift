@@ -12,14 +12,12 @@ struct ChannelList: View {
     let width: Int
 
     @Environment(\.theme) private var theme
-    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         let model = app.channelList
-        let lines = Self.lines(of: Self.sections(app.servers, open: app.openChannel, folded: model.folded,
-                                                 openArchives: model.openArchives),
-                               open: app.openChannel, cursor: app.focus.current == .channelList ? model.cursor : nil,
-                               theme: theme, reduceMotion: reduceMotion, now: app.now())
+        let sections = Self.sections(app.servers, open: app.openChannel, folded: model.folded,
+                                     openArchives: model.openArchives)
+        let cursor = app.focus.current == .channelList ? model.cursor : nil
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
@@ -30,7 +28,11 @@ struct ChannelList: View {
                     Text("  ")
                 }
                 Text(" ")
-                List(lines) { $0 }.scrollPosition(model.scroll)
+                // The times read again at each minute, and only the rows whose time changed draw again.
+                TimelineView(.everyMinute) { _ in
+                    List(Self.lines(of: sections, open: app.openChannel, cursor: cursor, theme: theme, now: app.now())) { $0 }
+                        .scrollPosition(model.scroll)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)
@@ -38,7 +40,8 @@ struct ChannelList: View {
         .frame(width: width)
         .background(theme.panel)
         .focused(app.focus, equals: .channelList)
-        .onKeyPress { key in model.press(key, lines: lines, app: app) }
+        .onKeyPress { key in model.press(key, lines: Self.lines(of: sections, open: app.openChannel, cursor: cursor,
+                                                                theme: theme, now: app.now()), app: app) }
     }
 
     /// Each server's section, in the list's order: the server `toy` connected through, then its peers.
