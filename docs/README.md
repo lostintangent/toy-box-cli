@@ -2,7 +2,7 @@
 
 `toy` is Toy Box in your terminal. It's a full-screen client for Toy Box channels that stands beside the web, Mac and iPhone apps as an equal, and it aims to be the best-made terminal app there is: as calm and dense as the best agent TUIs, faster than any of them to open and to answer, and quietly alive with the same presence, attention and motion the other clients have. It's one signed binary for macOS 27, from this repository's releases.
 
-It's also the first app on Starling, the terminal UI framework this repository builds beside it. Starling imports nothing from Toy Box, so it can leave for a repository of its own when it's ready, the way Thrush serves Mutation. [The design](design.md) shows how `toy` looks and moves, and [Measuring toy](../Benchmarks/README.md) how we know it's fast.
+It's also the first app on Starling, the terminal UI framework this repository builds beside it, named for a bird beside Thrush that moves in murmurations, many as one. Starling imports nothing from Toy Box, so it can leave for a repository of its own when it's ready, the way Thrush serves Mutation. [The design](design.md) shows how `toy` looks and moves, and [Measuring toy](../Benchmarks/README.md) how we know it's fast.
 
 ## What it's for
 
@@ -228,6 +228,5 @@ Benchmarks/
 
 ## Decisions for the user
 
-- **Starling's name.** It's a working name, for a bird beside Thrush and for the way starlings move together. It can change before Starling has a README of its own.
 - **Signing.** Notarizing the Mac binary takes the Developer ID and notarization credentials the Mac app already uses, as GitHub secrets.
 - **Homebrew.** The formula needs a tap, such as `lostintangent/homebrew-tap`.
