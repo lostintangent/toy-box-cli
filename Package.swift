@@ -44,6 +44,8 @@ let package = Package(
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
         ], exclude: ["Snapshots"], swiftSettings: [.defaultIsolation(MainActor.self)]),
+        // The spec's workflows, driven through a terminal against toy-box-apple's demo server, as a person would.
+        .testTarget(name: "Workflows", dependencies: ["Main", "StarlingTesting"]),
         // ToyBench measures toy as a person meets it, launching the release binary against a server.
         .executableTarget(name: "ToyBench", path: "Benchmarks/Toy"),
     ],

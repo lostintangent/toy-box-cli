@@ -1,0 +1,72 @@
+import Foundation
+
+/// A fresh copy of toy-box-apple's demo server for one test, so no test shares another's channels or reaches a real
+/// server. It runs from the toy-box-apple checkout `toy` built against, on a free port, and stops when the test lets
+/// it go. It takes bun.
+final class DemoServer {
+    let address: String
+    private let process: Process
+
+    init() throws {
+        let checkout = try Self.checkout()
+        let port = try Self.freePort()
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["bun", checkout.appending(path: "scripts/demo-server/index.ts").path]
+        process.environment = ProcessInfo.processInfo.environment.merging(["TOY_BOX_DEMO_PORT": "\(port)"]) { $1 }
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = output
+        try process.run()
+        self.process = process
+        address = "http://127.0.0.1:\(port)"
+
+        // The server says where it listens once it does.
+        var printed = ""
+        while !printed.contains(address) {
+            let data = output.fileHandleForReading.availableData
+            guard !data.isEmpty else { throw Failure("The demo server stopped before it listened: \(printed)") }
+            printed += String(decoding: data, as: UTF8.self)
+        }
+    }
+
+    deinit {
+        process.terminate()
+        process.waitUntilExit()
+    }
+
+    /// The toy-box-apple checkout in the build's scratch path, which holds the tests' bundle.
+    private static func checkout() throws -> URL {
+        let tests = Bundle(for: DemoServer.self).bundleURL
+        var folder = tests.deletingLastPathComponent()
+        while folder.path != "/" {
+            let checkout = folder.appending(path: "checkouts/toy-box-apple")
+            if FileManager.default.fileExists(atPath: checkout.appending(path: "scripts/demo-server/index.ts").path) {
+                return checkout
+            }
+            folder = folder.deletingLastPathComponent()
+        }
+        throw Failure("There's no toy-box-apple checkout above \(tests.path).")
+    }
+
+    private static func freePort() throws -> Int {
+        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(socket) }
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0
+            }
+        }
+        guard bound else { throw Failure("Couldn't find a free port.") }
+        return Int(UInt16(bigEndian: address.sin_port))
+    }
+}
+
+struct Failure: Error, CustomStringConvertible {
+    let description: String
+    init(_ description: String) { self.description = description }
+}
