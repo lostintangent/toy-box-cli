@@ -64,7 +64,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The transcript
 
-- The rows the Apple apps build: an agent's run with its avatar, its sender, who it's to, and the time; your own messages on the right, on the accent's wash; grouped system lines; Today and New dividers; a request on an orange wash, headed Needs your reply, with its quick replies numbered; reactions as small chips; attachments; and shared artifacts as links that open in the reader.
+- The rows the Apple apps build: an agent's run with its avatar, its sender, who it's to, and the time; your own messages on the right, on a neutral wash; grouped system lines; Today and New dividers; a request on an orange wash, headed Needs your reply, with its quick replies numbered; reactions as small chips; attachments; and shared artifacts as links that open in the reader.
 - Messages render their Markdown: emphasis, code, lists, tables, quotes and links, with code highlighted.
 - The transcript follows the latest message and holds your place when you scroll away, with a pill that counts what arrived below. History pages back a hundred messages at a time as you scroll.
 - Esc leaves the composer to browse: j and k move by message, and Enter offers Reply, Copy, Bookmark and Open for the one you're on. ⌃F finds, and F2 switches between All and Yours.
