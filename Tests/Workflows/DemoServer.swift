@@ -1,4 +1,5 @@
 import Foundation
+import StarlingTesting
 
 /// A fresh copy of toy-box-apple's demo server for one test, so no test shares another's channels or reaches a real
 /// server. It runs from the toy-box-apple checkout `toy` built against, on a free port, and stops when the test lets
@@ -25,7 +26,9 @@ final class DemoServer {
         var printed = ""
         while !printed.contains(address) {
             let data = output.fileHandleForReading.availableData
-            guard !data.isEmpty else { throw Failure("The demo server stopped before it listened: \(printed)") }
+            guard !data.isEmpty else {
+                throw PseudoTerminal.Failure("The demo server stopped before it listened: \(printed)")
+            }
             printed += String(decoding: data, as: UTF8.self)
         }
     }
@@ -46,7 +49,7 @@ final class DemoServer {
             }
             folder = folder.deletingLastPathComponent()
         }
-        throw Failure("There's no toy-box-apple checkout above \(tests.path).")
+        throw PseudoTerminal.Failure("There's no toy-box-apple checkout above \(tests.path).")
     }
 
     private static func freePort() throws -> Int {
@@ -61,12 +64,7 @@ final class DemoServer {
                 bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0
             }
         }
-        guard bound else { throw Failure("Couldn't find a free port.") }
+        guard bound else { throw PseudoTerminal.Failure("Couldn't find a free port.") }
         return Int(UInt16(bigEndian: address.sin_port))
     }
-}
-
-struct Failure: Error, CustomStringConvertible {
-    let description: String
-    init(_ description: String) { self.description = description }
 }
