@@ -30,16 +30,16 @@ extension ToyApp {
     /// The top bar's totals, then each server's section, its groups and their rows, one to a line.
     func printed(now: Date) -> String {
         let totals = TopBar(servers, open: openChannel)
-        var lines = ["? \(totals.waiting) waiting · \(totals.working) working"]
+        let status = StatusBar(servers)
+        var lines = ["? \(totals.waiting) waiting · \(totals.working) working · \(status.words)"]
         for server in ChannelList(servers, open: openChannel).servers {
-            let connection = switch server.connection {
-            case .connecting: "connecting"
-            case .live: "live"
-            case .retrying(let reason): "retrying, \(reason)"
-            case .failed(let reason): "can't connect, \(reason)"
+            let connection: String? = switch server.connection {
+            case .live: nil
+            case .connecting: "Connecting…"
+            case .reconnecting: "Reconnecting…"
+            case .failed: "Can't connect"
             }
-            let peer: String? = server.isPeer ? "peer" : nil
-            lines += ["", [server.name, peer, connection].compactMap(\.self).joined(separator: " · ")]
+            lines += ["", [server.name, connection, server.connection.failure].compactMap(\.self).joined(separator: " · ")]
             for group in server.groups ?? [] {
                 lines.append("  " + group.kind.title + (group.isOpen ? "" : " · \(group.count)"))
                 for row in group.rows {

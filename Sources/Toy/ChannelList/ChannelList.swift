@@ -9,37 +9,48 @@ struct ChannelList {
     var servers: [Server]
 
     /// `open` is the channel on screen, whose row shows only that it's waiting. A filter keeps the
-    /// channels whose name, purpose or folder matches, and opens Archived while it does.
-    init(_ servers: ChannelServers, open: ChannelTarget?, filter: String = "", openArchives: Set<URL> = []) {
+    /// channels whose name, purpose or folder matches, and opens Archived while it does. `folded` and
+    /// `openArchives` are the servers whose sections are folded and whose Archived is open.
+    init(_ servers: ChannelServers, open: ChannelTarget?, filter: String = "", folded: Set<URL> = [],
+         openArchives: Set<URL> = []) {
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.servers = servers.shown.enumerated().map { index, catalog in
-            Server(catalog, isPeer: index > 0, open: open, query: query,
+        self.servers = servers.shown.map { catalog in
+            Server(catalog, open: open, query: query, isFolded: folded.contains(catalog.api.baseURL),
                    showsArchived: !query.isEmpty || openArchives.contains(catalog.api.baseURL))
         }
     }
 }
 
 extension ChannelList {
-    /// A server's section: its name and connection, then its groups once its channels load.
+    /// A server's section, which every server has, even a lone one, so a peer that joins never reshapes
+    /// the list: its name and connection, then its groups once its channels load, unless it's folded.
     struct Server: Identifiable {
         let catalog: ChannelCatalogStore
-        /// A peer that the server `toy` connected through listed, which opened beside it.
-        let isPeer: Bool
-        /// The groups with channels in them, or nil until the server's channels first load.
+        let isFolded: Bool
+        /// Whether any of its channels outside Archived waits for you, which a folded section shows.
+        let waits: Bool
+        /// The groups with channels in them, or nil until the server's channels first load. A folded
+        /// section has none.
         let groups: [Group]?
 
         var id: URL { catalog.api.baseURL }
         var name: String { catalog.name }
         var connection: Connection { Connection(catalog) }
 
-        init(_ catalog: ChannelCatalogStore, isPeer: Bool, open: ChannelTarget?, query: String, showsArchived: Bool) {
+        init(_ catalog: ChannelCatalogStore, open: ChannelTarget?, query: String, isFolded: Bool, showsArchived: Bool) {
             self.catalog = catalog
-            self.isPeer = isPeer
+            self.isFolded = isFolded
+            let openChannelIDs = catalog.openChannelIDs(open)
+            waits = catalog.waitingRequests(openChannelIDs: openChannelIDs).contains { $0.channel.group != .archived }
             guard catalog.isLoaded else {
                 groups = nil
                 return
             }
-            let listing = ChannelListing(catalog: catalog, openChannelIDs: catalog.openChannelIDs(open))
+            guard !isFolded else {
+                groups = []
+                return
+            }
+            let listing = ChannelListing(catalog: catalog, openChannelIDs: openChannelIDs)
             let channels = catalog.channels.filter { $0.matches(query) }
             func rows(_ group: Channel.Group?) -> [Row] {
                 channels.filter { $0.group == group }.compactMap { Row($0, in: catalog, listing: listing) }

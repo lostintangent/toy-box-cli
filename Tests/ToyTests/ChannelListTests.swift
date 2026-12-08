@@ -33,6 +33,19 @@ struct ChannelListTests {
         #expect(filtered?.first?.rows.map(\.channel.name) == ["Lisbon"])
     }
 
+    @Test func aFoldedServerShowsOnlyThatAChannelOutsideArchivedWaits() async throws {
+        let quiet = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
+            channel("Plans"), channel("Lisbon", group: .archived, waiting: true),
+        ]))
+        let id = try #require(quiet.servers.shown.first?.api.baseURL)
+        let folded = try #require(ChannelList(quiet.servers, open: nil, folded: [id]).servers.first)
+        #expect(folded.groups?.isEmpty == true)
+        #expect(!folded.waits)
+
+        let waiting = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
+        #expect(ChannelList(waiting.servers, open: nil).servers.first?.waits == true)
+    }
+
     @Test func theTopBarsTotalsLeaveArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,
