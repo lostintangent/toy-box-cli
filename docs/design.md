@@ -27,7 +27,7 @@ Four rules shape the rest.
 | The overview | The right edge | Docked at 46 columns from 180 columns. Below that it's a drawer, 48 columns wide or the width less 6. |
 | The status bar | The last row, on the panel | The connection, then the keys that matter where you are |
 
-A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane. ⌃B and ⌃O hide a docked pane and bring it back, and the choice holds until the terminal crosses a breakpoint.
+A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane. ⌃B moves focus into a docked channel list, and Esc gives it back to the composer. Hide Channels and Hide Overview in the palette hide a docked pane until you show it again or the terminal crosses a breakpoint.
 
 | Width | Channel list | Overview | Transcript |
 | --- | --- | --- | --- |
@@ -46,19 +46,20 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 ### The bars
 
-![The top bar at 140 columns, then the status bar three ways: live, with a green dot and the server's name; connecting, with a spinner and "Connecting to mac-studio…"; and offline, with a red ring and "Offline. Retrying in 4 s".](bars.png)
+![The top bar at 140 columns, then the status bar three ways: connected, with a green dot and the server's name; reconnecting, with a spinner and "Reconnecting to mac-studio…"; and failed, with a red exclamation mark and "Can't connect to mac-studio".](bars.png)
 
 The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the totals begin. The totals end one column before the right edge. They read `? 2 need you` in amber, or `? 1 needs you`, then a spinner and `4 working` in the secondary ink. A total of zero leaves its part out, so a quiet day shows a bare bar.
 
-The status bar opens with the connection, as a fact, never as a screen that replaces the channel:
+The status bar opens with the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
 
-| State | Shows |
-| --- | --- |
-| Live | `●` in the finished green, then the server's name |
-| Connecting | A spinner and "Connecting to mac-studio…" |
-| Offline | `○` in red, then "Offline. Retrying in 4 s", counting down |
+| State | When | Shows |
+| --- | --- | --- |
+| Connected | Every server is connected | `●` in the finished green, then the server's name, or "2 servers" |
+| Connecting | A server's first load | A spinner and "Connecting to mac-studio…" in the secondary ink |
+| Reconnecting | A loaded server failed, and its channels stay | A spinner and "Reconnecting to mac-studio…" in ink |
+| Can't connect | It never loaded, or it refused `toy` with a 401 or 403 | `!` in bold red, then "Can't connect to mac-studio" in ink |
 
-A reconnect that takes less than a second shows nothing, as the Apple apps do. After the connection come the keys that matter where you are: the key in bold ink and its word in the secondary ink, three columns apart. Keys drop from the end as the bar narrows.
+A spinner shows only once a load has run for 300 ms, as the Mac's does, so a quick reconnect shows nothing. Reconnecting isn't amber, since amber means a request waits on you. After the connection come the keys that matter where you are: the key in bold ink and its word in the secondary ink, three columns apart. Keys drop from the end as the bar narrows.
 
 | Focus | Keys |
 | --- | --- |
@@ -141,8 +142,8 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏` | Working | The agent's color |
 | `⋯` | Working, with reduced motion | The agent's color |
 | `◷` | A wait, a routine, or time spent | Secondary |
-| `!` | An error, a blocked task, or a message that wasn't sent | Error, bold |
-| `●` `○` | Live, offline | Finished, error |
+| `!` | An error, a blocked task, a message that wasn't sent, or a server that can't connect | Error, bold |
+| `●` | Connected | Finished |
 | `✓` `◐` `!` `○` | A task that's done, in progress, blocked or pending | Finished, secondary, error, secondary |
 | `▤` | An artifact or a file | Link, or secondary |
 | `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
@@ -175,28 +176,32 @@ Agents' real marks, drawn as small images where the terminal can draw images, ar
 
 ## The channel list
 
-![The channel list docked at 140 columns, in dark and light, and as a drawer over a 58-column transcript. Launch site is open, with the selection's fill and the accent bar on both its lines, two working spinners and an amber question mark. Trip to Lisbon waits on you, Bug bash has finished, Weekly digest is unread, and the mac-mini peer has its own section with Trail Mix unread while Lead works.](channel-list.png)
+![The channel list three ways. Docked at 140 columns in dark, at rest: Launch site is open on the selection's fill, with two working spinners and an amber question mark, Trip to Lisbon waits on you, Bug bash has finished, Weekly digest is unread, and mac-studio's Archived row holds 12. mac-mini has its own section, with Trail Mix unread while Lead works. In light, the list has focus with its accent bar on Trip to Lisbon while Launch site stays open, and mac-mini can't connect: its name is led by a red exclamation mark and its rows show no one working. As a drawer at 58 columns, mac-mini's first load is running, so a spinner leads its name over three placeholder rows.](channel-list.png)
 
 | Part | Is |
 | --- | --- |
 | The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
-| A server | Shown when more than one server is connected: `●` in the server's accent, the server's name in bold, and "peer" after a peer |
-| A group | "Pinned" and "Recent" in the secondary ink, and a collapsed `▸ Archived 12` at the end |
+| A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
+| A group | "Pinned" and "Recent" in the secondary ink, shown when a server has both. A server's archived channels fold into `▸ Archived 12` after its channels. |
 | A channel | Two lines. The first has the tile, the name and, at its end, the time. The name is bold when the channel waits on you or is unread. The second line has the purpose or the folder in the secondary ink, then up to three working spinners in the agents' colors, then the attention mark in the last column. |
-| The open channel | The selection's fill on both lines, with the accent bar in the first column |
+| The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
+| The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
+| The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. So the fill always means open and the bar always means where you are. |
+| A server's first load | Nothing for 300 ms, then three placeholder rows: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
+| A server that isn't connected | Its channels stay, with their names, times and attention, but no working spinners, since presence is unavailable until it's back |
 | New channel | `+ New channel` at the foot, with `⌃N` |
 
 In cells, for a list `w` columns wide whose last column is the edge:
 
 | Column | Holds |
 | --- | --- |
-| 0 | The selection bar, `▌` in the accent, on both of the open channel's lines |
-| 2 to 4 | The tile, and a server's `●` in column 2 |
-| 6 | The name and, under it, the purpose. A server's name starts at column 4, and a group's name at column 2. |
+| 0 | The cursor, `▌` in the accent |
+| 2 to 4 | The tile. A healthy server's name and a group's name start at column 2. A failing server's mark sits in column 2, and its name starts at column 4. |
+| 6 | The name and, under it, the purpose |
 | Ending at `w − 3` | The time, in the secondary ink. Under it, the attention mark sits in column `w − 3`. |
 | `w − 5` and leftward | One spinner a column for each working agent, up to three. The purpose is cut short with `…` a column before the first one. |
 
-From the top, the list has its heading, a blank row, then each server's name, its groups and their channels. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. `+ New channel` sits two rows above the bottom.
+From the top, the list has its heading, a blank row, then each server's name, its groups, their channels and its Archived row. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns. `+ New channel` sits two rows above the bottom.
 
 Attention follows the Apple apps' rules exactly. In particular, the channel you're in shows only `?`, since reading it is what clears the others. `/` turns the heading into a field that matches names and keeps pinned channels. With no match it reads "No channels match your filter", and with no channels at all it reads "Channels keep a team of agents working together."
 
@@ -330,7 +335,7 @@ The spinner and the shimmer are the only motions that last. A shimmer frame chan
 
 - **The tab's title** is `? 2 · Launch site` while two channels wait on you, and `Launch site` otherwise. The terminal's progress indicator (OSC 9;4) runs while agents work in the open channel.
 - **An empty channel** reads "Your lead is getting started" over "Send a message or type @ to add a member", the web's words.
-- **Times** read as the Apple apps' do: `8:30p` today, `Tue` this week, and the date before that.
+- **Times** are ToyBoxKit's `ChannelActivityTime` in the channel list, and the clock time, "8:30 PM", in a transcript header, as the Apple apps show them.
 - **Words** are the web's and the Apple apps' throughout, including "Needs your reply", "Replied", "Input needed", "No one will be notified", "Team members", "Task list", "Add an agent", and "Status unavailable while disconnected".
 
 ## What this needs from Starling
