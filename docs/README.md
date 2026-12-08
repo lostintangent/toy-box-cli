@@ -57,14 +57,14 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The channel list
 
-- Channels by server, then Pinned, Recent and a collapsed Archived. A row shows the channel's mark in its color, its name, its time, its purpose or folder, a spinner in each working agent's color, and its attention: an orange `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
+- Channels by server, then Pinned, Recent and a collapsed Archived. A row shows the channel's tile, its initial on its color, then its name, its time, its purpose or folder, a spinner in each working agent's color, and its attention: an amber `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
 - Attention follows the Apple apps' rules exactly, including that the channel you're in shows only waiting.
 - `/` filters. Alt+↑ and Alt+↓ move between channels, and Alt+N goes to the next one that needs you.
 - The top bar totals what needs you and who's working across every server.
 
 ### The transcript
 
-- The rows the Apple apps build: an agent's run with its avatar, its sender, who it's to, and the time; your own messages on the right, on a neutral wash; grouped system lines; Today and New dividers; a request on an orange wash, headed Needs your reply, with its quick replies numbered; reactions as small chips; attachments; and shared artifacts as links that open in the reader.
+- The rows the Apple apps build: an agent's run with its avatar, its sender, who it's to, and the time; your own messages on the right, on a neutral wash; grouped system lines; Today and New dividers; a request on an amber wash, headed Needs your reply, with its quick replies numbered; reactions as small chips; attachments; and shared artifacts as links that open in the reader.
 - Messages render their Markdown: emphasis, code, lists, tables, quotes and links, with code highlighted.
 - The transcript follows the latest message and holds your place when you scroll away, with a pill that counts what arrived below. History pages back a hundred messages at a time as you scroll.
 - Esc leaves the composer to browse: j and k move by message, and Enter offers Reply, Copy, Bookmark and Open for the one you're on. ⌃F finds, and F2 switches between All and Yours.
@@ -72,7 +72,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The composer
 
-- A rounded field under the transcript, with a tray for the newest artifact, the tasks' progress and the preview. Under it, who the message goes to and whom it wakes: `→ Lead · wakes Lead`, or `→ @newname · creates a new member` for a name nobody has.
+- A rounded field under the transcript, with a tray for the newest artifact, the tasks' progress and the preview. On its bottom edge, who the message goes to, as the web words it: To Lead, or To Ada and Iris, or `! No one will be notified` when its mentions match nobody. A mention of a name nobody has offers to create that agent from the mention menu.
 - Enter sends and Shift+Enter adds a line, or Alt+Enter where the terminal can't tell them apart. @ completes an agent's name with their status beside it.
 - With an empty composer, 1 to 4 answer the open request with that quick reply.
 - Images attach by dropping a file on the terminal, which types its path, with `/attach <path>`, or with ⌃V from the Mac's clipboard when `toy` runs on that Mac. They upload as their original bytes.
@@ -81,7 +81,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### Presence
 
-- Above the composer: a spinner per working agent, then `2 agents are working · wiring the waitlist form · …` under a soft shimmer.
+- Above the composer: a spinner per working agent, then `Ada and Iris are working · Wiring the waitlist form · …` under a soft shimmer, each status in its own words.
 - A status reads as the other apps word it: Working, Waiting for…, Idle, or an error in red with a `!`.
 - Presence comes from the server's stream, never a timer, and it shows as unavailable while `toy` is disconnected, without blinking through a quick reconnect.
 
