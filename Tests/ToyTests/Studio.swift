@@ -4,7 +4,7 @@ import ToyBoxKit
 /// Two servers' channels as design.md draws them: mac-studio's, with something of every kind, and its peer
 /// mac-mini's. Their times fall today, yesterday, earlier this week and before it, on a Tuesday at noon in
 /// Cupertino, so the snapshots show every form a time takes.
-enum Studio {
+nonisolated enum Studio {
     static let now = try! Date("2026-12-08T20:00:00Z", strategy: .iso8601)
     static let timeZone = TimeZone(identifier: "America/Los_Angeles")!
 
@@ -39,6 +39,45 @@ enum Studio {
         ],
         working: ["trail-mix"]
     )
+
+    /// Launch site as it opens: yesterday's start, today's work, and Pixel's directions and Lead's request since you
+    /// last read it.
+    static let launchSite: ChannelState = {
+        var channel = studio.channels[0]
+        channel.seenThrough = 6
+        let lead = ChannelAgent.lead(id: channel.id, profile: FakeServer.lead)
+        let members = studio.members.filter { $0.channelId == channel.id }
+            + [agent("Kit", "#db2777", in: channel.id), agent("Pixel", "#2563eb", in: channel.id)]
+        func joined(_ name: String, _ sequence: Int) -> ChannelMessage {
+            let member = members.first { $0.name == name }
+            return message(sequence, "2026-12-08T03:30:00Z", .system,
+                           .system(ChannelSystemContent(type: "member_joined", member: member)))
+        }
+        let request = message(9, "2026-12-08T19:30:00Z", .agent(lead.id), .text(
+            "Which hero should we ship, A or B? Ada can build either one tonight, and Kit's copy fits both."),
+                              request: true, replies: ["Ship A", "Ship B", "Show me both on a phone"])
+        return ChannelState(revision: 9, channel: channel, lead: lead, members: members, messages: [
+            message(1, "2026-12-08T03:27:00Z", .user, .text(
+                "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone.")),
+            joined("Ada", 2), joined("Iris", 3), joined("Kit", 4),
+            message(5, "2026-12-08T03:31:00Z", .agent(lead.id), .text(
+                "Here's the plan: Ada builds the page and the waitlist, Pixel brings two hero directions tonight, and Kit writes the copy. I'll keep the task list current.")),
+            message(6, "2026-12-08T17:08:00Z", .agent("ada"), .text(
+                "@iris Signup works end to end, confirmation email included. It's ready for a look on your phone.")),
+            message(7, "2026-12-08T19:25:00Z", .agent("pixel"), .text(
+                "@lead Two hero directions. A leads with the headline, B with the app itself. I lean B.")),
+            message(8, "2026-12-08T19:26:00Z", .agent("ada"), .text(
+                "@kit the confirmation email needs its subject and a first line. I've stubbed them as \"You're on the list\" and \"We'll write when toy ships\". The template lives in emails/waitlist.tsx. It renders the name if we have one and falls back to \"there\". The footer has the unsubscribe link Postmark wants, and I'd keep the preview prop under 90 characters so Gmail doesn't cut it. Ping me when it's in and I'll send a test to Iris's phone.")),
+            request,
+        ], request: request)
+    }()
+
+    private static func message(_ sequence: Int, _ time: String, _ sender: ChannelMessageSender,
+                                _ content: ChannelMessageContent, request: Bool? = nil,
+                                replies: [String]? = nil) -> ChannelMessage {
+        ChannelMessage(id: "message-\(sequence)", sequence: sequence, timestamp: time, sender: sender, content: content,
+                       request: request, replies: replies)
+    }
 
     private static func channel(_ name: String, _ color: String, purpose: String? = nil, folder: String? = nil,
                                 group: Channel.Group? = nil, waiting: Bool = false, finished: Bool = false,

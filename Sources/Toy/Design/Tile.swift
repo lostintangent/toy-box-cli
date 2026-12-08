@@ -8,6 +8,12 @@ struct Tile: View, Equatable {
     let fill: Color
     let ink: Color
 
+    init(initial: String, fill: Color, ink: Color) {
+        self.initial = initial
+        self.fill = fill
+        self.ink = ink
+    }
+
     /// The cyan of a channel with no avatar of its own.
     static let channelFill = "#0891B2"
 

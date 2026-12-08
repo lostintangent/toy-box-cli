@@ -1,0 +1,252 @@
+import Foundation
+import Starling
+import ToyBoxClient
+import ToyBoxKit
+
+/// One row of the transcript as ToyBoxClient's list makes them: a divider, an agent's message, your message, a
+/// system line, a message on its way, the paging row, or what an empty channel says. Each owns the gap below it.
+struct TranscriptRow: View, Equatable {
+    let row: TranscriptListRow
+    let context: Context
+
+    /// What every row draws with. It's a value, so a row whose row and context haven't changed doesn't draw again.
+    struct Context: Equatable {
+        let agents: [ChannelAgent]
+        /// The messages on their way, by ID.
+        let sending: [UUID: ChannelOutbox.Message]
+        let isLoadingOlder: Bool
+        let historyError: String?
+        let theme: Theme
+        /// The transcript's width, inside its margins.
+        let width: Int
+        /// The start of today, which day dividers are named from.
+        let today: Date
+
+        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, width: Int, now: Date) {
+            self.agents = agents
+            sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            isLoadingOlder = store.isLoadingOlder
+            historyError = store.historyError
+            self.theme = theme
+            self.width = width
+            today = Calendar.current.startOfDay(for: now)
+        }
+    }
+
+    /// The widest a message's text runs, so a line stays readable at 200 columns.
+    static let readingWidth = 100
+    /// The avatar column, which a run's tile and a system line's icon sit in.
+    static let avatarColumn = 4
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch row.content {
+            case .divider(let divider): DividerLine(divider: divider, context: context)
+            case .item(let item):
+                switch item.content {
+                case .agent(let agentID, let entry): AgentEntry(agentID: agentID, entry: entry, context: context)
+                case .user(let message): YourMessage(text: message.text, time: Self.time(of: message), note: nil,
+                                                     context: context)
+                case .system(let messages): SystemLine(messages: messages, context: context)
+                }
+            case .sending(let id):
+                if let message = context.sending[id] { Sending(message: message, context: context) }
+            case .olderHistory: OlderHistory(context: context)
+            case .empty: EmptyChannel(context: context)
+            }
+            // The gap below, a blank row between messages and none between stacked system lines.
+            if row.gapBelow >= TranscriptSpacing.entry { Text(" ") }
+        }
+    }
+
+    /// A message's time of day, as its header shows it.
+    static func time(of message: ChannelMessage) -> String {
+        (try? Date(message.timestamp, strategy: .iso8601))?.formatted(date: .omitted, time: .shortened) ?? ""
+    }
+}
+
+/// A rule across the transcript where a day begins, named "Today", "Yesterday" or its date, and where unread
+/// messages begin, in the unread blue and ended by "New". One rule does both when they begin together.
+private struct DividerLine: View {
+    let divider: TranscriptDivider
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        let rule = divider.unread ? theme.unread : theme.rule
+        HStack(spacing: 0) {
+            if let day = divider.day {
+                Text(TranscriptDivider.dayLabel(for: day, now: context.today)).bold().foregroundStyle(theme.secondary)
+                Text(" ")
+            }
+            Rule().foregroundStyle(rule)
+            if divider.unread { Text(" \(Text("New").bold())").foregroundStyle(theme.unread) }
+        }
+    }
+}
+
+/// A light line across whatever space it's offered, one row tall.
+struct Rule: View {
+    var body: some View {
+        Canvas { region in
+            _ = region.draw(String(repeating: "─", count: max(0, region.size.columns)), at: Point(column: 0, row: 0))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 1)
+    }
+}
+
+/// One message of an agent's run. The run's first has the agent's tile in the avatar column and a header with
+/// their name, who it's to and the time. A later one has a header only when who it's to changes.
+private struct AgentEntry: View {
+    let agentID: String
+    let entry: AgentRunEntry
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        let agent = ChannelAgent(id: agentID, in: context.agents)
+        HStack(alignment: .top, spacing: 0) {
+            if entry.startsRun { Tile(agent).frame(width: TranscriptRow.avatarColumn, alignment: .leading) }
+            else { Text(" ").frame(width: TranscriptRow.avatarColumn) }
+            VStack(alignment: .leading, spacing: 0) {
+                if entry.showHeader {
+                    HStack(spacing: 0) {
+                        if entry.startsRun { Text(agent.name).bold().lineLimit(1).truncationMode(.tail) }
+                        if let addressee = entry.addressee {
+                            Text("\(entry.startsRun ? " " : "")→ \(addressee)").foregroundStyle(theme.secondary).lineLimit(1)
+                        }
+                        Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
+                        if entry.request == .pending {
+                            Text("  \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
+                        } else if entry.request == .acknowledged {
+                            Text("  ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
+                        }
+                    }
+                }
+                Text(verbatim: entry.body).frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// Your own message, at the right on the yours wash, at most 80% of the transcript's width, with its time or what
+/// became of it under it.
+private struct YourMessage: View {
+    let text: String
+    let time: String
+    /// Said under it in place of the time: that it's sending, or that it didn't send.
+    let note: Text?
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        VStack(alignment: .trailing, spacing: 0) {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Text(verbatim: text).padding(.horizontal, 1).background(theme.yours)
+                    .frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
+            }
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                note ?? Text(time).foregroundStyle(theme.secondary)
+            }
+        }
+    }
+}
+
+/// A message the outbox holds: sending, or red once it didn't send.
+private struct Sending: View {
+    let message: ChannelOutbox.Message
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        let note = switch message.state {
+        case .sending: Text("Sending").foregroundStyle(theme.secondary)
+        case .notSent: Text("\(Text("! Not sent").bold().foregroundStyle(theme.error))")
+        }
+        YourMessage(text: message.text, time: "", note: note, context: context)
+    }
+}
+
+/// A system group: its icon in the avatar column, then its words in the secondary ink. Joins and leaves merge, as
+/// in "Ada and 3 others joined the channel", and artifacts shared together read as one sentence.
+private struct SystemLine: View {
+    let messages: [ChannelMessage]
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        let type = messages.first?.system?.type
+        HStack(alignment: .top, spacing: 0) {
+            Text(" \(Self.icon(for: type))").foregroundStyle(type == "tasks_completed" ? theme.finished : theme.secondary)
+                .frame(width: TranscriptRow.avatarColumn, alignment: .leading)
+            Text(verbatim: sentence).foregroundStyle(theme.secondary).frame(maxWidth: TranscriptRow.readingWidth,
+                                                                         alignment: .leading)
+        }
+    }
+
+    private var sentence: String {
+        let contents = messages.compactMap(\.system)
+        if contents.count > 1, let membership = ChannelSystemContent.membership(contents) {
+            return "\(membership.names) \(membership.action)"
+        }
+        if let group = ChannelArtifactGroup(messages, agents: context.agents) { return group.sentence }
+        return contents.first.map { $0.rendered(agents: context.agents) } ?? ""
+    }
+
+    static func icon(for type: String?) -> String {
+        switch type {
+        case "member_joined": "+"
+        case "member_left": "−"
+        case "artifact_shared", "artifact_removed": "▤"
+        case "tasks_completed": "✓"
+        case "routine_scheduled", "routine_edited", "routine_deleted": "◷"
+        default: "✎"
+        }
+    }
+}
+
+/// The row above the oldest loaded message while there's more history: what loading it is doing.
+private struct OlderHistory: View {
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        let theme = context.theme
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            if let error = context.historyError {
+                Text("\(Text("!").bold().foregroundStyle(theme.error)) \(error)").foregroundStyle(theme.secondary)
+            } else if context.isLoadingOlder {
+                ProgressView().foregroundStyle(theme.secondary)
+                Text(" Loading earlier messages").foregroundStyle(theme.secondary)
+            } else {
+                Text(" ")
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// What a channel with nothing in it yet says, in the web's words.
+private struct EmptyChannel: View {
+    let context: TranscriptRow.Context
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 0) {
+            Text("Your lead is getting started")
+            Text("Send a message or type @ to add a member").foregroundStyle(context.theme.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension Tile {
+    /// An agent's tile: their initial on their avatar's fill, or on the Apple apps' cyan without one.
+    init(_ agent: ChannelAgent) {
+        self.init(initial: agent.deleted == true ? "×" : Self.initial(of: agent.name),
+                  fill: Color(hex: agent.avatar?.color) ?? Color(hex: Self.channelFill)!,
+                  ink: Color(hex: agent.avatar?.resolvedInk) ?? .rgb(255, 255, 255))
+    }
+}

@@ -18,6 +18,8 @@ public final class ToyApp: App {
     let outbox: ChannelOutbox
     /// The channel on screen.
     private(set) var openChannel: ChannelTarget?
+    /// Its transcript.
+    private(set) var transcript: ChannelTranscript.Model?
     /// What has the keyboard.
     let focus = Focus<Focused>(.channelList)
     let channelList = ChannelList.Model()
@@ -63,8 +65,10 @@ public final class ToyApp: App {
         if let previous = openChannel, let store = servers.catalogs.first(at: previous.serverURL)?.existingChannel(id: previous.channelID) {
             connections.release(store)
         }
-        connections.hold(catalog.channel(id: target.channelID))
+        let store = catalog.channel(id: target.channelID)
+        connections.hold(store)
         openChannel = target
+        transcript = ChannelTranscript.Model(store: store, now: now)
         channelList.show(target)
     }
 

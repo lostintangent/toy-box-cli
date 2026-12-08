@@ -38,8 +38,15 @@ struct Shell: View {
         }
     }
 
-    /// Where the open channel's transcript goes.
+    /// The open channel's transcript, with two columns of margin on each side, or one where it's narrower than 70.
     private var transcript: some View {
-        EmptyView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        let columns = size.columns - (Panes(columns: size.columns).isChannelListDocked && !app.channelList.isHiddenWhenDocked
+            ? Panes(columns: size.columns).channelList : 0)
+        return VStack(spacing: 0) {
+            if let transcript = app.transcript {
+                ChannelTranscript(model: transcript).padding(.horizontal, columns < 70 ? 1 : 2)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

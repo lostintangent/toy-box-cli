@@ -7,16 +7,24 @@ import ToyBoxKit
 /// Toy Box servers that answer in-process through `session`, each at a host a test makes with
 /// `host(_:catalog:)`, so tests never reach a real server. A host without a server is one that
 /// can't be reached. A server streams its catalog's snapshot and holds the stream open, or with no catalog, opens the
-/// stream and never sends one, as a slow first load does.
+/// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
+/// way, has no history before it, and takes reads.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
         var catalog: ChannelCatalog?
+        var channels: [String: ChannelState]
     }
 
     private struct Snapshot: Encodable {
         let type = "snapshot"
         let catalog: ChannelCatalog
+    }
+
+    private struct ChannelSnapshot: Encodable {
+        let type = "snapshot"
+        let revision: Int
+        let state: ChannelState
     }
 
     private static let hosts = Mutex<[String: Answers]>([:])
@@ -28,9 +36,11 @@ nonisolated final class FakeServer: URLProtocol {
     }()
 
     /// A new host's address, which answers as `server` with `catalog`, or never answers without a server.
-    static func host(_ server: ServerInfo?, catalog: ChannelCatalog? = ChannelCatalog(lead: lead)) -> String {
+    static func host(_ server: ServerInfo?, catalog: ChannelCatalog? = ChannelCatalog(lead: lead),
+                     channels: [ChannelState] = []) -> String {
         let host = "\(UUID().uuidString.lowercased()).test"
-        hosts.withLock { $0[host] = Answers(server: server, catalog: catalog) }
+        let channels = Dictionary(channels.map { ($0.channel.id, $0) }, uniquingKeysWith: { first, _ in first })
+        hosts.withLock { $0[host] = Answers(server: server, catalog: catalog, channels: channels) }
         return "http://\(host)"
     }
 
@@ -61,11 +71,28 @@ nonisolated final class FakeServer: URLProtocol {
             guard let catalog = answers.catalog else { return respond("text/event-stream", Data(), finishes: false) }
             let snapshot = try! JSONEncoder().encode(Snapshot(catalog: catalog))
             respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
+        case let path where path.hasPrefix("/api/v1/channels/"):
+            let parts = path.split(separator: "/").map(String.init)
+            guard parts.count >= 4, let state = answers.channels[parts[3]] else { return notFound() }
+            switch parts.dropFirst(4).first {
+            case nil:
+                let snapshot = try! JSONEncoder().encode(ChannelSnapshot(revision: state.revision, state: state))
+                respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
+            case "messages":
+                respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
+            case "read":
+                respond("application/json", Data(#"{"seenThrough":\#(state.channel.latestSequence)}"#.utf8), finishes: true)
+            default: notFound()
+            }
         default:
-            client!.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil,
-                                                                  headerFields: nil)!, cacheStoragePolicy: .notAllowed)
-            client!.urlProtocolDidFinishLoading(self)
+            notFound()
         }
+    }
+
+    private func notFound() {
+        client!.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil,
+                                                              headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client!.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {}

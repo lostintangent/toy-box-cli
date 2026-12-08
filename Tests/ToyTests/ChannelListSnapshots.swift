@@ -17,13 +17,16 @@ struct ChannelListSnapshots {
     private func studio() async throws -> ToyApp {
         NSTimeZone.default = Studio.timeZone
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
-        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
+                                     channels: [Studio.launchSite])
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
         for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
         where isLive { break }
         let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
         app.open(launchSite)
+        let transcript = try #require(app.transcript)
+        for await isBuilt in Observations({ transcript.store.phase.isConnected && !transcript.rows.isEmpty }) where isBuilt { break }
         app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
         return app
     }
