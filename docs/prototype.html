@@ -3,568 +3,1109 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>toy · Toy Box in your terminal (prototype)</title>
+<title>toy · the living mock</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #07080a; color: #c9ced6; overflow: hidden;
-    font: 12px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #0b0c0e; color: #c9ced6; overflow: hidden;
+    font: 12px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  body.light { background: #dfe2e6; }
   #bar { position: absolute; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-    padding: 7px 10px; background: #07080a; z-index: 2; }
-  #bar .group { display: flex; gap: 4px; align-items: center; padding-right: 8px; margin-right: 2px; border-right: 1px solid #1c1f26; }
+    padding: 7px 10px; background: #0b0c0e; z-index: 2; border-bottom: 1px solid #1c1f26; }
+  #bar .group { display: flex; gap: 4px; align-items: center; padding-right: 8px; margin-right: 2px; border-right: 1px solid #1c1f26; flex-wrap: wrap; }
   #bar .group:last-child { border-right: 0; }
-  #bar button { all: unset; cursor: pointer; padding: 3px 9px; border-radius: 999px; color: #9aa3b2; background: #12151b;
-    border: 1px solid #1f232b; font-size: 11.5px; white-space: nowrap; }
+  #bar button { all: unset; cursor: pointer; padding: 3px 9px; border-radius: 999px; color: #9aa3b2; background: #14171c;
+    border: 1px solid #22262e; font-size: 11.5px; white-space: nowrap; }
   #bar button:hover { color: #e6e9ef; }
-  #bar button.on { color: #fff; background: #2b2250; border-color: #4a3a8f; }
-  #bar .hud { color: #5f6876; font: 11px ui-monospace, Menlo, monospace; margin-left: auto; white-space: nowrap; }
+  #bar button.on { color: #111; background: #facc15; border-color: #facc15; }
+  #bar .hud { color: #7d8595; font: 11px ui-monospace, Menlo, monospace; margin-left: auto; white-space: nowrap; }
   #stage { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
-  #win { border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07); }
-  #titlebar { height: 26px; display: flex; align-items: center; justify-content: center; position: relative;
-    font-size: 11.5px; color: #8a93a3; background: #16181d; }
-  #titlebar .dots { position: absolute; left: 10px; display: flex; gap: 7px; }
-  #titlebar .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; background: #ff5f57; }
+  #win { border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
+  body.light #win { box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.12); }
+  #titlebar { height: 28px; display: flex; align-items: center; justify-content: center; position: relative;
+    font-size: 12px; color: #8a93a3; background: #1d1f24; }
+  body.light #titlebar { background: #ececee; color: #59606b; }
+  #titlebar .dots { position: absolute; left: 11px; display: flex; gap: 8px; }
+  #titlebar .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; background: #ff5f57; }
   #titlebar .dots i:nth-child(2) { background: #febc2e; } #titlebar .dots i:nth-child(3) { background: #28c840; }
-  canvas { display: block; }
-  body.light #titlebar { background: #e9ebef; color: #59606b; }
-  #hint { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: #4c5360; font-size: 11px; pointer-events: none; }
+  canvas { display: block; outline: none; }
+  #hint { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: #5c6370; font-size: 11px; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="bar">
   <div class="group" id="sizes"></div>
-  <div class="group" id="toggles"></div>
+  <div class="group" id="terminals"></div>
+  <div class="group" id="modes"></div>
   <div class="group" id="scenes"></div>
   <span class="hud" id="hud"></span>
 </div>
-<div id="stage"><div id="win"><div id="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="wtitle">toy — Launch site — 200×52</span></div><canvas id="c"></canvas></div></div>
-<div id="hint">Type to compose · 1–3 answers the request · ⌃K palette · ⌃O overview · ⌃B channels · wheel scrolls · Esc closes</div>
+<div id="stage"><div id="win"><div id="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="wtitle"></span></div><canvas id="c" tabindex="0"></canvas></div></div>
+<div id="hint">Type to write · 1–3 answers the request · ⌃K palette · ⌃B channels · ⌃O overview · ⎋ browse · ? keys · the wheel scrolls</div>
 <script>
 "use strict";
-// ─── A tiny immediate-mode cell renderer: build a grid each frame, diff it, paint only changed cells ───
-const SIZES = [
-  { id: "studio", label: "Studio 200×52", cols: 200, rows: 52 },
-  { id: "laptop", label: "Laptop 140×42", cols: 140, rows: 42 },
-  { id: "split", label: "Split pane 96×40", cols: 96, rows: 40 },
-  { id: "phone", label: "Phone 58×34", cols: 58, rows: 34 },
-];
-const THEMES = {
-  dark: { bg: "#101216", panel: "#14171c", raise: "#1a1e25", sel: "#212634", fg: "#d7dce4", dim: "#8a929f", faint: "#4b525e",
-    rule: "#262b33", accent: "#9b87ff", link: "#7cb4ff", blue: "#4f9dff", orange: "#f2a23c", green: "#46c68a", red: "#f16b6b",
-    userWash: "#1a2131", reqWash: "#2a2117", reqEdge: "#f2a23c", chip: "#1d2129", bar: "#0d0f13", brandBg: "#5b3fd6", shade: "rgba(0,0,0,.45)" },
-  light: { bg: "#fbfbfc", panel: "#f3f4f6", raise: "#eceef2", sel: "#e3e7f1", fg: "#1f2328", dim: "#5f6670", faint: "#a3a9b3",
-    rule: "#e1e4e8", accent: "#6d4ee6", link: "#0b62d6", blue: "#0a6cff", orange: "#c26d00", green: "#14874f", red: "#cf2f2f",
-    userWash: "#e7eefc", reqWash: "#fdf0e0", reqEdge: "#d97a00", chip: "#eceef2", bar: "#eef0f3", brandBg: "#6d4ee6", shade: "rgba(255,255,255,.55)" },
-};
-const AGENTS = {
-  lead: { name: "Lead", glyph: "★", fill: "#3e63dd", ink: "#ffffff" },
-  ada: { name: "Ada", glyph: "▣", fill: "#e5694c", ink: "#ffffff" },
-  iris: { name: "Iris", glyph: "◒", fill: "#2fa58d", ink: "#ffffff" },
-  kit: { name: "Kit", glyph: "≡", fill: "#a678e3", ink: "#ffffff" },
-  pixel: { name: "Pixel", glyph: "◇", fill: "#8a6ff0", ink: "#ffffff" },
-};
-const REACT = { done: "✓", agree: "+1", celebrate: "✦", love: "♥", laugh: "☺" };
+// toy's living mock. It draws a real cell grid each frame, diffs it with the last one and paints only
+// the cells that changed, so what it shows is what a terminal can show. docs/design.md is written from it.
 
-const S = {
-  size: SIZES[0], sidebar: null, overview: null, palette: false, reduced: false, theme: "dark", hud: true,
-  t: 0, draft: "", scroll: 0, scrollTarget: 0, newBelow: 0, paletteQuery: "", paletteIndex: 0, selected: 0,
-  status: {
-    lead: { state: "waiting", text: "Waiting for your pick", since: "8 min" },
-    ada: { state: "working", text: "Wiring the waitlist form" },
-    iris: { state: "working", text: "Testing signup on an iPhone" },
-    kit: { state: "idle" }, pixel: { state: "idle" },
-  },
-  tasks: [
-    { s: "done", title: "Write the launch copy", owner: "kit", diff: [86, 12], artifact: "Launch copy" },
-    { s: "progress", title: "Build the landing page", owner: "ada", diff: [600, 47], count: "1/2", children: [
-      { s: "done", title: "Waitlist signup", diff: [188, 9] }, { s: "blocked", title: "Hero section" } ] },
-    { s: "progress", title: "Design the hero", owner: "pixel", artifact: "Hero directions" },
-    { s: "progress", title: "Test on real phones", owner: "iris" },
-    { s: "pending", title: "Ship it", owner: "lead" },
-  ],
-  messages: [],
-  arrivals: new Map(),
-  events: [],
+// ─── Sizes ───
+const SIZES = [
+  { id: "studio", label: "200×52", cols: 200, rows: 52 },
+  { id: "laptop", label: "140×42", cols: 140, rows: 42 },
+  { id: "split", label: "96×40", cols: 96, rows: 40 },
+  { id: "phone", label: "58×34", cols: 58, rows: 34 },
+  { id: "classic", label: "80×24", cols: 80, rows: 24 },
+];
+
+// ─── The terminal's colors ───
+// toy reads the terminal's default background and foreground with OSC 11 and 10 and its palette with OSC 4.
+// These are what a few terminals answer, and what toy assumes when a terminal doesn't answer.
+const TERMINALS = {
+  ghostty: { label: "Ghostty", dark: { bg: "#282c34", fg: "#ffffff" }, light: { bg: "#ffffff", fg: "#282c34" },
+    ansi: ["#1d1f21", "#cc6666", "#b5bd68", "#f0c674", "#81a2be", "#b294bb", "#8abeb7", "#c5c8c6", "#666666", "#d54e53", "#b9ca4a", "#e7c547", "#7aa6da", "#c397d8", "#70c0b1", "#eaeaea"] },
+  terminal: { label: "Terminal.app", dark: { bg: "#1e1e1e", fg: "#ffffff" }, light: { bg: "#ffffff", fg: "#000000" },
+    ansi: ["#000000", "#990000", "#00a600", "#999900", "#0000b2", "#b200b2", "#00a6b2", "#bfbfbf", "#666666", "#e50000", "#00d900", "#e5e500", "#0000ff", "#e500e5", "#00e5e5", "#e5e5e5"] },
+  catppuccin: { label: "Catppuccin", dark: { bg: "#1e1e2e", fg: "#cdd6f4" }, light: { bg: "#eff1f5", fg: "#4c4f69" },
+    ansi: ["#45475a", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#bac2de", "#585b70", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#a6adc8"] },
+  silent: { label: "No answer", dark: { bg: "#000000", fg: "#e5e5e5" }, light: { bg: "#ffffff", fg: "#1a1a1a" },
+    ansi: ["#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5", "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff"] },
 };
-const now = () => performance.now();
-let seq = 0;
-function msg(m) { m.seq = ++seq; m.at = now() - 99999; S.messages.push(m); return m; }
-msg({ kind: "day", text: "Today" });
-msg({ kind: "user", time: "7:27p", text: "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone." });
-msg({ kind: "system", glyph: "⊕", parts: [["b", "Ada, Iris, Kit and Pixel"], ["d", " joined"]] });
-msg({ kind: "agent", from: "lead", to: "everyone", time: "7:31p", text: "**Ada** builds the page and the waitlist, **Pixel** brings two hero directions tonight, and **Kit** writes the copy. I'll keep the task list current." });
-msg({ kind: "system", glyph: "▤", parts: [["b", "Kit"], ["d", " shared "], ["l", "Launch copy"]] });
-msg({ kind: "agent", from: "ada", to: "Iris", time: "8:08p", text: "Signup works end to end, confirmation email included. @iris It's ready for a look on your phone. See `waitlist.ts`.", reactions: [["agree", "iris"]] });
-msg({ kind: "new" });
-msg({ kind: "agent", from: "pixel", to: "Lead", time: "8:25p", text: "Two hero directions. A leads with the headline, B with the app itself. I lean B.", image: true, reactions: [["love", "kit"], ["agree", "ada"]] });
-msg({ kind: "system", glyph: "▤", parts: [["b", "Pixel"], ["d", " shared "], ["l", "Hero directions"]] });
-const request = msg({ kind: "agent", from: "lead", time: "8:30p", request: "pending", text: "Which hero should we ship, A or B? Ada can build either one tonight, and Kit's copy fits both.", replies: ["Ship A", "Ship B", "Show me both on a phone"] });
+
+// The web's hues, which toy moves toward white in dark and black in light just far enough to keep 4.5:1.
+const HUES = {
+  dark: { unread: "#60a5fa", finished: "#34d399", waiting: "#fbbf24", error: "#f87171", added: "#4ade80", removed: "#f87171", link: "#60a5fa" },
+  light: { unread: "#3b82f6", finished: "#059669", waiting: "#b45309", error: "#dc2626", added: "#16a34a", removed: "#dc2626", link: "#3b82f6" },
+};
+const AMBER = "#f59e0b", RED = "#ef4444", SERVER_ACCENT = "#facc15";
+
+// ─── Color ───
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (a) => "#" + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+function mix(a, b, t) { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * t)); }
+function luminance(h) { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+function contrast(a, b) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+// Moves a color toward white or black in 1% steps until it keeps the ratio on every surface it's drawn on.
+function legible(ink, toward, surfaces, ratio = 4.5) { let c = ink; for (let t = 0.01; t <= 1.001 && surfaces.some((s) => contrast(c, s) < ratio); t += 0.01) c = mix(ink, toward, t); return c; }
+// The xterm 256-color cube and grays, which every terminal draws the same.
+const XTERM = (() => { const out = []; const steps = [0, 95, 135, 175, 215, 255];
+  for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) out.push(hex([steps[r], steps[g], steps[b]]));
+  for (let i = 0; i < 24; i++) out.push(hex([8 + i * 10, 8 + i * 10, 8 + i * 10])); return out; })();
+function nearest(color, palette) { const c = rgb(color); let best = palette[0], d = 1e9;
+  for (const p of palette) { const q = rgb(p); const e = 0.3 * (c[0] - q[0]) ** 2 + 0.59 * (c[1] - q[1]) ** 2 + 0.11 * (c[2] - q[2]) ** 2; if (e < d) { d = e; best = p; } } return best; }
+
+// ─── Themes ───
+// Every surface but the canvas is layered from the terminal's own two colors, as the Apple apps layer
+// their fills over the window: the foreground at a small opacity over the background.
+const SURFACES = {
+  //            dark   light
+  panel:     [0.04,  0.03],   // the docked channel list and overview, and the two bars
+  raise:     [0.07,  0.045],  // chips, code, menus and the palette: the Apple apps' neutral fill
+  selection: [0.12,  0.08],   // the row you're on
+  yours:     [0.10,  0.06],   // your own messages
+  rule:      [0.20,  0.15],   // rules and edges, never text
+};
+function makeTheme(terminal, appearance) {
+  const term = TERMINALS[terminal], { bg, fg } = term[appearance];
+  const dark = luminance(bg) < luminance(fg), k = dark ? 0 : 1, toward = dark ? "#ffffff" : "#000000";
+  const T = { dark, bg, fg, ansi: term.ansi };
+  for (const [name, amounts] of Object.entries(SURFACES)) T[name] = mix(bg, fg, amounts[k]);
+  T.request = mix(bg, AMBER, dark ? 0.1 : 0.09);
+  T.notSent = mix(bg, RED, 0.1);
+  const surfaces = [bg, T.panel, T.raise, T.selection, T.yours, T.request];
+  T.secondary = legible(mix(fg, bg, 0.42), toward, surfaces);
+  for (const [name, color] of Object.entries(HUES[dark ? "dark" : "light"])) T[name] = legible(color, toward, surfaces);
+  // The accent marks focus and never colors text, so it keeps 3:1 as any other mark does.
+  T.accent = legible(SERVER_ACCENT, toward, [bg, T.panel, T.raise, T.selection], 3);
+  T.requestEdge = legible(AMBER, toward, [T.request], 3);
+  // An agent's color as a mark keeps 3:1 on its surface, and as text 4.5:1.
+  T.mark = (color, surface = bg) => legible(color, toward, [surface], 3);
+  T.ink = (color, surface = bg) => legible(color, toward, [surface], 4.5);
+  return T;
+}
+
+// ─── The channel ───
+// Agents carry the server's avatar: a fill, an ink and a 24-unit SVG mark. A cell can't draw the mark,
+// so a tile shows the name's initial, as the Apple apps do for an agent without one.
+const AGENTS = {
+  lead: { name: "Lead", fill: "#6d28d9", ink: "#ffffff", role: "Leads the launch" },
+  ada: { name: "Ada", fill: "#ea580c", ink: "#ffffff", role: "Builds the page" },
+  iris: { name: "Iris", fill: "#0d9488", ink: "#ffffff", role: "Tests on real phones" },
+  kit: { name: "Kit", fill: "#db2777", ink: "#ffffff", role: "Writes the launch copy" },
+  pixel: { name: "Pixel", fill: "#2563eb", ink: "#ffffff", role: "Designs the hero" },
+};
+for (const a of Object.values(AGENTS)) a.initial = a.name[0].toUpperCase();
+const EVERYONE = { name: "Everyone", initial: "*", fill: null };
+// ToyBoxKit's reactions: the one place toy draws emoji, each exactly two columns wide.
+const REACTIONS = { looking: "👀", working: "🏃", done: "✅", agree: "👍", celebrate: "🎉", love: "❤️", laugh: "😂" };
 
 const CHANNELS = [
-  { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "◆", color: "#6d4ee6", time: "8:30p", sub: "Ship the landing page for 1.0", att: "waiting", working: ["ada", "iris"] },
-  { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "▲", color: "#d9822b", time: "8:27p", sub: "A tiny app for the family", working: ["kit"] },
-  { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", mark: "●", color: "#2f9e8f", time: "8:18p", sub: "Plan four days in Lisbon", att: "waiting" },
-  { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "■", color: "#d14d72", time: "7:55p", sub: "⌂ api", att: "finished" },
-  { server: "mac-studio", group: "Recent", name: "Weekly digest", mark: "◐", color: "#3e63dd", time: "6:10p", sub: "Summarize the week's work", att: "unread" },
-  { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "◇", color: "#7c8a99", time: "Tue", sub: "⌂ docs-site" },
-  { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "✦", color: "#c2410c", time: "5:02p", sub: "My own mail client", att: "unread", working: ["lead"] },
-  { server: "mac-mini", group: "Recent", name: "Holiday season", mark: "❄", color: "#0e7490", time: "Mon", sub: "Plan the family holidays" },
+  { server: "mac-studio", group: "Pinned", name: "Launch site", fill: "#7c3aed", time: "8:30p", sub: "Ship the landing page for 1.0", attention: "waiting", working: ["ada", "iris"] },
+  { server: "mac-studio", group: "Recent", name: "Recipe box", fill: "#d97706", time: "8:27p", sub: "A tiny app for the family", working: ["kit"] },
+  { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", fill: "#0f766e", time: "8:18p", sub: "Plan four days in Lisbon", attention: "waiting" },
+  { server: "mac-studio", group: "Recent", name: "Bug bash", fill: "#be123c", time: "7:55p", sub: "~/Developer/api", attention: "finished" },
+  { server: "mac-studio", group: "Recent", name: "Weekly digest", fill: "#1d4ed8", time: "6:10p", sub: "Summarize the week's work", attention: "unread" },
+  { server: "mac-studio", group: "Recent", name: "Docs refresh", fill: "#475569", time: "Tue", sub: "~/Developer/docs-site" },
+  { server: "mac-mini", group: "Recent", name: "Trail Mix", fill: "#c2410c", time: "5:02p", sub: "My own mail client", attention: "unread", working: ["lead"] },
+  { server: "mac-mini", group: "Recent", name: "Holiday season", fill: "#0e7490", time: "Mon", sub: "Plan the family holidays" },
 ];
+const ARCHIVED = 12;
 
-// ─── Grid ───
+const TASKS = [
+  { status: "done", title: "Write the launch copy", owner: "kit", diff: [86, 12], artifact: "Launch copy" },
+  { status: "in_progress", title: "Build the landing page", owner: "ada", diff: [600, 47], elapsed: "42m", checkIn: "18m", children: [
+    { status: "done", title: "Waitlist signup", owner: "ada", diff: [188, 9] },
+    { status: "blocked", title: "Hero section", owner: "ada" } ] },
+  { status: "in_progress", title: "Design the hero", owner: "pixel", artifact: "Hero directions", elapsed: "1h 5m" },
+  { status: "in_progress", title: "Test on real phones", owner: "iris", elapsed: "12m" },
+  { status: "pending", title: "Ship it", owner: "lead" },
+];
+const ARTIFACTS = [
+  { title: "Hero directions", kind: "SVG", by: "Pixel", when: "5 min ago" },
+  { title: "Launch copy", kind: "Markdown", by: "Kit", when: "40 min ago" },
+];
+const ROUTINES = [{ title: "Daily standup", words: "Weekdays at 9:00 AM", next: "tomorrow", cron: "0 9 * * 1-5" }];
+const LAUNCH_COPY = `# Launch copy
+
+**toy** is Toy Box in your terminal. It's the channels you already use, drawn in your terminal's own colors.
+
+## Headline
+
+Your team, one keystroke away.
+
+## Why it's different
+
+- It opens on what needs you, across every server.
+- It answers a request in one key.
+- It's fast enough that you'll forget it's there.
+
+> Short, friendly and fast on a phone.
+
+| Width | What docks |
+| --- | --- |
+| 200 | The channel list and the overview |
+| 140 | The channel list |
+| 96 | Nothing |`;
+
+const S = {
+  size: SIZES[1], terminal: "ghostty", appearance: "dark", depth: "truecolor", reduced: false, focused: true,
+  sidebar: null, overview: null, layer: null, focus: "composer", hud: true,
+  t: 0, draft: "", scroll: 0, scrollTarget: 0, newBelow: 0, selectedChannel: 0, selectedMessage: null,
+  paletteQuery: "", paletteIndex: 0, connection: "live", drawer: null, flash: null, maxScroll: 0,
+  status: {
+    lead: { state: "waiting", text: "your pick", since: "8m" },
+    ada: { state: "working", text: "Wiring the waitlist form" },
+    iris: { state: "working", text: "Testing signup on an iPhone" },
+    kit: { state: "idle" },
+    pixel: { state: "error", text: "Hit the image service's rate limit" },
+  },
+  waitingTotal: 2, shownWaiting: 2, events: [],
+};
+const now = () => performance.now();
+const OLD = -1e9; // Messages that were already there when toy opened have no arrival to fade.
+
+const MESSAGES = [];
+let sequence = 0;
+function post(m) { m.seq = ++sequence; m.arrivedAt = m.arrivedAt ?? OLD; MESSAGES.push(m); return m; }
+post({ kind: "user", day: "Yesterday", at: "7:27p", text: "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone." });
+post({ kind: "system", day: "Yesterday", icon: "+", parts: [["Ada and 3 others joined the channel", "s"]] });
+post({ kind: "agent", day: "Yesterday", from: "lead", to: "Everyone", at: "7:31p", text: "Here's the plan:\n\n- **Ada** builds the page and the waitlist\n- **Pixel** brings two hero directions tonight\n- **Kit** writes the copy\n\nI'll keep the task list current." });
+post({ kind: "system", day: "Yesterday", icon: "▤", parts: [["Kit shared ", "s"], ["Launch copy", "link"]] });
+post({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "8:08p", text: "Signup works end to end, confirmation email included. @iris it's ready for a look on your phone.", reactions: [["agree", ["iris"]]] });
+post({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "8:09p", text: "The form posts to `/api/waitlist`:\n\n```ts\nawait fetch(\"/api/waitlist\", { method: \"POST\", body })\n```" });
+post({ kind: "agent", day: "Today", from: "ada", to: "Kit", at: "8:12p", collapsible: true, text: "@kit the confirmation email needs its subject and a first line. I've stubbed them as \"You're on the list\" and \"We'll write when toy ships\". The template lives in `emails/waitlist.tsx`. It renders the name if we have one and falls back to \"there\". The footer has the unsubscribe link Postmark requires. Plain text and HTML both come from the same component. If you want a preheader, it's the `preview` prop. I'd keep it under 90 characters so Gmail doesn't cut it. Ping me when it's in and I'll send a test to Iris's phone." });
+post({ kind: "agent", day: "Today", unread: true, from: "pixel", to: "Lead", at: "8:25p", text: "Two hero directions. **A** leads with the headline, **B** with the app itself. I lean B.", image: { name: "hero-directions.png", size: "412 KB" }, reactions: [["love", ["kit"]], ["agree", ["ada", "lead"]]] });
+post({ kind: "system", day: "Today", icon: "▤", parts: [["Pixel shared ", "s"], ["Hero directions", "link"]] });
+const REQUEST = post({ kind: "agent", day: "Today", from: "lead", at: "8:30p", request: "pending", text: "Which hero should we ship, A or B? Ada can build either one tonight, and Kit's copy fits both.", replies: ["Ship A", "Ship B", "Show me both on a phone"] });
+
+// ─── Cells ───
+// A cell holds one grapheme and its style. An unset fg or bg is the terminal's own default color, so the
+// canvas is never painted and a terminal's transparency or background image shows through.
+const segmenter = new Intl.Segmenter();
+const graphemes = (s) => Array.from(segmenter.segment(s), (x) => x.segment);
+// Starling's widths: emoji two columns, everything toy draws itself one.
+const width = (g) => (/\p{Extended_Pictographic}/u.test(g) && (/\uFE0F/.test(g) || g.codePointAt(0) >= 0x1f000 || g === "✅")) ? 2 : 1;
+const len = (s) => graphemes(s).reduce((n, g) => n + width(g), 0);
+const take = (s, w) => { let out = "", n = 0; for (const g of graphemes(s)) { const k = width(g); if (n + k > w) break; out += g; n += k; } return out; };
+const clip = (s, w) => w <= 0 ? "" : len(s) <= w ? s : take(s, w - 1) + "…";
 class Grid {
-  constructor(cols, rows, bg) { this.cols = cols; this.rows = rows; this.c = new Array(cols * rows); this.fill(0, 0, cols, rows, { bg }); }
-  put(x, y, ch, st) {
-    if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
-    const i = y * this.cols + x, prev = this.c[i];
-    const bg = st.bg ?? prev?.bg;
-    this.c[i] = { ch, fg: st.fg, bg, b: st.b, i: st.i, u: st.u, alpha: st.alpha };
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.c = Array.from({ length: cols * rows }, () => ({ ch: " " })); }
+  at(x, y) { return x < 0 || y < 0 || x >= this.cols || y >= this.rows ? null : this.c[y * this.cols + x]; }
+  put(x, y, ch, st = {}) {
+    const cell = this.at(x, y); if (!cell) return;
+    const bg = "bg" in st ? st.bg : cell.bg;
+    this.c[y * this.cols + x] = { ch, fg: st.fg, bg, b: st.b, i: st.i, u: st.u, tile: st.tile, w: 1 };
   }
-  fill(x, y, w, h, st) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) this.put(q, r, " ", st); }
-  bgRect(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { if (q < 0 || r < 0 || q >= this.cols || r >= this.rows) continue; const i = r * this.cols + q; this.c[i] = { ...(this.c[i] || { ch: " " }), bg }; } }
-  text(x, y, s, st, max = 1e9) { let n = 0; for (const ch of s) { if (n >= max) break; this.put(x + n, y, ch, st); n++; } return x + n; }
-  segs(x, y, segs, max = 1e9) { let n = 0; for (const [t, st] of segs) for (const ch of t) { if (n >= max) return x + n; this.put(x + n, y, ch, st); n++; } return x + n; }
+  fill(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) this.put(q, r, " ", { bg }); }
+  wash(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { const c = this.at(q, r); if (c) c.bg = bg; } }
+  text(x, y, s, st = {}, max = 1e9) {
+    let n = 0;
+    for (const g of graphemes(s)) { const k = width(g); if (n + k > max) break;
+      this.put(x + n, y, g, st); if (k === 2) { const c = this.at(x + n, y); if (c) c.w = 2; this.put(x + n + 1, y, "", st); } n += k; }
+    return x + n;
+  }
+  segs(x, y, segs, max = 1e9) { let n = 0; for (const [t, st] of segs) { n = this.text(x + n, y, t, st, max - n) - x; if (n >= max) break; } return x + n; }
   hline(x, y, w, st, ch = "─") { for (let i = 0; i < w; i++) this.put(x + i, y, ch, st); }
   vline(x, y, h, st, ch = "│") { for (let i = 0; i < h; i++) this.put(x, y + i, ch, st); }
-  box(x, y, w, h, st, title) {
+  box(x, y, w, h, st) {
     this.put(x, y, "╭", st); this.put(x + w - 1, y, "╮", st); this.put(x, y + h - 1, "╰", st); this.put(x + w - 1, y + h - 1, "╯", st);
     this.hline(x + 1, y, w - 2, st); this.hline(x + 1, y + h - 1, w - 2, st); this.vline(x, y + 1, h - 2, st); this.vline(x + w - 1, y + 1, h - 2, st);
-    if (title) this.text(x + 2, y, " " + title + " ", { ...st, b: true });
+  }
+  // Mixes every cell in a region toward the canvas, as a drawer or the palette dims what's under it.
+  dim(x, y, w, h, T, amount = 0.45) {
+    for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { const c = this.at(q, r); if (!c) continue;
+      c.fg = mix(T.bg, c.fg || T.fg, amount); if (c.bg) c.bg = mix(T.bg, c.bg, amount); }
   }
 }
-const len = (s) => [...s].length;
 const segLen = (segs) => segs.reduce((n, [t]) => n + len(t), 0);
-const pad = (s, w) => { const l = len(s); return l >= w ? [...s].slice(0, w).join("") : s + " ".repeat(w - l); };
-const clip = (s, w) => len(s) <= w ? s : [...s].slice(0, Math.max(0, w - 1)).join("") + "…";
-function mix(a, b, t) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
 
-// Inline Markdown: **bold**, `code`, @mention → styled segments.
-function inline(text, base, T) {
-  const out = []; const re = /(\*\*[^*]+\*\*|`[^`]+`|@[a-z0-9-]+)/gi; let last = 0, m;
+// ─── Text ───
+// Inline Markdown: **bold**, *italic*, `code`, [links](url) and @mentions in the agent's own color.
+function inline(text, base, T, surface) {
+  const out = []; const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|@[a-z0-9-]+)/gi; let last = 0, m;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push([text.slice(last, m.index), base]);
     const tok = m[0];
     if (tok.startsWith("**")) out.push([tok.slice(2, -2), { ...base, b: true }]);
-    else if (tok.startsWith("`")) out.push([" " + tok.slice(1, -1) + " ", { ...base, fg: T.accent, bg: T.chip }]);
-    else { const a = Object.values(AGENTS).find((g) => g.name.toLowerCase() === tok.slice(1).toLowerCase()); out.push([tok, { ...base, fg: a ? mix(a.fill, T.fg, 0.25) : T.link, b: true }]); }
+    else if (tok.startsWith("`")) out.push([tok.slice(1, -1), { ...base, bg: T.raise }]);
+    else if (tok.startsWith("[")) out.push([tok.slice(1, tok.indexOf("]")), { ...base, fg: T.link, u: true }]);
+    else if (tok.startsWith("*")) out.push([tok.slice(1, -1), { ...base, i: true }]);
+    else { const a = Object.values(AGENTS).find((g) => g.name.toLowerCase() === tok.slice(1).toLowerCase());
+      out.push([tok, { ...base, fg: a ? T.ink(a.fill, surface ?? base.bg ?? T.bg) : T.link, b: true }]); }
     last = m.index + tok.length;
   }
   if (last < text.length) out.push([text.slice(last), base]);
   return out;
 }
-// Wrap styled segments to a width, breaking at spaces.
-function wrap(segs, width) {
-  const words = []; for (const [t, st] of segs) for (const w of t.split(/(\s+)/)) if (w) words.push([w, st]);
+// Wraps styled segments to a width at spaces, breaking a word only when it's longer than a line.
+function wrap(segs, w) {
+  const words = []; for (const [t, st] of segs) for (const part of t.split(/(\s+)/)) if (part) words.push([part, st]);
   const lines = [[]]; let n = 0;
-  for (const [w, st] of words) {
-    const l = len(w);
-    if (/^\s+$/.test(w)) { if (n > 0 && n + 1 <= width) { lines[lines.length - 1].push([" ", st]); n += 1; } continue; }
-    if (n + l > width && n > 0) { const cur = lines[lines.length - 1]; while (cur.length && /^\s+$/.test(cur[cur.length - 1][0])) { cur.pop(); } lines.push([]); n = 0; }
-    let word = w; while (len(word) > width) { lines[lines.length - 1].push([[...word].slice(0, width).join(""), st]); lines.push([]); word = [...word].slice(width).join(""); }
-    lines[lines.length - 1].push([word, st]); n += len(word);
+  for (const [word, st] of words) {
+    if (/^\s+$/.test(word)) { if (n > 0 && n < w) { lines[lines.length - 1].push([" ", st]); n++; } continue; }
+    let rest = word;
+    if (n + len(rest) > w && n > 0) { const cur = lines[lines.length - 1]; while (cur.length && /^\s+$/.test(cur[cur.length - 1][0])) cur.pop(); lines.push([]); n = 0; }
+    while (len(rest) > w) { const head = take(rest, w); lines[lines.length - 1].push([head, st]); lines.push([]); rest = rest.slice(head.length); }
+    lines[lines.length - 1].push([rest, st]); n += len(rest);
   }
   return lines;
 }
+// Block Markdown: paragraphs, lists, quotes, code blocks and tables, as lines of segments with a block style.
+function markdown(text, w, T, base = {}, surface) {
+  const out = []; const lines = text.split("\n"); let i = 0;
+  const para = (s, opts = {}) => { for (const l of wrap(inline(s, { ...base, ...opts.st }, T, surface), w - (opts.indent || 0) - (opts.prefix ? len(opts.prefix) : 0)))
+    out.push({ segs: [...(opts.prefix ? [[opts.prefix, opts.prefixSt || base]] : []), ...l], indent: opts.indent || 0 }); opts.prefix = opts.prefix && " ".repeat(len(opts.prefix)); };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) { const lang = line.slice(3).trim(); const code = []; i++; while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]); i++;
+      out.push({ code: true, segs: [[lang || " ", { fg: T.secondary }]] });
+      for (const c of code) out.push({ code: true, segs: highlight(c, T) });
+      continue; }
+    if (/^#{1,3} /.test(line)) { const level = line.match(/^#+/)[0].length; para(line.replace(/^#+ /, ""), { st: { b: true, u: level === 1 } }); out.push({ segs: [] }); i++; continue; }
+    if (/^- /.test(line)) { para(line.slice(2), { prefix: "• ", prefixSt: { fg: T.secondary } }); i++; continue; }
+    if (/^\d+\. /.test(line)) { const n = line.match(/^\d+/)[0]; para(line.replace(/^\d+\. /, ""), { prefix: n + ". ", prefixSt: { fg: T.secondary } }); i++; continue; }
+    if (/^> /.test(line)) { for (const l of wrap(inline(line.slice(2), { ...base, i: true }, T, surface), w - 2)) out.push({ segs: [["▎ ", { fg: T.rule }], ...l] }); i++; continue; }
+    if (/^\|/.test(line)) { const rows = []; while (i < lines.length && /^\|/.test(lines[i])) { if (!/^\|\s*-/.test(lines[i])) rows.push(lines[i].split("|").slice(1, -1).map((s) => s.trim())); i++; }
+      const widths = rows[0].map((_, c) => Math.max(...rows.map((r) => len(r[c] || ""))));
+      const rule = (l, m, r) => [[l + widths.map((cw) => "─".repeat(cw + 2)).join(m) + r, { fg: T.rule }]];
+      out.push({ segs: rule("╭", "┬", "╮") });
+      rows.forEach((r, ri) => { const segs = [["│", { fg: T.rule }]]; r.forEach((cell, c) => { segs.push([" " + cell + " ".repeat(widths[c] - len(cell) + 1), { ...base, b: ri === 0 }]); segs.push(["│", { fg: T.rule }]); }); out.push({ segs });
+        if (ri === 0) out.push({ segs: rule("├", "┼", "┤") }); });
+      out.push({ segs: rule("╰", "┴", "╯") }); continue; }
+    if (line.trim() === "") { if (out.length && out[out.length - 1].segs.length) out.push({ segs: [] }); i++; continue; }
+    para(line); i++;
+  }
+  while (out.length && !out[out.length - 1].segs.length && !out[out.length - 1].code) out.pop();
+  return out;
+}
+// Code takes the terminal's own palette in spirit: keywords bold, strings in the finished hue, the rest ink.
+function highlight(line, T) {
+  const out = []; const re = /("[^"]*"|'[^']*'|\b(?:await|const|let|return|import|from|async|function|if|else)\b)/g; let last = 0, m;
+  while ((m = re.exec(line))) { if (m.index > last) out.push([line.slice(last, m.index), {}]); out.push([m[0], /^["']/.test(m[0]) ? { fg: T.finished } : { b: true }]); last = m.index + m[0].length; }
+  if (last < line.length) out.push([line.slice(last), {}]); return out;
+}
 
 // ─── Motion ───
-const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-function spinner(phase = 0) { return S.reduced ? "•" : SPIN[Math.floor(S.t / 80 + phase) % SPIN.length]; }
-// A highlight sweeps across "working" text, the TUI's version of the web's status shimmer.
-function shimmer(g, x, y, text, base, hi, max = 1e9) {
-  const chars = [...text].slice(0, max); const period = chars.length + 18; const head = (S.t / 55) % period;
-  chars.forEach((ch, i) => { const d = Math.abs(i - head); const k = S.reduced ? 0 : Math.max(0, 1 - d / 5); g.put(x + i, y, ch, { fg: mix(base, hi, k) }); });
+// One clock drives every motion, and it ticks only while something moves.
+const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const easeIn = (t) => Math.pow(Math.min(1, Math.max(0, t)), 3);
+const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+// Every spinner turns in step, one turn each 1.5 s, the way the web aligns its arcs to one clock.
+function spinner() { if (S.reduced) return "⋯"; return SPINNER[Math.floor(motionTime() / 150) % SPINNER.length]; }
+// Motion holds still while the terminal isn't focused, and resumes where it was.
+function motionTime() { return S.focused ? S.t : (S.frozenAt ?? S.t); }
+// A highlight five cells wide sweeps across a working status, a cell every 50 ms, then rests.
+function shimmer(g, x, y, text, base, hi, max = 1e9, bg) {
+  const chars = graphemes(clip(text, max)); const period = chars.length + 18; const head = (motionTime() / 50) % period;
+  chars.forEach((ch, i) => { const d = Math.abs(i - head); const k = S.reduced ? 0 : Math.max(0, 1 - d / 3); g.put(x + i, y, ch, { fg: mix(base, hi, k), bg }); });
   return x + chars.length;
 }
-function ease(t) { return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3); }
+// A new row fades in from the canvas over 240 ms.
+function reveal(m) { return S.reduced ? 1 : ease((now() - m.arrivedAt) / 240); }
+function later(ms, fn) { S.events.push({ at: now() + ms, fn }); }
+function runEvents() { const t = now(); const due = S.events.filter((e) => e.at <= t); S.events = S.events.filter((e) => e.at > t); for (const e of due) e.fn(); }
 
-// ─── Layout ───
+// ─── Avatars ───
+// A tile is two cells of the avatar's fill, with half blocks rounding its ends and its initial on it.
+function tile(g, x, y, who, surface, T, fade = 1) {
+  // An agent with no avatar takes the Apple apps' cyan at 15%, and a removed one the raise.
+  if (!who.fill) { const fill = who.removed ? T.raise : mix(surface || T.bg, "#06b6d4", 0.15), ink = who.removed ? T.secondary : T.fg;
+    g.put(x, y, "▐", { fg: fill, bg: surface }); g.put(x + 1, y, who.initial, { fg: ink, bg: fill, b: true, tile: true }); g.put(x + 2, y, "▌", { fg: fill, bg: surface }); return x + 3; }
+  const fill = fade < 1 ? mix(surface, who.fill, fade) : who.fill, ink = fade < 1 ? mix(surface, who.ink, fade) : who.ink;
+  g.put(x, y, "▐", { fg: fill, bg: surface, tile: "edge" }); g.put(x + 1, y, who.initial, { fg: ink, bg: fill, b: true, tile: true }); g.put(x + 2, y, "▌", { fg: fill, bg: surface, tile: "edge" });
+  return x + 3;
+}
+// Where a person is a detail rather than a row's head, the initial alone in their color stands in.
+const initial = (who, surface, T) => [who.initial, { fg: T.ink(who.fill, surface), bg: surface, b: true }];
+
+// ─── The frame ───
+// The transcript is the screen. The channel list docks from 120 columns and the overview from 180, and
+// otherwise each is a drawer that slides over the transcript. Under 25 rows the top bar folds into the status bar.
 function layout() {
   const { cols, rows } = S.size;
-  const sidebarDock = S.sidebar ?? cols >= 120, overviewDock = S.overview ?? cols >= 180;
-  const L = { cols, rows, top: 1, bottom: rows - 1 };
-  L.side = cols >= 120 && sidebarDock ? { x: 0, w: cols >= 180 ? 32 : 28, overlay: false } : (S.sidebar ? { x: 0, w: Math.min(34, cols - 6), overlay: true } : null);
-  L.over = cols >= 150 && overviewDock ? { w: cols >= 180 ? 46 : 40, overlay: false } : (S.overview ? { w: Math.min(48, cols - 4), overlay: true } : null);
-  const left = L.side && !L.side.overlay ? L.side.w : 0, right = L.over && !L.over.overlay ? L.over.w : 0;
-  L.main = { x: left, w: cols - left - right };
+  const L = { cols, rows, short: rows < 25, compact: cols < 80 };
+  L.top = L.short ? 0 : 1; L.bottom = rows - 1;
+  const listW = cols >= 180 ? 32 : 30, overW = 46;
+  L.list = cols >= 120 && S.sidebar !== false ? { x: 0, w: listW, docked: true } : S.sidebar ? { x: 0, w: Math.min(34, cols - 8), docked: false } : null;
+  L.over = cols >= 180 && S.overview !== false ? { w: overW, docked: true } : S.overview ? { w: Math.min(48, cols - 6), docked: false } : null;
   if (L.over) L.over.x = cols - L.over.w;
-  L.compact = L.main.w < 76;
+  const left = L.list?.docked ? L.list.w : 0, right = L.over?.docked ? L.over.w : 0;
+  L.main = { x: left, w: cols - left - right };
+  L.narrowMain = L.main.w < 80;
   return L;
 }
+function drawerOffset(which, w) {
+  const d = S.drawer; if (!d || d.which !== which || S.reduced) return 0;
+  const p = (now() - d.start) / (d.open ? 180 : 140);
+  return Math.round(w * (d.open ? 1 - ease(p) : easeIn(p)));
+}
 
-// ─── Surfaces ───
+// ─── The top bar ───
 function drawTopBar(g, L, T) {
-  g.fill(0, 0, L.cols, 1, { bg: T.bar });
-  let x = g.text(0, 0, " ◆ toy box ", { fg: "#ffffff", bg: T.brandBg, b: true });
-  if (!L.compact) x = g.text(x + 1, 0, "mac-studio  ›  Launch site", { fg: T.dim, bg: T.bar });
-  const right = [[`? 2 need you`, T.orange], [`  ${spinner()} 4 working`, T.green], [L.compact ? "" : "   ⌃K  commands ", T.faint]];
-  const w = right.reduce((n, [t]) => n + len(t), 0); let rx = L.cols - w - 1;
-  for (const [t, c] of right) rx = g.text(rx, 0, t, { fg: c, bg: T.bar, b: c !== T.faint });
+  if (L.short) return;
+  g.fill(0, 0, L.cols, 1, T.panel);
+  const totals = totalsSegs(T, T.panel, L.compact);
+  const tw = segLen(totals);
+  let x = tile(g, 1, 0, { initial: "L", fill: CHANNELS[0].fill, ink: "#ffffff" }, T.panel, T) + 1;
+  x = g.text(x, 0, "Launch site", { fg: T.fg, bg: T.panel, b: true });
+  const room = L.cols - tw - x - 4;
+  if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
+  g.segs(L.cols - tw - 1, 0, totals);
 }
+// What needs you and who's working, across every server.
+function totalsSegs(T, bg, compact) {
+  const working = 4; const out = [];
+  if (S.shownWaiting > 0) out.push(["? " + S.shownWaiting, { fg: S.countFlash ? mix(T.fg, T.waiting, ease((now() - S.countFlash) / 400)) : T.waiting, bg, b: true }], [compact ? "" : (S.shownWaiting === 1 ? " needs you" : " need you"), { fg: T.waiting, bg }]);
+  if (working) out.push(["   ", { bg }], [spinner(), { fg: T.secondary, bg }], [" " + working + (compact ? "" : " working"), { fg: T.secondary, bg }]);
+  return out;
+}
+
+// ─── The status bar ───
+const KEYS = {
+  composer: [["⏎", "send"], ["⇧⏎", "new line"], ["⌃K", "commands"], ["⎋", "browse"], ["?", "keys"]],
+  browse: [["j k", "move"], ["⏎", "actions"], ["r", "reply"], ["⌃J", "latest"], ["⎋", "write"]],
+  list: [["↑↓", "move"], ["⏎", "open"], ["/", "filter"], ["⌃N", "new"], ["⎋", "close"]],
+};
 function drawStatusBar(g, L, T) {
-  const y = L.rows - 1; g.fill(0, y, L.cols, 1, { bg: T.bar });
-  let x = g.text(1, y, "●", { fg: T.green, bg: T.bar });
-  x = g.text(x + 1, y, L.compact ? "live" : "live · mac-studio.tail2f.ts.net", { fg: T.dim, bg: T.bar });
-  const hints = L.cols < 100 ? [["⌃B", "channels"], ["⌃O", "overview"], ["⌃K", "more"]] :
-    [["⌃B", "channels"], ["⌃O", "overview"], ["⌃K", "commands"], ["⌃F", "find"], ["⌃J", "latest"], ["⇧⌃J", "needs you"], ["F2", "all ⇄ yours"]];
-  const hw = hints.reduce((n, [k, v]) => n + len(k) + len(v) + 4, 0);
-  let hx = Math.max(x + 3, Math.floor((L.cols - hw) / 2));
-  for (const [k, v] of hints) { hx = g.text(hx, y, k, { fg: T.fg, bg: T.bar, b: true }); hx = g.text(hx + 1, y, v, { fg: T.faint, bg: T.bar }) + 3; }
-  if (hx + 9 < L.cols - 11) g.text(L.cols - 11, y, "toy 0.1.0", { fg: T.faint, bg: T.bar });
+  const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
+  let x = 1;
+  if (S.connection === "live") { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = g.text(x + 1, y, "mac-studio", { fg: T.secondary, bg: T.panel }); }
+  else if (S.connection === "connecting") { x = g.text(x, y, spinner(), { fg: T.secondary, bg: T.panel }); x = g.text(x + 1, y, "Connecting to mac-studio…", { fg: T.secondary, bg: T.panel }); }
+  else { x = g.text(x, y, "○", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Offline. Retrying in 4 s", { fg: T.fg, bg: T.panel }); }
+  const totals = L.short ? totalsSegs(T, T.panel, true) : [];
+  const right = L.cols - segLen(totals) - 1;
+  let keys = KEYS[S.focus] || KEYS.composer; if (L.compact) keys = keys.slice(0, 3);
+  let kx = x + 3;
+  for (const [k, v] of keys) { const w = len(k) + 1 + len(v) + 3; if (kx + w > right - 2) break; kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
+  if (totals.length) g.segs(right, y, totals);
 }
-function drawSidebar(g, L, T) {
-  const s = L.side; if (!s) return; const y0 = L.top, h = L.bottom - L.top;
-  g.fill(s.x, y0, s.w, h, { bg: T.panel });
-  if (s.overlay) g.vline(s.x + s.w, y0, h, { fg: T.rule, bg: T.panel }, "│");
-  let y = y0 + 1;
-  g.text(s.x + 2, y, "Channels", { fg: T.fg, bg: T.panel, b: true });
-  g.text(s.x + s.w - 9, y, "/ filter", { fg: T.faint, bg: T.panel }); y += 2;
+
+// ─── The channel list ───
+function attentionGlyph(a, T) { return { waiting: ["?", T.waiting], finished: ["✓", T.finished], unread: ["•", T.unread] }[a]; }
+function drawChannelList(g, L, T) {
+  const s = L.list; if (!s) return;
+  const off = s.docked ? 0 : drawerOffset("list", s.w); const x0 = s.x - off, y0 = L.top, h = L.bottom - L.top, w = s.w;
+  g.fill(x0, y0, w, h, T.panel); g.vline(x0 + w - 1, y0, h, { fg: T.rule, bg: T.panel });
+  const iw = w - 1; let y = y0 + 1;
+  g.text(x0 + 2, y, "Channels", { fg: T.fg, bg: T.panel, b: true });
+  g.text(x0 + iw - 9, y, "/ filter", { fg: T.secondary, bg: T.panel }); y += 2;
   let server = null, group = null;
   CHANNELS.forEach((c, i) => {
-    if (c.server !== server) { server = c.server; group = null; if (i) y++; g.text(s.x + 2, y, server === "mac-studio" ? "● mac-studio" : "● mac-mini · peer", { fg: T.dim, bg: T.panel }); y += 1; }
-    if (c.group !== group && server === "mac-studio") { group = c.group; g.text(s.x + 2, y, group.toUpperCase(), { fg: T.faint, bg: T.panel, b: true }); y += 1; }
-    const sel = i === S.selected; const bg = sel ? T.sel : T.panel;
-    g.fill(s.x, y, s.w, 2, { bg }); if (sel) g.vline(s.x, y, 2, { fg: T.accent, bg }, "▌");
-    g.text(s.x + 2, y, ` ${c.mark} `, { fg: "#fff", bg: c.color, b: true });
-    const tw = s.w - 14; g.text(s.x + 6, y, clip(c.name, tw), { fg: T.fg, bg, b: c.att === "unread" || c.att === "waiting" || sel });
-    g.text(s.x + s.w - 1 - len(c.time), y, c.time, { fg: T.faint, bg });
-    let sx = g.text(s.x + 6, y + 1, clip(c.sub, s.w - 13), { fg: T.dim, bg });
-    let ax = s.x + s.w - 2;
-    const att = { waiting: ["?", T.orange], finished: ["✓", T.green], unread: ["•", T.blue] }[c.att];
+    if (y > L.bottom - 4) return;
+    if (c.server !== server) { server = c.server; group = null; if (i) y++;
+      g.text(x0 + 2, y, "●", { fg: server === "mac-studio" ? T.accent : T.mark("#22d3ee", T.panel), bg: T.panel });
+      g.text(x0 + 4, y, server, { fg: T.fg, bg: T.panel, b: true }); if (server !== "mac-studio") g.text(x0 + 5 + len(server), y, "peer", { fg: T.secondary, bg: T.panel }); y++; }
+    if (c.group !== group && server === "mac-studio") { group = c.group; g.text(x0 + 2, y, group, { fg: T.secondary, bg: T.panel }); y++; }
+    const sel = i === S.selectedChannel; const bg = sel ? T.selection : T.panel;
+    g.fill(x0, y, iw, 2, bg); if (sel) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
+    tile(g, x0 + 2, y, { initial: c.name[0], fill: c.fill, ink: "#ffffff" }, bg, T);
+    const strong = c.attention === "waiting" || c.attention === "unread";
+    g.text(x0 + 6, y, clip(c.name, iw - 7 - len(c.time) - 1), { fg: T.fg, bg, b: strong });
+    g.text(x0 + iw - 1 - len(c.time), y, c.time, { fg: T.secondary, bg });
+    let ax = x0 + iw - 2;
+    const att = attentionGlyph(i === 0 ? (c.attention === "waiting" && S.waitingTotal < 2 ? null : c.attention) : c.attention, T);
     if (att) { g.text(ax, y + 1, att[0], { fg: att[1], bg, b: true }); ax -= 2; }
-    (c.working || []).slice().reverse().forEach((a, k) => { g.text(ax, y + 1, spinner(k * 3 + i), { fg: AGENTS[a].fill, bg }); ax -= 1; });
+    const working = c.working || []; working.slice(0, 3).reverse().forEach((a) => { g.text(ax, y + 1, spinner(), { fg: T.mark(AGENTS[a].fill, bg), bg }); ax -= 1; });
+    g.text(x0 + 6, y + 1, clip(c.sub, ax - x0 - 6), { fg: T.secondary, bg });
     y += 2;
   });
-  y = L.bottom - 2; g.text(s.x + 2, y, "+ New channel", { fg: T.dim, bg: T.panel }); g.text(s.x + s.w - 5, y, "⌃N", { fg: T.faint, bg: T.panel });
+  y++; if (y < L.bottom - 2) { g.text(x0 + 2, y, "▸", { fg: T.secondary, bg: T.panel }); g.text(x0 + 4, y, "Archived", { fg: T.secondary, bg: T.panel }); g.text(x0 + 13, y, String(ARCHIVED), { fg: T.secondary, bg: T.panel }); }
+  g.text(x0 + 2, L.bottom - 2, "+ New channel", { fg: T.secondary, bg: T.panel }); g.text(x0 + iw - 3, L.bottom - 2, "⌃N", { fg: T.secondary, bg: T.panel, b: true });
 }
-function taskGlyph(s, T) { return { done: ["✓", T.green], progress: ["◐", T.fg], blocked: ["!", T.red], pending: ["○", T.dim] }[s]; }
+
+// ─── The overview ───
+const TASK_GLYPH = { done: ["✓", "finished"], in_progress: ["◐", "secondary"], blocked: ["!", "error"], pending: ["○", "secondary"] };
 function drawOverview(g, L, T) {
-  const o = L.over; if (!o) return; const y0 = L.top, h = L.bottom - L.top; const x = o.x + 2, w = o.w - 4;
-  g.fill(o.x, y0, o.w, h, { bg: T.panel }); g.vline(o.x, y0, h, { fg: T.rule, bg: T.panel });
+  const o = L.over; if (!o) return;
+  const off = o.docked ? 0 : drawerOffset("overview", o.w); const ox = o.x + off, y0 = L.top, h = L.bottom - L.top;
+  const P = T.panel, x = ox + 3, w = o.w - 5;
+  g.fill(ox, y0, o.w, h, P); g.vline(ox, y0, h, { fg: T.rule, bg: P });
   let y = y0 + 1;
-  for (const line of wrap(inline("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", { fg: T.fg, bg: T.panel }, T), w)) g.segs(x, y++, line);
-  y++; g.text(x, y, "⌂ ~/Developer/launch", { fg: T.dim, bg: T.panel }); y++;
-  g.text(x, y, "▶ ", { fg: T.dim, bg: T.panel }); g.text(x + 2, y, "localhost:5173", { fg: T.link, bg: T.panel, u: true }); y += 2;
-  const section = (title, count, extra) => { g.hline(o.x + 1, y, o.w - 2, { fg: T.rule, bg: T.panel }); y++; let ex = g.text(x, y, title, { fg: T.fg, bg: T.panel, b: true }); g.text(ex + 1, y, count, { fg: T.dim, bg: T.panel }); if (extra) extra(y); y += 2; };
-  section("Team", "5");
+  const purpose = wrap(inline("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", { fg: T.fg, bg: P }, T, P), w);
+  for (const l of purpose.slice(0, 3)) g.segs(x, y++, l);
+  y++; g.text(x, y++, "~/Developer/launch", { fg: T.secondary, bg: P });
+  g.text(x, y, "localhost:5173", { fg: T.link, bg: P, u: true }); g.text(x + 15, y, "preview", { fg: T.secondary, bg: P }); y += 2;
+  const section = (title, count, right) => { g.hline(ox + 1, y, o.w - 1, { fg: T.rule, bg: P }); y += 2;
+    const ex = g.text(x, y, title, { fg: T.fg, bg: P, b: true }); g.text(ex + 2, y, count, { fg: T.secondary, bg: P });
+    if (right) g.segs(x + w - segLen(right), y, right); y += 2; };
+  section("Team members", "5");
   for (const id of ["lead", "ada", "iris", "kit", "pixel"]) {
+    if (y > L.bottom - 3) break;
     const a = AGENTS[id], st = S.status[id];
-    g.text(x, y, ` ${a.glyph} `, { fg: a.ink, bg: a.fill, b: true });
-    g.text(x + 4, y, a.name, { fg: T.fg, bg: T.panel, b: true });
-    if (st.since) g.text(x + w - len(st.since), y, st.since, { fg: T.dim, bg: T.panel });
-    if (st.state === "working") { g.text(x + 4, y + 1, spinner(id.length), { fg: a.fill, bg: T.panel }); shimmer(g, x + 6, y + 1, st.text, T.dim, T.fg, w - 6); }
-    else if (st.state === "waiting") g.text(x + 4, y + 1, clip(st.text, w - 4), { fg: T.orange, bg: T.panel });
-    else g.text(x + 4, y + 1, "Idle", { fg: T.faint, bg: T.panel });
-    y += 2;
+    tile(g, x, y, a, P, T); g.text(x + 4, y, a.name, { fg: T.fg, bg: P, b: true });
+    if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg: P });
+    const dx = x + 4, dw = w - 4;
+    if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, P), bg: P }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, P); }
+    else if (st.state === "waiting") g.text(dx, y + 1, clip("Waiting for " + st.text, dw), { fg: T.waiting, bg: P });
+    else if (st.state === "error") { g.text(dx, y + 1, "!", { fg: T.error, bg: P, b: true }); g.text(dx + 2, y + 1, clip(st.text, dw - 2), { fg: T.error, bg: P }); }
+    else g.text(dx, y + 1, clip(a.role, dw), { fg: T.secondary, bg: P });
+    y += 3;
   }
-  g.text(x + 4, y, "+ Add agent…", { fg: T.faint, bg: T.panel }); y += 1;
-  const done = S.tasks.filter((t) => t.s === "done").length;
-  section("Tasks", `${done} of ${S.tasks.length}`, (yy) => { g.text(x + w - 11, yy, "+686", { fg: T.green, bg: T.panel }); g.text(x + w - 5, yy, "−59", { fg: T.red, bg: T.panel }); });
-  // A sub-cell progress bar in eighth blocks.
-  const frac = done / S.tasks.length, cells = w, full = frac * cells; const eighths = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
-  for (let i = 0; i < cells; i++) { const k = Math.max(0, Math.min(1, full - i)); const ch = k >= 1 ? "█" : eighths[Math.floor(k * 8)] || " "; g.put(x + i, y - 1, ch === "" ? " " : ch, { fg: T.green, bg: T.raise }); }
-  y += 0;
+  g.text(x + 1, y, "+", { fg: T.secondary, bg: P }); g.text(x + 4, y, "Add an agent", { fg: T.secondary, bg: P }); y += 2;
+  const done = TASKS.filter((t) => t.status === "done").length;
+  section("Task list", `${done}/${TASKS.length}`, [["+686", { fg: T.added, bg: P }], [" −59", { fg: T.removed, bg: P }]]);
+  // Progress in eighth blocks, so it moves by an eighth of a cell.
+  const frac = done / TASKS.length, full = frac * w, eighths = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+  for (let i = 0; i < w; i++) { const k = Math.max(0, Math.min(1, full - i)); const ch = k >= 1 ? "█" : eighths[Math.floor(k * 8)] || " "; g.put(x + i, y - 1, ch, { fg: T.finished, bg: T.raise }); }
+  y += 1;
   const drawTask = (t, depth) => {
-    const [gl, c] = taskGlyph(t.s, T); const tx = x + depth * 2;
-    g.text(tx, y, gl, { fg: c, bg: T.panel, b: true });
-    g.text(tx + 2, y, clip(t.title, w - depth * 2 - 6), { fg: t.s === "done" ? T.dim : T.fg, bg: T.panel });
-    if (t.owner) { const a = AGENTS[t.owner]; g.text(x + w - 1, y, a.glyph, { fg: a.fill, bg: T.panel, b: true }); }
-    const meta = []; if (t.count) meta.push([t.count + "  ", { fg: T.dim, bg: T.panel }]);
-    if (t.diff) { meta.push([`+${t.diff[0]} `, { fg: T.green, bg: T.panel }]); meta.push([`−${t.diff[1]}  `, { fg: T.red, bg: T.panel }]); }
-    if (t.artifact) meta.push(["▤ " + t.artifact, { fg: T.link, bg: T.panel }]);
+    if (y > L.bottom - 3) return;
+    const [gl, hue] = TASK_GLYPH[t.status]; const tx = x + depth * 2;
+    g.text(tx, y, gl, { fg: T[hue], bg: P, b: true });
+    g.text(tx + 2, y, clip(t.title, w - depth * 2 - 4), { fg: t.status === "done" ? T.secondary : T.fg, bg: P });
+    if (t.owner) g.segs(x + w - 1, y, [initial(AGENTS[t.owner], P, T)]);
+    const meta = [];
+    if (t.children) meta.push([`${t.children.filter((c) => c.status === "done").length}/${t.children.length}`, { fg: T.secondary, bg: P }], ["  ", { bg: P }]);
+    if (t.elapsed) meta.push(["◷ " + t.elapsed + (t.checkIn ? " / " + t.checkIn : ""), { fg: T.secondary, bg: P, i: true }], ["  ", { bg: P }]);
+    if (t.diff) meta.push([`+${t.diff[0]}`, { fg: T.added, bg: P }], [` −${t.diff[1]}`, { fg: T.removed, bg: P }], ["  ", { bg: P }]);
+    if (t.artifact) meta.push(["▤ " + t.artifact, { fg: T.link, bg: P }]);
     y++; if (meta.length) { g.segs(tx + 2, y, meta, w - depth * 2 - 2); y++; }
     (t.children || []).forEach((c) => drawTask(c, depth + 1));
   };
-  S.tasks.forEach((t) => drawTask(t, 0)); y++;
-  section("Artifacts", "2");
-  for (const [n, k, who, when] of [["Launch copy", "Markdown", "Kit", "40 min"], ["Hero directions", "SVG", "Pixel", "5 min"]]) {
-    g.text(x, y, "▤", { fg: T.link, bg: T.panel }); g.text(x + 2, y, n, { fg: T.fg, bg: T.panel }); g.text(x + 2, y + 1, `${k} · ${who} · ${when} ago`, { fg: T.dim, bg: T.panel }); y += 2;
-  }
-  y++; if (y < L.bottom - 3) { section("Routines", "1"); g.text(x, y, "◷", { fg: T.dim, bg: T.panel }); g.text(x + 2, y, "Daily review", { fg: T.fg, bg: T.panel }); g.text(x + 2, y + 1, "Weekdays at 9:00 AM · next tomorrow", { fg: T.dim, bg: T.panel }); }
+  TASKS.forEach((t) => drawTask(t, 0));
+  y++; if (y > L.bottom - 6) return;
+  section("Artifacts", String(ARTIFACTS.length));
+  for (const a of ARTIFACTS) { if (y > L.bottom - 3) return; g.text(x, y, "▤", { fg: T.link, bg: P }); g.text(x + 2, y, a.title, { fg: T.fg, bg: P, u: true });
+    g.text(x + 2, y + 1, `${a.kind} · ${a.by} · ${a.when}`, { fg: T.secondary, bg: P }); y += 3; }
+  if (y > L.bottom - 6) return;
+  section("Routines", String(ROUTINES.length));
+  for (const r of ROUTINES) { g.text(x, y, "◷", { fg: T.secondary, bg: P }); g.text(x + 2, y, r.title, { fg: T.fg, bg: P });
+    g.text(x + 2, y + 1, `${r.words} · next ${r.next}`, { fg: T.secondary, bg: P }); g.text(x + 2, y + 2, r.cron, { fg: T.secondary, bg: P }); y += 3; }
 }
 
-// Transcript rows render to styled lines once per width, then a bottom-anchored window shows them.
-function renderMessage(m, w, T, compact) {
-  const out = []; const line = (segs, opts = {}) => out.push({ segs, ...opts });
-  const av = compact ? 0 : 5; const bodyW = w - av - 2;
-  const age = (now() - m.at) / 320; const reveal = S.reduced ? 1 : ease(age);
-  if (m.kind === "day") { line([[m.text, { fg: T.dim, b: true }]], { center: true }); line([]); return out; }
-  if (m.kind === "new") { out.push({ rule: true }); line([]); return out; }
-  if (m.kind === "system") { line([[m.glyph + " ", { fg: T.dim }], ...m.parts.map(([k, t]) => [t, k === "b" ? { fg: T.fg, b: true } : k === "l" ? { fg: T.link } : { fg: T.dim }])], { center: true }); line([]); return out; }
-  if (m.kind === "user") {
-    const maxW = Math.min(bodyW, Math.max(24, Math.floor(w * 0.62))); const ls = wrap(inline(m.text, { fg: T.fg }, T), maxW - 2);
-    const bw = Math.max(...ls.map(segLen)) + 2;
-    line([["You", { fg: T.fg, b: true }], ["  " + m.time, { fg: T.dim }], ...(m.sending ? [["  ◌ sending", { fg: T.dim }]] : [])], { right: true });
-    for (const l of ls) line([[" ", {}], ...l, [" ".repeat(bw - 1 - segLen(l)), {}]], { right: true, bg: T.userWash });
-    line([]); return out;
+// ─── The transcript ───
+// Rows build into lines once per width, and a window anchored to the bottom shows them.
+function transcriptLines(W, T, L) {
+  const compact = L.narrowMain && W < 70, px = compact ? 1 : 2, av = compact ? 0 : 4;
+  const bw = Math.min(W - px * 2 - av, 100);
+  const out = []; const add = (l) => out.push(l);
+  let prev = null, runFrom = null, runTo = undefined;
+  for (const m of MESSAGES) {
+    if (S.view === "yours" && (m.kind === "system" || (m.kind === "agent" && m.to && !m.request))) continue;
+    const day = !prev || prev.day !== m.day, fresh = m.unread && !(prev && prev.unread);
+    if (day || fresh) { add({ divider: { day: day ? m.day : null, unread: fresh } }); add({}); runFrom = null; }
+    const fade = reveal(m), sel = S.focus === "browse" && S.selectedMessage === m.seq;
+    if (m.kind === "system") {
+      const segs = m.parts.map(([t, k]) => [t, k === "link" ? { fg: T.fg, u: true } : { fg: T.secondary }]);
+      add({ x: compact ? 2 : av, segs, icon: m.icon, fade, sel }); add({}); runFrom = null;
+    } else if (m.kind === "user") {
+      const maxW = Math.min(bw, Math.floor((W - px * 2) * 0.8));
+      const wash = m.state === "notSent" ? T.notSent : T.yours;
+      const body = markdown(m.text, maxW - 2, T, {}, wash);
+      const bubbleW = Math.max(...body.map((l) => segLen(l.segs))) + 2;
+      for (const l of body) add({ right: true, bubble: { w: bubbleW, bg: wash }, segs: l.segs, fade, sel });
+      const meta = m.state === "notSent" ? [["! Not sent", { fg: T.error, b: true }], ["  r", { fg: T.fg, b: true }], [" retry", { fg: T.secondary }]]
+        : [[m.state === "sending" && now() - m.arrivedAt > 1000 ? "Sending  " : "", { fg: T.secondary }], [m.at, { fg: T.secondary }]];
+      add({ right: true, segs: meta, fade, sel }); add({}); runFrom = null;
+    } else {
+      const a = AGENTS[m.from]; const starts = runFrom !== m.from;
+      const showHeader = starts || m.to !== runTo || m.request;
+      if (!starts) out.pop(), add({}); // one blank row between a run's messages
+      if (showHeader) {
+        const head = [];
+        if (starts) head.push([a.name, { fg: T.fg, b: true }], [" ", {}]);
+        if (m.to) head.push(["→ " + m.to, { fg: T.secondary }], [" ", {}]);
+        head.push([m.at, { fg: T.secondary }]);
+        if (m.request) head.push(...requestTag(m, T));
+        add({ x: av, segs: compact && starts ? [["▐" + a.initial + "▌ ", { avatarInline: a }], ...head] : head, avatar: starts && !compact ? a : null, fade, sel });
+      }
+      const pending = m.request === "pending" || (m.request === "answered" && now() - m.answeredAt < 300 && !S.reduced);
+      const washT = m.request === "answered" ? 1 - ease((now() - m.answeredAt) / 300) : 1;
+      const wash = pending ? mix(T.bg, T.request, washT) : null;
+      const inner = wash ? bw - 3 : bw;
+      let body = markdown(m.text, inner, T, {}, wash || T.bg);
+      let hidden = 0;
+      if (m.collapsible && !m.expanded && body.length > 6) { hidden = body.length - 5; body = body.slice(0, 5); }
+      const wl = (segs, extra = {}) => add({ x: av, segs, wash: wash ? { bg: wash, w: bw + 1, edge: mix(T.bg, T.requestEdge, washT) } : null, fade, sel, ...extra });
+      if (wash) wl([]);
+      for (const l of body) wl(l.code ? [[" ", { bg: T.raise }], ...l.segs.map(([t, st]) => [t, { ...st, bg: T.raise }])] : l.segs, l.code ? { code: inner } : {});
+      if (hidden) wl([["… " + hidden + " more lines", { fg: T.secondary, i: true }], ...(sel ? [["  ⏎ show all", { fg: T.secondary }]] : [])]);
+      if (m.request === "pending" && m.replies) {
+        wl([]);
+        let row = [];
+        m.replies.forEach((r, i) => {
+          const flash = S.flash && S.flash.index === i && now() - S.flash.at < 120;
+          const chip = [[" " + (i + 1), { fg: T.waiting, bg: flash ? T.selection : T.raise, b: true }], [" " + r + " ", { fg: T.fg, bg: flash ? T.selection : T.raise }], ["  ", {}]];
+          if (segLen(row) + segLen(chip) > inner && row.length) { wl(row); row = []; }
+          row.push(...chip);
+        });
+        wl(row);
+        wl([["Press 1–" + m.replies.length + ", or type a reply", { fg: T.secondary }]]);
+      }
+      if (wash) wl([]);
+      if (m.image) { if (S.depth === "truecolor" || S.depth === "256") for (let r = 0; r < 8; r++) add({ x: av, image: { row: r, rows: 8, cols: Math.min(36, bw) }, fade, sel }); add({ x: av, segs: [...(S.depth === "truecolor" || S.depth === "256" ? [] : [["▤ ", { fg: T.secondary }]]), [m.image.name, { fg: T.secondary }], [" · " + m.image.size, { fg: T.secondary }], ...(sel ? [["  o open", { fg: T.secondary }]] : [])], fade, sel }); }
+      if (m.reactions) { const segs = [];
+        for (const [kind, who] of m.reactions) { const P = T.raise; segs.push([" " + REACTIONS[kind] + " ", { bg: P }]); for (const id of who.slice(0, 3)) segs.push(initial(AGENTS[id], P, T)); if (who.length > 3) segs.push(["+" + (who.length - 3), { fg: T.secondary, bg: P }]); segs.push([" ", { bg: P }], [" ", {}]); }
+        add({ x: av, segs, fade, sel }); }
+      add({});
+      runFrom = m.from; runTo = m.to;
+    }
+    prev = m;
   }
-  const a = AGENTS[m.from]; const head = [[a.name, { fg: T.fg, b: true }]];
-  if (m.to) head.push([" → " + m.to, { fg: T.dim }]);
-  head.push(["  " + m.time, { fg: T.dim }]);
-  if (m.request === "pending") head.push(["   ? Needs your reply", { fg: T.orange, b: true }]);
-  if (m.request === "answered") head.push(["   ✓ Replied", { fg: T.dim }]);
-  line(head, { avatar: a, reveal, indent: av });
-  const wash = m.request === "pending" ? T.reqWash : null;
-  const ls = wrap(inline(m.text, { fg: T.fg }, T), bodyW - (wash ? 2 : 0));
-  if (wash) line([], { indent: av, bg: wash, edge: true, full: bodyW });
-  for (const l of ls) line(wash ? [[" ", {}], ...l] : l, { indent: av, bg: wash, edge: !!wash, full: wash ? bodyW : 0, reveal });
-  if (m.image) for (let r = 0; r < 7; r++) line([], { indent: av, image: r });
-  if (m.replies && m.request === "pending") {
-    line([], { indent: av, bg: wash, edge: true, full: bodyW });
-    let row = [[" ", {}]];
-    m.replies.forEach((r, i) => { const chip = [[" " + (i + 1) + " ", { fg: T.bg, bg: T.orange, b: true }], [" " + r + " ", { fg: T.fg, bg: T.chip }], ["  ", {}]];
-      if (segLen(row) + segLen(chip) - 2 > bodyW - 1 && row.length > 1) { line(row, { indent: av, bg: wash, edge: true, full: bodyW }); row = [[" ", {}]]; }
-      row.push(...chip); });
-    line(row, { indent: av, bg: wash, edge: true, full: bodyW });
-    line([[" ", {}], ["press 1–3 or type a reply", { fg: T.dim, i: true }]], { indent: av, bg: wash, edge: true, full: bodyW });
-    line([], { indent: av, bg: wash, edge: true, full: bodyW });
-  }
-  if (m.reactions) { const segs = []; m.reactions.forEach(([k, who]) => { segs.push([" " + REACT[k] + " ", { fg: T.fg, bg: T.chip }]); segs.push([AGENTS[who].glyph + " ", { fg: AGENTS[who].fill, bg: T.chip, b: true }]); segs.push([" ", {}]); }); line(segs, { indent: av }); }
-  line([]); return out;
+  out.pop();
+  return { lines: out, px, av, bw, compact };
 }
-function drawImage(g, x, y, row, T) {
-  // A half-block thumbnail, the fallback when the terminal has no graphics protocol.
-  const W = 34; const frame = "#e9e4da";
-  for (let c = 0; c < W; c++) g.put(x + c, y, row === 0 || row === 6 ? "▄" : " ", { fg: frame, bg: row === 0 || row === 6 ? T.bg : frame });
-  if (row === 0) { g.put(x + 8, y, "A", { fg: "#555", bg: frame, b: true }); g.put(x + 25, y, "B", { fg: "#555", bg: frame, b: true }); }
-  if (row === 6) { g.fill(x, y, W, 1, { bg: T.bg }); for (let c = 0; c < W; c++) g.put(x + c, y, "▀", { fg: frame, bg: T.bg }); return; }
-  if (row >= 1 && row <= 5) {
-    const A = ["#13254a", "#13254a", "#13254a", "#13254a", "#13254a"], Bc = ["#fafafa", "#fafafa", "#2b2f38", "#2b2f38", "#2b2f38"];
-    for (let c = 2; c < 15; c++) g.put(x + c, y, "▀", { fg: A[row - 1], bg: A[row - 1] });
-    if (row === 2) { for (let c = 3; c < 12; c++) g.put(x + c, y, "▀", { fg: "#f4d03f", bg: "#13254a" }); }
-    if (row === 3) { for (let c = 3; c < 9; c++) g.put(x + c, y, "▄", { fg: "#f4d03f", bg: "#13254a" }); }
-    for (let c = 19; c < 32; c++) g.put(x + c, y, "▀", { fg: Bc[row - 1], bg: Bc[Math.min(4, row)] });
-    if (row === 1) { for (let c = 22; c < 29; c++) g.put(x + c, y, "▄", { fg: "#2b2f38", bg: "#fafafa" }); }
-    if (row === 3) { for (let c = 20; c < 24; c++) g.put(x + c, y, "▀", { fg: "#4f9dff", bg: "#2b2f38" }); for (let c = 25; c < 31; c++) g.put(x + c, y, "▀", { fg: "#e5694c", bg: "#2b2f38" }); }
-  }
+function requestTag(m, T) {
+  if (m.request === "pending") return [["   ", {}], ["? Needs your reply", { fg: T.waiting, b: true }]];
+  const k = S.reduced ? 1 : ease((now() - m.answeredAt) / 300);
+  return [["   ", {}], ["✓ Replied", { fg: mix(T.waiting, T.secondary, k) }]];
 }
+
 function drawTranscript(g, L, T) {
-  const x0 = L.main.x, W = L.main.w; const compact = L.compact; const px = compact ? 1 : 3; const w = W - px * 2;
-  const composerH = 6; const headY = L.top, headH = compact ? 2 : 3; const top = headY + headH, bottom = L.bottom - composerH - 1;
-  g.fill(x0, L.top, W, L.bottom - L.top, { bg: T.bg });
-  // Header
-  let hx = g.text(x0 + px, headY + (compact ? 0 : 1), "Launch site", { fg: T.fg, b: true });
-  if (!compact) { const right = "⌂ ~/Developer/launch   ▶ localhost:5173"; const rw = len(right); g.text(hx + 2, headY + 1, clip("Ship the landing page for the 1.0 launch, with a waitlist…", Math.max(0, W - px * 2 - rw - 16)), { fg: T.dim });
-    g.text(x0 + W - px - rw, headY + 1, "⌂ ~/Developer/launch   ", { fg: T.dim }); g.text(x0 + W - px - 15, headY + 1, "▶ ", { fg: T.dim }); g.text(x0 + W - px - 13, headY + 1, "localhost:5173", { fg: T.link, u: true }); }
-  else g.text(x0 + W - 12, headY, "? 1 · ⌃O ›", { fg: T.orange });
-  g.hline(x0, top - 1, W, { fg: T.rule });
-  // Lines
-  const lines = []; for (const m of S.messages) for (const l of renderMessage(m, w, T, compact)) lines.push(l);
-  const viewH = bottom - top; const maxScroll = Math.max(0, lines.length - viewH);
-  S.maxScroll = maxScroll; const off = Math.round(Math.min(maxScroll, Math.max(0, S.scroll)));
+  const x0 = L.main.x, W = L.main.w;
+  const fieldLines = Math.max(1, Math.min(L.short ? 3 : 6, draftLines(W - 8, T).length));
+  const composerH = fieldLines + 2 + 1, presenceY = L.bottom - composerH - 1;
+  const top = L.top, bottom = presenceY;
+  const { lines, px, av, bw, compact } = transcriptLines(W, T, L);
+  const viewH = bottom - top - 1;
+  S.maxScroll = Math.max(0, lines.length - viewH);
+  const off = Math.round(Math.min(S.maxScroll, Math.max(0, S.scroll)));
   const start = Math.max(0, lines.length - viewH - off);
+  const cx = x0 + px;
   for (let i = 0; i < viewH; i++) {
-    const l = lines[start + i]; if (!l) continue; const y = top + i;
-    const ind = x0 + px + (l.indent || 0);
-    if (l.rule) { g.hline(x0 + px, y, w - 5, { fg: T.blue }); g.text(x0 + px + w - 4, y, " New", { fg: T.blue, b: true }); continue; }
-    if (l.bg && l.full) { g.bgRect(ind, y, l.full, 1, l.bg); if (l.edge) g.put(ind, y, "▎", { fg: T.reqEdge, bg: l.bg }); }
-    if (l.image !== undefined) { drawImage(g, ind, y, l.image, T); continue; }
-    const lw = segLen(l.segs); let x = l.center ? x0 + Math.floor((W - lw) / 2) : l.right ? x0 + W - px - lw : ind;
-    const fade = l.reveal !== undefined && l.reveal < 1 ? l.reveal : 1;
-    for (const [t, st] of l.segs) { const s2 = { ...st }; if (l.bg && !s2.bg) s2.bg = l.bg; if (fade < 1 && s2.fg) s2.fg = mix(T.bg, s2.fg, fade); x = g.text(x, y, t, s2); }
-    if (l.avatar && !compact) { g.text(x0 + px, y, ` ${l.avatar.glyph} `, { fg: l.avatar.ink, bg: fade < 1 ? mix(T.bg, l.avatar.fill, fade) : l.avatar.fill, b: true }); }
+    const l = lines[start + i]; if (!l) continue; const y = top + 1 + i;
+    if (l.sel) { g.wash(x0 + 1, y, W - 2, 1, T.selection); g.put(x0, y, "▌", { fg: T.accent, bg: T.selection }); }
+    if (l.divider) {
+      const d = l.divider; let x = cx;
+      if (d.day) x = g.text(x, y, d.day, { fg: T.secondary, b: true }) + 1;
+      const end = x0 + W - px - (d.unread ? 4 : 0);
+      g.hline(x, y, end - x, { fg: d.unread ? T.unread : T.rule });
+      if (d.unread) g.text(end + 1, y, "New", { fg: T.unread, b: true });
+      continue;
+    }
+    const lx = cx + (l.x || 0);
+    if (l.wash) { g.wash(lx - 1, y, l.wash.w + 1, 1, l.wash.bg); g.put(lx - 1, y, "▎", { fg: l.wash.edge, bg: l.wash.bg }); }
+    if (l.code) g.wash(lx + (l.wash ? 1 : 0), y, l.code + 1, 1, T.raise);
+    if (l.image) { drawImage(g, lx, y, l.image, T); continue; }
+    const fade = l.fade ?? 1;
+    const style = (st) => { const s = { ...st }; const base = l.wash ? l.wash.bg : l.bubble ? l.bubble.bg : l.sel ? T.selection : undefined;
+      if (!("bg" in s) || s.bg === undefined) s.bg = base; if (fade < 1) { s.fg = mix(T.bg, s.fg || T.fg, fade); } return s; };
+    if (!l.segs) continue;
+    let x;
+    if (l.right) { const w = l.bubble ? l.bubble.w : segLen(l.segs); x = x0 + W - px - w;
+      if (l.bubble) { g.wash(x, y, w, 1, fade < 1 ? mix(T.bg, l.bubble.bg, fade) : l.bubble.bg); x += 1; } }
+    else x = lx + (l.wash ? 1 : 0);
+    for (const [t, st] of l.segs) {
+      if (st.avatarInline) { x = tile(g, x, y, st.avatarInline, l.sel ? T.selection : T.bg, T, fade) + 1; continue; }
+      x = g.text(x, y, t, style(st));
+    }
+    if (l.avatar) tile(g, cx, y, l.avatar, l.sel ? T.selection : T.bg, T, fade);
+    if (l.icon) g.text(compact ? cx : cx + 1, y, l.icon, { fg: T.secondary, bg: l.sel ? T.selection : undefined });
   }
-  if (off > 0) { const pill = S.newBelow ? ` ↓ ${S.newBelow} new ` : " ↓ Latest  ⌃J "; g.text(x0 + Math.floor((W - len(pill)) / 2), bottom - 1, pill, { fg: "#fff", bg: S.newBelow ? T.blue : T.faint, b: true }); }
-  // Working line
-  const working = Object.entries(S.status).filter(([, s]) => s.state === "working");
-  if (working.length) { let wx = x0 + px; working.forEach(([id], i) => { wx = g.text(wx, bottom, spinner(i * 4), { fg: AGENTS[id].fill }); });
-    const names = working.map(([id]) => AGENTS[id].name); const txt = ` ${working.length === 1 ? names[0] + " is" : names.length + " agents are"} working` + (compact ? "" : " · " + working.map(([id]) => S.status[id].text.toLowerCase()).join(" · "));
-    shimmer(g, wx, bottom, txt, T.dim, T.fg, w - working.length - 1); }
-  drawComposer(g, L, T, x0 + px, L.bottom - composerH, w, composerH);
+  if (off > 0) { const pill = S.newBelow ? [["↓", { fg: T.unread, bg: T.raise, b: true }], [` ${S.newBelow} new `, { fg: T.fg, bg: T.raise, b: true }]] : [["↓", { fg: T.secondary, bg: T.raise }], [" Latest ", { fg: T.fg, bg: T.raise }], ["⌃J ", { fg: T.secondary, bg: T.raise }]];
+    const pw = segLen(pill) + 1; const px0 = x0 + Math.floor((W - pw) / 2); g.put(px0, bottom - 1, " ", { bg: T.raise }); g.segs(px0 + 1, bottom - 1, pill); }
+  drawPresence(g, L, T, x0 + px, presenceY, W - px * 2, compact);
+  drawComposer(g, L, T, x0 + px, presenceY + 1, W - px * 2, fieldLines);
 }
+
+// A half-block thumbnail: each cell shows two pixels, the upper as ▀'s ink and the lower as its background.
+// With the kitty graphics protocol or iTerm2's inline images the same cells hold the image itself.
+const HERO = (() => { const c = document.createElement("canvas"); c.width = 360; c.height = 160; const x = c.getContext("2d");
+  x.fillStyle = "#ede8df"; x.fillRect(0, 0, 360, 160);
+  x.fillStyle = "#13254a"; x.fillRect(14, 16, 156, 128); x.fillStyle = "#facc15"; x.fillRect(28, 44, 110, 12); x.fillRect(28, 66, 74, 8); x.fillStyle = "#f8fafc"; x.fillRect(28, 104, 46, 16);
+  x.fillStyle = "#1f2937"; x.fillRect(190, 16, 156, 128); x.fillStyle = "#f8fafc"; x.fillRect(190, 16, 156, 34); x.fillStyle = "#1f2937"; x.fillRect(226, 28, 84, 10);
+  x.fillStyle = "#60a5fa"; x.fillRect(204, 70, 40, 10); x.fillStyle = "#f97316"; x.fillRect(252, 70, 60, 10); x.fillStyle = "#34d399"; x.fillRect(204, 92, 120, 6); x.fillStyle = "#94a3b8"; x.fillRect(204, 106, 96, 6);
+  x.fillStyle = "#13254a"; x.font = "bold 18px sans-serif"; x.fillText("A", 86, 14 + 0); x.fillText("B", 262, 14);
+  return x.getImageData(0, 0, 360, 160); })();
+function heroPixel(u, v) { const px = Math.min(359, Math.floor(u * 360)), py = Math.min(159, Math.floor(v * 160)); const i = (py * 360 + px) * 4; return hex([HERO.data[i], HERO.data[i + 1], HERO.data[i + 2]]); }
+function drawImage(g, x, y, im, T) {
+  for (let c = 0; c < im.cols; c++) {
+    const u = (c + 0.5) / im.cols, top = heroPixel(u, (im.row * 2 + 0.5) / (im.rows * 2)), bottom = heroPixel(u, (im.row * 2 + 1.5) / (im.rows * 2));
+    g.put(x + c, y, "▀", { fg: top, bg: bottom, image: true });
+  }
+  if (graphicsProtocol()) for (let c = 0; c < im.cols; c++) { const cell = g.at(x + c, y); if (cell) cell.image = { row: im.row, rows: im.rows, col: c, cols: im.cols }; }
+}
+const graphicsProtocol = () => S.terminal === "ghostty" && S.depth === "truecolor";
+
+// ─── Presence ───
+function drawPresence(g, L, T, x, y, w, compact) {
+  const working = Object.entries(S.status).filter(([, s]) => s.state === "working");
+  if (!working.length) return;
+  const end = x + w;
+  for (const [id] of working) x = g.text(x, y, spinner(), { fg: T.mark(AGENTS[id].fill) });
+  x += 1;
+  const names = working.map(([id]) => AGENTS[id].name);
+  if (names.length === 1) { x = g.text(x, y, names[0], { fg: T.fg, b: true }); x = g.text(x, y, " · ", { fg: T.secondary }); shimmer(g, x, y, working[0][1].text, T.secondary, T.fg, end - x); return; }
+  x = g.text(x, y, names.length === 2 ? `${names[0]} and ${names[1]} are working` : `${names.length} agents are working`, { fg: T.secondary });
+  if (compact) return;
+  for (const [, s] of working) { if (end - x < 14) break; x = g.text(x, y, " · ", { fg: T.secondary }); x = shimmer(g, x, y, s.text, T.secondary, T.fg, Math.min(40, end - x)); }
+}
+
+// ─── The composer ───
+function draftLines(w, T) { return S.draft ? markdownless(S.draft, w, T) : [[]]; }
+function markdownless(text, w, T) { return text.split("\n").flatMap((p) => wrap(inline(p, { fg: T.fg }, T), w)); }
 function audience(text) {
   const names = [...text.matchAll(/@([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase());
-  if (names.includes("everyone")) return ["everyone", "wakes all 5 agents"];
+  if (names.includes("everyone")) return { label: "Everyone", agents: Object.values(AGENTS) };
+  if (!names.length) return { label: "Lead", agents: [AGENTS.lead] };
   const known = names.map((n) => Object.values(AGENTS).find((a) => a.name.toLowerCase() === n)).filter(Boolean);
-  const unknown = names.filter((n) => !Object.values(AGENTS).some((a) => a.name.toLowerCase() === n));
-  if (unknown.length) return [`@${unknown[0]}`, "creates a new member"];
-  if (known.length) return [known.map((a) => a.name).join(", "), `wakes ${known.length === 1 ? known[0].name : known.length + " agents"}`];
-  return ["Lead", "wakes Lead"];
+  if (!known.length) return { label: null, agents: [] };
+  return { label: known.map((a) => a.name).join(", "), agents: known };
 }
-function drawComposer(g, L, T, x, y, w, h) {
-  const focus = !S.palette; const edge = { fg: focus ? mix(T.rule, T.accent, 0.55) : T.rule };
-  g.box(x, y, w, h - 2, edge);
-  let tx = g.text(x + 2, y + 1, "▤ Hero directions", { fg: T.dim }); tx = g.text(tx, y + 1, " +1", { fg: T.faint });
-  if (w > 60) { tx = g.text(tx + 3, y + 1, "☰ Tasks 1/5", { fg: T.dim }); g.text(tx + 3, y + 1, "▶ Preview", { fg: T.dim }); }
-  const [to, wakes] = audience(S.draft.replace(/@[a-z0-9-]*$/i, ""));
-  const iw = w - 4; const text = S.draft;
-  if (!text) g.text(x + 3, y + 2, clip("Reply to Lead, or @mention an agent", iw - 1), { fg: T.faint });
-  else { const ls = wrap(inline(text, { fg: T.fg }, T), iw); const shown = ls.slice(-2); shown.forEach((l, i) => g.segs(x + 2, y + 2 + i, l)); }
-  const curLine = text ? Math.min(1, wrap(inline(text, { fg: T.fg }, T), iw).length - 1) : 0;
-  const lastLen = text ? segLen(wrap(inline(text, { fg: T.fg }, T), iw).slice(-1)[0] || []) : 0;
-  const blink = S.reduced || Math.floor(S.t / 530) % 2 === 0; if (focus && blink) g.put(x + 2 + lastLen, y + 2 + curLine, "▏", { fg: T.accent });
-  const fy = y + h - 3; let fx = g.text(x + 2, fy, " → ", { fg: T.dim }); fx = g.text(fx, fy, to, { fg: T.accent, b: true }); fx = g.text(fx, fy, " · " + wakes + " ", { fg: T.faint });
-  if (w > 70) { const k = " ⏎ send · ⇧⏎ newline · ⌃G $EDITOR · / commands "; g.text(x + w - 2 - len(k), fy, k, { fg: T.faint }); }
-  // Mention completion
-  const m = /@([a-z0-9-]*)$/i.exec(text);
-  if (m && focus) { const q = m[1].toLowerCase(); const opts = [...Object.values(AGENTS), { name: "everyone", glyph: "∗", fill: T.faint, ink: "#fff" }].filter((a) => a.name.toLowerCase().startsWith(q));
-    const bw = 46, bh = opts.length + 2; const by = y - bh; g.fill(x + 1, by, bw, bh, { bg: T.raise }); g.box(x + 1, by, bw, bh, { fg: T.rule, bg: T.raise });
-    opts.forEach((a, i) => { const st = S.status[a.name.toLowerCase()]; g.text(x + 3, by + 1 + i, ` ${a.glyph} `, { fg: a.ink, bg: a.fill, b: true }); g.text(x + 7, by + 1 + i, a.name, { fg: T.fg, bg: i === 0 ? T.sel : T.raise, b: i === 0 });
-      g.text(x + 16, by + 1 + i, clip(st ? (st.state === "working" ? st.text : st.state === "waiting" ? "waiting" : "idle") : "all agents", bw - 17), { fg: T.dim, bg: T.raise }); });
-    if (!opts.length) { g.text(x + 3, by + 1, `⏎ create @${q || "name"} as a member`, { fg: T.accent, bg: T.raise }); }
+function drawComposer(g, L, T, x, y, w, fieldLines) {
+  const focused = S.focus === "composer" && !S.layer;
+  const edge = { fg: focused ? T.accent : T.rule };
+  const h = fieldLines + 2; g.box(x, y, w, h, edge);
+  // The tray rides the top edge: the newest artifact, the tasks' progress and the preview.
+  if (!L.short) {
+    let tx = x + 2; const sep = () => { tx = g.text(tx, y, "─", edge); };
+    const item = (segs) => { if (tx + segLen(segs) + 3 > x + w - 2) return; tx = g.text(tx, y, " ", {}); tx = g.segs(tx, y, segs); tx = g.text(tx, y, " ", {}); sep(); };
+    item([["▤ ", { fg: T.secondary }], ["Hero directions", { fg: T.fg }], [" +1", { fg: T.secondary }]]);
+    item([["Tasks ", { fg: T.secondary }], ["1/5", { fg: T.fg }], ...(w > 70 ? [[" +686", { fg: T.added }], [" −59", { fg: T.removed }]] : [])]);
+    if (w > 70) item([["localhost:5173", { fg: T.link, u: true }]]);
   }
+  const iw = w - 4;
+  const ls = draftLines(iw, T).slice(-fieldLines);
+  if (!S.draft) g.text(x + 2, y + 1, clip(REQUEST.request === "pending" ? "Reply to Lead, or @mention an agent" : "Message #launch-site, or @mention an agent", iw), { fg: T.secondary });
+  else ls.forEach((l, i) => g.segs(x + 2, y + 1 + i, l));
+  // The cursor is the terminal's own, a bar, placed where the next character goes.
+  const last = ls[ls.length - 1] || []; const cy = y + Math.max(1, Math.min(fieldLines, ls.length));
+  const blink = S.reduced || !S.focused || Math.floor(S.t / 530) % 2 === 0;
+  if (focused && blink) { const c = g.at(x + 2 + segLen(last), cy); if (c) c.cursor = true; }
+  // Who the message goes to rides the bottom edge, as the web's audience pill does.
+  const aud = audience(S.draft.replace(/@[a-z0-9-]*$/i, ""));
+  let ax = x + 2; ax = g.text(ax, y + h - 1, " ", {});
+  if (aud.label) { ax = g.text(ax, y + h - 1, "To ", { fg: T.secondary }); ax = g.text(ax, y + h - 1, aud.label, { fg: T.fg, b: true }); }
+  else { ax = g.text(ax, y + h - 1, "! ", { fg: T.waiting, b: true }); ax = g.text(ax, y + h - 1, "No one will be notified", { fg: T.waiting }); }
+  g.text(ax, y + h - 1, " ", {});
+  if (REQUEST.request === "pending") { const s = [[" ", {}], ["?", { fg: T.waiting, b: true }], [" Input needed ", { fg: T.fg }]]; g.segs(x + w - 2 - segLen(s), y + h - 1, s); }
+  if (focused) drawMentionMenu(g, T, x, y, w);
 }
-const PALETTE = [
-  ["Channels", "◆ Launch site", "mac-studio · ? needs you"], ["Channels", "● Trip to Lisbon", "mac-studio · ? needs you"], ["Channels", "✦ Trail Mix", "mac-mini · 1 unread"],
-  ["Actions", "Jump to the request", "⇧⌃J"], ["Actions", "Show only your messages", "F2"], ["Actions", "Find in channel", "⌃F"], ["Actions", "Pin this channel", ""],
-  ["Actions", "Edit purpose…", ""], ["Actions", "Add an agent…", ""], ["Artifacts", "▤ Hero directions", "SVG · Pixel"], ["Artifacts", "▤ Launch copy", "Markdown · Kit"],
-  ["Agents", "▣ Ada", "Wiring the waitlist form"], ["Agents", "◒ Iris", "Testing signup on an iPhone"], ["Tasks", "◐ Design the hero", "Pixel"],
-];
+function drawMentionMenu(g, T, x, y, w) {
+  const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (!m) return;
+  const q = m[1].toLowerCase();
+  const items = [{ who: EVERYONE, detail: "Wake everyone in the channel" }, ...Object.values(AGENTS).map((a) => ({ who: a, detail: S.status[a.name.toLowerCase()]?.state === "working" ? S.status[a.name.toLowerCase()].text : a.role }))]
+    .filter((i) => i.who.name.toLowerCase().startsWith(q));
+  if (!items.length) items.push({ who: { name: q[0].toUpperCase() + q.slice(1), initial: "+", fill: null }, detail: "Create and onboard through this conversation" });
+  const bw = Math.min(56, w - 2), bh = items.length + 2, by = y - bh;
+  g.fill(x + 1, by, bw, bh, T.raise); g.box(x + 1, by, bw, bh, { fg: T.rule, bg: T.raise });
+  items.forEach((it, i) => { const bg = i === 0 ? T.selection : T.raise; const ry = by + 1 + i;
+    g.fill(x + 2, ry, bw - 2, 1, bg); if (i === 0) g.put(x + 2, ry, "▌", { fg: T.accent, bg });
+    tile(g, x + 4, ry, it.who, bg, T); g.text(x + 8, ry, it.who.name, { fg: T.fg, bg, b: true });
+    g.text(x + 9 + len(it.who.name), ry, clip(it.detail, bw - 10 - len(it.who.name)), { fg: T.secondary, bg }); });
+}
+
+// ─── The reader ───
+// A Markdown artifact opens in place of the transcript, at a reading width, and Esc goes back.
+function drawReader(g, L, T) {
+  const x0 = L.main.x, W = L.main.w, top = L.top, bottom = L.bottom;
+  g.fill(x0, top, W, bottom - top, undefined);
+  for (let y = top; y < bottom; y++) for (let x = x0; x < x0 + W; x++) { const c = g.at(x, y); if (c) { c.bg = undefined; c.ch = " "; } }
+  const px = L.compact ? 1 : 2; let x = x0 + px; const y = top + 1;
+  x = g.text(x, y, "▤", { fg: T.link }) + 1; x = g.text(x, y, "Launch copy", { fg: T.fg, b: true }) + 2;
+  if (W > 70) g.text(x, y, "Markdown · Kit · 40 min ago", { fg: T.secondary });
+  const back = [["⎋", { fg: T.fg, b: true }], [" back", { fg: T.secondary }]]; g.segs(x0 + W - px - segLen(back), y, back);
+  g.hline(x0, y + 1, W, { fg: T.rule });
+  const rw = Math.min(80, W - px * 2 - 2), rx = x0 + Math.floor((W - rw) / 2);
+  const lines = markdown(LAUNCH_COPY, rw, T);
+  let ry = y + 3;
+  for (const l of lines) { if (ry >= bottom - 1) break; if (l.code) g.wash(rx, ry, rw, 1, T.raise); g.segs(rx + (l.indent || 0), ry, l.segs); ry++; }
+}
+
+// ─── The palette ───
+function paletteItems(T) {
+  return [
+    ["Channels", ["tile", CHANNELS[2]], "Trip to Lisbon", [["?", { fg: T.waiting, b: true }], [" mac-studio", { fg: T.secondary }]]],
+    ["Channels", ["tile", CHANNELS[6]], "Trail Mix", [["•", { fg: T.unread, b: true }], [" mac-mini", { fg: T.secondary }]]],
+    ["Channels", ["tile", CHANNELS[1]], "Recipe box", [["mac-studio", { fg: T.secondary }]]],
+    ["Actions", ["glyph", "?"], "Jump to the request", [["⌃R", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "⇄"], "Show only yours", [["F2", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "/"], "Find in this channel", [["⌃F", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "+"], "New channel", [["⌃N", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "✎"], "Edit the purpose", []],
+    ["Actions", ["glyph", "+"], "Add an agent", []],
+    ["Artifacts", ["glyph", "▤"], "Hero directions", [["SVG · Pixel", { fg: T.secondary }]]],
+    ["Artifacts", ["glyph", "▤"], "Launch copy", [["Markdown · Kit", { fg: T.secondary }]]],
+    ["Agents", ["agent", AGENTS.ada], "Ada", [["Wiring the waitlist form", { fg: T.secondary }]]],
+    ["Agents", ["agent", AGENTS.iris], "Iris", [["Testing signup on an iPhone", { fg: T.secondary }]]],
+    ["Tasks", ["glyph", "◐"], "Design the hero", [["Pixel", { fg: T.secondary }]]],
+  ];
+}
+function fuzzy(q, s) { const hits = []; let i = 0; [...s].forEach((ch, k) => { if (i < q.length && ch.toLowerCase() === q[i]) { hits.push(k); i++; } }); return i === q.length ? hits : null; }
 function drawPalette(g, L, T) {
-  if (!S.palette) return; for (let i = 0; i < g.c.length; i++) { const c = g.c[i]; if (c) { c.fg = mix(T.bg, c.fg || T.fg, 0.4); c.bg = mix(T.bg, c.bg || T.bg, 0.4); } }
-  const w = Math.min(72, L.cols - 6), x = Math.floor((L.cols - w) / 2), y = Math.max(2, Math.floor(L.rows * 0.16));
-  const q = S.paletteQuery.toLowerCase(); const items = PALETTE.filter(([, t, d]) => !q || fuzzy(q, (t + " " + d).toLowerCase())).slice(0, Math.min(12, L.rows - y - 7));
-  const h = items.length + 5 + new Set(items.map((i) => i[0])).size;
-  g.fill(x, y, w, h, { bg: T.raise }); g.box(x, y, w, h, { fg: mix(T.rule, T.accent, 0.6), bg: T.raise });
-  g.text(x + 2, y + 1, "›", { fg: T.accent, bg: T.raise, b: true }); g.text(x + 4, y + 1, S.paletteQuery || "Search channels, actions, artifacts, agents…", { fg: S.paletteQuery ? T.fg : T.faint, bg: T.raise });
-  if (Math.floor(S.t / 530) % 2 === 0 || S.reduced) g.put(x + 4 + len(S.paletteQuery), y + 1, "▏", { fg: T.accent, bg: T.raise });
+  g.dim(0, 0, L.cols, L.rows, T);
+  const w = Math.min(72, L.cols - 4), x = Math.floor((L.cols - w) / 2), y = Math.max(1, Math.floor(L.rows * 0.14));
+  const q = S.paletteQuery.toLowerCase();
+  const maxRows = Math.max(4, Math.min(12, L.rows - y - 8));
+  const items = paletteItems(T).map((it) => ({ it, hits: q ? fuzzy(q, it[2]) : [] })).filter((r) => r.hits).slice(0, maxRows);
+  const groups = new Set(items.map((r) => r.it[0])).size;
+  const h = Math.max(1, items.length) + groups + 5;
+  g.fill(x, y, w, h, T.raise); g.box(x, y, w, h, { fg: T.rule, bg: T.raise });
+  g.text(x + 2, y + 1, "›", { fg: T.accent, bg: T.raise, b: true });
+  if (S.paletteQuery) g.text(x + 4, y + 1, S.paletteQuery, { fg: T.fg, bg: T.raise });
+  else g.text(x + 4, y + 1, clip("Channels, actions, artifacts, agents and tasks", w - 6), { fg: T.secondary, bg: T.raise });
+  const cur = g.at(x + 4 + len(S.paletteQuery), y + 1); if (cur) cur.cursor = true;
   g.hline(x + 1, y + 2, w - 2, { fg: T.rule, bg: T.raise });
   let yy = y + 3, group = null; S.paletteIndex = Math.min(S.paletteIndex, Math.max(0, items.length - 1));
-  items.forEach(([grp, t, d], i) => {
-    if (grp !== group) { group = grp; g.text(x + 2, yy++, grp.toUpperCase(), { fg: T.faint, bg: T.raise, b: true }); }
-    const sel = i === S.paletteIndex; const bg = sel ? T.sel : T.raise; g.fill(x + 1, yy, w - 2, 1, { bg });
-    if (sel) g.put(x + 1, yy, "▌", { fg: T.accent, bg });
-    g.text(x + 3, yy, t, { fg: T.fg, bg, b: sel }); g.text(x + w - 2 - len(d), yy, d, { fg: T.dim, bg }); yy++;
+  if (!items.length) g.text(x + Math.floor((w - 10) / 2), yy, "No matches", { fg: T.secondary, bg: T.raise });
+  items.forEach(({ it: [grp, icon, title, detail], hits }, i) => {
+    if (grp !== group) { group = grp; g.text(x + 2, yy++, grp, { fg: T.secondary, bg: T.raise, b: true }); }
+    const sel = i === S.paletteIndex; const bg = sel ? T.selection : T.raise;
+    g.fill(x + 1, yy, w - 2, 1, bg); if (sel) g.put(x + 1, yy, "▌", { fg: T.accent, bg });
+    if (icon[0] === "tile") tile(g, x + 3, yy, { initial: icon[1].name[0], fill: icon[1].fill, ink: "#ffffff" }, bg, T);
+    else if (icon[0] === "agent") tile(g, x + 3, yy, icon[1], bg, T);
+    else g.text(x + 4, yy, icon[1], { fg: T.secondary, bg });
+    [...title].forEach((ch, k) => g.put(x + 7 + k, yy, ch, { fg: T.fg, bg, b: hits.includes(k) || (!q && sel) }));
+    const d = detail.map(([t, st]) => [t, { ...st, bg }]); g.segs(x + w - 2 - segLen(d), yy, d); yy++;
   });
-  g.text(x + 2, y + h - 2, "↑↓ choose · ⏎ open · ⇥ preview · esc close", { fg: T.faint, bg: T.raise });
+  const foot = [["↑↓", { fg: T.fg, bg: T.raise, b: true }], [" choose   ", { fg: T.secondary, bg: T.raise }], ["⏎", { fg: T.fg, bg: T.raise, b: true }], [" open   ", { fg: T.secondary, bg: T.raise }], ["⎋", { fg: T.fg, bg: T.raise, b: true }], [" close", { fg: T.secondary, bg: T.raise }]];
+  g.segs(x + 2, y + h - 2, foot);
 }
-function fuzzy(q, s) { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }
-function drawOverlayFrames(g, L, T) {
-  // Drawers slide over the transcript when the terminal is too narrow to dock them.
-  if (!L.side?.overlay && !L.over?.overlay) return;
-  for (let y = L.top; y < L.bottom; y++) for (let x = 0; x < L.cols; x++) { const c = g.c[y * L.cols + x]; if (c) { c.fg = mix(T.bg, c.fg || T.fg, 0.45); c.bg = mix(T.bg, c.bg || T.bg, 0.45); } }
-  if (L.side?.overlay) { drawSidebar(g, L, T); }
-  if (L.over?.overlay) { drawOverview(g, L, T); }
+
+// ─── Keys ───
+const HELP = [
+  ["Writing", [["⏎", "Send"], ["⇧⏎", "New line"], ["1–4", "Answer the request"], ["@", "Mention an agent"], ["⌃G", "Edit in $EDITOR"]]],
+  ["Reading", [["⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or yours"]]],
+  ["Moving", [["⌃K", "Commands"], ["⌃B", "Channels"], ["⌃O", "Overview"], ["⌥↑ ⌥↓", "Previous, next channel"], ["⌥N", "Next that needs you"], ["⌃C", "Quit, keeping the draft"]]],
+];
+function drawHelp(g, L, T) {
+  g.dim(0, 0, L.cols, L.rows, T);
+  const twoCol = L.cols >= 90; const colW = 36; const w = twoCol ? colW * 2 + 4 : Math.min(colW + 4, L.cols - 4);
+  const rowsNeeded = twoCol ? Math.max(HELP[0][1].length + HELP[1][1].length + 3, HELP[2][1].length + 1) : HELP.reduce((n, [, k]) => n + k.length + 2, 0);
+  const h = Math.min(L.rows - 2, rowsNeeded + 4), x = Math.floor((L.cols - w) / 2), y = Math.max(1, Math.floor((L.rows - h) / 2));
+  g.fill(x, y, w, h, T.raise); g.box(x, y, w, h, { fg: T.rule, bg: T.raise });
+  g.text(x + 2, y, " Keys ", { fg: T.fg, bg: T.raise, b: true });
+  const cols = twoCol ? [[HELP[0], HELP[1]], [HELP[2]]] : [HELP];
+  cols.forEach((sections, ci) => { let yy = y + 2; const cx = x + 2 + ci * (colW + 2);
+    for (const [title, keys] of sections) { if (yy >= y + h - 1) break; g.text(cx, yy++, title, { fg: T.secondary, bg: T.raise, b: true });
+      for (const [k, v] of keys) { if (yy >= y + h - 1) break; g.text(cx + 8 - len(k), yy, k, { fg: T.fg, bg: T.raise, b: true }); g.text(cx + 10, yy++, v, { fg: T.fg, bg: T.raise }); } yy++; } });
+}
+
+// ─── Find ───
+// ⌃F takes the presence row for its field, and every match in view is marked, the current one strongest.
+function drawFind(g, L, T) {
+  const W = L.main.w, x0 = L.main.x, px = L.compact ? 1 : 2;
+  const fieldLines = Math.max(1, Math.min(L.short ? 3 : 6, draftLines(W - 8, T).length));
+  const y = L.bottom - (fieldLines + 3) - 1; g.fill(x0, y, W, 1, T.raise);
+  let x = g.text(x0 + px, y, "Find", { fg: T.secondary, bg: T.raise, b: true }) + 1;
+  x = g.text(x, y, S.findQuery, { fg: T.fg, bg: T.raise }); const c = g.at(x, y); if (c) c.cursor = true;
+  const q = S.findQuery.toLowerCase(); const hits = [];
+  for (let r = L.top + 1; r < y; r++) { let s = ""; for (let k = x0; k < x0 + W; k++) s += (g.at(k, r).ch || " ").toLowerCase().slice(0, 1) || " ";
+    let i = -1; while (q && (i = s.indexOf(q, i + 1)) >= 0) hits.push([x0 + i, r]); }
+  hits.forEach(([hx, hy], n) => { for (let k = 0; k < q.length; k++) { const cell = g.at(hx + k, hy); if (!cell) continue;
+    if (n === hits.length - 1) { cell.bg = T.accent; cell.fg = T.dark ? T.bg : T.fg; cell.b = true; } else cell.bg = T.selection; } });
+  const status = [[hits.length ? `${hits.length} of ${hits.length}` : "No matches", { fg: T.secondary, bg: T.raise }], ["   ↑↓", { fg: T.fg, bg: T.raise, b: true }], [" match", { fg: T.secondary, bg: T.raise }], ["   ⎋", { fg: T.fg, bg: T.raise, b: true }], [" close", { fg: T.secondary, bg: T.raise }]];
+  g.segs(x0 + W - px - segLen(status), y, status);
+}
+
+// ─── The sheet ───
+// Every glyph and avatar toy draws, on the canvas and the panel, as the design's reference.
+function drawSheet(g, L, T) {
+  g.fill(0, 0, L.cols, L.rows, undefined);
+  for (const c of g.c) { c.bg = undefined; c.ch = " "; c.fg = undefined; }
+  const P = T.panel; g.fill(0, 0, L.cols, L.rows, undefined);
+  const col = (x, y, title, rows) => {
+    g.text(x, y, title, { fg: T.fg, b: true }); y += 2;
+    for (const [glyph, name, style] of rows) {
+      if (Array.isArray(glyph)) g.segs(x, y, glyph); else g.text(x + 1, y, glyph, style);
+      g.text(x + 6, y, name, { fg: T.secondary }); y++;
+    }
+    return y;
+  };
+  let y = col(2, 1, "Attention", [["?", "Waiting for you", { fg: T.waiting, b: true }], ["✓", "Tasks finished", { fg: T.finished, b: true }], ["•", "Unread", { fg: T.unread, b: true }]]);
+  y = col(2, y + 1, "Status", [[spinner(), "Working", { fg: T.mark(AGENTS.ada.fill) }], ["⋯", "Working, reduced motion", { fg: T.mark(AGENTS.ada.fill) }], ["◷", "Waiting, with its wait", { fg: T.secondary }], ["!", "Error", { fg: T.error, b: true }]]);
+  y = col(2, y + 1, "Connection", [["●", "Live", { fg: T.finished }], [spinner(), "Connecting", { fg: T.secondary }], ["○", "Offline", { fg: T.error, b: true }]]);
+  let y2 = col(34, 1, "Tasks", [["✓", "Done", { fg: T.finished, b: true }], ["◐", "In progress", { fg: T.secondary, b: true }], ["!", "Blocked", { fg: T.error, b: true }], ["○", "Pending", { fg: T.secondary, b: true }]]);
+  y2 = col(34, y2 + 1, "Things", [["▤", "An artifact or file", { fg: T.link }], ["◷", "A routine, a time", { fg: T.secondary }], ["+", "Joined, add", { fg: T.secondary }], ["−", "Left, removed", { fg: T.secondary }], ["✎", "Renamed, edited", { fg: T.secondary }], ["▸", "Collapsed", { fg: T.secondary }]]);
+  let y3 = col(66, 1, "Marks", [["▌", "Selection, focus", { fg: T.accent }], ["▎", "A request's edge", { fg: T.requestEdge }], ["█▊▌▎", "Progress", { fg: T.finished }], ["╭─╮", "The field", { fg: T.accent }], ["→", "Who it's to", { fg: T.secondary }]]);
+  y3 = col(66, y3 + 1, "Keys", [["⌃", "Control", { fg: T.fg, b: true }], ["⌥", "Option", { fg: T.fg, b: true }], ["⇧", "Shift", { fg: T.fg, b: true }], ["⏎", "Return", { fg: T.fg, b: true }], ["⎋", "Escape", { fg: T.fg, b: true }]]);
+  // Avatars: agents, a channel, no avatar, a removed agent, and reactions.
+  const ay = Math.max(y, y2, y3) + 1; g.text(2, ay, "Avatars", { fg: T.fg, b: true });
+  let x = 2; for (const a of Object.values(AGENTS)) { x = tile(g, x, ay + 2, a, undefined, T) + 1; }
+  tile(g, 24, ay + 2, { initial: "#", fill: "#0891b2", ink: "#ffffff" }, undefined, T); tile(g, 34, ay + 2, { initial: "N", fill: null }, undefined, T); tile(g, 44, ay + 2, { initial: "×", fill: null, removed: true }, undefined, T);
+  g.text(2, ay + 4, "Agents", { fg: T.secondary }); g.text(24, ay + 4, "Channel", { fg: T.secondary }); g.text(34, ay + 4, "No mark", { fg: T.secondary }); g.text(44, ay + 4, "Removed", { fg: T.secondary });
+  g.text(66, ay, "Reactions", { fg: T.fg, b: true }); let rx = 66;
+  for (const e of Object.values(REACTIONS)) rx = g.text(rx, ay + 2, e) + 1;
+  g.segs(66, ay + 4, [[" 👍 ", { bg: T.raise }], initial(AGENTS.ada, T.raise, T), initial(AGENTS.lead, T.raise, T), initial(AGENTS.kit, T.raise, T), ["+2", { fg: T.secondary, bg: T.raise }], [" ", { bg: T.raise }]]);
+}
+
+// ─── Color depth ───
+// toy draws in truecolor and steps down to the 256-color cube, to the terminal's own sixteen colors, or to
+// none for NO_COLOR, keeping every meaning in shape and words.
+function present(g, T) {
+  if (S.depth === "truecolor") return;
+  const hues = T.ansi.slice(1, 7).concat(T.ansi.slice(9, 15));
+  for (const c of g.c) {
+    if (S.depth === "256") { if (c.fg && !c.image) c.fg = nearest(c.fg, XTERM); if (c.bg && !c.image) c.bg = nearest(c.bg, XTERM); continue; }
+    if (S.depth === "16") {
+      if (c.image) { c.fg = nearest(c.fg, T.ansi); c.bg = nearest(c.bg, T.ansi); continue; }
+      if (c.tile === true) { c.bg = nearest(c.bg, hues); c.fg = T.bg; continue; }
+      if (c.tile === "edge") { c.fg = nearest(c.fg, hues); c.bg = undefined; continue; }
+      if (c.fg) { const [r, gg, b] = rgb(c.fg); c.fg = Math.max(r, gg, b) - Math.min(r, gg, b) < 40 ? undefined : nearest(c.fg, hues); }
+      if (c.bg && c.bg !== T.accent) c.bg = undefined;
+      continue;
+    }
+    if (c.image) continue;
+    if (c.tile === true) { c.bg = T.fg; c.fg = T.bg; continue; }
+    c.fg = c.tile === "edge" ? T.fg : undefined; if (c.bg !== T.fg) c.bg = undefined;
+  }
 }
 
 // ─── Frame ───
+function build(L, T) {
+  const g = new Grid(L.cols, L.rows);
+  if (L.list?.docked) drawChannelList(g, L, T);
+  if (S.layer === "sheet") { drawSheet(g, L, T); present(g, T); return g; }
+  if (S.layer === "reader") drawReader(g, L, T); else drawTranscript(g, L, T);
+  if (L.over?.docked) drawOverview(g, L, T);
+  if (S.layer === "find") drawFind(g, L, T);
+  const drawerList = L.list && !L.list.docked, drawerOver = L.over && !L.over.docked;
+  if (drawerList || drawerOver) {
+    // A drawer dims what it slides over, in step with its slide.
+    const d = S.drawer, p = d && !S.reduced ? ease((now() - d.start) / 180) : 1;
+    g.dim(0, L.top, L.cols, L.bottom - L.top, T, 1 - 0.55 * p);
+    if (drawerList) drawChannelList(g, L, T); if (drawerOver) drawOverview(g, L, T);
+  }
+  drawTopBar(g, L, T); drawStatusBar(g, L, T);
+  if (S.layer === "palette") drawPalette(g, L, T);
+  if (S.layer === "help") drawHelp(g, L, T);
+  present(g, T);
+  return g;
+}
+
 const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
 let prev = null, cellW = 8, cellH = 16, font = "", dpr = 1, lastStats = "";
+const heroCanvas = (() => { const c = document.createElement("canvas"); c.width = 360; c.height = 160; c.getContext("2d").putImageData(HERO, 0, 0); return c; })();
 function fit() {
-  const bar = document.getElementById("bar").getBoundingClientRect().height; const stage = document.getElementById("stage"); stage.style.top = bar + "px";
-  const availW = window.innerWidth - 24, availH = window.innerHeight - bar - 26 - 30;
-  const { cols, rows } = S.size; const ratio = 1.32;
-  let fs = Math.min(availW / (cols * 0.6), availH / (rows * ratio)); fs = Math.max(4, Math.min(15, fs));
+  const bar = document.getElementById("bar"); const barH = bar.style.display === "none" ? 0 : bar.getBoundingClientRect().height;
+  const stage = document.getElementById("stage"); stage.style.top = barH + "px";
+  const availW = window.innerWidth - 24, availH = window.innerHeight - barH - 28 - 30;
+  const { cols, rows } = S.size; const ratio = 1.3;
+  let fs = Math.min(availW / (cols * 0.602), availH / (rows * ratio)); fs = S.fontSize || Math.max(5, Math.min(15, fs));
   dpr = window.devicePixelRatio || 1;
-  const family = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
-  font = `${fs}px ${family}`; ctx.font = font; cellW = Math.ceil(ctx.measureText("M").width * 100) / 100; cellH = Math.round(fs * ratio);
+  font = `${fs}px "SF Mono", ui-monospace, Menlo, monospace`; ctx.font = font;
+  cellW = Math.round(ctx.measureText("M").width * dpr) / dpr; cellH = Math.round(fs * ratio * dpr) / dpr;
   canvas.style.width = cols * cellW + "px"; canvas.style.height = rows * cellH + "px";
   canvas.width = Math.round(cols * cellW * dpr); canvas.height = Math.round(rows * cellH * dpr);
-  document.getElementById("wtitle").textContent = `toy — Launch site — ${cols}×${rows}`;
+  document.getElementById("wtitle").textContent = `${S.waitingTotal ? "? " + S.waitingTotal + " · " : ""}Launch site — toy — ${cols}×${rows}`;
   prev = null;
 }
-// Box drawing and blocks are drawn as shapes, the way GPU terminals draw them, so lines join perfectly.
+// Box drawing and blocks are drawn as shapes, as Ghostty and iTerm2 draw them, so lines join and tiles have no seams.
 function drawSpecial(ch, x, y, w, h, color) {
-  const t = Math.max(1, Math.round(h / 14)); const cx = Math.round(x + w / 2 - t / 2), cy = Math.round(y + h / 2 - t / 2);
+  const t = Math.max(1, Math.round(h / 16 * dpr) / dpr); const cx = x + Math.round((w - t) / 2 * dpr) / dpr, cy = y + Math.round((h - t) / 2 * dpr) / dpr;
   ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = t;
   const H = (x1, x2) => ctx.fillRect(x1, cy, x2 - x1, t), V = (y1, y2) => ctx.fillRect(cx, y1, t, y2 - y1);
+  const frac = (f) => Math.round(w * f * dpr) / dpr;
   switch (ch) {
     case "─": H(x, x + w); return true; case "│": V(y, y + h); return true;
     case "├": V(y, y + h); H(cx, x + w); return true; case "┤": V(y, y + h); H(x, cx + t); return true;
+    case "┬": H(x, x + w); V(cy, y + h); return true; case "┴": H(x, x + w); V(y, cy + t); return true; case "┼": H(x, x + w); V(y, y + h); return true;
     case "╭": case "╮": case "╰": case "╯": {
       const r = Math.min(w, h) / 2; ctx.beginPath(); const mx = cx + t / 2, my = cy + t / 2;
-      if (ch === "╭") { ctx.moveTo(mx, y + h); ctx.lineTo(mx, my + r); ctx.quadraticCurveTo(mx, my, mx + r, my); ctx.lineTo(x + w, my); }
-      if (ch === "╮") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.quadraticCurveTo(mx, my, mx, my + r); ctx.lineTo(mx, y + h); }
-      if (ch === "╰") { ctx.moveTo(mx, y); ctx.lineTo(mx, my - r); ctx.quadraticCurveTo(mx, my, mx + r, my); ctx.lineTo(x + w, my); }
-      if (ch === "╯") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.quadraticCurveTo(mx, my, mx, my - r); ctx.lineTo(mx, y); }
+      if (ch === "╭") { ctx.moveTo(mx, y + h); ctx.lineTo(mx, my + r); ctx.arcTo(mx, my, mx + r, my, r); ctx.lineTo(x + w, my); }
+      if (ch === "╮") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.arcTo(mx, my, mx, my + r, r); ctx.lineTo(mx, y + h); }
+      if (ch === "╰") { ctx.moveTo(mx, y); ctx.lineTo(mx, my - r); ctx.arcTo(mx, my, mx + r, my, r); ctx.lineTo(x + w, my); }
+      if (ch === "╯") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.arcTo(mx, my, mx, my - r, r); ctx.lineTo(mx, y); }
       ctx.stroke(); return true; }
-    case "█": ctx.fillRect(x, y, w, h); return true; case "▀": ctx.fillRect(x, y, w, Math.round(h / 2)); return true;
-    case "▄": ctx.fillRect(x, y + Math.round(h / 2), w, h - Math.round(h / 2)); return true;
-    case "▌": ctx.fillRect(x, y, Math.round(w / 2), h); return true; case "▐": ctx.fillRect(x + Math.round(w / 2), y, w - Math.round(w / 2), h); return true;
-    case "▎": ctx.fillRect(x, y, Math.max(2, Math.round(w / 4)), h); return true; case "▏": ctx.fillRect(x, y, Math.max(1, Math.round(w / 8)), h); return true;
-    case "▍": ctx.fillRect(x, y, Math.round(w * 3 / 8), h); return true; case "▋": ctx.fillRect(x, y, Math.round(w * 5 / 8), h); return true;
-    case "▊": ctx.fillRect(x, y, Math.round(w * 6 / 8), h); return true; case "▉": ctx.fillRect(x, y, Math.round(w * 7 / 8), h); return true;
+    case "█": ctx.fillRect(x, y, w, h); return true;
+    case "▀": ctx.fillRect(x, y, w, Math.round(h / 2 * dpr) / dpr); return true;
+    case "▄": { const hh = Math.round(h / 2 * dpr) / dpr; ctx.fillRect(x, y + hh, w, h - hh); return true; }
+    case "▌": ctx.fillRect(x, y, frac(0.5), h); return true; case "▐": { const f = frac(0.5); ctx.fillRect(x + f, y, w - f, h); return true; }
+    case "▎": ctx.fillRect(x, y, frac(0.25), h); return true; case "▏": ctx.fillRect(x, y, Math.max(1 / dpr, frac(0.125)), h); return true;
+    case "▍": ctx.fillRect(x, y, frac(0.375), h); return true; case "▋": ctx.fillRect(x, y, frac(0.625), h); return true;
+    case "▊": ctx.fillRect(x, y, frac(0.75), h); return true; case "▉": ctx.fillRect(x, y, frac(0.875), h); return true;
   }
   return false;
 }
+function key(c) { return `${c.ch}|${c.fg}|${c.bg}|${c.b ? 1 : 0}${c.i ? 1 : 0}${c.u ? 1 : 0}${c.cursor ? 1 : 0}|${c.image ? c.image.row + ":" + c.image.col : ""}|${c.w}`; }
 function paint(g, T) {
   const t0 = performance.now(); let changed = 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = "middle";
+  const keys = g.c.map(key);
   for (let y = 0; y < g.rows; y++) for (let x = 0; x < g.cols; x++) {
-    const i = y * g.cols + x, c = g.c[i] || { ch: " ", bg: T.bg }, p = prev?.[i];
-    if (p && p.ch === c.ch && p.fg === c.fg && p.bg === c.bg && p.b === c.b && p.u === c.u && p.i === c.i) continue;
+    const i = y * g.cols + x, c = g.c[i];
+    if (prev && prev[i] === keys[i] && !(c.w === 2 && prev[i + 1] !== keys[i + 1])) continue;
+    if (c.ch === "") continue; // The wide cell before it paints both columns.
     changed++;
-    const px = Math.floor(x * cellW), py = y * cellH, pw = Math.floor((x + 1) * cellW) - px;
-    ctx.fillStyle = c.bg || T.bg; ctx.fillRect(px, py, pw, cellH);
+    const px = x * cellW, py = y * cellH, pw = cellW;
+    ctx.fillStyle = c.bg || T.bg; ctx.fillRect(px, py, c.w === 2 ? pw * 2 : pw, cellH);
+    if (c.ch === "") continue;
+    if (c.image && typeof c.image === "object") {
+      const { row, rows, col, cols } = c.image; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(heroCanvas, col / cols * 360, row / rows * 160, 360 / cols, 160 / rows, px, py, pw, cellH); continue;
+    }
+    const color = c.fg || T.fg;
     if (c.ch !== " ") {
-      const color = c.fg || T.fg;
-      if (!drawSpecial(c.ch, px, py, pw, cellH, color)) {
+      if (c.w === 2) { ctx.font = `${Math.round(cellH * 0.8)}px "Apple Color Emoji"`; const mw = ctx.measureText(c.ch).width; ctx.fillText(c.ch, px + (pw * 2 - mw) / 2, py + cellH / 2 + cellH * 0.04); }
+      else if (!drawSpecial(c.ch, px, py, pw, cellH, color)) {
         ctx.font = (c.i ? "italic " : "") + (c.b ? "600 " : "") + font; ctx.fillStyle = color;
         const mw = ctx.measureText(c.ch).width;
-        if (mw > pw * 1.15) { ctx.save(); ctx.translate(px, py + cellH / 2); ctx.scale(pw / mw, 1); ctx.fillText(c.ch, 0, 1); ctx.restore(); }
+        if (mw > pw * 1.1) { ctx.save(); ctx.translate(px, py + cellH / 2); ctx.scale(pw / mw, 1); ctx.fillText(c.ch, 0, 1); ctx.restore(); }
         else ctx.fillText(c.ch, px + (pw - mw) / 2, py + cellH / 2 + 1);
       }
-      if (c.u) ctx.fillRect(px, py + cellH - Math.max(1, Math.round(cellH / 12)) - 1, pw, Math.max(1, Math.round(cellH / 14)));
     }
+    if (c.u) { ctx.fillStyle = color; ctx.fillRect(px, py + cellH - Math.max(1, Math.round(cellH / 10)) - 1, pw, Math.max(1, cellH / 16)); }
+    if (c.cursor) { ctx.fillStyle = T.fg; ctx.fillRect(px, py + 1, Math.max(1.5, cellW / 7), cellH - 2); }
   }
-  prev = g.c;
-  const ms = performance.now() - t0; lastStats = `${changed.toString().padStart(5)} cells changed · paint ${ms.toFixed(1)} ms`;
+  prev = keys;
+  lastStats = `${String(changed).padStart(5)} cells changed · paint ${(performance.now() - t0).toFixed(1)} ms`;
 }
+let lastT = 0;
 function frame(ts) {
-  S.t = ts; const T = THEMES[S.theme]; const L = layout();
-  // Spring the scroll toward its target.
-  S.scroll = S.reduced ? S.scrollTarget : S.scroll + (S.scrollTarget - S.scroll) * 0.22; if (Math.abs(S.scrollTarget - S.scroll) < 0.05) S.scroll = S.scrollTarget;
-  const t0 = performance.now(); const g = new Grid(L.cols, L.rows, T.bg);
-  drawTopBar(g, L, T); if (L.side && !L.side.overlay) drawSidebar(g, L, T); drawTranscript(g, L, T); if (L.over && !L.over.overlay) drawOverview(g, L, T);
-  drawOverlayFrames(g, L, T); drawStatusBar(g, L, T); drawPalette(g, L, T);
-  const build = performance.now() - t0; paint(g, T);
-  if (S.hud) document.getElementById("hud").textContent = `frame build ${build.toFixed(1)} ms · ${lastStats}`; else document.getElementById("hud").textContent = "";
+  const dt = Math.min(0.05, (ts - (lastT || ts)) / 1000); lastT = ts; S.t = ts;
+  const T = THEME(); const L = layout();
+  // The scroll springs to its target, critically damped, in whole rows.
+  S.scroll = S.reduced ? S.scrollTarget : S.scroll + (S.scrollTarget - S.scroll) * (1 - Math.exp(-dt / 0.06));
+  if (Math.abs(S.scrollTarget - S.scroll) < 0.05) S.scroll = S.scrollTarget;
+  // A count steps toward its new value a number every 40 ms.
+  if (S.shownWaiting !== S.waitingTotal && (!S.countStep || ts - S.countStep > 40)) { S.shownWaiting += Math.sign(S.waitingTotal - S.shownWaiting); S.countStep = ts; S.countFlash = now(); if (S.reduced) S.shownWaiting = S.waitingTotal; }
+  if (S.drawer && !S.drawer.open && now() - S.drawer.start > 140) { if (S.drawer.which === "list") S.sidebar = null; else S.overview = null; S.drawer = null; }
+  const t0 = performance.now(); const g = build(L, T); const buildMs = performance.now() - t0; paint(g, T);
+  document.getElementById("hud").textContent = S.hud ? `frame ${buildMs.toFixed(1)} ms · ${lastStats}` : "";
   runEvents(); requestAnimationFrame(frame);
 }
+const themes = new Map();
+function THEME() { const k = S.terminal + S.appearance; if (!themes.has(k)) themes.set(k, makeTheme(S.terminal, S.appearance)); return themes.get(k); }
 
-// ─── Scenario ───
-function later(ms, fn) { S.events.push({ at: now() + ms, fn }); }
-function runEvents() { const t = now(); S.events = S.events.filter((e) => (e.at <= t ? (e.fn(), false) : true)); }
-function arrive(m) { const x = msg(m); x.at = now(); if (S.scrollTarget > 0) S.newBelow++; return x; }
-function send(text) {
-  const mine = arrive({ kind: "user", time: "8:41p", text, sending: true }); S.draft = ""; S.scrollTarget = 0; S.newBelow = 0;
-  if (request.request === "pending") { request.request = "answered"; S.status.lead = { state: "working", text: "Reading your reply" }; CHANNELS[0].att = null; }
-  later(450, () => { mine.sending = false; });
-  later(1600, () => { S.status.lead = { state: "working", text: "Briefing Ada" }; });
-  later(3200, () => { arrive({ kind: "agent", from: "lead", to: "Ada and Iris", time: "8:41p", text: /a\b/i.test(text) && !/b\b/i.test(text) ? "Going with A. @ada please build it tonight, and @iris check it on a real phone before we ship." : "Going with B. @ada please build it tonight, and @iris check it on a real phone before we ship." });
-    S.status.lead = { state: "idle" }; S.status.ada = { state: "working", text: "Building the hero" }; S.tasks[2].s = "done"; S.tasks[1].children[1].s = "progress"; });
-  later(4200, () => { const m = S.messages[S.messages.length - 1]; m.reactions = [["done", "ada"], ["agree", "iris"]]; });
+// ─── The scenario ───
+function arrive(m) { m.arrivedAt = now(); const x = post(m); if (S.scrollTarget > 0) S.newBelow++; return x; }
+function send(text, replyIndex) {
+  if (replyIndex !== undefined) { S.flash = { index: replyIndex, at: now() }; }
+  later(replyIndex !== undefined ? 120 : 0, () => {
+    const mine = arrive({ kind: "user", day: "Today", at: "8:41p", text, state: "sending" }); S.draft = ""; S.scrollTarget = 0; S.newBelow = 0;
+    later(450, () => { mine.state = null; });
+    if (REQUEST.request === "pending") { REQUEST.request = "answered"; REQUEST.answeredAt = now(); S.waitingTotal--; S.status.lead = { state: "idle" }; }
+    later(700, () => { S.status.lead = { state: "working", text: "Reading your reply" }; });
+    later(2200, () => { S.status.lead = { state: "working", text: "Briefing Ada and Iris" }; });
+    later(3800, () => { arrive({ kind: "agent", day: "Today", from: "lead", to: "Ada and Iris", at: "8:41p", text: `Going with ${/\bA\b/.test(text) && !/\bB\b/.test(text) ? "A" : "B"}. @ada please build it tonight, and @iris check it on a real phone before we ship.` });
+      S.status.lead = { state: "idle" }; S.status.ada = { state: "working", text: "Building the hero" }; TASKS[2].status = "done"; });
+    later(4600, () => { MESSAGES[MESSAGES.length - 1].reactions = [["done", ["ada"]], ["agree", ["iris"]]]; });
+  });
 }
-later(7000, () => { arrive({ kind: "agent", from: "iris", to: "Ada", time: "8:33p", text: "Signup looks great on an iPhone. One nit: the email field zooms on focus, so I'd bump its font to 16px." }); S.status.iris = { state: "working", text: "Checking the hero on Safari" }; });
+later(9000, () => { if (S.frozenScenario) return; arrive({ kind: "agent", day: "Today", unread: true, from: "iris", to: "Ada", at: "8:33p", text: "Signup looks great on an iPhone. One nit: the email field zooms on focus, so I'd bump its font to 16px." }); });
 
 // ─── Input ───
-window.addEventListener("keydown", (e) => {
-  const k = e.key;
-  if (e.ctrlKey || k === "Escape") setTimeout(renderControls, 0);
-  if (e.ctrlKey && k.toLowerCase() === "k") { S.palette = !S.palette; S.paletteQuery = ""; S.paletteIndex = 0; e.preventDefault(); return; }
-  if (e.ctrlKey && k.toLowerCase() === "o") { const L = layout(); S.overview = !(L.over); e.preventDefault(); return; }
-  if (e.ctrlKey && k.toLowerCase() === "b") { const L = layout(); S.sidebar = !(L.side); e.preventDefault(); return; }
-  if (e.ctrlKey && k.toLowerCase() === "j") { S.scrollTarget = 0; S.newBelow = 0; e.preventDefault(); return; }
-  if (k === "Escape") { S.palette = false; const L = layout(); if (L.side?.overlay) S.sidebar = false; if (L.over?.overlay) S.overview = false; return; }
-  if (S.palette) {
+function toggleDrawer(which) {
+  const L = layout(); const pane = which === "list" ? L.list : L.over;
+  const docks = which === "list" ? L.cols >= 120 : L.cols >= 180;
+  if (docks) { if (which === "list") S.sidebar = pane ? false : null; else S.overview = pane ? false : null; return; }
+  if (pane) { S.drawer = { which, open: false, start: now() }; return; }
+  if (which === "list") S.sidebar = true; else S.overview = true; S.drawer = { which, open: true, start: now() };
+}
+function closeTop() {
+  if (S.layer) { S.layer = null; return true; }
+  const L = layout();
+  if (L.list && !L.list.docked) { toggleDrawer("list"); return true; }
+  if (L.over && !L.over.docked) { toggleDrawer("overview"); return true; }
+  return false;
+}
+const messageSeqs = () => MESSAGES.filter((m) => m.kind !== "system").map((m) => m.seq);
+canvas.addEventListener("keydown", (e) => {
+  const k = e.key, ctrl = e.ctrlKey; let handled = true;
+  if (ctrl && k === "k") { S.layer = S.layer === "palette" ? null : "palette"; S.paletteQuery = ""; S.paletteIndex = 0; }
+  else if (ctrl && k === "b") toggleDrawer("list");
+  else if (ctrl && k === "o") toggleDrawer("overview");
+  else if (ctrl && k === "j") { S.scrollTarget = 0; S.newBelow = 0; }
+  else if (ctrl && k === "f") { S.layer = "find"; S.findQuery = ""; }
+  else if (k === "F2") S.view = S.view === "yours" ? "all" : "yours";
+  else if (k === "Escape") { if (!closeTop()) { S.focus = S.focus === "browse" ? "composer" : "browse"; const seqs = messageSeqs(); S.selectedMessage = seqs[seqs.length - 1]; } }
+  else if (S.layer === "palette") {
     if (k === "ArrowDown") S.paletteIndex++; else if (k === "ArrowUp") S.paletteIndex = Math.max(0, S.paletteIndex - 1);
-    else if (k === "Backspace") S.paletteQuery = S.paletteQuery.slice(0, -1); else if (k === "Enter") S.palette = false;
-    else if (k.length === 1) { S.paletteQuery += k; S.paletteIndex = 0; } e.preventDefault(); return;
+    else if (k === "Backspace") S.paletteQuery = S.paletteQuery.slice(0, -1); else if (k === "Enter") S.layer = null;
+    else if (k.length === 1) { S.paletteQuery += k; S.paletteIndex = 0; } else handled = false;
+  } else if (S.layer === "find") {
+    if (k === "Backspace") S.findQuery = S.findQuery.slice(0, -1); else if (k === "Enter") S.layer = null; else if (k.length === 1) S.findQuery += k; else handled = false;
+  } else if (S.layer === "help" || S.layer === "reader") { if (k === "q") S.layer = null; else handled = false; }
+  else if (S.focus === "browse") {
+    const seqs = messageSeqs(); const i = seqs.indexOf(S.selectedMessage);
+    if (k === "j" || k === "ArrowDown") S.selectedMessage = seqs[Math.min(seqs.length - 1, i + 1)];
+    else if (k === "k" || k === "ArrowUp") S.selectedMessage = seqs[Math.max(0, i - 1)];
+    else if (k === "Enter") { const m = MESSAGES.find((x) => x.seq === S.selectedMessage); if (m?.collapsible) m.expanded = !m.expanded; }
+    else if (k === "r") { const m = MESSAGES.find((x) => x.seq === S.selectedMessage); if (m?.from) S.draft = "@" + AGENTS[m.from].name.toLowerCase() + " "; S.focus = "composer"; }
+    else if (k === "o") S.layer = "reader";
+    else handled = false;
+  } else {
+    if (k === "Enter" && !e.shiftKey) { if (S.draft.trim()) send(S.draft.trim()); }
+    else if (k === "Enter" && e.shiftKey) S.draft += "\n";
+    else if (k === "Tab") { const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (m) { const a = Object.values(AGENTS).find((a) => a.name.toLowerCase().startsWith(m[1].toLowerCase())); if (a) S.draft = S.draft.slice(0, -m[0].length) + "@" + a.name.toLowerCase() + " "; } }
+    else if (k === "Backspace") S.draft = S.draft.slice(0, -1);
+    else if (!S.draft && /^[1-4]$/.test(k) && REQUEST.request === "pending" && REQUEST.replies[+k - 1]) send(REQUEST.replies[+k - 1], +k - 1);
+    else if (!S.draft && k === "?") S.layer = "help";
+    else if (k.length === 1 && !e.metaKey && !ctrl) S.draft += k;
+    else handled = false;
   }
-  if (k === "Enter" && !e.shiftKey) { if (S.draft.trim()) send(S.draft.trim()); e.preventDefault(); return; }
-  if (k === "Tab") { const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (m) { const a = Object.values(AGENTS).find((a) => a.name.toLowerCase().startsWith(m[1].toLowerCase())); if (a) S.draft = S.draft.slice(0, -m[0].length) + "@" + a.name.toLowerCase() + " "; } e.preventDefault(); return; }
-  if (k === "Backspace") { S.draft = S.draft.slice(0, -1); e.preventDefault(); return; }
-  if (!S.draft && /^[1-3]$/.test(k) && request.request === "pending") { send(request.replies[+k - 1]); e.preventDefault(); return; }
-  if (k.length === 1 && !e.metaKey && !e.ctrlKey) { S.draft += k; e.preventDefault(); }
+  if (handled) { e.preventDefault(); renderControls(); }
 });
 canvas.addEventListener("wheel", (e) => { S.scrollTarget = Math.max(0, Math.min(S.maxScroll || 0, S.scrollTarget - Math.sign(e.deltaY) * 3)); if (S.scrollTarget === 0) S.newBelow = 0; e.preventDefault(); }, { passive: false });
+window.addEventListener("focus", () => { S.focused = true; });
 
 // ─── Controls ───
-function button(parent, label, on, fn) { const b = document.createElement("button"); b.textContent = label; b.className = on ? "on" : ""; b.onclick = () => { fn(); renderControls(); canvas.focus?.(); }; parent.appendChild(b); }
+function button(parent, label, on, fn) { const b = document.createElement("button"); b.textContent = label; b.className = on ? "on" : ""; b.onclick = () => { fn(); renderControls(); canvas.focus(); }; parent.appendChild(b); }
 function renderControls() {
-  const sizes = document.getElementById("sizes"), toggles = document.getElementById("toggles"), scenes = document.getElementById("scenes");
-  sizes.innerHTML = toggles.innerHTML = scenes.innerHTML = "";
-  SIZES.forEach((z) => button(sizes, z.label, S.size === z, () => { S.size = z; S.sidebar = null; S.overview = null; fit(); }));
+  const groups = Object.fromEntries(["sizes", "terminals", "modes", "scenes"].map((id) => [id, document.getElementById(id)]));
+  for (const el of Object.values(groups)) el.innerHTML = "";
+  SIZES.forEach((z) => button(groups.sizes, z.label, S.size === z, () => { S.size = z; S.sidebar = null; S.overview = null; S.drawer = null; fit(); }));
+  Object.entries(TERMINALS).forEach(([id, t]) => button(groups.terminals, t.label, S.terminal === id, () => { S.terminal = id; prev = null; }));
+  button(groups.terminals, "Light", S.appearance === "light", () => { S.appearance = S.appearance === "light" ? "dark" : "light"; document.body.classList.toggle("light", S.appearance === "light"); prev = null; });
+  for (const [d, label] of [["truecolor", "Truecolor"], ["256", "256"], ["16", "16"], ["none", "NO_COLOR"]]) button(groups.modes, label, S.depth === d, () => { S.depth = d; prev = null; });
+  button(groups.modes, "Reduce motion", S.reduced, () => { S.reduced = !S.reduced; });
+  button(groups.modes, "Unfocused", !S.focused, () => { S.focused = !S.focused; S.frozenAt = S.t; });
   const L = layout();
-  button(toggles, "Channels ⌃B", !!L.side, () => { S.sidebar = !L.side; });
-  button(toggles, "Overview ⌃O", !!L.over, () => { S.overview = !L.over; });
-  button(toggles, "Palette ⌃K", S.palette, () => { S.palette = !S.palette; S.paletteQuery = ""; });
-  button(toggles, "Light", S.theme === "light", () => { S.theme = S.theme === "light" ? "dark" : "light"; document.body.classList.toggle("light", S.theme === "light"); prev = null; });
-  button(toggles, "Reduce motion", S.reduced, () => { S.reduced = !S.reduced; });
-  button(scenes, "Answer “Ship B”", false, () => { if (request.request === "pending") send("Ship B"); });
-  button(scenes, "Type @mention", false, () => { S.draft = "Looks great @i"; });
-  button(scenes, "Scroll up", false, () => { S.scrollTarget = Math.min(S.maxScroll || 0, S.scrollTarget + 12); });
-  button(scenes, "Frame stats", S.hud, () => { S.hud = !S.hud; });
+  button(groups.scenes, "Channels ⌃B", !!L.list, () => toggleDrawer("list"));
+  button(groups.scenes, "Overview ⌃O", !!L.over, () => toggleDrawer("overview"));
+  button(groups.scenes, "Palette ⌃K", S.layer === "palette", () => { S.layer = S.layer === "palette" ? null : "palette"; S.paletteQuery = ""; });
+  button(groups.scenes, "Keys ?", S.layer === "help", () => { S.layer = S.layer === "help" ? null : "help"; });
+  button(groups.scenes, "Reader", S.layer === "reader", () => { S.layer = S.layer === "reader" ? null : "reader"; });
+  button(groups.scenes, "Find ⌃F", S.layer === "find", () => { S.layer = S.layer === "find" ? null : "find"; S.findQuery = "hero"; });
+  button(groups.scenes, "Browse ⎋", S.focus === "browse", () => { S.focus = S.focus === "browse" ? "composer" : "browse"; const seqs = messageSeqs(); S.selectedMessage = seqs[seqs.length - 2]; });
+  button(groups.scenes, "@mention", /@[a-z]*$/i.test(S.draft), () => { S.draft = S.draft ? "" : "Looks great @i"; });
+  button(groups.scenes, "Scroll up", S.scrollTarget > 0, () => { S.scrollTarget = S.scrollTarget ? 0 : Math.min(S.maxScroll || 0, 14); });
+  button(groups.scenes, "Offline", S.connection === "offline", () => { S.connection = S.connection === "live" ? "offline" : "live"; });
+  button(groups.scenes, "Answer “Ship B”", false, () => { if (REQUEST.request === "pending") send("Ship B", 1); });
+  button(groups.scenes, "Stats", S.hud, () => { S.hud = !S.hud; });
 }
-window.addEventListener("resize", () => { fit(); });
-renderControls(); fit(); requestAnimationFrame(frame);
+window.addEventListener("resize", () => fit());
+
+// The pictures in design.md come from here: set a scene, then capture the window.
+window.toy = {
+  set(scene) {
+    const { size, appearance, ...rest } = scene;
+    if (size) { S.size = SIZES.find((z) => z.id === size); S.sidebar = null; S.overview = null; S.drawer = null; }
+    if (appearance) { S.appearance = appearance; document.body.classList.toggle("light", appearance === "light"); }
+    Object.assign(S, rest); fit(); renderControls();
+  },
+  answer(i) { send(REQUEST.replies[i], i); },
+  reset() { location.reload(); },
+  hideChrome() { document.getElementById("bar").style.display = "none"; document.getElementById("hint").style.display = "none"; fit(); },
+  state: S, messages: MESSAGES,
+};
+renderControls(); fit(); canvas.focus(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>

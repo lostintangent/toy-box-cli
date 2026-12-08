@@ -1,0 +1,344 @@
+# toy's design
+
+**`toy` is the channel, drawn in your terminal's own colors.** One transcript fills the screen, with a top bar above it, the composer pinned under it and a status bar at the foot. The channel list and the overview dock beside the transcript when there's room and slide over it as drawers when there isn't. [The spec](README.md) says what `toy` does, and this document says how it looks and moves.
+
+![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. The top bar holds Launch site's tile, name and purpose, then "? 2 need you" in amber and "4 working" with a spinner. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, a presence row and the composer, whose top edge carries the newest artifact, the tasks and the preview, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
+
+Every picture here is drawn by [the living mock](prototype.html). The mock builds a real grid of cells each frame, diffs it with the last frame and paints only the cells that changed, so it can't show anything a terminal can't. It draws box-drawing characters and blocks as shapes, as Ghostty and iTerm2 do. Its widths and glyphs are the ones Starling uses. Its timings are the mock's and haven't yet been stepped through in a recording of `toy`.
+
+Four rules shape the rest.
+
+- **The terminal's colors are `toy`'s.** The canvas is left as the terminal's own background. Every other surface is layered from the terminal's background and foreground, so `toy` belongs to whatever theme it runs in, Mutation's included.
+- **The transcript is the screen.** Everything else comes in when it's needed, and a pane docks only where the transcript keeps at least 80 columns.
+- **Color is quiet, means something, and never stands alone.** Amber is waiting on you, green is finished, blue is unread, red is wrong, and the accent is where you are. A shape or a word always says the same thing as the color.
+- **Nothing moves at rest.** Motion means something changed or someone is working. It holds still while the terminal isn't focused, and every motion has a reduced form.
+
+## The frame
+
+![toy at 200 and 140 columns in Ghostty. At 200 the channel list and the overview are both docked, and the overview shows the purpose, the team members with their statuses, the task list with its progress bar, the artifacts and the routines. At 140 only the channel list is docked.](widths-wide.png)
+
+| Part | Where | Holds |
+| --- | --- | --- |
+| The top bar | The first row, on the panel | The open channel's tile, its name in bold and its purpose. At the far end: what needs you and who's working, across every server. |
+| The channel list | The left edge | Docked at 32 columns from 180 columns, and at 30 from 120. Below that it's a drawer, 34 columns wide or the width less 8. |
+| The transcript | Between the panes | The messages, with 2 columns of margin on each side, or 1 when the transcript is narrower than 70. |
+| Presence | The row above the composer | Who's working and on what |
+| The composer | Above the status bar | A field of 1 to 6 lines in a rounded border. The tray rides its top edge and the audience its bottom edge. |
+| The overview | The right edge | Docked at 46 columns from 180 columns. Below that it's a drawer, 48 columns wide or the width less 6. |
+| The status bar | The last row, on the panel | The connection, then the keys that matter where you are |
+
+A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane. ⌃B and ⌃O hide a docked pane and bring it back, and the choice holds until the terminal crosses a breakpoint.
+
+| Width | Channel list | Overview | Transcript |
+| --- | --- | --- | --- |
+| 200 | Docked, 32 | Docked, 46 | 122 columns |
+| 140 | Docked, 30 | A drawer | 110 columns |
+| 96 | A drawer | A drawer | 96 columns |
+| 58 | A drawer | A drawer | 58 columns, compact |
+
+![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's tile beside their name. At 80 by 24 the top bar has folded into the status bar, which ends with "? 2" and the working count.](widths-narrow.png)
+
+**Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
+
+**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 17 rows of transcript.
+
+**Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
+
+### The bars
+
+![The top bar at 140 columns, then the status bar three ways: live, with a green dot and the server's name; connecting, with a spinner and "Connecting to mac-studio…"; and offline, with a red ring and "Offline. Retrying in 4 s".](bars.png)
+
+The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the totals begin. The totals end one column before the right edge. They read `? 2 need you` in amber, or `? 1 needs you`, then a spinner and `4 working` in the secondary ink. A total of zero leaves its part out, so a quiet day shows a bare bar.
+
+The status bar opens with the connection, as a fact, never as a screen that replaces the channel:
+
+| State | Shows |
+| --- | --- |
+| Live | `●` in the finished green, then the server's name |
+| Connecting | A spinner and "Connecting to mac-studio…" |
+| Offline | `○` in red, then "Offline. Retrying in 4 s", counting down |
+
+A reconnect that takes less than a second shows nothing, as the Apple apps do. After the connection come the keys that matter where you are: the key in bold ink and its word in the secondary ink, three columns apart. Keys drop from the end as the bar narrows.
+
+| Focus | Keys |
+| --- | --- |
+| The composer | `⏎ send` `⇧⏎ new line` `⌃K commands` `⎋ browse` `? keys` |
+| Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
+| The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
+
+## Themes
+
+**`toy` wears your terminal.** At launch it asks the terminal for its default background and foreground (OSC 11 and OSC 10) in the same probe as everything else. It never paints the canvas, so a terminal's transparency, blur or background image still shows through. Every other surface is the foreground laid over the background at a small strength, the way the Apple apps lay their fills over the window.
+
+![The same 96-column transcript in four terminals: Ghostty's default dark, Catppuccin Mocha, Terminal.app's light, and Catppuccin Latte. Each keeps its own background, and its panels, washes and inks are layered from its own colors.](themes.png)
+
+| Surface | Is | Dark | Light | On Ghostty's dark | On Terminal.app's light |
+| --- | --- | --- | --- | --- | --- |
+| Canvas | The terminal's own background, never painted | | | `#282C34` | `#FFFFFF` |
+| Panel | The docked panes and the two bars | 4% | 3% | `#31343C` | `#F7F7F7` |
+| Raise | Chips, code, menus and the palette. It's the Apple apps' neutral fill. | 7% | 4.5% | `#373B42` | `#F4F4F4` |
+| Selection | The row you're on | 12% | 8% | `#42454C` | `#EBEBEB` |
+| Yours | Your own messages | 10% | 6% | `#3E4148` | `#F0F0F0` |
+| Rule | Rules and edges, never text | 20% | 15% | `#53565D` | `#D9D9D9` |
+| Request | A request that waits on you: amber `#F59E0B` | 10% | 9% | `#3D3730` | `#FEF6E9` |
+| Not sent | A message that didn't send: red `#EF4444` | 10% | 10% | `#3C2E36` | `#FDECEC` |
+
+There are two inks, and no third, fainter one. Placeholders, hints and times use the secondary ink.
+
+| Ink | Is | On Ghostty's dark | On Terminal.app's light |
+| --- | --- | --- | --- |
+| Ink | The terminal's own foreground, never painted | `#FFFFFF`, 9.6:1 at worst | `#000000`, 17.6:1 |
+| Secondary | The foreground mixed 42% toward the background, then moved back just far enough | `#B1B2B5`, 4.53:1 | `#6A6A6A`, 4.54:1 |
+| Waiting | The web's amber, 400 in dark and 700 in light | `#FBBF24`, 5.75:1 | `#AB4F09`, 4.57:1 |
+| Finished | The web's emerald | `#34D399`, 4.99:1 | `#047854`, 4.61:1 |
+| Unread | The web's blue, 400 in dark and 500 in light | `#7DB5FB`, 4.51:1 | `#2F68C5`, 4.51:1 |
+| Error | The web's destructive red | `#FA9696`, 4.51:1 | `#CD2323`, 4.56:1 |
+| Link | The unread blue, always underlined | | |
+| Added, removed | The web's diff green and red | | |
+
+**Every ink keeps 4.5:1 on every surface it's drawn on.** Each hue starts at the web's value for its appearance. If it falls short on any surface it can sit on, it moves toward white in a dark theme or toward black in a light one, in 1% steps, until it doesn't. The ratios above are the worst ones, measured on the request's wash or the selection. An agent's color used as text, as in an @mention, is held to 4.5:1 the same way. Used as a mark, such as a spinner or an initial, it's held to 3:1.
+
+**The accent is the server's own**, the color its owner picks in Toy Box's settings, and Toy Box yellow `#FACC15` by default. As on the web, it marks only where you are: the composer's border while it has focus, the selection bar, the palette's `›` and the current find match. It never colors text, so it's held to 3:1 as a mark. On Terminal.app's white it deepens to `#A0830D`.
+
+**Your own messages sit on a neutral wash, not the accent's.** A yellow accent at 9% reads as the request's amber, and the two often sit next to each other.
+
+**Light and dark follow the terminal.** Where the terminal reports color-scheme changes (mode 2031), `toy` asks for the colors again and redraws in the same frame. Elsewhere it asks again whenever the terminal regains focus. A terminal that never answers is assumed to follow macOS's appearance, with `#E5E5E5` on black or `#1A1A1A` on white.
+
+### Fewer colors
+
+![The same 80 by 24 frame four ways: truecolor; 256 colors, where the request's wash rounds to a gray and its edge keeps the amber; 16 colors, where the surfaces are gone, the tiles are reversed initials and the image is a caption; and no color, where only bold, underline and reverse are left.](depths.png)
+
+`toy` draws in truecolor where the terminal says it can (Terminal.app on macOS 27 does), and steps down otherwise. Every meaning survives the step down in shape and words.
+
+| | 256 colors | 16 colors | No color |
+| --- | --- | --- | --- |
+| When | `TERM` names 256 colors without truecolor | `TERM` names 8 or 16 | `NO_COLOR`, `--no-color` or `TERM=dumb` |
+| Surfaces | The nearest color in the 256-color cube or the grays | None: everything sits on the canvas | None |
+| Washes | The nearest gray. The request keeps its amber edge. | None. The request keeps its edge in yellow. | None. The request keeps its edge. |
+| Hues | The nearest color in the cube, then checked again for contrast | The terminal's own: waiting is yellow, finished green, unread bright blue, error red, and the accent bright yellow | None |
+| Secondary | The nearest gray that keeps 4.5:1 | The terminal's foreground, with hierarchy left to bold | The foreground |
+| Avatars | Tiles in the nearest colors | The initial in reverse video over the nearest of the terminal's six hues | The initial in reverse video |
+| The selection | The fill and the bar | The bar | The bar |
+| Images | Half blocks in the nearest colors | A caption with `▤`, and `o` opens it | A caption |
+
+## Glyphs
+
+**Every glyph is one column wide in every terminal, and none relies on color.** To be sure of that, each glyph meets three tests:
+
+- It isn't East Asian Wide.
+- It doesn't have Unicode's Emoji property, which would let a terminal draw it in color or two columns wide.
+- It's in SF Mono or Menlo, Terminal.app's default font and its fallback.
+
+Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests rule out `▶ ↗ ♥ ❤ ☺ ✔ ⏸ ⚠ ☰`. Each of those looks right in one terminal but takes two columns or turns into an emoji in another.
+
+![Every glyph toy draws, in dark and light: the attention marks, the statuses, the connection, the task marks, the marks for things and events, the selection and progress marks, the keys, the avatar tiles, and ToyBoxKit's seven reactions with a reaction chip.](glyphs.png)
+
+| Glyph | Means | Ink |
+| --- | --- | --- |
+| `?` | A request waits for you | Waiting, bold |
+| `✓` | Its tasks finished since you last read it | Finished, bold |
+| `•` | Unread | Unread, bold |
+| `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏` | Working | The agent's color |
+| `⋯` | Working, with reduced motion | The agent's color |
+| `◷` | A wait, a routine, or time spent | Secondary |
+| `!` | An error, a blocked task, or a message that wasn't sent | Error, bold |
+| `●` `○` | Live, offline | Finished, error |
+| `✓` `◐` `!` `○` | A task that's done, in progress, blocked or pending | Finished, secondary, error, secondary |
+| `▤` | An artifact or a file | Link, or secondary |
+| `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
+| `▸` | Collapsed | Secondary |
+| `→` | Who a message is to | Secondary |
+| `▌` | The row you're on, and focus | Accent |
+| `▎` | A request's edge | Amber, at 3:1 |
+| `▏▎▍▌▋▊▉█` | Progress, in eighths of a cell | Finished |
+| `⇄` | Switching between All and Yours | Secondary |
+| `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
+
+SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⎋`, which fall back to Menlo. CoreText confirms all of that.
+
+**Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
+
+## Avatars
+
+**An avatar is a tile: two cells of the avatar's fill with its initial on it.** The server gives each agent and channel a fill, an ink and a 24-unit SVG mark. A cell can't draw the mark, so the tile shows the name's first letter, uppercased and bold, as the Apple apps do for an agent without a mark. The tile is three cells: `▐`, the initial on the fill, then `▌`. The half blocks round its ends, so it reads as two cells of color, about as wide as it is tall.
+
+| Avatar | Tile |
+| --- | --- |
+| An agent's | The avatar's fill, with the initial in ToyBoxKit's `resolvedInk`: the server's ink when it keeps 3:1 on the fill, otherwise white or black |
+| No avatar | The Apple apps' cyan at 15% over the surface, with the initial in ink |
+| A removed agent | `×` on the raise, in the secondary ink |
+| A channel's | The same tile, with the channel's initial on its fill. A channel with no avatar shows a white `#` on the Apple apps' cyan, `#0891B2`. An image avatar shows its average color, worked out once with ImageIO, with the initial on it. |
+
+**A tile heads a row, and an initial marks a detail.** A tile heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor or a task's owner, their initial stands alone, bold, in their color at 4.5:1.
+
+Agents' real marks, drawn as small images where the terminal can draw images, are in the spec's Later.
+
+## The channel list
+
+![The channel list docked at 140 columns, in dark and light, and as a drawer over a 58-column transcript. Launch site is open, with the selection's fill and the accent bar on both its lines, two working spinners and an amber question mark. Trip to Lisbon waits on you, Bug bash has finished, Weekly digest is unread, and the mac-mini peer has its own section with Trail Mix unread while Lead works.](channel-list.png)
+
+| Part | Is |
+| --- | --- |
+| The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
+| A server | Shown when more than one server is connected: `●` in the server's accent, the server's name in bold, and "peer" after a peer |
+| A group | "Pinned" and "Recent" in the secondary ink, and a collapsed `▸ Archived 12` at the end |
+| A channel | Two lines. The first has the tile, the name and, at its end, the time. The name is bold when the channel waits on you or is unread. The second line has the purpose or the folder in the secondary ink, then up to three working spinners in the agents' colors, then the attention mark in the last column. |
+| The open channel | The selection's fill on both lines, with the accent bar in the first column |
+| New channel | `+ New channel` at the foot, with `⌃N` |
+
+In cells, for a list `w` columns wide whose last column is the edge:
+
+| Column | Holds |
+| --- | --- |
+| 0 | The selection bar, `▌` in the accent, on both of the open channel's lines |
+| 2 to 4 | The tile, and a server's `●` in column 2 |
+| 6 | The name and, under it, the purpose. A server's name starts at column 4, and a group's name at column 2. |
+| Ending at `w − 3` | The time, in the secondary ink. Under it, the attention mark sits in column `w − 3`. |
+| `w − 5` and leftward | One spinner a column for each working agent, up to three. The purpose is cut short with `…` a column before the first one. |
+
+From the top, the list has its heading, a blank row, then each server's name, its groups and their channels. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. `+ New channel` sits two rows above the bottom.
+
+Attention follows the Apple apps' rules exactly. In particular, the channel you're in shows only `?`, since reading it is what clears the others. `/` turns the heading into a field that matches names and keeps pinned channels. With no match it reads "No channels match your filter", and with no channels at all it reads "Channels keep a team of agents working together."
+
+## The transcript
+
+![Two views of the transcript at 140 columns. Scrolled up: the Yesterday divider, your first message on its wash at the right, "Ada and 3 others joined the channel", Lead's plan to everyone with a bulleted list, "Kit shared Launch copy", then the Today divider and Ada's run with an @mention, a reaction and a code block. At the bottom: Ada's message to Kit collapsed after five lines, the New divider, Pixel's message with the hero image and reactions, and Lead's request.](transcript.png)
+
+The transcript draws ToyBoxKit's rows: an agent's run, your own message, and system lines. A rule falls between days and where unread messages begin.
+
+| Row | Looks like |
+| --- | --- |
+| An agent's run | The tile in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, the time, and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes or the message is a request. |
+| Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
+| Your message | Right-aligned on the yours wash, at most 80% of the transcript's width, with its time under it. A message still sending after 1 s says "Sending". One that didn't send turns red and reads `! Not sent  r retry`. |
+| A system line | Its icon in the avatar column, then its words in the secondary ink. A changed value or an artifact's title is in ink, and an artifact's title is underlined. Joins merge, as in "Ada and 3 others joined the channel". |
+| A day | The day's name in bold secondary ink: "Today", "Yesterday", or the full date. A rule runs from it to the far margin. |
+| New | The rule turns the unread blue, and "New" ends it in bold. When a day and the unread messages begin together, one rule does both. |
+
+**Markdown** draws as text can: bold is bold and italic is italic, and code sits on the raise. A code block is a raised block with its language in the secondary ink, keywords in bold and strings in the finished green. Lists use `•` or their numbers in the secondary ink. A quote gets a `▎` in the rule's color and italic text. A table is drawn in light box-drawing characters in the rule's color. A link is underlined in the link blue and is an OSC 8 hyperlink. A heading is bold, and the first level is underlined too. An @mention is bold in the agent's own color.
+
+**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Elsewhere they're half-block thumbnails in the same box, each cell holding two pixels. A caption under the image gives its name and size, and adds `o open` while the message is selected. Other files are a `▤` and their name.
+
+**Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
+
+**Following.** The transcript follows the newest message. Scrolled away, a pill centered on the transcript's last row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`.
+
+### Browsing and finding
+
+![Browsing at 96 columns, with Ada's collapsed message selected: the selection's fill and the accent bar run beside every row of it, and its last line ends "⏎ show all". Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "3 of 3".](browse-find.png)
+
+Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message. Enter offers Show all first when the message is collapsed, then Reply, Copy, Bookmark and Open.
+
+⌃F turns the presence row into a field. Every match in view sits on the selection's fill, and the current match sits on the accent in the canvas's ink. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`.
+
+F2 switches between All and Yours. Yours keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All.
+
+## The request
+
+![A request in three moments at 96 columns. Waiting: Lead's message with "? Needs your reply" in amber, on the amber wash with its edge, three chips numbered in amber, and "Press 1–3, or type a reply". Answered: the tag reads "✓ Replied", the wash is gone, "Ship B" sits on the right, and the presence row shows Lead briefing Ada and Iris. Then Lead's reply to Ada and Iris, with reactions from both.](request.png)
+
+| Part | Is |
+| --- | --- |
+| The tag | `? Needs your reply` in bold amber after the time. It becomes `✓ Replied` in the secondary ink once you've answered. |
+| The wash | The request's amber wash behind the body, with a blank row above and below, and a `▎` edge in amber at 3:1 |
+| Quick replies | Chips on the raise, each with its number in bold amber, wrapping as the width needs |
+| The hint | "Press 1–3, or type a reply" in the secondary ink |
+| The composer | Its placeholder becomes "Reply to Lead, or @mention an agent", and its bottom edge ends with `? Input needed`. ⌃R jumps to the request. |
+
+## The composer
+
+![The composer three ways at 140 columns. Empty with a request open: the accent border, the tray on its top edge, "To Lead" and "? Input needed" on its bottom edge, and the cursor at the start of the placeholder. Mentioning: "Looks great @i" with the mention menu above it showing Iris's tile, name and status. In light, with "@zed" in a two-line draft: the bottom edge warns "! No one will be notified" in amber.](composer.png)
+
+| Part | Is |
+| --- | --- |
+| The field | 1 to 6 lines inside a rounded border, which is the accent while the field has focus and the rule's color otherwise. A longer draft scrolls inside it. |
+| The placeholder | "Message #launch-site, or @mention an agent", or "Reply to Lead, or @mention an agent" while a request is open. Both are the web's words, in the secondary ink. |
+| The cursor | The terminal's own cursor, set to a bar with DECSCUSR, so it blinks without `toy` drawing a frame |
+| The tray | On the top edge: the newest artifact with a count of the rest, the tasks done with their diff, and the preview's address. Each one is a link and opens its thing. |
+| The audience | On the bottom edge: "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber. |
+| The request | `? Input needed` at the bottom edge's far end while a request is open |
+
+**The mention menu** opens above the field as you type `@`. It's a raised panel with a rounded rule border. Each row has a tile, the name in bold and the agent's role or status in the secondary ink. The first row is selected and Tab completes it. Everyone comes first, with "Wake everyone in the channel". A name nobody has offers itself, with "Create and onboard through this conversation".
+
+## Presence
+
+Presence takes the row above the composer:
+
+- First, a spinner for each working agent, in their color, all turning in step.
+- With one agent working, their name in bold, then `·` and their status: `Ada · Wiring the waitlist form`.
+- With more, `Ada and Iris are working`, or `3 agents are working`, then each status after a `·` until the row runs out.
+
+Statuses keep the case the agents wrote them in, and they shimmer. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
+
+## The overview
+
+![The overview as a drawer over a dimmed 140-column frame, and docked at 200 columns in light. It holds the purpose and folder, the preview link, then Team members with Lead waiting for your pick, Ada and Iris working with shimmering statuses, Kit idle with her role, and Pixel's error in red. Then the Task list with 1/5, the diff, a progress bar and the tree of tasks with their marks, times, diffs, artifacts and owners' initials.](overview.png)
+
+| Section | Holds |
+| --- | --- |
+| The top | The purpose, clamped to three lines, then the folder and the preview's address as a link. With no purpose, it reads "No purpose defined yet." |
+| Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
+| Task list | Done over total and the diff, then a progress bar in eighth blocks on the raise. Then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink) and its owner's initial at the row's end. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. |
+| Artifacts | `▤` and the title, underlined, then the kind, who shared it and when |
+| Routines | `◷` and the title, then the schedule in words with the next run, then the cron line |
+
+A rule separates the sections. The empty states are the web's: "No tasks yet.", "No artifacts shared yet." and "No routines scheduled yet." Every row does something on Enter. An agent starts a message to them, an artifact opens in the reader, and a routine offers Run and Delete.
+
+## The reader and the keys
+
+![The keys panel over a dimmed 140-column frame, in two columns: Writing, Reading and Moving, each key in bold. Beside it, the reader in light: Launch copy, with its kind, author and age and "⎋ back" in its header, and the Markdown below at a reading width, with headings, a list, a quote and a table.](keys-reader.png)
+
+**The reader** takes the transcript's place. Its header has `▤`, the title in bold, the kind, author and age in the secondary ink, and `⎋ back` at its end. The artifact is laid out at 80 columns at most, centered. Its Markdown draws as the transcript's does, and its images draw as images. An SVG or HTML artifact shows an OSC 8 link that opens it in the browser, which Mutation opens in a tab beside `toy`. Esc returns to the same place in the transcript.
+
+**The keys** panel opens with `?` from an empty composer, or from anywhere but a field. It lists the keys that matter where you are, grouped under Writing, Reading and Moving, in two columns from 90 columns and in one below that. Each key is in bold, right-aligned to its description.
+
+## The palette
+
+![The palette over a dimmed 140-column frame, in dark with nothing typed and in light with "her" typed. With nothing typed it lists recent channels with their attention, then actions with their keys, artifacts, agents and tasks under their own headings. With "her" typed it narrows to Hero directions and Design the hero, with the matched letters in bold.](palette.png)
+
+| Part | Is |
+| --- | --- |
+| The panel | 72 columns, or the width less 4, centered, with its top at 14% of the height. It sits on the raise with a rounded rule border, and everything under it dims to 45%. |
+| The field | `›` in the accent, then the query, or "Channels, actions, artifacts, agents and tasks" in the secondary ink |
+| The list | Groups for Channels, Actions, Artifacts, Agents and Tasks, under headings in bold secondary ink. Each row has its tile or glyph, its title and, at its end, its detail: a channel's attention and server, an action's key, an artifact's kind and author, an agent's status. |
+| The selection | The selection's fill with the accent bar, starting on the first row |
+| Matching | Letters match in order, and the matched letters draw bold. With no match, a centered "No matches". |
+| The footer | `↑↓ choose`, `⏎ open` and `⎋ close` |
+
+With nothing typed, the palette lists recent channels first, the ones that need you leading, then the actions. So ⌃K then Enter takes you to the channel that needs you most.
+
+## Motion
+
+**One clock drives every motion, and it ticks only while something moves.** Every spinner reads the same clock, so all of them turn in step, the way the web aligns its arcs to one timeline. Motion pauses while the terminal isn't focused and picks up where it left off. With reduced motion (`--reduce-motion`), nothing travels or fades, as the table says.
+
+| Moment | What moves | Timing | Reduced motion |
+| --- | --- | --- | --- |
+| **Working** | The spinner steps through ten braille frames | One turn every 1.5 s, 150 ms a frame | `⋯`, held still |
+| **A status shimmers** | A highlight five cells wide sweeps along the status, from the secondary ink to ink and back | A cell every 50 ms, resting 18 cells' worth between sweeps | None: the status stays in the secondary ink |
+| **A message arrives** | Its row fades in from the canvas to its own colors | 240 ms, ease-out cubic | It appears |
+| **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
+| **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
+| **The palette, a menu, the keys** | Everything under it dims | 120 ms | At once |
+| **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
+| **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
+| **Answering a request** | The chosen chip takes the selection's fill. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The top bar's count ticks down. | 120 ms, then 300 ms | All at once |
+| **The cursor** | The terminal blinks its own bar | The terminal's own rate | A steady bar |
+
+The spinner and the shimmer are the only motions that last. A shimmer frame changes about a dozen cells, which comes to a few hundred bytes. A spinner's frame changes one cell per agent, about seven times a second. Nothing else draws until something changes.
+
+## The details
+
+- **The tab's title** is `? 2 · Launch site` while two channels wait on you, and `Launch site` otherwise. The terminal's progress indicator (OSC 9;4) runs while agents work in the open channel.
+- **An empty channel** reads "Your lead is getting started" over "Send a message or type @ to add a member", the web's words.
+- **Times** read as the Apple apps' do: `8:30p` today, `Tue` this week, and the date before that.
+- **Words** are the web's and the Apple apps' throughout, including "Needs your reply", "Replied", "Input needed", "No one will be notified", "Team members", "Task list", "Add an agent", and "Status unavailable while disconnected".
+
+## What this needs from Starling
+
+- **The terminal's colors.** OSC 10 and 11 in the launch probe, mode 2031 for theme changes and focus events to ask again, and macOS's appearance when the terminal doesn't answer.
+- **Color depth.** Truecolor, 256 and 16 colors, and none, with each style stepped down as [Fewer colors](#fewer-colors) says, and SGR 7 for reversed tiles.
+- **Widths that match the terminal.** Every emoji is placed with an explicit cursor move after it, so a terminal that disagrees about its width can't shift the rest of its line.
+- **The cursor.** The real terminal cursor placed in the composer, with DECSCUSR's bar, steady under reduced motion.
+- **Blends.** Styles whose colors mix toward the canvas, for arrivals, drawers and dimming, computed per frame without allocating.
+- **One clock.** A frame clock that ticks only while a motion is live, at the rate that motion needs: 150 ms for spinners alone, 50 ms for a shimmer, 60 frames a second for springs and fades.
+- **Images.** The kitty graphics protocol and iTerm2's inline images in a box of cells, with half blocks from ImageIO otherwise.
