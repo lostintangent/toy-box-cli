@@ -15,6 +15,12 @@ let package = Package(
     targets: [
         // The terminal UI framework, which imports nothing from Toy Box.
         .target(name: "Starling"),
+        // Starling's test kit: a test terminal that reads back what the renderer writes.
+        .target(name: "StarlingTesting", dependencies: ["Starling"]),
+        .testTarget(name: "StarlingTests", dependencies: ["Starling", "StarlingTesting"], exclude: ["Fixtures"]),
+        // StarlingBench measures widths, wrapping, diffing and writing. Run it with swift run -c release StarlingBench.
+        .executableTarget(name: "StarlingBench", dependencies: ["Starling"],
+                          path: "Benchmarks/Starling"),
         // The app, in folders named for the spec's nouns.
         .target(name: "Toy", dependencies: [
             "Starling",
