@@ -125,6 +125,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 - Attachments and image artifacts draw at full fidelity with the kitty graphics protocol in Ghostty, kitty and iTerm2, and with iTerm2's inline images in WezTerm and VS Code.
 - Everywhere else, including Terminal.app, a bare SSH session and Mutation until Thrush draws images, they're half-block thumbnails, and `o` opens the original.
+- Avatars are real wherever images are: a channel's image, or its mark on its color, and an agent's mark on its fill, drawn with CoreGraphics two cells wide and one tall and placed with the kitty protocol's Unicode placeholders, so they scroll, clip and redraw like text. Everywhere else an avatar is a two-cell tile of its color with its initial.
 - Both protocols take the original bytes, and half-blocks decode them with ImageIO.
 
 ### Living in the terminal
@@ -144,7 +145,6 @@ Version one is everything the workflows need, and nothing they don't.
 ## Later
 
 - **Scripting.** `toy send`, `toy wait` and `--json`, so scripts and agents can use channels too.
-- **Avatars from their marks.** Agents' and channels' SVG marks drawn as small images where the terminal draws images.
 - **An inline mode** that keeps a chat in the terminal's own scrollback, for a quick word without the full screen.
 - **Starling on its own,** in a repository of its own once its API settles or a second app wants it.
 - **Linux and WSL2,** as static binaries, once someone needs `toy` on a Linux box. It needs toy-box-apple's core to build on Linux, with a few gates, a seam for SSE's bytes and drafts that hold images as bytes, and a small Swift decoder for PNG and JPEG.
@@ -222,7 +222,7 @@ Benchmarks/
 ## Milestones
 
 1. **It draws.** toy-box-apple publishes its core as library products. Starling draws: the terminal, capabilities, input, the canvas and its renderer, widths and the test terminal, with their benchmarks. `toy` connects and shows a live channel list. CI builds, tests and benchmarks every push, and a tag publishes a signed binary.
-2. **Read.** The channel list and the transcript in full: history, Markdown, runs, requests, reactions, images, find, All and Yours, and every width.
+2. **Read.** The channel list and the transcript in full: history, Markdown, runs, requests, reactions, images and real avatars, find, All and Yours, and every width.
 3. **Write.** The composer with drafts, mentions, the audience, quick replies, attachments and the outbox, and marking channels read.
 4. **Overview.** The overview, the reader, the palette, and managing channels and agents.
 5. **1.0.** Motion, themes, notifications, the title and progress, every bar held in CI, the two weeks of use, and the install script, Homebrew and `toy update`.
