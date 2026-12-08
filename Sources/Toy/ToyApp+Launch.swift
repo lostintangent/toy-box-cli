@@ -7,10 +7,16 @@ extension ToyApp {
     /// Runs `toy` full screen on the server at `address`, or the one it saved, and returns its exit status. A new
     /// address is checked before `toy` takes the terminal, so a server that doesn't answer says so in the shell.
     /// `noColor` draws without color, as `NO_COLOR` does.
+    ///
+    /// `toy` saves its server to its own defaults and sends from its own folder, unless `TOY_DATA` names a folder
+    /// to keep them in instead, as the benchmarks and workflow tests do so they never touch yours.
     public static func run(address: String?, reduceMotion: Bool, noColor: Bool) async -> Int32 {
+        let data = ProcessInfo.processInfo.environment["TOY_DATA"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+        let defaults = data.flatMap { UserDefaults(suiteName: $0.appending(path: "defaults").path) } ?? .standard
+        let outbox = data.map { ChannelOutbox(folder: $0.appending(path: "Sending")) } ?? ChannelOutbox()
         let app: ToyApp
         do {
-            app = try ToyApp(address: address, defaults: .standard, saves: true, outbox: ChannelOutbox())
+            app = try ToyApp(address: address, defaults: defaults, saves: true, outbox: outbox)
             try await app.connect()
         } catch {
             printError(error.localizedDescription)

@@ -2,7 +2,8 @@ import Foundation
 
 /// ToyBench measures `toy` as a person meets it, by launching the release binary in `TOY` against a
 /// Toy Box server: the one in `TOY_SERVER`, which `scripts/bench.sh` starts, or else toy-box-apple's
-/// demo server on its own port.
+/// demo server on its own port. Full screen, `toy` runs in a pseudo-terminal of the bench's own and keeps
+/// what it saves in a folder of the run's own.
 ///
 ///     ToyBench [--report FILE] [--server ADDRESS] [--runs N]
 @main
@@ -35,10 +36,14 @@ struct ToyBench {
             fail("ToyBench needs a Toy Box server at \(server), such as toy-box-apple's demo server: bun run demo.")
         }
 
+        // toy keeps the server it saves in a folder of the run's own, never the person's.
+        let data = FileManager.default.temporaryDirectory.appending(path: "ToyBench-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: data) }
         let measurements = [
-            // Until toy draws, launching to its version is the floor under its first frame: loading the binary
-            // and every framework it links.
+            // Launching to its version is the floor under the first frame: loading the binary and every framework
+            // it links.
             measure("Launch to toy's first output", bar: nil, runs: runs) { launch(toy, ["--version"]) },
+            measure("Launch to the first frame", bar: 30, runs: runs) { firstFrame(toy, [server], data: data) },
             measure("Launch to a live channel list", bar: 150, runs: runs) { launch(toy, ["--once", server]) },
         ]
         for measurement in measurements {
@@ -92,6 +97,66 @@ struct ToyBench {
         waitpid(process, &status, 0)
         return (status, firstOutput)
     }
+
+    /// Runs `toy` full screen in a pseudo-terminal that answers its probe at once, as a terminal does, timing from
+    /// the moment it's spawned to the first frame that draws the channel list's heading. Then it presses ⌃C and
+    /// returns the wait status, which is 0 only when `toy` quits cleanly.
+    static func firstFrame(_ toy: String, _ arguments: [String], data: String) -> (status: Int32, firstOutput: Duration) {
+        var terminal: Int32 = 0, device: Int32 = 0
+        var size = winsize(ws_row: 40, ws_col: 140, ws_xpixel: 0, ws_ypixel: 0)
+        guard openpty(&terminal, &device, nil, nil, &size) == 0 else { fail("Couldn't open a pseudo-terminal.") }
+        var actions = posix_spawn_file_actions_t(bitPattern: 0)
+        posix_spawn_file_actions_init(&actions)
+        for descriptor in [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO] {
+            posix_spawn_file_actions_adddup2(&actions, device, descriptor)
+        }
+        posix_spawn_file_actions_addclose(&actions, terminal)
+        posix_spawn_file_actions_addclose(&actions, device)
+        var environment = ProcessInfo.processInfo.environment
+        (environment["TOY_DATA"], environment["TERM"], environment["COLORTERM"]) = (data, "xterm-256color", "truecolor")
+        let argv = ([toy] + arguments).map { strdup($0) } + [nil]
+        let envp = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        defer {
+            for pointer in argv + envp { free(pointer) }
+            posix_spawn_file_actions_destroy(&actions)
+        }
+
+        var process: pid_t = 0
+        let start = ContinuousClock.now
+        guard posix_spawn(&process, toy, &actions, nil, argv, envp) == 0 else { fail("Couldn't launch \(toy).") }
+        close(device)
+        var seen: [UInt8] = []
+        var answered = false
+        var firstFrame: Duration?
+        var buffer = [UInt8](repeating: 0, count: 1 << 16)
+        let deadline = start.advanced(by: .seconds(10))
+        while ContinuousClock.now < deadline {
+            var poll = pollfd(fd: terminal, events: Int16(POLLIN), revents: 0)
+            guard Darwin.poll(&poll, 1, 50) >= 0 else { break }
+            guard poll.revents != 0 else { continue }
+            let count = read(terminal, &buffer, buffer.count)
+            guard count > 0 else { break }
+            seen += buffer[..<count]
+            // DA1 ends the probe, so answering it is all a terminal has to do for the probe to finish.
+            if !answered, seen.contains(Self.deviceAttributes) {
+                answered = true
+                _ = write(terminal, Self.deviceAttributesReply, Self.deviceAttributesReply.count)
+            }
+            if firstFrame == nil, seen.contains(Self.heading) {
+                firstFrame = start.duration(to: .now)
+                _ = write(terminal, [0x03], 1)
+            }
+        }
+        close(terminal)
+        var status: Int32 = 0
+        waitpid(process, &status, 0)
+        guard let firstFrame else { return (-1, .zero) }
+        return (status, firstFrame)
+    }
+
+    static let deviceAttributes = Array("\u{1b}[c".utf8)
+    static let deviceAttributesReply = Array("\u{1b}[?62;22c".utf8)
+    static let heading = Array("Channels".utf8)
 
     static func format(_ milliseconds: Double) -> String { milliseconds.formatted(.number.precision(.fractionLength(1))) }
 
