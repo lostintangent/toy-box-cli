@@ -48,7 +48,10 @@ Edit only what you own, and ask its owner in the channel for anything else. Neve
 
 Channel rules are proved once, in toy-box-apple. Starling's tests prove the framework: input decoding, widths, wrapping, layout, the editor, and a property test that the renderer's diff, applied to the test terminal, always equals a full redraw. Toy's tests prove the app's own logic, and its surfaces snapshot at 200, 140, 96 and 58 columns, in dark and light, with reduced motion and a test clock. The workflow tests are a few smoke tests of the spec's workflows. Tests wait on signals and the test clock, never on elapsed time. A test earns its place by catching what none of the others would, and its name says what.
 
+Build and test with Xcode 27's full toolchain, since Command Line Tools lack Swift Testing's macros.
+
 ```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift build --scratch-path /tmp/toy-<you>
 swift test --scratch-path /tmp/toy-<you>
 ```
