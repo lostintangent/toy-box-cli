@@ -1,0 +1,48 @@
+import Foundation
+import Testing
+import ToyBoxKit
+@testable import Toy
+
+struct ChannelListTests {
+    private func channel(_ name: String, group: Channel.Group? = nil, waiting: Bool = false) -> Channel {
+        Channel(id: name.lowercased(), name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
+                latestSequence: 3, seenThrough: 3, requestSequence: waiting ? 3 : nil, group: group,
+                updatedAt: "2026-12-08T12:00:00Z")
+    }
+
+    private func live(_ catalog: ChannelCatalog) async throws -> ToyApp {
+        let app = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "Studio"), catalog: catalog))
+        await app.live(within: .seconds(10))
+        return app
+    }
+
+    @Test func archivedStaysClosedUntilItsOpenedOrTheFilterMatchesInIt() async throws {
+        let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
+            channel("Plans", group: .pinned), channel("Recipes"), channel("Lisbon", group: .archived),
+        ]))
+        let server = try #require(ChannelList(app.servers, open: nil).servers.first)
+        #expect(server.groups?.map(\.kind) == [.pinned, .recent, .archived])
+        #expect(server.groups?.last?.count == 1)
+        #expect(server.groups?.last?.rows.isEmpty == true)
+
+        let opened = ChannelList(app.servers, open: nil, openArchives: [server.id]).servers.first?.groups?.last
+        #expect(opened?.rows.map(\.channel.name) == ["Lisbon"])
+
+        let filtered = ChannelList(app.servers, open: nil, filter: "lis").servers.first?.groups
+        #expect(filtered?.map(\.kind) == [.archived])
+        #expect(filtered?.first?.rows.map(\.channel.name) == ["Lisbon"])
+    }
+
+    @Test func theTopBarsTotalsLeaveArchivedChannelsOut() async throws {
+        let app = try await live(ChannelCatalog(
+            lead: FakeServer.lead,
+            channels: [channel("Plans", waiting: true), channel("Lisbon", group: .archived, waiting: true)],
+            members: [ChannelAgent(id: "ada", name: "Ada", channelId: "plans"),
+                      ChannelAgent(id: "bo", name: "Bo", channelId: "lisbon")],
+            working: ["plans", "ada", "bo"]
+        ))
+        let totals = TopBar(app.servers, open: nil)
+        #expect(totals.waiting == 1)
+        #expect(totals.working == 2)
+    }
+}
