@@ -1,0 +1,94 @@
+name: Benchmark
+
+# Plays the benchmarks on a hosted Mac. A hosted Mac is slower and busier than the reference Mac, so a run here
+# judges a change against what came before it, never the bars themselves. With a base, the job builds both and
+# alternates their runs on the one Mac, which warms as it goes, so each round compares the two under the same load.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: A branch or commit to compare with, such as main, or nothing to measure the dispatched ref alone
+        type: string
+        default: main
+      rounds:
+        description: How many times each plays its benchmarks
+        type: number
+        default: 3
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      BASE: ${{ inputs.base }}
+      ROUNDS: ${{ inputs.rounds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Each plays from its own checkout, with the benchmarks it was built with.
+      - name: Build the head, and the base
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu; sw_vers -productVersion
+          scripts/bench.sh --build-only > "$RUNNER_TEMP/build-head.log" 2>&1 ||
+            { tail -40 "$RUNNER_TEMP/build-head.log"; exit 1; }
+          if [[ -n "$BASE" ]]; then
+            commit=$(git rev-parse --verify --quiet "origin/$BASE^{commit}" || git rev-parse --verify "$BASE^{commit}")
+            git worktree add --detach "$RUNNER_TEMP/base" "$commit"
+            (cd "$RUNNER_TEMP/base" && scripts/bench.sh --build-only) > "$RUNNER_TEMP/build-base.log" 2>&1 ||
+              { tail -40 "$RUNNER_TEMP/build-base.log"; exit 1; }
+          fi
+      - name: Play the rounds
+        run: |
+          status=0
+          for round in $(seq "$ROUNDS"); do
+            for side in ${BASE:+base} head; do
+              folder=$GITHUB_WORKSPACE
+              if [[ "$side" == base ]]; then folder=$RUNNER_TEMP/base; fi
+              echo "::group::The $side, round $round"
+              rm -rf "$folder/.build/benchmarks"
+              (cd "$folder" && scripts/bench.sh --no-build) || status=1
+              mkdir -p "$RUNNER_TEMP/reports/$side-$round"
+              cp "$folder"/.build/benchmarks/*.json "$RUNNER_TEMP/reports/$side-$round/" || status=1
+              echo "::endgroup::"
+            done
+          done
+          python3 - "$RUNNER_TEMP/reports" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, statistics, sys
+          from pathlib import Path
+
+          values = {}
+          for path in sorted(Path(sys.argv[1]).glob("*/*.json")):
+              side = path.parent.name.split("-")[0]
+              report = json.loads(path.read_text())
+              for measurement in report["measurements"]:
+                  key = (report["benchmark"], measurement["name"], measurement["unit"], measurement.get("bar"))
+                  values.setdefault(key, {}).setdefault(side, []).append(measurement["value"])
+          sides = [side for side in ("base", "head") if any(side in runs for runs in values.values())]
+          rounds = max(len(runs) for measured in values.values() for runs in measured.values())
+          print(f"Each value is the median of {rounds} rounds on a hosted Mac, which judges a change, not the bars.\n")
+          print("| Benchmark | Measurement | " + " | ".join(side.capitalize() for side in sides) +
+                (" | Change |" if len(sides) == 2 else " |") + " Bar |")
+          print("| --- | --- | " + " | ".join("---:" for _ in sides) + (" | ---: |" if len(sides) == 2 else " |") + " ---: |")
+          for (benchmark, name, unit, bar), measured in values.items():
+              medians = {side: statistics.median(runs) for side, runs in measured.items()}
+              cells = [f"{medians[side]:.3g} {unit}" if side in medians else "-" for side in sides]
+              if len(sides) == 2:
+                  base, head = medians.get("base"), medians.get("head")
+                  cells.append(f"{(head - base) / base:+.0%}" if base and head is not None else "-")
+              print(f"| {benchmark} | {name} | " + " | ".join(cells) + f" | {'' if bar is None else f'{bar:g} {unit}'} |")
+          PY
+          exit $status
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: benchmark-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/reports/
+            ${{ runner.temp }}/build-*.log
+          retention-days: 14

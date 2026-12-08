@@ -1,0 +1,50 @@
+name: CI
+
+# toy follows toy-box-apple's main branch, so a daily run also catches a change there that breaks it.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "**.png"
+      - "docs/**"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "**.png"
+      - "docs/**"
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+# Every push to main runs to completion, and a newer push waits rather than cancelling it.
+# A newer pull request push supersedes the running check.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # One cooperative thread, so a task that blocks it hangs the tests rather than passing by luck.
+      LIBDISPATCH_COOPERATIVE_POOL_STRICT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show the toy-box-apple it builds with
+        run: swift package resolve && swift package show-dependencies
+      - name: Build and test
+        run: |
+          swift build
+          # Until the first test target lands, swift test finds nothing and fails.
+          if swift package dump-package | jq -e 'any(.targets[]; .type == "test")' > /dev/null; then swift test; fi
+      - name: Build toy and the benchmarks for release, and check what they reach
+        run: scripts/bench.sh --build-only

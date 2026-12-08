@@ -1,0 +1,113 @@
+#!/bin/bash
+# Measure toy against the bars in docs/README.md. The run builds toy with scripts/build.sh and every benchmark in
+# Benchmarks for release, then plays each benchmark in turn and writes its report, with the commit and the machine, to
+# .build/benchmarks/NAME.json, beside toy.json with the binary's size.
+#
+#   scripts/bench.sh                    build, then play every benchmark
+#   scripts/bench.sh StarlingBench      build, then play the ones named
+#   scripts/bench.sh --no-build         play what the last build left
+#   scripts/bench.sh --build-only       build and stop, as CI does
+#
+# Arguments after `--` reach each benchmark. Each is an executable target in Benchmarks, played as
+# `NAME --report FILE [ARGUMENTS]` with the release toy's path in TOY. It prints what it measured and writes FILE as
+#   {"measurements": [{"name": "...", "unit": "ms", "value": 1.2, "bar": 4}]}
+# where value is what the bar judges, bar is the spec's, if it sets one, and lower is better. A measurement can carry
+# more, such as its median and maximum. Builds use the scratch path in SCRATCH_PATH, or .build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scratch=${SCRATCH_PATH:-.build}
+reports="$PWD/.build/benchmarks"
+build=true run=true names=() forms=()
+while (($#)); do
+    case "$1" in
+        --no-build) build=false ;;
+        --build-only) run=false ;;
+        --) shift; forms=("$@"); break ;;
+        -*) echo "Usage: scripts/bench.sh [--no-build | --build-only] [NAME...] [-- ARGUMENTS]" >&2; exit 2 ;;
+        *) names+=("$1") ;;
+    esac
+    shift
+done
+
+benchmarks=()
+while IFS= read -r name; do benchmarks+=("$name"); done < <(swift package --scratch-path "$scratch" dump-package |
+    jq -r '.targets[] | select(.type == "executable" and ((.path // "") | startswith("Benchmarks/"))) | .name')
+if ((${#names[@]})); then
+    for name in "${names[@]}"; do
+        [[ " ${benchmarks[*]-} " == *" $name "* ]] || { echo "There's no benchmark named $name." >&2; exit 2; }
+    done
+    benchmarks=("${names[@]}")
+fi
+
+if $build; then
+    scripts/build.sh
+    for name in ${benchmarks[@]+"${benchmarks[@]}"}; do
+        swift build -c release --scratch-path "$scratch" --product "$name"
+    done
+fi
+$run || exit 0
+bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
+[[ -x "$scratch/dist/toy" ]] || { echo "There's no toy in $scratch/dist. Build it first." >&2; exit 1; }
+toy="$(cd "$scratch/dist" && pwd)/toy"
+
+# Teammates share a Mac, and two runs at once would time each other, so a run waits for the one playing to finish.
+# A run that died leaves its lock to the next.
+lock=/tmp/toy-bench.lock
+until mkdir "$lock" 2>/dev/null; do
+    holder=$(cat "$lock/process" 2>/dev/null || true)
+    if [[ -n "$holder" ]] && ! kill -0 "$holder" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    if [[ -z "${waiting:-}" ]]; then echo "Waiting for another run of the benchmarks to finish."; waiting=true; fi
+    sleep 1
+done
+echo $$ >"$lock/process"
+work=$(mktemp -d)
+trap 'rm -rf "$lock" "$work"' EXIT
+mkdir -p "$reports"
+
+# Writes the named report with the machine it ran on and the load before and after, then prints it against its bars.
+report() {
+    python3 - "$1" "$2" "$3" "$reports/$1.json" <<'PY'
+import json, os, platform, subprocess, sys
+from pathlib import Path
+
+name, source, load, destination = sys.argv[1:]
+output = lambda *command: subprocess.run(command, capture_output=True, text=True).stdout.strip()
+report = {"benchmark": name, **json.loads(Path(source).read_text())}
+report["environment"] = {
+    "commit": output("git", "rev-parse", "HEAD"),
+    "worktreeDirty": bool(output("git", "status", "--porcelain")),
+    "processor": output("sysctl", "-n", "machdep.cpu.brand_string"),
+    "coreCount": os.cpu_count(),
+    "memoryGB": int(output("sysctl", "-n", "hw.memsize")) / 2**30,
+    "os": platform.mac_ver()[0],
+    "toolchain": next(line for line in output("swift", "--version").splitlines() if "Swift version" in line),
+    "loadAverage": {"before": float(load), "after": os.getloadavg()[0]},
+}
+Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+print(f"\n{name}, at one-minute load averages of {float(load):.0f} before and {os.getloadavg()[0]:.0f} after\n")
+for measurement in report["measurements"]:
+    value, unit, bar = measurement["value"], measurement["unit"], measurement.get("bar")
+    judged = "" if bar is None else f"  against {bar:g} {unit}{'' if value <= bar else '  over'}"
+    print(f"  {measurement['name']:<48} {value:>10.3g} {unit}{judged}")
+PY
+}
+load() { sysctl -n vm.loadavg | awk '{ print $2 }'; }
+
+before=$(load)
+bytes=$(stat -f %z "$toy")
+printf '{"measurements": [{"name": "The binary", "unit": "MB", "value": %s, "bar": 15}]}\n' \
+    "$(bc <<< "scale=3; $bytes / 1000000")" >"$work/toy.json"
+report toy "$work/toy.json" "$before"
+
+status=0
+for name in ${benchmarks[@]+"${benchmarks[@]}"}; do
+    before=$(load)
+    printf '\nPlaying %s.\n' "$name"
+    if TOY="$toy" "$bin/$name" --report "$work/$name.json" ${forms[@]+"${forms[@]}"} && [[ -s "$work/$name.json" ]]; then
+        report "$name" "$work/$name.json" "$before"
+    else
+        echo "$name failed or wrote no report." >&2
+        status=1
+    fi
+done
+exit $status
