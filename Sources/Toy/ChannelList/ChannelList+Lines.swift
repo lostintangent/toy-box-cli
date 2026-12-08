@@ -31,6 +31,16 @@ extension ChannelList {
             }
         }
 
+        /// Whether the list's cursor is on it.
+        var hasCursor: Bool {
+            switch self {
+            case .server(let heading): heading.hasCursor
+            case .channel(let row): row.hasCursor
+            case .archived(let heading): heading.hasCursor
+            case .group, .gap: false
+            }
+        }
+
         /// Whether the list's cursor can rest on it: a server's heading, a channel or Archived.
         var holdsCursor: Bool {
             switch self {
@@ -50,8 +60,15 @@ extension ChannelList {
         }
     }
 
-    /// The lines of every section, with the open channel and the cursor marked.
-    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, theme: Theme, now: Date) -> [Line] {
+    /// The lines of every section, with the open channel and the cursor marked. While a filter narrows the list,
+    /// a cursor on a channel that no longer shows moves to the first one that does.
+    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, isFiltering: Bool = false,
+                      theme: Theme, now: Date) -> [Line] {
+        var cursor = cursor
+        if isFiltering, cursor != nil, case let shown = sections.flatMap({ $0.groups ?? [] }).flatMap(\.rows),
+           !shown.contains(where: { cursor == .channel($0.target) }) {
+            cursor = shown.first.map { .channel($0.target) }
+        }
         var lines: [Line] = []
         for server in sections {
             if !lines.isEmpty { lines.append(.gap(server.id)) }
@@ -59,12 +76,15 @@ extension ChannelList {
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
                                                waits: server.isFolded && server.waits,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
-            for group in server.groups ?? [] {
+            let groups = server.groups ?? []
+            // Pinned and Recent are headed only when a server has both.
+            let headsGroups = groups.count { $0.kind != .archived } > 1
+            for group in groups {
                 if group.kind == .archived {
                     lines.append(.archived(ArchivedHeading(server: server.id, count: group.count, isOpen: group.isOpen,
                                                            hasCursor: cursor == .archived(server.id), accent: accent,
                                                            theme: theme)))
-                } else {
+                } else if headsGroups {
                     lines.append(.group(GroupHeading(server: server.id, kind: group.kind, theme: theme)))
                 }
                 for row in group.rows {

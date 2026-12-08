@@ -51,6 +51,7 @@ public final class ToyApp: App {
     /// The parts of `toy` that take the keyboard.
     enum Focused: Hashable {
         case channelList
+        case channelListFilter
     }
 
     public var body: some View { Shell(app: self) }

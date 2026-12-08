@@ -42,7 +42,8 @@ struct StatusBar: View {
 
     private static func keys(for focused: ToyApp.Focused?) -> [(key: String, word: String)] {
         switch focused {
-        case .channelList?, nil: [("↑↓", "move"), ("⏎", "open"), ("⌃C", "quit")]
+        case .channelList?, nil: [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃C", "quit")]
+        case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         }
     }
 }

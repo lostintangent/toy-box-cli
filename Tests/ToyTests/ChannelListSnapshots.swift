@@ -12,8 +12,10 @@ struct ChannelListSnapshots {
     nonisolated static let sizes = [Size(columns: 200, rows: 30), Size(columns: 140, rows: 30), Size(columns: 96, rows: 30),
                         Size(columns: 58, rows: 24)]
 
-    /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon.
+    /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon. Times
+    /// read in Cupertino's time zone wherever the tests run.
     private func studio() async throws -> ToyApp {
+        NSTimeZone.default = Studio.timeZone
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
         let app = try ToyApp.scratch(studio, now: Studio.now)
@@ -34,6 +36,19 @@ struct ChannelListSnapshots {
                                         background: Color(hex: background), colorScheme: colorScheme)
         let host = TestHost(size: size, colorScheme: colorScheme, capabilities: capabilities) { app.body }
         try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
+    }
+
+    @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
+        let app = try await studio()
+        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
+        host.press(Key("/"))
+        host.type("holi")
+        #expect(host.screen.contains("Holiday season"))
+        #expect(!host.screen.contains("Recipe box"))
+        host.press(Key(.enter))
+        #expect(app.openChannel?.channelID == "holiday-season")
+        #expect(app.channelList.filter == nil)
+        #expect(host.screen.contains("Recipe box"))
     }
 
     @Test func reducedMotionHoldsTheSpinnersStill() async throws {

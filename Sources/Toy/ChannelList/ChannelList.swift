@@ -15,23 +15,33 @@ struct ChannelList: View {
 
     var body: some View {
         let model = app.channelList
-        let sections = Self.sections(app.servers, open: app.openChannel, folded: model.folded,
-                                     openArchives: model.openArchives)
-        let cursor = app.focus.current == .channelList ? model.cursor : nil
+        let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter?.text ?? "",
+                                     folded: model.folded, openArchives: model.openArchives)
+        let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
+        let lines = { Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? model.cursor : nil,
+                                 isFiltering: model.filter != nil, theme: theme, now: app.now()) }
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
                 HStack(spacing: 0) {
-                    Text("  \(Text("Channels").bold())")
-                    Spacer(minLength: 1)
-                    Text("/ filter").foregroundStyle(theme.secondary)
+                    Text("  ")
+                    if let filter = model.filter {
+                        TextEditor(filter, prompt: Text("Filter channels").foregroundStyle(theme.secondary))
+                            .focused(app.focus, equals: .channelListFilter)
+                    } else {
+                        Text("Channels").bold()
+                        Spacer(minLength: 1)
+                        Text("/ filter").foregroundStyle(theme.secondary)
+                    }
                     Text("  ")
                 }
                 Text(" ")
+                if let empty = Self.emptyState(sections, isFiltering: model.filter != nil) {
+                    Text("  \(empty)").foregroundStyle(theme.secondary)
+                }
                 // The times read again at each minute, and only the rows whose time changed draw again.
                 TimelineView(.everyMinute) { _ in
-                    List(Self.lines(of: sections, open: app.openChannel, cursor: cursor, theme: theme, now: app.now())) { $0 }
-                        .scrollPosition(model.scroll)
+                    List(lines()) { $0 }.scrollPosition(model.scroll)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -40,8 +50,14 @@ struct ChannelList: View {
         .frame(width: width)
         .background(theme.panel)
         .focused(app.focus, equals: .channelList)
-        .onKeyPress { key in model.press(key, lines: Self.lines(of: sections, open: app.openChannel, cursor: cursor,
-                                                                theme: theme, now: app.now()), app: app) }
+        .onKeyPress { key in model.press(key, lines: lines(), app: app) }
+    }
+
+    /// What the list says when it has no channels to show: that none match the filter, or, once every server has
+    /// answered with none, what channels are for.
+    static func emptyState(_ sections: [Server], isFiltering: Bool) -> String? {
+        guard sections.allSatisfy({ $0.groups?.isEmpty == true && !$0.isFolded }) else { return nil }
+        return isFiltering ? "No channels match your filter" : "Channels keep a team of agents working together."
     }
 
     /// Each server's section, in the list's order: the server `toy` connected through, then its peers.
@@ -140,10 +156,12 @@ extension ChannelList {
         var id: ChannelTarget { target }
         var updatedAt: Date? { try? Date(channel.updatedAt, strategy: .iso8601) }
 
-        /// The folder's name when the channel has one, otherwise the first line of its purpose.
+        /// The first line of its purpose, or else its folder's name, marked as `ls -F` marks a folder. The server's
+        /// home isn't this Mac's, so the folder is never shortened to `~`.
         var detail: String? {
-            if let directory = channel.directory, !directory.isEmpty { return Channel.folderName(of: directory) }
-            return channel.purposePreview
+            if let purpose = channel.purposePreview { return purpose }
+            guard let directory = channel.directory, !directory.isEmpty else { return nil }
+            return Channel.folderName(of: directory) + "/"
         }
 
         init?(_ listed: Channel, in catalog: ChannelCatalogStore, listing: ChannelListing) {

@@ -4,26 +4,40 @@ import Starling
 import ToyBoxKit
 
 extension ChannelList {
-    /// What the list keeps of its own: where its cursor is, which sections are folded and which Archived
-    /// is open, and where it's scrolled.
+    /// What the list keeps of its own: where its cursor is, what it's filtered by, which sections are folded
+    /// and which Archived is open, and where it's scrolled.
     @Observable
     final class Model {
         /// The line the cursor is on, which starts on the open channel.
         var cursor: Line.ID?
+        /// The filter being typed, from `/` until Esc or opening a channel.
+        var filter: EditableText?
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
 
         /// ↑↓ or j and k move the cursor without opening anything. Enter opens the channel it's on, or folds
-        /// a server's section, or opens or closes its Archived.
+        /// a server's section, or opens or closes its Archived. `/` starts a filter, and Esc clears it.
         func press(_ key: Key, lines: [Line], app: ToyApp) -> KeyPress.Result {
+            // While filtering, the cursor stands on what the lines show it on.
+            if filter != nil { cursor = lines.first { $0.hasCursor }?.id ?? cursor }
             switch key {
             case Key(.down), Key("j"): move(by: 1, in: lines)
             case Key(.up), Key("k"): move(by: -1, in: lines)
             case Key(.enter): activate(app: app)
+            case Key("/") where filter == nil:
+                filter = EditableText()
+                app.focus.current = .channelListFilter
+            case Key(.escape) where filter != nil: endFilter(app: app)
             default: return .ignored
             }
             return .handled
+        }
+
+        private func endFilter(app: ToyApp) {
+            filter = nil
+            app.focus.current = .channelList
+            if let cursor { scroll.scrollTo(id: cursor) }
         }
 
         /// Puts the cursor on a channel and brings its row into view.
@@ -69,7 +83,9 @@ extension ChannelList {
 
         private func activate(app: ToyApp) {
             switch cursor {
-            case .channel(let target)?: app.open(target)
+            case .channel(let target)?:
+                app.open(target)
+                if filter != nil { endFilter(app: app) }
             case .server(let server)?: folded.formSymmetricDifference([server])
             case .archived(let server)?: openArchives.formSymmetricDifference([server])
             case .group?, .gap?, nil: break

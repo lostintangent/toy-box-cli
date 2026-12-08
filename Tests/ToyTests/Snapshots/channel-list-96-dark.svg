@@ -63,7 +63,7 @@
 <text x="54 63 72 81 90 99 117 126 135 144" y="122" fill="#ffffff" font-weight="bold">Launchsite</text>
 <rect x="153" y="108" width="63" height="18" fill="#42454c"/>
 <rect x="216" y="108" width="72" height="18" fill="#42454c"/>
-<text x="216 225 234 243 252 261 270 279" y="122" fill="#b1b2b5">11/27/26</text>
+<text x="216 225 234 243 252 261 270 279" y="122" fill="#b1b2b5">11:30 AM</text>
 <rect x="288" y="108" width="9" height="18" fill="#42454c"/>
 <rect x="297" y="108" width="9" height="18" fill="#31343c"/>
 <text x="297" y="122" fill="#53565d">│</text>
@@ -98,7 +98,7 @@
 <rect x="45" y="162" width="171" height="18" fill="#31343c"/>
 <text x="54 63 72 81 90 99 117 126 135" y="176" fill="#ffffff">Recipebox</text>
 <rect x="216" y="162" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="176" fill="#b1b2b5">11/26/26</text>
+<text x="216 225 234 243 252 261 270 279" y="176" fill="#b1b2b5">11:27 AM</text>
 <rect x="288" y="162" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="162" width="9" height="18" fill="#31343c"/>
 <text x="297" y="176" fill="#53565d">│</text>
@@ -126,7 +126,7 @@
 <text x="54 63 72 81 99 108 126 135 144 153 162 171" y="212" fill="#ffffff" font-weight="bold">TriptoLisbon</text>
 <rect x="180" y="198" width="36" height="18" fill="#31343c"/>
 <rect x="216" y="198" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="212" fill="#b1b2b5">11/25/26</text>
+<text x="216 225 234 243 252 261 270 279" y="212" fill="#b1b2b5">11:18 AM</text>
 <rect x="288" y="198" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="198" width="9" height="18" fill="#31343c"/>
 <text x="297" y="212" fill="#53565d">│</text>
@@ -149,18 +149,18 @@
 <text x="27" y="248" fill="#ffffff" font-weight="bold">B</text>
 <rect x="36" y="234" width="9" height="18" fill="#31343c"/>
 <text x="36" y="248" fill="#d14d72">▌</text>
-<rect x="45" y="234" width="171" height="18" fill="#31343c"/>
+<rect x="45" y="234" width="162" height="18" fill="#31343c"/>
 <text x="54 63 72 90 99 108 117" y="248" fill="#ffffff">Bugbash</text>
-<rect x="216" y="234" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="248" fill="#b1b2b5">11/24/26</text>
+<rect x="207" y="234" width="81" height="18" fill="#31343c"/>
+<text x="207 216 225 234 243 252 261 270 279" y="248" fill="#b1b2b5">Yesterday</text>
 <rect x="288" y="234" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="234" width="9" height="18" fill="#31343c"/>
 <text x="297" y="248" fill="#53565d">│</text>
 <rect x="0" y="252" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="252" width="45" height="18" fill="#31343c"/>
-<rect x="54" y="252" width="27" height="18" fill="#31343c"/>
-<text x="54 63 72" y="266" fill="#b1b2b5">api</text>
-<rect x="81" y="252" width="198" height="18" fill="#31343c"/>
+<rect x="54" y="252" width="36" height="18" fill="#31343c"/>
+<text x="54 63 72 81" y="266" fill="#b1b2b5">api/</text>
+<rect x="90" y="252" width="189" height="18" fill="#31343c"/>
 <rect x="279" y="252" width="9" height="18" fill="#31343c"/>
 <text x="279" y="266" fill="#34d399" font-weight="bold">✓</text>
 <rect x="288" y="252" width="9" height="18" fill="#31343c"/>
@@ -177,9 +177,9 @@
 <rect x="45" y="270" width="9" height="18" fill="#31343c"/>
 <rect x="54" y="270" width="117" height="18" fill="#31343c"/>
 <text x="54 63 72 81 90 99 117 126 135 144 153 162" y="284" fill="#ffffff" font-weight="bold">Weeklydigest</text>
-<rect x="171" y="270" width="45" height="18" fill="#31343c"/>
-<rect x="216" y="270" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="284" fill="#b1b2b5">11/23/26</text>
+<rect x="171" y="270" width="63" height="18" fill="#31343c"/>
+<rect x="234" y="270" width="54" height="18" fill="#31343c"/>
+<text x="234 243 252 261 270 279" y="284" fill="#b1b2b5">Friday</text>
 <rect x="288" y="270" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="270" width="9" height="18" fill="#31343c"/>
 <text x="297" y="284" fill="#53565d">│</text>
@@ -204,15 +204,15 @@
 <rect x="45" y="306" width="171" height="18" fill="#31343c"/>
 <text x="54 63 72 81 99 108 117 126 135 144 153" y="320" fill="#ffffff">Docsrefresh</text>
 <rect x="216" y="306" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="320" fill="#b1b2b5">11/22/26</text>
+<text x="216 225 234 243 252 261 270 279" y="320" fill="#b1b2b5">11/24/26</text>
 <rect x="288" y="306" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="306" width="9" height="18" fill="#31343c"/>
 <text x="297" y="320" fill="#53565d">│</text>
 <rect x="0" y="324" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="324" width="45" height="18" fill="#31343c"/>
-<rect x="54" y="324" width="81" height="18" fill="#31343c"/>
-<text x="54 63 72 81 90 99 108 117 126" y="338" fill="#b1b2b5">docs-site</text>
-<rect x="135" y="324" width="162" height="18" fill="#31343c"/>
+<rect x="54" y="324" width="90" height="18" fill="#31343c"/>
+<text x="54 63 72 81 90 99 108 117 126 135" y="338" fill="#b1b2b5">docs-site/</text>
+<rect x="144" y="324" width="153" height="18" fill="#31343c"/>
 <rect x="297" y="324" width="9" height="18" fill="#31343c"/>
 <text x="297" y="338" fill="#53565d">│</text>
 <rect x="0" y="342" width="9" height="18" fill="#31343c"/>
@@ -232,61 +232,59 @@
 <rect x="90" y="378" width="207" height="18" fill="#31343c"/>
 <rect x="297" y="378" width="9" height="18" fill="#31343c"/>
 <text x="297" y="392" fill="#53565d">│</text>
-<rect x="0" y="396" width="72" height="18" fill="#31343c"/>
-<text x="18 27 36 45 54 63" y="410" fill="#b1b2b5">Recent</text>
-<rect x="72" y="396" width="225" height="18" fill="#31343c"/>
+<rect x="0" y="396" width="9" height="18" fill="#31343c"/>
+<rect x="9" y="396" width="9" height="18" fill="#31343c"/>
+<rect x="18" y="396" width="9" height="18" fill="#31343c"/>
+<text x="18" y="410" fill="#c2410c">▐</text>
+<rect x="27" y="396" width="9" height="18" fill="#c2410c"/>
+<text x="27" y="410" fill="#ffffff" font-weight="bold">T</text>
+<rect x="36" y="396" width="9" height="18" fill="#31343c"/>
+<text x="36" y="410" fill="#c2410c">▌</text>
+<rect x="45" y="396" width="9" height="18" fill="#31343c"/>
+<rect x="54" y="396" width="81" height="18" fill="#31343c"/>
+<text x="54 63 72 81 90 108 117 126" y="410" fill="#ffffff" font-weight="bold">TrailMix</text>
+<rect x="135" y="396" width="72" height="18" fill="#31343c"/>
+<rect x="207" y="396" width="81" height="18" fill="#31343c"/>
+<text x="207 216 225 234 243 252 261 270 279" y="410" fill="#b1b2b5">Yesterday</text>
+<rect x="288" y="396" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="396" width="9" height="18" fill="#31343c"/>
 <text x="297" y="410" fill="#53565d">│</text>
 <rect x="0" y="414" width="9" height="18" fill="#31343c"/>
-<rect x="9" y="414" width="9" height="18" fill="#31343c"/>
-<rect x="18" y="414" width="9" height="18" fill="#31343c"/>
-<text x="18" y="428" fill="#c2410c">▐</text>
-<rect x="27" y="414" width="9" height="18" fill="#c2410c"/>
-<text x="27" y="428" fill="#ffffff" font-weight="bold">T</text>
-<rect x="36" y="414" width="9" height="18" fill="#31343c"/>
-<text x="36" y="428" fill="#c2410c">▌</text>
-<rect x="45" y="414" width="9" height="18" fill="#31343c"/>
-<rect x="54" y="414" width="81" height="18" fill="#31343c"/>
-<text x="54 63 72 81 90 108 117 126" y="428" fill="#ffffff" font-weight="bold">TrailMix</text>
-<rect x="135" y="414" width="81" height="18" fill="#31343c"/>
-<rect x="216" y="414" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="428" fill="#b1b2b5">11/21/26</text>
+<rect x="9" y="414" width="45" height="18" fill="#31343c"/>
+<rect x="54" y="414" width="162" height="18" fill="#31343c"/>
+<text x="54 63 81 90 99 117 126 135 144 162 171 180 189 198 207" y="428" fill="#b1b2b5">Myownmailclient</text>
+<rect x="216" y="414" width="45" height="18" fill="#31343c"/>
+<rect x="261" y="414" width="9" height="18" fill="#31343c"/>
+<text x="261" y="428" fill="#9462e3">⠋</text>
+<rect x="270" y="414" width="9" height="18" fill="#31343c"/>
+<rect x="279" y="414" width="9" height="18" fill="#31343c"/>
+<text x="279" y="428" fill="#7db5fb" font-weight="bold">•</text>
 <rect x="288" y="414" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="414" width="9" height="18" fill="#31343c"/>
 <text x="297" y="428" fill="#53565d">│</text>
 <rect x="0" y="432" width="9" height="18" fill="#31343c"/>
-<rect x="9" y="432" width="45" height="18" fill="#31343c"/>
-<rect x="54" y="432" width="162" height="18" fill="#31343c"/>
-<text x="54 63 81 90 99 117 126 135 144 162 171 180 189 198 207" y="446" fill="#b1b2b5">Myownmailclient</text>
-<rect x="216" y="432" width="45" height="18" fill="#31343c"/>
-<rect x="261" y="432" width="9" height="18" fill="#31343c"/>
-<text x="261" y="446" fill="#9462e3">⠋</text>
-<rect x="270" y="432" width="9" height="18" fill="#31343c"/>
-<rect x="279" y="432" width="9" height="18" fill="#31343c"/>
-<text x="279" y="446" fill="#7db5fb" font-weight="bold">•</text>
+<rect x="9" y="432" width="9" height="18" fill="#31343c"/>
+<rect x="18" y="432" width="9" height="18" fill="#31343c"/>
+<text x="18" y="446" fill="#0e7490">▐</text>
+<rect x="27" y="432" width="9" height="18" fill="#0e7490"/>
+<text x="27" y="446" fill="#ffffff" font-weight="bold">H</text>
+<rect x="36" y="432" width="9" height="18" fill="#31343c"/>
+<text x="36" y="446" fill="#0e7490">▌</text>
+<rect x="45" y="432" width="189" height="18" fill="#31343c"/>
+<text x="54 63 72 81 90 99 108 126 135 144 153 162 171" y="446" fill="#ffffff">Holidayseason</text>
+<rect x="234" y="432" width="54" height="18" fill="#31343c"/>
+<text x="234 243 252 261 270 279" y="446" fill="#b1b2b5">Sunday</text>
 <rect x="288" y="432" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="432" width="9" height="18" fill="#31343c"/>
 <text x="297" y="446" fill="#53565d">│</text>
 <rect x="0" y="450" width="9" height="18" fill="#31343c"/>
-<rect x="9" y="450" width="9" height="18" fill="#31343c"/>
-<rect x="18" y="450" width="9" height="18" fill="#31343c"/>
-<text x="18" y="464" fill="#0e7490">▐</text>
-<rect x="27" y="450" width="9" height="18" fill="#0e7490"/>
-<text x="27" y="464" fill="#ffffff" font-weight="bold">H</text>
-<rect x="36" y="450" width="9" height="18" fill="#31343c"/>
-<text x="36" y="464" fill="#0e7490">▌</text>
-<rect x="45" y="450" width="171" height="18" fill="#31343c"/>
-<text x="54 63 72 81 90 99 108 126 135 144 153 162 171" y="464" fill="#ffffff">Holidayseason</text>
-<rect x="216" y="450" width="72" height="18" fill="#31343c"/>
-<text x="216 225 234 243 252 261 270 279" y="464" fill="#b1b2b5">11/20/26</text>
-<rect x="288" y="450" width="9" height="18" fill="#31343c"/>
+<rect x="9" y="450" width="45" height="18" fill="#31343c"/>
+<rect x="54" y="450" width="207" height="18" fill="#31343c"/>
+<text x="54 63 72 81 99 108 117 135 144 153 162 171 180 198 207 216 225 234 243 252" y="464" fill="#b1b2b5">Planthefamilyholida…</text>
+<rect x="261" y="450" width="36" height="18" fill="#31343c"/>
 <rect x="297" y="450" width="9" height="18" fill="#31343c"/>
 <text x="297" y="464" fill="#53565d">│</text>
-<rect x="0" y="468" width="9" height="18" fill="#31343c"/>
-<rect x="9" y="468" width="45" height="18" fill="#31343c"/>
-<rect x="54" y="468" width="207" height="18" fill="#31343c"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171 180 198 207 216 225 234 243 252" y="482" fill="#b1b2b5">Planthefamilyholida…</text>
-<rect x="261" y="468" width="36" height="18" fill="#31343c"/>
+<rect x="0" y="468" width="297" height="18" fill="#31343c"/>
 <rect x="297" y="468" width="9" height="18" fill="#31343c"/>
 <text x="297" y="482" fill="#53565d">│</text>
 <rect x="0" y="486" width="297" height="18" fill="#31343c"/>
@@ -312,11 +310,17 @@
 <rect x="243" y="522" width="36" height="18" fill="#31343c"/>
 <text x="243 252 261 270" y="536" fill="#b1b2b5">open</text>
 <rect x="279" y="522" width="27" height="18" fill="#31343c"/>
-<rect x="306" y="522" width="18" height="18" fill="#31343c"/>
-<text x="306 315" y="536" fill="#ffffff" font-weight="bold">⌃C</text>
-<rect x="324" y="522" width="9" height="18" fill="#31343c"/>
-<rect x="333" y="522" width="36" height="18" fill="#31343c"/>
-<text x="333 342 351 360" y="536" fill="#b1b2b5">quit</text>
-<rect x="369" y="522" width="495" height="18" fill="#31343c"/>
+<rect x="306" y="522" width="9" height="18" fill="#31343c"/>
+<text x="306" y="536" fill="#ffffff" font-weight="bold">/</text>
+<rect x="315" y="522" width="9" height="18" fill="#31343c"/>
+<rect x="324" y="522" width="54" height="18" fill="#31343c"/>
+<text x="324 333 342 351 360 369" y="536" fill="#b1b2b5">filter</text>
+<rect x="378" y="522" width="27" height="18" fill="#31343c"/>
+<rect x="405" y="522" width="18" height="18" fill="#31343c"/>
+<text x="405 414" y="536" fill="#ffffff" font-weight="bold">⌃C</text>
+<rect x="423" y="522" width="9" height="18" fill="#31343c"/>
+<rect x="432" y="522" width="36" height="18" fill="#31343c"/>
+<text x="432 441 450 459" y="536" fill="#b1b2b5">quit</text>
+<rect x="468" y="522" width="396" height="18" fill="#31343c"/>
 </g>
 </svg>
