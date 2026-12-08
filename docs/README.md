@@ -136,7 +136,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### Installing and updating
 
-- `toy` is one universal binary, signed and notarized, for macOS 27 and nothing older.
+- `toy` is one arm64 binary, signed and notarized, for macOS 27 and nothing older, which runs only on Apple silicon.
 - Each release is on GitHub. A Homebrew tap and an install script fetch it, and `toy update` updates it, leaving Homebrew's copies to Homebrew.
 - Shell completions for zsh, bash and fish.
 
