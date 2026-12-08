@@ -247,7 +247,7 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 
 | Row | Looks like |
 | --- | --- |
-| An agent's run | The avatar in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, the time, then `⚑` when it's bookmarked and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes, the message is bookmarked, or it's a request. A run's messages, attachments and reactions all sit in the body's column. |
+| An agent's run | The avatar in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, whose mentions at the start of the message the body then leaves out, as `TranscriptRowBuilder` does, the time, then `⚑` when it's bookmarked and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes, the message is bookmarked, or it's a request. A run's messages, attachments and reactions all sit in the body's column. |
 | A removed agent's run | Named "Deleted agent", as ToyBoxKit names it, in italic secondary ink, with the removed avatar |
 | Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
 | Your message | Right-aligned on the yours wash, at most 80% of the transcript's width. Its attachments sit under it, against the right margin. Under them, one line ends at the right margin with its reactions, `⚑` when it's bookmarked, and the time. A message still sending after 1 s says "Sending" before the time. |
