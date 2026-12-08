@@ -1,7 +1,8 @@
 import Foundation
 
 /// ToyBench measures `toy` as a person meets it, by launching the release binary in `TOY` against a
-/// Toy Box server, toy-box-apple's demo server by default.
+/// Toy Box server: the one in `TOY_SERVER`, which `scripts/bench.sh` starts, or else toy-box-apple's
+/// demo server on its own port.
 ///
 ///     ToyBench [--report FILE] [--server ADDRESS] [--runs N]
 @main
@@ -19,7 +20,7 @@ struct ToyBench {
     static func main() throws {
         var arguments = CommandLine.arguments.dropFirst()
         var report: String?
-        var server = "http://127.0.0.1:3210"
+        var server = ProcessInfo.processInfo.environment["TOY_SERVER"] ?? "http://127.0.0.1:3210"
         var runs = 30
         while let argument = arguments.popFirst() {
             switch argument {

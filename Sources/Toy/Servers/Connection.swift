@@ -2,6 +2,8 @@ import ToyBoxClient
 
 /// A server's connection, as the status bar and its section in the channel list show it. It follows
 /// the catalog's phase, which holds through a quick reconnect, so one never shows.
+///
+/// It's the rule ToyBoxUI's `SidebarFooter` holds, which toy can't take. Delete this once ToyBoxClient has it.
 enum Connection: Equatable {
     /// Before the server's first catalog or failure.
     case connecting
