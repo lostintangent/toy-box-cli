@@ -1,11 +1,12 @@
 import Foundation
 import Observation
+import Starling
 import ToyBoxClient
 import ToyBoxKit
 
 /// The app: its servers, the open channel, what has focus, and the frame loop.
 @Observable
-public final class ToyApp {
+public final class ToyApp: App {
     /// The version in the Info.plist the `toy` binary carries.
     public static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
@@ -17,7 +18,12 @@ public final class ToyApp {
     let outbox: ChannelOutbox
     /// The channel on screen.
     private(set) var openChannel: ChannelTarget?
+    /// What has the keyboard.
+    let focus = Focus<Focused>(.channelList)
+    let channelList = ChannelList.Model()
     @ObservationIgnored let connections: ChannelConnections
+    /// The time that times on screen are told from, which tests set.
+    @ObservationIgnored let now: () -> Date
     /// A launch address that isn't the saved server's, which `connect()` checks before it opens.
     @ObservationIgnored private var unchecked: String?
 
@@ -27,7 +33,7 @@ public final class ToyApp {
     /// to fix. `toy` saves to its standard defaults, which its Info.plist's identifier keeps apart from
     /// the Mac app's.
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
-         session: URLSession = .shared) throws {
+         session: URLSession = .shared, now: @escaping () -> Date = { .now }) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
         let saved = ChannelServers.saved(in: defaults)
         let checks = saves && address != nil
@@ -35,10 +41,40 @@ public final class ToyApp {
         let connections = ChannelConnections()
         self.outbox = outbox
         self.connections = connections
+        self.now = now
         servers = ChannelServers(checks ? nil : saves ? saved : address ?? saved, savingTo: saves ? defaults : nil,
                                  session: session, outbox: outbox, connections: connections,
                                  isActive: true, streamsInBackground: true)
         unchecked = checks ? address : nil
+    }
+
+    /// The parts of `toy` that take the keyboard.
+    enum Focused: Hashable {
+        case channelList
+    }
+
+    public var body: some View { Shell(app: self) }
+
+    /// Shows a channel, holding its store connected while it's on screen, as a window does in the Apple apps.
+    /// Opening it doesn't read it. Only reading a channel or sending to it does.
+    func open(_ target: ChannelTarget) {
+        guard target != openChannel, let catalog = servers.catalogs.first(at: target.serverURL) else { return }
+        if let previous = openChannel, let store = servers.catalogs.first(at: previous.serverURL)?.existingChannel(id: previous.channelID) {
+            connections.release(store)
+        }
+        connections.hold(catalog.channel(id: target.channelID))
+        openChannel = target
+        channelList.show(target)
+    }
+
+    /// Opens the channel that needs you most once the server `toy` connected through has its channels: the
+    /// newest request waiting on you, or else the first channel in the list.
+    func land() async {
+        await live(within: .seconds(10))
+        guard openChannel == nil else { return }
+        let waiting = servers.catalogs.waitingRequests().first { $0.channel.group != .archived }?.target
+        let first = ChannelList.sections(servers, open: nil).lazy.compactMap { $0.groups?.first?.rows.first?.target }.first
+        if let target = waiting ?? first { open(target) }
     }
 
     /// Checks the launch address that isn't the saved server's, which opens and saves it once a server

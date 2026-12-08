@@ -20,15 +20,15 @@ struct ChannelListTests {
         let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
             channel("Plans", group: .pinned), channel("Recipes"), channel("Lisbon", group: .archived),
         ]))
-        let server = try #require(ChannelList(app.servers, open: nil).servers.first)
+        let server = try #require(ChannelList.sections(app.servers, open: nil).first)
         #expect(server.groups?.map(\.kind) == [.pinned, .recent, .archived])
         #expect(server.groups?.last?.count == 1)
         #expect(server.groups?.last?.rows.isEmpty == true)
 
-        let opened = ChannelList(app.servers, open: nil, openArchives: [server.id]).servers.first?.groups?.last
+        let opened = ChannelList.sections(app.servers, open: nil, openArchives: [server.id]).first?.groups?.last
         #expect(opened?.rows.map(\.channel.name) == ["Lisbon"])
 
-        let filtered = ChannelList(app.servers, open: nil, filter: "lis").servers.first?.groups
+        let filtered = ChannelList.sections(app.servers, open: nil, filter: "lis").first?.groups
         #expect(filtered?.map(\.kind) == [.archived])
         #expect(filtered?.first?.rows.map(\.channel.name) == ["Lisbon"])
     }
@@ -38,12 +38,12 @@ struct ChannelListTests {
             channel("Plans"), channel("Lisbon", group: .archived, waiting: true),
         ]))
         let id = try #require(quiet.servers.shown.first?.api.baseURL)
-        let folded = try #require(ChannelList(quiet.servers, open: nil, folded: [id]).servers.first)
+        let folded = try #require(ChannelList.sections(quiet.servers, open: nil, folded: [id]).first)
         #expect(folded.groups?.isEmpty == true)
         #expect(!folded.waits)
 
         let waiting = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
-        #expect(ChannelList(waiting.servers, open: nil).servers.first?.waits == true)
+        #expect(ChannelList.sections(waiting.servers, open: nil).first?.waits == true)
     }
 
     @Test func theTopBarsTotalsLeaveArchivedChannelsOut() async throws {
@@ -54,7 +54,7 @@ struct ChannelListTests {
                       ChannelAgent(id: "bo", name: "Bo", channelId: "lisbon")],
             working: ["plans", "ada", "bo"]
         ))
-        let totals = TopBar(app.servers, open: nil)
+        let totals = TopBar.Totals(app.servers, open: nil)
         #expect(totals.waiting == 1)
         #expect(totals.working == 2)
     }

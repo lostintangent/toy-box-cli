@@ -1,0 +1,79 @@
+import Foundation
+import Observation
+import Starling
+import ToyBoxKit
+
+extension ChannelList {
+    /// What the list keeps of its own: where its cursor is, which sections are folded and which Archived
+    /// is open, and where it's scrolled.
+    @Observable
+    final class Model {
+        /// The line the cursor is on, which starts on the open channel.
+        var cursor: Line.ID?
+        var folded: Set<URL> = []
+        var openArchives: Set<URL> = []
+        @ObservationIgnored let scroll = ScrollPosition()
+
+        /// ↑↓ or j and k move the cursor without opening anything. Enter opens the channel it's on, or folds
+        /// a server's section, or opens or closes its Archived.
+        func press(_ key: Key, lines: [Line], app: ToyApp) -> KeyPress.Result {
+            switch key {
+            case Key(.down), Key("j"): move(by: 1, in: lines)
+            case Key(.up), Key("k"): move(by: -1, in: lines)
+            case Key(.enter): activate(app: app)
+            default: return .ignored
+            }
+            return .handled
+        }
+
+        /// Puts the cursor on a channel and brings its row into view.
+        func show(_ target: ChannelTarget) {
+            cursor = .channel(target)
+            scroll.scrollTo(id: Line.ID.channel(target))
+        }
+
+        /// Opens the channel before or after the open one, in the list's order, wrapping around.
+        func openAdjacent(_ direction: ChannelNavigation.Direction, app: ToyApp) {
+            let targets = channels(app)
+            let ids = targets.map(\.identifier)
+            guard let next = ChannelNavigation.adjacent(in: ids, from: app.openChannel?.identifier, direction: direction),
+                  let target = targets.first(where: { $0.identifier == next }) else { return }
+            app.open(target)
+        }
+
+        /// Opens the next channel after the open one that needs you: one waiting on you, finished or unread.
+        func openNextNeedingYou(app: ToyApp) {
+            let rows = ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
+                .flatMap { $0.groups ?? [] }.flatMap(\.rows)
+            let needing = Set(rows.filter { $0.attention != nil }.map(\.target.identifier))
+            guard let next = ChannelNavigation.nextAttention(in: rows.map(\.target.identifier),
+                                                             from: app.openChannel?.identifier, attentionIDs: needing),
+                  let row = rows.first(where: { $0.target.identifier == next }) else { return }
+            app.open(row.target)
+        }
+
+        /// The channels the list shows, in its order.
+        private func channels(_ app: ToyApp) -> [ChannelTarget] {
+            ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
+                .flatMap { $0.groups ?? [] }.flatMap(\.rows).map(\.target)
+        }
+
+        private func move(by step: Int, in lines: [Line]) {
+            let stops = lines.filter(\.holdsCursor).map(\.id)
+            guard !stops.isEmpty else { return }
+            let index = cursor.flatMap(stops.firstIndex) ?? (step > 0 ? -1 : stops.count)
+            let next = stops[min(max(index + step, 0), stops.count - 1)]
+            cursor = next
+            scroll.scrollTo(id: next)
+        }
+
+        private func activate(app: ToyApp) {
+            switch cursor {
+            case .channel(let target)?: app.open(target)
+            case .server(let server)?: folded.formSymmetricDifference([server])
+            case .archived(let server)?: openArchives.formSymmetricDifference([server])
+            case .group?, .gap?, nil: break
+            }
+        }
+    }
+}

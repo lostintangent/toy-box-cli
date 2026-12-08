@@ -40,9 +40,9 @@ nonisolated final class FakeServer: URLProtocol {
 
     static let lead = ChannelLeadProfile(name: "Lead", role: "Leads", avatar: AgentAvatar(mark: "M4 4h16", color: "#6d28d9"))
 
-    static func server(named name: String) -> ServerInfo {
+    static func server(named name: String, peers: [String] = []) -> ServerInfo {
         ServerInfo(id: name, name: name, accentColor: "#facc15",
-                   release: ServerRelease(version: "1.0.0", installedVersion: nil), peers: [])
+                   release: ServerRelease(version: "1.0.0", installedVersion: nil), peers: peers)
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -81,9 +81,9 @@ extension ToyApp {
     /// An app on the fake servers, which saves to `defaults` and sends from a folder of its own, so a
     /// test never touches toy's or the Mac app's.
     static func scratch(_ address: String?, defaults: UserDefaults = UserDefaults(suiteName: "/dev/null")!,
-                        saves: Bool = false) throws -> ToyApp {
+                        saves: Bool = false, now: Date = .now) throws -> ToyApp {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder),
-                          session: FakeServer.session)
+                          session: FakeServer.session, now: { now })
     }
 }

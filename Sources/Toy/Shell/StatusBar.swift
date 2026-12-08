@@ -1,26 +1,87 @@
+import Starling
 import ToyBoxClient
 
-/// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are.
-struct StatusBar {
-    /// The least healthy server's connection, the first of them in the list's order.
-    let connection: Connection
-    /// What the bar says of it: the server's name, or how many there are while every one is live, and
-    /// otherwise what the least healthy one is doing, as the Apple apps' sidebar footer words it.
-    let words: String
+/// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are,
+/// which drop from the end as the bar narrows.
+struct StatusBar: View {
+    let app: ToyApp
 
-    init(_ servers: ChannelServers) {
-        self.init(servers: servers.shown.map { ($0.name, Connection($0)) })
+    @Environment(\.theme) private var theme
+    @Environment(\.size) private var size
+    @Environment(\.reduceMotion) private var reduceMotion
+
+    var body: some View {
+        let summary = Summary(app.servers)
+        let connection: Text = switch summary.connection {
+        case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) \(summary.words)")
+        case .connecting:
+            Text("\(Glyphs.working(reduceMotion: reduceMotion)) \(summary.words)").foregroundStyle(theme.secondary)
+        case .reconnecting:
+            Text("\(Text(Glyphs.working(reduceMotion: reduceMotion)).foregroundStyle(theme.secondary)) \(summary.words)")
+        case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) \(summary.words)")
+        }
+        HStack(spacing: 0) {
+            Text(" ")
+            connection.lineLimit(1).truncationMode(.tail)
+            keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words))
+            Spacer(minLength: 0)
+        }
+        .background(theme.panel)
     }
 
-    init(servers: [(name: String, connection: Connection)]) {
-        let worst = servers.max { $0.connection < $1.connection }
-        connection = worst?.connection ?? .connecting
-        switch worst {
-        case nil: words = "No server"
-        case (let name, .live)?: words = servers.count == 1 ? name : "\(servers.count) servers"
-        case (let name, .connecting)?: words = "Connecting to \(name)…"
-        case (let name, .reconnecting)?: words = "Reconnecting to \(name)…"
-        case (let name, .failed)?: words = "Can't connect to \(name)"
+    /// The keys that matter where you are: each key in bold ink and its word in the secondary ink, three columns
+    /// apart, as many as fit in `columns`.
+    private func keys(fitting columns: Int) -> Text {
+        var text = Text("")
+        var width = 0
+        for (key, word) in Self.keys(for: app.focus.current) {
+            let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
+            guard width + next <= columns else { break }
+            width += next
+            text = Text("\(text)   \(Text(key).bold()) \(Text(word).foregroundStyle(theme.secondary))")
+        }
+        return text
+    }
+
+    private static func keys(for focused: ToyApp.Focused?) -> [(key: String, word: String)] {
+        switch focused {
+        case .channelList?, nil: [("↑↓", "move"), ("⏎", "open"), ("⌃C", "quit")]
+        }
+    }
+}
+
+extension StatusBar {
+    /// How the servers are connected: the least healthy one, the first of them in the list's order, in the
+    /// Apple apps' sidebar footer's words.
+    struct Summary {
+        let connection: ChannelCatalogStore.Connection
+        /// The server's name, or how many there are while every one is connected, and otherwise what the
+        /// least healthy one is doing.
+        let words: String
+
+        init(_ servers: ChannelServers) {
+            self.init(servers: servers.shown.map { ($0.name, $0.connection) })
+        }
+
+        init(servers: [(name: String, connection: ChannelCatalogStore.Connection)]) {
+            let worst = servers.max { Self.severity($0.connection) < Self.severity($1.connection) }
+            connection = worst?.connection ?? .connecting
+            switch worst {
+            case nil: words = "No server"
+            case (let name, .connected)?: words = servers.count == 1 ? name : "\(servers.count) servers"
+            case (let name, .connecting)?: words = "Connecting to \(name)…"
+            case (let name, .reconnecting)?: words = "Reconnecting to \(name)…"
+            case (let name, .cannotConnect)?: words = "Can't connect to \(name)"
+            }
+        }
+
+        private static func severity(_ connection: ChannelCatalogStore.Connection) -> Int {
+            switch connection {
+            case .connected: 0
+            case .connecting: 1
+            case .reconnecting: 2
+            case .cannotConnect: 3
+            }
         }
     }
 }

@@ -38,12 +38,12 @@ let package = Package(
                 "-Xlinker", "\(Context.packageDirectory)/Sources/Main/Info.plist",
             ])]
         ),
-        // The app's own logic, against servers that answer in-process.
+        // The app's own logic and its surfaces' snapshots, against servers that answer in-process.
         .testTarget(name: "ToyTests", dependencies: [
-            "Toy", "Starling",
+            "Toy", "Starling", "StarlingTesting",
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
-        ], swiftSettings: [.defaultIsolation(MainActor.self)]),
+        ], exclude: ["Snapshots"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         // ToyBench measures toy as a person meets it, launching the release binary against a server.
         .executableTarget(name: "ToyBench", path: "Benchmarks/Toy"),
     ],

@@ -31,7 +31,8 @@ struct Theme: Equatable {
     let link: Color
     let added: Color
     let removed: Color
-    /// The server's own color, which marks only where you are and never colors text.
+    /// Toy Box yellow, the accent of a server that hasn't chosen its own. An accent marks only where you are
+    /// and never colors text.
     let accent: Color
     /// A request's edge.
     let requestEdge: Color
@@ -39,12 +40,14 @@ struct Theme: Equatable {
     /// The terminal's background, which marks are held to contrast with, or nil at a depth that paints
     /// no surfaces.
     private let canvas: RGB?
+    /// The surfaces the accent marks where you are on.
+    private let accentSurfaces: [RGB]
     /// White in a dark theme and black in a light one, which a hue moves toward to gain contrast.
     private let contrasting: RGB
 
     /// The colors at `depth`, from the terminal's own where it answered, and otherwise from macOS's
-    /// appearance. `accent` is the server's, `#` and six hex digits, or Toy Box yellow without one.
-    init(background: Color?, foreground: Color?, colorScheme: ColorScheme?, depth: ColorDepth, accent serverAccent: String? = nil) {
+    /// appearance.
+    init(background: Color?, foreground: Color?, colorScheme: ColorScheme?, depth: ColorDepth) {
         let fallback = colorScheme == .light ? (RGB.white, RGB(0x1A1A1A)) : (RGB.black, RGB(0xE5E5E5))
         let background = RGB(background) ?? fallback.0
         let foreground = RGB(foreground) ?? fallback.1
@@ -53,6 +56,7 @@ struct Theme: Equatable {
         guard depth > .ansi else {
             // Every surface sits on the canvas, and the hues are the terminal's own, or none at all.
             canvas = nil
+            accentSurfaces = []
             (panel, raise, selection, yours, rule, request, notSent) = (.default, .default, .default, .default,
                                                                        .default, .default, .default)
             secondary = .default
@@ -86,9 +90,15 @@ struct Theme: Equatable {
         link = unread
         added = ink(dark: 0x4ADE80, light: 0x16A34A)
         removed = error
-        accent = (RGB(hex: serverAccent) ?? Self.toyBoxYellow)
-            .legible(toward: contrasting, on: [background, panel, raise, selection], ratio: 3).color
+        accentSurfaces = [background, panel, raise, selection]
+        accent = Self.toyBoxYellow.legible(toward: contrasting, on: accentSurfaces, ratio: 3).color
         requestEdge = Self.amber.legible(toward: contrasting, on: [request], ratio: 3).color
+    }
+
+    /// A server's own accent, `#` and six hex digits, held to 3:1 as a mark, or Toy Box yellow without one.
+    func accent(_ hex: String?) -> Color {
+        guard canvas != nil, let hue = RGB(hex: hex) else { return accent }
+        return hue.legible(toward: contrasting, on: accentSurfaces, ratio: 3).color
     }
 
     /// An agent's or a channel's color as a mark, such as a spinner, held to 3:1 on `surface`, or on the
@@ -102,6 +112,26 @@ struct Theme: Equatable {
         guard let canvas, let hue = RGB(hex: hex) else { return .default }
         return hue.legible(toward: contrasting, on: [RGB(surface) ?? canvas], ratio: ratio).color
     }
+
+    /// The theme for the terminal the views run in, worked out once for each set of its colors.
+    static func of(_ environment: EnvironmentValues) -> Theme {
+        let key = Key(background: environment.background, foreground: environment.foreground,
+                      colorScheme: environment.colorScheme, depth: environment.capabilities.colorDepth)
+        if let theme = cache[key] { return theme }
+        let theme = Theme(background: key.background, foreground: key.foreground, colorScheme: key.colorScheme,
+                          depth: key.depth)
+        cache[key] = theme
+        return theme
+    }
+
+    private struct Key: Hashable {
+        let background: Color?
+        let foreground: Color?
+        let colorScheme: ColorScheme
+        let depth: ColorDepth
+    }
+
+    private static var cache: [Key: Theme] = [:]
 
     private static let amber = RGB(0xF59E0B)
     private static let red = RGB(0xEF4444)
@@ -163,4 +193,9 @@ struct RGB: Equatable {
         }
         return color
     }
+}
+
+extension EnvironmentValues {
+    /// `toy`'s colors in this terminal, which a view reads with `@Environment(\.theme)`.
+    var theme: Theme { Theme.of(self) }
 }

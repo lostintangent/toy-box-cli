@@ -3,13 +3,13 @@ import Testing
 
 struct StatusBarTests {
     @Test func namesTheFirstOfTheLeastHealthyServers() {
-        let live = StatusBar(servers: [("Studio", .live), ("Mini", .live)])
+        let live = StatusBar.Summary(servers: [("Studio", .connected), ("Mini", .connected)])
         #expect(live.words == "2 servers")
-        let one = StatusBar(servers: [("Studio", .live)])
+        let one = StatusBar.Summary(servers: [("Studio", .connected)])
         #expect(one.words == "Studio")
-        let failing = StatusBar(servers: [("Studio", .connecting), ("Mini", .failed("Refused")), ("Air", .failed("Gone"))])
+        let failing = StatusBar.Summary(servers: [("Studio", .connecting), ("Mini", .cannotConnect), ("Air", .cannotConnect)])
         #expect(failing.words == "Can't connect to Mini")
-        let back = StatusBar(servers: [("Studio", .reconnecting("Lost")), ("Mini", .connecting)])
+        let back = StatusBar.Summary(servers: [("Studio", .reconnecting), ("Mini", .connecting)])
         #expect(back.words == "Reconnecting to Studio…")
     }
 }

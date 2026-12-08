@@ -1,0 +1,56 @@
+import Foundation
+import Starling
+import StarlingTesting
+import Testing
+import ToyBoxClient
+@testable import Toy
+
+/// The channel list in its frame, at the four widths, in dark and light, against design.md's pictures. Each
+/// snapshot is an SVG of the cells in their colors, which a person can open to sign it off. With
+/// `TOY_RECORD_SNAPSHOTS` set, the tests write the snapshots instead of checking them.
+struct ChannelListSnapshots {
+    nonisolated static let sizes = [Size(columns: 200, rows: 30), Size(columns: 140, rows: 30), Size(columns: 96, rows: 30),
+                        Size(columns: 58, rows: 24)]
+
+    /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon.
+    private func studio() async throws -> ToyApp {
+        let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let servers = app.servers
+        for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
+        where isLive { break }
+        let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
+        app.open(launchSite)
+        app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
+        return app
+    }
+
+    @Test(arguments: sizes, [ColorScheme.dark, .light])
+    func theListInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
+        let app = try await studio()
+        let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
+        let capabilities = Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground),
+                                        background: Color(hex: background), colorScheme: colorScheme)
+        let host = TestHost(size: size, colorScheme: colorScheme, capabilities: capabilities) { app.body }
+        try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
+    }
+
+    @Test func reducedMotionHoldsTheSpinnersStill() async throws {
+        let app = try await studio()
+        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
+        #expect(host.screen.contains("⋯"))
+        #expect(!host.screen.contains("⠋"))
+    }
+
+    private func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Snapshots/\(name).svg")
+        if ProcessInfo.processInfo.environment["TOY_RECORD_SNAPSHOTS"] != nil {
+            try svg.write(to: file, atomically: true, encoding: .utf8)
+            return
+        }
+        let recorded = try String(contentsOf: file, encoding: .utf8)
+        #expect(svg == recorded, "\(name) differs from its snapshot. Record it again with TOY_RECORD_SNAPSHOTS=1.",
+                sourceLocation: sourceLocation)
+    }
+}

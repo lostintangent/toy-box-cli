@@ -1,20 +1,53 @@
 import Foundation
+import Starling
 import ToyBoxClient
 import ToyBoxKit
 
-/// The channel list: each server's channels, pinned, recent and archived, each with what needs you
-/// and who's working there, as the Apple apps' sidebar lists them. It's read from the stores on each
-/// frame, so it holds nothing of its own.
-struct ChannelList {
-    var servers: [Server]
+/// The channel list: a section for each server, with its pinned and recent channels and a closed
+/// Archived, each row with what needs you and who's working, as the Apple apps' sidebar lists them.
+/// It reads the servers' stores as it draws, so it holds nothing of theirs.
+struct ChannelList: View {
+    let app: ToyApp
+    /// The list's width, whose last column is its edge's rule.
+    let width: Int
 
+    @Environment(\.theme) private var theme
+    @Environment(\.reduceMotion) private var reduceMotion
+
+    var body: some View {
+        let model = app.channelList
+        let lines = Self.lines(of: Self.sections(app.servers, open: app.openChannel, folded: model.folded,
+                                                 openArchives: model.openArchives),
+                               open: app.openChannel, cursor: app.focus.current == .channelList ? model.cursor : nil,
+                               theme: theme, reduceMotion: reduceMotion, now: app.now())
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(" ")
+                HStack(spacing: 0) {
+                    Text("  \(Text("Channels").bold())")
+                    Spacer(minLength: 1)
+                    Text("/ filter").foregroundStyle(theme.secondary)
+                    Text("  ")
+                }
+                Text(" ")
+                List(lines) { $0 }.scrollPosition(model.scroll)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Divider().foregroundStyle(theme.rule)
+        }
+        .frame(width: width)
+        .background(theme.panel)
+        .focused(app.focus, equals: .channelList)
+        .onKeyPress { key in model.press(key, lines: lines, app: app) }
+    }
+
+    /// Each server's section, in the list's order: the server `toy` connected through, then its peers.
     /// `open` is the channel on screen, whose row shows only that it's waiting. A filter keeps the
-    /// channels whose name, purpose or folder matches, and opens Archived while it does. `folded` and
-    /// `openArchives` are the servers whose sections are folded and whose Archived is open.
-    init(_ servers: ChannelServers, open: ChannelTarget?, filter: String = "", folded: Set<URL> = [],
-         openArchives: Set<URL> = []) {
+    /// channels whose name, purpose or folder matches, and opens Archived while it does.
+    static func sections(_ servers: ChannelServers, open: ChannelTarget?, filter: String = "", folded: Set<URL> = [],
+                         openArchives: Set<URL> = []) -> [Server] {
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.servers = servers.shown.map { catalog in
+        return servers.shown.map { catalog in
             Server(catalog, open: open, query: query, isFolded: folded.contains(catalog.api.baseURL),
                    showsArchived: !query.isEmpty || openArchives.contains(catalog.api.baseURL))
         }
@@ -35,7 +68,6 @@ extension ChannelList {
 
         var id: URL { catalog.api.baseURL }
         var name: String { catalog.name }
-        var connection: Connection { Connection(catalog) }
 
         init(_ catalog: ChannelCatalogStore, open: ChannelTarget?, query: String, isFolded: Bool, showsArchived: Bool) {
             self.catalog = catalog
@@ -93,22 +125,22 @@ extension ChannelList {
         }
     }
 
-    /// A channel's row: its mark, name and time, its folder or purpose, who's working in it and its
-    /// attention.
-    struct Row: Identifiable {
+    /// A channel as the list shows it: the channel, what needs you there and who's working in it.
+    struct Row: Identifiable, Equatable {
         let target: ChannelTarget
         /// The channel as its own stream has it while it's open, and as the list has it otherwise.
         let channel: Channel
         let attention: Channel.Attention?
+        /// Lead first. None while the server's presence is unavailable.
         let working: [ChannelAgent]
 
         var id: ChannelTarget { target }
         var updatedAt: Date? { try? Date(channel.updatedAt, strategy: .iso8601) }
 
         /// The folder's name when the channel has one, otherwise the first line of its purpose.
-        var detail: Detail? {
-            if let directory = channel.directory, !directory.isEmpty { return .folder(Channel.folderName(of: directory)) }
-            return channel.purposePreview.map(Detail.purpose)
+        var detail: String? {
+            if let directory = channel.directory, !directory.isEmpty { return Channel.folderName(of: directory) }
+            return channel.purposePreview
         }
 
         init?(_ listed: Channel, in catalog: ChannelCatalogStore, listing: ChannelListing) {
@@ -118,11 +150,6 @@ extension ChannelList {
             attention = listing.attention(listed)
             working = catalog.working.isEmpty ? [] : listing.working(listed, agents: listing.agents(listed))
         }
-    }
-
-    enum Detail: Equatable {
-        case folder(String)
-        case purpose(String)
     }
 }
 
