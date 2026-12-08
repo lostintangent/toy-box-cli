@@ -1,0 +1,166 @@
+import Foundation
+import Starling
+
+/// `toy`'s colors, layered from the terminal's own background and foreground as the Apple apps layer
+/// their fills over the window, so `toy` belongs to whatever theme it runs in. The canvas and the ink
+/// are the terminal's own and never painted. Every ink keeps 4.5:1 on every surface it's drawn on,
+/// and a mark keeps 3:1.
+struct Theme: Equatable {
+    let isDark: Bool
+    /// The docked panes and the two bars.
+    let panel: Color
+    /// Chips, code, menus and the palette: the Apple apps' neutral fill.
+    let raise: Color
+    /// The row you're on.
+    let selection: Color
+    /// Your own messages.
+    let yours: Color
+    /// Rules and edges, never text.
+    let rule: Color
+    /// A request that waits on you.
+    let request: Color
+    /// A message that didn't send.
+    let notSent: Color
+
+    /// Placeholders, hints and times. There's no fainter ink.
+    let secondary: Color
+    let waiting: Color
+    let finished: Color
+    let unread: Color
+    let error: Color
+    let link: Color
+    let added: Color
+    let removed: Color
+    /// The server's own color, which marks only where you are and never colors text.
+    let accent: Color
+    /// A request's edge.
+    let requestEdge: Color
+
+    /// The terminal's background, which marks are held to contrast with, or nil at a depth that paints
+    /// no surfaces.
+    private let canvas: RGB?
+    /// White in a dark theme and black in a light one, which a hue moves toward to gain contrast.
+    private let contrasting: RGB
+
+    /// The colors at `depth`, from the terminal's own where it answered, and otherwise from macOS's
+    /// appearance. `accent` is the server's, `#` and six hex digits, or Toy Box yellow without one.
+    init(background: Color?, foreground: Color?, colorScheme: ColorScheme?, depth: ColorDepth, accent serverAccent: String? = nil) {
+        let fallback = colorScheme == .light ? (RGB.white, RGB(0x1A1A1A)) : (RGB.black, RGB(0xE5E5E5))
+        let background = RGB(background) ?? fallback.0
+        let foreground = RGB(foreground) ?? fallback.1
+        isDark = background.luminance < foreground.luminance
+        contrasting = isDark ? .white : .black
+        guard depth > .ansi else {
+            // Every surface sits on the canvas, and the hues are the terminal's own, or none at all.
+            canvas = nil
+            (panel, raise, selection, yours, rule, request, notSent) = (.default, .default, .default, .default,
+                                                                       .default, .default, .default)
+            secondary = .default
+            let ansi: (UInt8) -> Color = { depth == .none ? .default : .palette($0) }
+            (waiting, finished, unread, error, link) = (ansi(3), ansi(2), ansi(12), ansi(1), ansi(12))
+            (added, removed, self.accent, requestEdge) = (ansi(2), ansi(1), ansi(11), ansi(3))
+            return
+        }
+        canvas = background
+
+        let isDark = isDark, contrasting = contrasting
+        func surface(dark: Double, light: Double) -> RGB { background.mixed(with: foreground, isDark ? dark : light) }
+        let panel = surface(dark: 0.04, light: 0.03)
+        let raise = surface(dark: 0.07, light: 0.045)
+        let selection = surface(dark: 0.12, light: 0.08)
+        let yours = surface(dark: 0.10, light: 0.06)
+        let request = background.mixed(with: Self.amber, isDark ? 0.1 : 0.09)
+        let surfaces = [background, panel, raise, selection, yours, request]
+        func ink(_ hue: RGB) -> Color { hue.legible(toward: contrasting, on: surfaces, ratio: 4.5).color }
+        func ink(dark: UInt32, light: UInt32) -> Color { ink(RGB(isDark ? dark : light)) }
+
+        (self.panel, self.raise, self.selection, self.yours) = (panel.color, raise.color, selection.color, yours.color)
+        rule = surface(dark: 0.20, light: 0.15).color
+        self.request = request.color
+        notSent = background.mixed(with: Self.red, 0.1).color
+        secondary = ink(foreground.mixed(with: background, 0.42))
+        unread = ink(dark: 0x60A5FA, light: 0x3B82F6)
+        finished = ink(dark: 0x34D399, light: 0x059669)
+        waiting = ink(dark: 0xFBBF24, light: 0xB45309)
+        error = ink(dark: 0xF87171, light: 0xDC2626)
+        link = unread
+        added = ink(dark: 0x4ADE80, light: 0x16A34A)
+        removed = error
+        accent = (RGB(hex: serverAccent) ?? Self.toyBoxYellow)
+            .legible(toward: contrasting, on: [background, panel, raise, selection], ratio: 3).color
+        requestEdge = Self.amber.legible(toward: contrasting, on: [request], ratio: 3).color
+    }
+
+    /// An agent's or a channel's color as a mark, such as a spinner, held to 3:1 on `surface`, or on the
+    /// canvas without one.
+    func mark(_ hex: String, on surface: Color? = nil) -> Color { held(hex, on: surface, ratio: 3) }
+
+    /// An agent's color as text, such as an @mention, held to 4.5:1 on `surface`, or on the canvas without one.
+    func text(_ hex: String, on surface: Color? = nil) -> Color { held(hex, on: surface, ratio: 4.5) }
+
+    private func held(_ hex: String, on surface: Color?, ratio: Double) -> Color {
+        guard let canvas, let hue = RGB(hex: hex) else { return .default }
+        return hue.legible(toward: contrasting, on: [RGB(surface) ?? canvas], ratio: ratio).color
+    }
+
+    private static let amber = RGB(0xF59E0B)
+    private static let red = RGB(0xEF4444)
+    private static let toyBoxYellow = RGB(0xFACC15)
+}
+
+/// A color as its red, green and blue levels, for mixing and measuring contrast as WCAG does.
+struct RGB: Equatable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    static let white = RGB(0xFFFFFF)
+    static let black = RGB(0x000000)
+
+    init(_ hex: UInt32) {
+        (red, green, blue) = (Double(hex >> 16 & 0xFF), Double(hex >> 8 & 0xFF), Double(hex & 0xFF))
+    }
+
+    /// `#` and six hex digits, as the server writes its colors.
+    init?(hex: String?) {
+        guard let hex, hex.hasPrefix("#"), hex.count == 7, let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+        self.init(value)
+    }
+
+    init?(_ color: Color?) {
+        guard case .rgb(let red, let green, let blue)? = color else { return nil }
+        (self.red, self.green, self.blue) = (Double(red), Double(green), Double(blue))
+    }
+
+    var color: Color { .rgb(UInt8(red), UInt8(green), UInt8(blue)) }
+
+    /// This color moved `amount` of the way to `other`, each level rounded to a whole one.
+    func mixed(with other: RGB, _ amount: Double) -> RGB {
+        func level(_ from: Double, _ to: Double) -> Double { (from + (to - from) * amount).rounded() }
+        var mixed = self
+        (mixed.red, mixed.green, mixed.blue) = (level(red, other.red), level(green, other.green), level(blue, other.blue))
+        return mixed
+    }
+
+    var luminance: Double {
+        func linear(_ level: Double) -> Double {
+            let value = level / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    func contrast(with other: RGB) -> Double {
+        let (a, b) = (luminance, other.luminance)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    /// This color, moved toward `toward` in 1% steps until it keeps `ratio` on every one of `surfaces`.
+    func legible(toward: RGB, on surfaces: [RGB], ratio: Double) -> RGB {
+        var color = self
+        for step in 1...100 where surfaces.contains(where: { color.contrast(with: $0) < ratio }) {
+            color = mixed(with: toward, Double(step) / 100)
+        }
+        return color
+    }
+}

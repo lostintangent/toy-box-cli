@@ -40,7 +40,7 @@ let package = Package(
         ),
         // The app's own logic, against servers that answer in-process.
         .testTarget(name: "ToyTests", dependencies: [
-            "Toy",
+            "Toy", "Starling",
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
         ], swiftSettings: [.defaultIsolation(MainActor.self)]),
