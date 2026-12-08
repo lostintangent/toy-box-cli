@@ -216,7 +216,7 @@ Images draw where the terminal answers kitty's graphics query and draws Unicode 
 | The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
 | A group | "Pinned" and "Recent" in the secondary ink, shown when a server has both. A server's archived channels fold into `▸ Archived 12` after its channels. |
-| A channel | Two lines. The first has the tile, the name and, at its end, the time. The name is bold when the channel waits on you or is unread. The second line has the purpose or the folder in the secondary ink, then up to three working spinners in the agents' colors, then the attention mark in the last column. |
+| A channel | Two lines. The first has the tile, the name and, at its end, the time. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then up to three working spinners in the agents' colors, then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
 | The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. So the fill always means open and the bar always means where you are. |
@@ -314,7 +314,7 @@ Statuses keep the case the agents wrote them in, and they shimmer. A compact tra
 
 | Section | Holds |
 | --- | --- |
-| The top | The purpose, clamped to three lines, then the folder and the preview's address as a link. With no purpose, it reads "No purpose defined yet." |
+| The top | The purpose, clamped to three lines, then the folder in full, cut short in the middle when it's too long, and the preview's address as a link. A server's home isn't this Mac's, so `toy` never shortens a path to `~`. With no purpose, it reads "No purpose defined yet." |
 | Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
 | Task list | Done over total and the diff, then a progress bar in eighth blocks on the raise. Then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink) and its owner's initial at the row's end. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. |
 | Artifacts | `▤` and the title, underlined, then the kind, who shared it and when |

@@ -139,9 +139,9 @@ const CHANNELS = [
   { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "M12 3c4 3 5 8 3 13H9C7 11 8 6 12 3zM9 16l-3 4M15 16l3 4M12 9v.01", fill: "#7c3aed", time: "8:30 PM", sub: "Ship the landing page for 1.0", attention: "waiting", working: ["ada", "iris"] },
   { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "M4 10h16v10H4zM7 10V6h10v4M9 14h6", fill: "#d97706", time: "8:27 PM", sub: "A tiny app for the family", working: ["kit"] },
   { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", mark: "M3 12l18-8-6 17-3-7z", fill: "#0f766e", time: "8:18 PM", sub: "Plan four days in Lisbon", attention: "waiting" },
-  { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "M8 9h8v8a4 4 0 0 1-8 0zM12 9V5M4 13h4M16 13h4M9 5l1.5 2M15 5l-1.5 2", fill: "#be123c", time: "7:55 PM", sub: "~/Developer/api", attention: "finished" },
+  { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "M8 9h8v8a4 4 0 0 1-8 0zM12 9V5M4 13h4M16 13h4M9 5l1.5 2M15 5l-1.5 2", fill: "#be123c", time: "7:55 PM", sub: "api/", attention: "finished" },
   { server: "mac-studio", group: "Recent", name: "Weekly digest", mark: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", fill: "#1d4ed8", time: "6:10 PM", sub: "Summarize the week's work", attention: "unread" },
-  { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4", fill: "#475569", time: "Tuesday", sub: "~/Developer/docs-site" },
+  { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4", fill: "#475569", time: "Tuesday", sub: "docs-site/" },
   { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "M3 6h18v12H3zM3 6l9 7 9-7", fill: "#c2410c", time: "5:02 PM", sub: "My own mail client", attention: "unread", working: ["lead"] },
   { server: "mac-mini", group: "Recent", name: "Holiday season", mark: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9", fill: "#0e7490", time: "Yesterday", sub: "Plan the family holidays" },
 ];
@@ -499,7 +499,7 @@ function drawOverview(g, L, T) {
   let y = y0 + 1;
   const purpose = wrap(inline("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", { fg: T.fg, bg: P }, T, P), w);
   for (const l of purpose.slice(0, 3)) g.segs(x, y++, l);
-  y++; g.text(x, y++, "~/Developer/launch", { fg: T.secondary, bg: P });
+  y++; g.text(x, y++, "/Users/ada/Developer/launch", { fg: T.secondary, bg: P });
   g.text(x, y, "localhost:5173", { fg: T.link, bg: P, u: true }); g.text(x + 15, y, "preview", { fg: T.secondary, bg: P }); y += 2;
   const section = (title, count, right) => { g.hline(ox + 1, y, o.w - 1, { fg: T.rule, bg: P }); y += 2;
     const ex = g.text(x, y, title, { fg: T.fg, bg: P, b: true }); g.text(ex + 2, y, count, { fg: T.secondary, bg: P });
