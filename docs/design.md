@@ -193,7 +193,7 @@ Outside its shape an avatar is transparent, so the surface under it shows throug
 
 Each variant is its own image, sent once and kept by its avatar, the cell size, the appearance and the opacity. Placeholders carry their image's number in their foreground color, so dimming or fading an avatar changes only its cells' colors, which costs a few bytes. A new cell size from a resize or a font change draws each avatar again at that size.
 
-Images draw where the terminal answers kitty's graphics query and draws Unicode placeholders, in truecolor or 256 colors. Starling's capabilities say which terminals do: Ghostty and kitty, and iTerm2 if it passes. Everywhere else, including Terminal.app, Mutation until Thrush draws images, 16 colors and no color, it's the tile.
+Avatars draw as images where the terminal draws Unicode placeholders, in truecolor or 256 colors. A terminal says so by answering kitty's feature query for them, and Ghostty and kitty are trusted without it. Today that's Ghostty, kitty, iTerm2 from 3.7.10, and Mutation once Thrush answers the query. Everywhere else, including Terminal.app, iTerm2 3.7.9, WezTerm, 16 colors and no color, it's the tile, since an avatar needs placeholders to be cells. Attachments still draw at full fidelity with iTerm2's inline images where those are spoken.
 
 ### The tile
 
@@ -413,4 +413,4 @@ The spinner and the shimmer are the only motions that last. A shimmer frame chan
 - **The cursor.** The real terminal cursor placed in the composer, with DECSCUSR's bar, steady under reduced motion.
 - **Blends.** Styles whose colors mix toward the canvas, for arrivals, drawers and dimming, computed per frame without allocating.
 - **One clock.** A frame clock that ticks only while a motion is live, at the rate that motion needs: 150 ms for spinners alone, 50 ms for a shimmer, 60 frames a second for springs and fades.
-- **Images.** The kitty graphics protocol with Unicode placeholders, so an image is cells, and iTerm2's inline images for attachments where kitty's isn't spoken. Half blocks from ImageIO otherwise. The cell's size in pixels (`CSI 16 t`, and again on every resize), images that keep their transparency, and an image's variants told apart by the placeholders' foreground color.
+- **Images.** The kitty graphics protocol with Unicode placeholders, so an image is cells, trusted only where the terminal answers the placeholder feature query or is Ghostty or kitty. iTerm2's inline images for attachments elsewhere where they're spoken. Half blocks from ImageIO otherwise. The cell's size in pixels (`CSI 16 t`, and again on every resize), images that keep their transparency, and an image's variants told apart by the placeholders' foreground color.
