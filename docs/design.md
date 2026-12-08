@@ -148,6 +148,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `▤` | An artifact or a file | Link, or secondary |
 | `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
 | `▸` | Collapsed | Secondary |
+| `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
 | `▎` | A request's edge | Amber, at 3:1 |
@@ -155,7 +156,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `⇄` | Switching between All and Yours | Secondary |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
-SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⎋`, which fall back to Menlo. CoreText confirms all of that.
+SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
 
@@ -246,16 +247,38 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 
 | Row | Looks like |
 | --- | --- |
-| An agent's run | The tile in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, the time, and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes or the message is a request. |
+| An agent's run | The avatar in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, the time, then `⚑` when it's bookmarked and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes, the message is bookmarked, or it's a request. A run's messages, attachments and reactions all sit in the body's column. |
+| A removed agent's run | Named "Deleted agent", as ToyBoxKit names it, in italic secondary ink, with the removed avatar |
 | Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
-| Your message | Right-aligned on the yours wash, at most 80% of the transcript's width, with its time under it. A message still sending after 1 s says "Sending". One that didn't send turns red and reads `! Not sent  r retry`. |
-| A system line | Its icon in the avatar column, then its words in the secondary ink. A changed value or an artifact's title is in ink, and an artifact's title is underlined. Joins merge, as in "Ada and 3 others joined the channel". |
+| Your message | Right-aligned on the yours wash, at most 80% of the transcript's width. Its attachments sit under it, against the right margin. Under them, one line ends at the right margin with its reactions, `⚑` when it's bookmarked, and the time. A message still sending after 1 s says "Sending" before the time. |
+| Not sent | Your message on the not-sent wash, with `! Not sent` in bold red and `r retry` under it in place of the time. A retry never posts twice. |
+| A system line | Its icon in the avatar column, then its words in the secondary ink, in ToyBoxKit's words. A changed value is in ink, on one line of at most 120 columns or the room left, cut short at its end, or at its start for a path. A link is underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's removals or artifact changes. |
 | A day | The day's name in bold secondary ink: "Today", "Yesterday", or the full date. A rule runs from it to the far margin. |
 | New | The rule turns the unread blue, and "New" ends it in bold. When a day and the unread messages begin together, one rule does both. |
+| Older messages | While older messages load, the transcript's first row is centered `⠋ Loading history…` in the secondary ink. If they can't load, it reads `Couldn't load older messages  r retry`. |
+
+![The rows the demo channel doesn't have, at 140 columns in Ghostty, then at 96 in Terminal.app's light theme scrolled to the top. A removed agent's message, attributed to Deleted agent in italic with a crossed-out avatar. System lines for a removal, a rename, a purpose cut short at its end, a working directory, a preview link, a routine and an artifact removed, each with its icon. Ada's message with two pictures side by side and a PDF as a chip. A bookmarked message with its flag. Your message with a picture, reactions and its flag beside the time. All tasks completed with a green check. A message that wasn't sent. At the top of the light one, "Couldn't load older messages" with r retry.](rows.png)
+
+| System line | Icon | Words |
+| --- | --- | --- |
+| Joined | `+` | "Ada joined the channel", or "Ada and 3 others joined the channel" |
+| Removed | `−` | "You removed Nova", or "Lead removed Nova and 1 other" |
+| Renamed | `✎` | "Channel renamed: **Launch site**" |
+| Avatar | `✎` | "Avatar updated:" then the new avatar, inline |
+| Purpose | `✎` | "Purpose updated: **…**", or "Purpose cleared" |
+| Folder | `✎` | "Working directory changed: **…/launch**", or "Working directory cleared" |
+| Preview | `✎` | "Preview updated:" and its link, or "Preview cleared" |
+| Artifacts | `▤` | "Kit shared **Launch copy**", "Kit removed **Old copy**", and "Kit shared A, B and C" for several |
+| Routines | `◷` | "New routine scheduled: **Daily standup**", "Routine edited: …", "Routine deleted: …" |
+| Tasks | `✓` in bold finished green | "All tasks completed" |
+
+**An empty channel** reads "Your lead is getting started" in bold over "Send a message or type @ to add a member", the web's words, centered in the transcript under three dots that brighten in turn, one after another, every 1.2 s. With reduced motion the dots hold still.
 
 **Markdown** draws as text can: bold is bold and italic is italic, and code sits on the raise. A code block is a raised block with its language in the secondary ink, keywords in bold and strings in the finished green. Lists use `•` or their numbers in the secondary ink. A quote gets a `▎` in the rule's color and italic text. A table is drawn in light box-drawing characters in the rule's color. A link is underlined in the link blue and is an OSC 8 hyperlink. A heading is bold, and the first level is underlined too. An @mention is bold in the agent's own color.
 
-**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Elsewhere they're half-block thumbnails in the same box, each cell holding two pixels. A caption under the image gives its name and size, and adds `o open` while the message is selected. Other files are a `▤` and their name.
+**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. A caption under each gives its name, and a lone image its size too. While the message is selected the caption adds `o open`, which opens the original in Preview. With 16 colors or none, images are files.
+
+**Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
 **Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
 
@@ -263,9 +286,20 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 
 ### Browsing and finding
 
-![Browsing at 96 columns, with Ada's collapsed message selected: the selection's fill and the accent bar run beside every row of it, and its last line ends "⏎ show all". Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "3 of 3".](browse-find.png)
+![Browsing at 96 columns, with Ada's bookmarked message selected: the selection's fill and the accent bar run beside it, and its actions are open under it, Reply to Ada, Copy Message and Remove Bookmark, each with its key. Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "3 of 3".](browse-find.png)
 
-Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message. Enter offers Show all first when the message is collapsed, then Reply, Copy, Bookmark and Open.
+Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message.
+
+Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border, its first row selected, and each action's key on its left, so the key works without the menu too. Esc closes it.
+
+| Message | Actions |
+| --- | --- |
+| An agent's | Show all `⏎` when it's collapsed, Reply to Ada `r`, Copy Message `c`, Bookmark `b` or Remove Bookmark, and Open `o` for its first attachment |
+| Yours | Copy Message `c`, Bookmark `b`, and Open `o` |
+| Not sent | Retry `r`, Copy Message `c`, and Delete `d` in red |
+| A removed agent's | Copy Message `c` and Bookmark `b`, since nobody's there to reply to |
+
+Reply puts `@ada ` at the start of the draft and gives the composer focus, keeping whatever was written.
 
 ⌃F turns the presence row into a field. Every match in view sits on the selection's fill, and the current match sits on the accent in the canvas's ink. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`.
 
