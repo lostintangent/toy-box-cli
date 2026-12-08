@@ -1,6 +1,8 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
+// toy takes the Apple apps' channel core as any client would, through toy-box-apple's library products alone, and
+// follows its main branch.
 let package = Package(
     name: "toy",
     platforms: [.macOS("27.0")],
@@ -9,13 +11,27 @@ let package = Package(
         // Starling is a product of its own, so another app can take it and it can move to a repository of its own.
         .library(name: "Starling", targets: ["Starling"]),
     ],
+    dependencies: [.package(url: "https://github.com/lostintangent/toy-box-apple", branch: "main")],
     targets: [
         // The terminal UI framework, which imports nothing from Toy Box.
         .target(name: "Starling"),
         // The app, in folders named for the spec's nouns.
-        .target(name: "Toy", dependencies: ["Starling"], swiftSettings: [.defaultIsolation(MainActor.self)]),
-        // The toy executable.
-        .executableTarget(name: "Main", dependencies: ["Toy"], swiftSettings: [.defaultIsolation(MainActor.self)]),
+        .target(name: "Toy", dependencies: [
+            "Starling",
+            .product(name: "ToyBoxKit", package: "toy-box-apple"),
+            .product(name: "TranscriptKit", package: "toy-box-apple"),
+            .product(name: "ToyBoxClient", package: "toy-box-apple"),
+        ], swiftSettings: [.defaultIsolation(MainActor.self)]),
+        // The toy executable. It has no bundle, so it carries its Info.plist inside, which names its version and keeps
+        // its drafts and outbox in a folder of its own rather than the Mac app's.
+        .executableTarget(
+            name: "Main", dependencies: ["Toy"], exclude: ["Info.plist"],
+            swiftSettings: [.defaultIsolation(MainActor.self)],
+            linkerSettings: [.unsafeFlags([
+                "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
+                "-Xlinker", "\(Context.packageDirectory)/Sources/Main/Info.plist",
+            ])]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )
