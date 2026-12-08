@@ -135,6 +135,11 @@ extension ChannelTranscript {
             loadOlderIfWanted()
         }
 
+        /// Scrolls a screen at a time, keeping two rows of the last screen in view.
+        func scroll(byPages pages: Int) {
+            scroll(by: pages * max(1, Int(place.visibleSize.height) - 2))
+        }
+
         func scrollToEnd() {
             place.scrollToEnd()
             settle()

@@ -12,28 +12,9 @@ struct ChannelListSnapshots {
     nonisolated static let sizes = [Size(columns: 200, rows: 30), Size(columns: 140, rows: 30), Size(columns: 96, rows: 30),
                         Size(columns: 58, rows: 24)]
 
-    /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon. Times
-    /// read in Cupertino's time zone wherever the tests run.
-    private func studio() async throws -> ToyApp {
-        NSTimeZone.default = Studio.timeZone
-        let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
-        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
-                                     channels: [Studio.launchSite])
-        let app = try ToyApp.scratch(studio, now: Studio.now)
-        let servers = app.servers
-        for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
-        where isLive { break }
-        let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
-        app.open(launchSite)
-        let transcript = try #require(app.transcript)
-        for await isBuilt in Observations({ transcript.store.phase.isConnected && !transcript.rows.isEmpty }) where isBuilt { break }
-        app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
-        return app
-    }
-
     @Test(arguments: sizes, [ColorScheme.dark, .light])
     func theListInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
-        let app = try await studio()
+        let app = try await Studio.app()
         let host = TestHost(size: size, colorScheme: colorScheme, capabilities: Self.capabilities(colorScheme)) { app.body }
         try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
     }
@@ -55,7 +36,7 @@ struct ChannelListSnapshots {
     }
 
     @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
-        let app = try await studio()
+        let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         host.press(Key("/"))
         host.type("holi")
@@ -68,14 +49,14 @@ struct ChannelListSnapshots {
     }
 
     @Test func reducedMotionHoldsTheSpinnersStill() async throws {
-        let app = try await studio()
+        let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
         #expect(host.screen.contains("⋯"))
         #expect(!host.screen.contains("⠋"))
     }
 
     /// Ghostty's default dark, or Terminal.app's light, in truecolor.
-    private static func capabilities(_ colorScheme: ColorScheme) -> Capabilities {
+    static func capabilities(_ colorScheme: ColorScheme) -> Capabilities {
         let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
         return Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground), background: Color(hex: background),
                             colorScheme: colorScheme)

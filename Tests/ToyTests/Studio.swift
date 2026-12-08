@@ -1,5 +1,7 @@
 import Foundation
+import Testing
 import ToyBoxKit
+@testable import Toy
 
 /// Two servers' channels as design.md draws them: mac-studio's, with something of every kind, and its peer
 /// mac-mini's. Their times fall today, yesterday, earlier this week and before it, on a Tuesday at noon in
@@ -61,13 +63,18 @@ nonisolated enum Studio {
                 "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone.")),
             joined("Ada", 2), joined("Iris", 3), joined("Kit", 4),
             message(5, "2026-12-08T03:31:00Z", .agent(lead.id), .text(
-                "Here's the plan: Ada builds the page and the waitlist, Pixel brings two hero directions tonight, and Kit writes the copy. I'll keep the task list current.")),
+                "Here's the plan:\n\n- **Ada** builds the page and the waitlist\n- **Pixel** brings two hero directions tonight\n- **Kit** writes the copy\n\nI'll keep the task list current.")),
             message(6, "2026-12-08T17:08:00Z", .agent("ada"), .text(
-                "@iris Signup works end to end, confirmation email included. It's ready for a look on your phone.")),
-            message(7, "2026-12-08T19:25:00Z", .agent("pixel"), .text(
-                "@lead Two hero directions. A leads with the headline, B with the app itself. I lean B.")),
+                "@iris Signup works end to end, confirmation email included. The form posts to `/api/waitlist`:\n\n```ts\nawait fetch(\"/api/waitlist\", { method: \"POST\", body })\n```")),
+            ChannelMessage(id: "message-7", sequence: 7, timestamp: "2026-12-08T19:25:00Z", sender: .agent("pixel"),
+                           content: .text("@lead Two hero directions. A leads with the headline, B with the app itself. I lean B."),
+                           attachments: [ChannelAttachment(name: "hero-directions.png", url: "/files/hero-directions.png",
+                                                           mimeType: "image/png")],
+                           reactions: [ChannelReaction(agentId: "kit", reaction: "love"),
+                                       ChannelReaction(agentId: "ada", reaction: "agree"),
+                                       ChannelReaction(agentId: "launch-site", reaction: "agree")]),
             message(8, "2026-12-08T19:26:00Z", .agent("ada"), .text(
-                "@kit the confirmation email needs its subject and a first line. I've stubbed them as \"You're on the list\" and \"We'll write when toy ships\". The template lives in emails/waitlist.tsx. It renders the name if we have one and falls back to \"there\". The footer has the unsubscribe link Postmark wants, and I'd keep the preview prop under 90 characters so Gmail doesn't cut it. Ping me when it's in and I'll send a test to Iris's phone.")),
+                "@kit the confirmation email needs its subject and a first line. I've stubbed them as \"You're on the list\" and \"We'll write when toy ships\". The template lives in `emails/waitlist.tsx`. It renders the name if we have one and falls back to \"there\". The footer has the unsubscribe link Postmark wants, and I'd keep the preview prop under 90 characters so Gmail doesn't cut it. Ping me when it's in and I'll send a test to Iris's phone.")),
             request,
         ], request: request)
     }()
@@ -92,5 +99,26 @@ nonisolated enum Studio {
     private static func agent(_ name: String, _ color: String, in channel: String) -> ChannelAgent {
         ChannelAgent(id: name.lowercased(), name: name, channelId: channel,
                      avatar: AgentAvatar(mark: "M4 4h16", color: color, ink: "#ffffff"))
+    }
+}
+
+extension Studio {
+    /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon. Times
+    /// read in Cupertino's time zone wherever the tests run.
+    static func app() async throws -> ToyApp {
+        NSTimeZone.default = Studio.timeZone
+        let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
+                                     channels: [Studio.launchSite])
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let servers = app.servers
+        for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
+        where isLive { break }
+        let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
+        app.open(launchSite)
+        let transcript = try #require(app.transcript)
+        for await isBuilt in Observations({ transcript.store.phase.isConnected && !transcript.rows.isEmpty }) where isBuilt { break }
+        app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
+        return app
     }
 }

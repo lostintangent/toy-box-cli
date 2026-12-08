@@ -14,6 +14,8 @@ struct TranscriptRow: View, Equatable {
         let agents: [ChannelAgent]
         /// The messages on their way, by ID.
         let sending: [UUID: ChannelOutbox.Message]
+        /// The looking and working reactions agents' statuses put on messages, by sequence.
+        let statusReactions: [Int: [ChannelReaction]]
         let isLoadingOlder: Bool
         let historyError: String?
         let theme: Theme
@@ -25,6 +27,7 @@ struct TranscriptRow: View, Equatable {
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, width: Int, now: Date) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            statusReactions = store.statusReactions
             isLoadingOlder = store.isLoadingOlder
             historyError = store.historyError
             self.theme = theme
@@ -106,25 +109,72 @@ private struct AgentEntry: View {
     var body: some View {
         let theme = context.theme
         let agent = ChannelAgent(id: agentID, in: context.agents)
-        HStack(alignment: .top, spacing: 0) {
-            if entry.startsRun { Tile(agent).frame(width: TranscriptRow.avatarColumn, alignment: .leading) }
-            else { Text(" ").frame(width: TranscriptRow.avatarColumn) }
-            VStack(alignment: .leading, spacing: 0) {
-                if entry.showHeader {
-                    HStack(spacing: 0) {
-                        if entry.startsRun { Text(agent.name).bold().lineLimit(1).truncationMode(.tail) }
-                        if let addressee = entry.addressee {
-                            Text("\(entry.startsRun ? " " : "")→ \(addressee)").foregroundStyle(theme.secondary).lineLimit(1)
-                        }
-                        Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
-                        if entry.request == .pending {
-                            Text("  \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
-                        } else if entry.request == .acknowledged {
-                            Text("  ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
-                        }
+        let isWaiting = entry.request == .pending
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                if entry.startsRun { Tile(agent).frame(width: TranscriptRow.avatarColumn, alignment: .leading) }
+                else { Text(" ").frame(width: TranscriptRow.avatarColumn) }
+                VStack(alignment: .leading, spacing: 0) {
+                    if entry.showHeader { header(agent) }
+                    if !isWaiting {
+                        content
+                        parts
                     }
                 }
-                Text(verbatim: entry.body).frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+            }
+            // A request's wash starts a column early, so its edge stands just left of the words above it.
+            if isWaiting {
+                HStack(alignment: .top, spacing: 0) {
+                    Text("   ")
+                    MessageParts.Request(message: entry.message, text: entry.body, context: context)
+                        .frame(maxWidth: TranscriptRow.readingWidth + 1, alignment: .leading)
+                }
+                HStack(alignment: .top, spacing: 0) {
+                    Text(" ").frame(width: TranscriptRow.avatarColumn)
+                    parts
+                }
+            }
+        }
+    }
+
+    /// The words, collapsed to five lines when it's coordination that runs past six.
+    @ViewBuilder private var content: some View {
+        let width = min(TranscriptRow.readingWidth, context.width - TranscriptRow.avatarColumn)
+        if entry.collapsible, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
+            MessageParts.Collapsed(lines: lines, context: context)
+        } else {
+            MessageText.markdown(entry.body, agents: context.agents, theme: context.theme)
+                .frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+        }
+    }
+
+    /// The message's files and its reactions.
+    @ViewBuilder private var parts: some View {
+        let message = entry.message
+        if let attachments = message.attachments, !attachments.isEmpty {
+            MessageParts.Attachments(attachments: attachments, context: context)
+        }
+        let reactions = ChannelReactionGroup.groups(for: message, agents: context.agents,
+                                                    statusReactions: context.statusReactions[message.sequence] ?? [])
+        if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
+    }
+
+    private func header(_ agent: ChannelAgent) -> some View {
+        let theme = context.theme
+        return HStack(spacing: 0) {
+            if entry.startsRun {
+                // A removed agent is named as ToyBoxKit names it, in italic.
+                if agent.deleted == true { Text(agent.name).italic().foregroundStyle(theme.secondary).lineLimit(1) }
+                else { Text(agent.name).bold().lineLimit(1).truncationMode(.tail) }
+            }
+            if let addressee = entry.addressee {
+                Text("\(entry.startsRun ? " " : "")→ \(addressee)").foregroundStyle(theme.secondary).lineLimit(1)
+            }
+            Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
+            if entry.request == .pending {
+                Text("  \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
+            } else if entry.request == .acknowledged {
+                Text("  ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
             }
         }
     }
@@ -144,8 +194,8 @@ private struct YourMessage: View {
         VStack(alignment: .trailing, spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                Text(verbatim: text).padding(.horizontal, 1).background(theme.yours)
-                    .frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
+                MessageText.markdown(text, agents: context.agents, theme: theme).padding(.horizontal, 1)
+                    .background(theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
             HStack(spacing: 0) {
                 Spacer(minLength: 0)

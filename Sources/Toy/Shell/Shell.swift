@@ -29,6 +29,9 @@ struct Shell: View {
         .onKeyPress { key in
             switch key {
             case Key("b", .control): list.toggle(isDocked: panes.isChannelListDocked, app: app)
+            case Key(.pageUp): app.transcript?.scroll(byPages: -1)
+            case Key(.pageDown): app.transcript?.scroll(byPages: 1)
+            case Key("j", .control): app.transcript?.scrollToEnd()
             case Key(.up, .alt): app.channelList.openAdjacent(.previous, app: app)
             case Key(.down, .alt): app.channelList.openAdjacent(.next, app: app)
             case Key("n", .alt): app.channelList.openNextNeedingYou(app: app)
