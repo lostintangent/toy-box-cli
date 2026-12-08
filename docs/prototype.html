@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>toy · Toy Box in your terminal (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080a; color: #c9ced6; overflow: hidden;
+    font: 12px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  #bar { position: absolute; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 7px 10px; background: #07080a; z-index: 2; }
+  #bar .group { display: flex; gap: 4px; align-items: center; padding-right: 8px; margin-right: 2px; border-right: 1px solid #1c1f26; }
+  #bar .group:last-child { border-right: 0; }
+  #bar button { all: unset; cursor: pointer; padding: 3px 9px; border-radius: 999px; color: #9aa3b2; background: #12151b;
+    border: 1px solid #1f232b; font-size: 11.5px; white-space: nowrap; }
+  #bar button:hover { color: #e6e9ef; }
+  #bar button.on { color: #fff; background: #2b2250; border-color: #4a3a8f; }
+  #bar .hud { color: #5f6876; font: 11px ui-monospace, Menlo, monospace; margin-left: auto; white-space: nowrap; }
+  #stage { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+  #win { border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07); }
+  #titlebar { height: 26px; display: flex; align-items: center; justify-content: center; position: relative;
+    font-size: 11.5px; color: #8a93a3; background: #16181d; }
+  #titlebar .dots { position: absolute; left: 10px; display: flex; gap: 7px; }
+  #titlebar .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; background: #ff5f57; }
+  #titlebar .dots i:nth-child(2) { background: #febc2e; } #titlebar .dots i:nth-child(3) { background: #28c840; }
+  canvas { display: block; }
+  body.light #titlebar { background: #e9ebef; color: #59606b; }
+  #hint { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: #4c5360; font-size: 11px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="group" id="sizes"></div>
+  <div class="group" id="toggles"></div>
+  <div class="group" id="scenes"></div>
+  <span class="hud" id="hud"></span>
+</div>
+<div id="stage"><div id="win"><div id="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="wtitle">toy — Launch site — 200×52</span></div><canvas id="c"></canvas></div></div>
+<div id="hint">Type to compose · 1–3 answers the request · ⌃K palette · ⌃O overview · ⌃B channels · wheel scrolls · Esc closes</div>
+<script>
+"use strict";
+// ─── A tiny immediate-mode cell renderer: build a grid each frame, diff it, paint only changed cells ───
+const SIZES = [
+  { id: "studio", label: "Studio 200×52", cols: 200, rows: 52 },
+  { id: "laptop", label: "Laptop 140×42", cols: 140, rows: 42 },
+  { id: "split", label: "Split pane 96×40", cols: 96, rows: 40 },
+  { id: "phone", label: "Phone 58×34", cols: 58, rows: 34 },
+];
+const THEMES = {
+  dark: { bg: "#101216", panel: "#14171c", raise: "#1a1e25", sel: "#212634", fg: "#d7dce4", dim: "#8a929f", faint: "#4b525e",
+    rule: "#262b33", accent: "#9b87ff", link: "#7cb4ff", blue: "#4f9dff", orange: "#f2a23c", green: "#46c68a", red: "#f16b6b",
+    userWash: "#1a2131", reqWash: "#2a2117", reqEdge: "#f2a23c", chip: "#1d2129", bar: "#0d0f13", brandBg: "#5b3fd6", shade: "rgba(0,0,0,.45)" },
+  light: { bg: "#fbfbfc", panel: "#f3f4f6", raise: "#eceef2", sel: "#e3e7f1", fg: "#1f2328", dim: "#5f6670", faint: "#a3a9b3",
+    rule: "#e1e4e8", accent: "#6d4ee6", link: "#0b62d6", blue: "#0a6cff", orange: "#c26d00", green: "#14874f", red: "#cf2f2f",
+    userWash: "#e7eefc", reqWash: "#fdf0e0", reqEdge: "#d97a00", chip: "#eceef2", bar: "#eef0f3", brandBg: "#6d4ee6", shade: "rgba(255,255,255,.55)" },
+};
+const AGENTS = {
+  lead: { name: "Lead", glyph: "★", fill: "#3e63dd", ink: "#ffffff" },
+  ada: { name: "Ada", glyph: "▣", fill: "#e5694c", ink: "#ffffff" },
+  iris: { name: "Iris", glyph: "◒", fill: "#2fa58d", ink: "#ffffff" },
+  kit: { name: "Kit", glyph: "≡", fill: "#a678e3", ink: "#ffffff" },
+  pixel: { name: "Pixel", glyph: "◇", fill: "#8a6ff0", ink: "#ffffff" },
+};
+const REACT = { done: "✓", agree: "+1", celebrate: "✦", love: "♥", laugh: "☺" };
+
+const S = {
+  size: SIZES[0], sidebar: null, overview: null, palette: false, reduced: false, theme: "dark", hud: true,
+  t: 0, draft: "", scroll: 0, scrollTarget: 0, newBelow: 0, paletteQuery: "", paletteIndex: 0, selected: 0,
+  status: {
+    lead: { state: "waiting", text: "Waiting for your pick", since: "8 min" },
+    ada: { state: "working", text: "Wiring the waitlist form" },
+    iris: { state: "working", text: "Testing signup on an iPhone" },
+    kit: { state: "idle" }, pixel: { state: "idle" },
+  },
+  tasks: [
+    { s: "done", title: "Write the launch copy", owner: "kit", diff: [86, 12], artifact: "Launch copy" },
+    { s: "progress", title: "Build the landing page", owner: "ada", diff: [600, 47], count: "1/2", children: [
+      { s: "done", title: "Waitlist signup", diff: [188, 9] }, { s: "blocked", title: "Hero section" } ] },
+    { s: "progress", title: "Design the hero", owner: "pixel", artifact: "Hero directions" },
+    { s: "progress", title: "Test on real phones", owner: "iris" },
+    { s: "pending", title: "Ship it", owner: "lead" },
+  ],
+  messages: [],
+  arrivals: new Map(),
+  events: [],
+};
+const now = () => performance.now();
+let seq = 0;
+function msg(m) { m.seq = ++seq; m.at = now() - 99999; S.messages.push(m); return m; }
+msg({ kind: "day", text: "Today" });
+msg({ kind: "user", time: "7:27p", text: "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone." });
+msg({ kind: "system", glyph: "⊕", parts: [["b", "Ada, Iris, Kit and Pixel"], ["d", " joined"]] });
+msg({ kind: "agent", from: "lead", to: "everyone", time: "7:31p", text: "**Ada** builds the page and the waitlist, **Pixel** brings two hero directions tonight, and **Kit** writes the copy. I'll keep the task list current." });
+msg({ kind: "system", glyph: "▤", parts: [["b", "Kit"], ["d", " shared "], ["l", "Launch copy"]] });
+msg({ kind: "agent", from: "ada", to: "Iris", time: "8:08p", text: "Signup works end to end, confirmation email included. @iris It's ready for a look on your phone. See `waitlist.ts`.", reactions: [["agree", "iris"]] });
+msg({ kind: "new" });
+msg({ kind: "agent", from: "pixel", to: "Lead", time: "8:25p", text: "Two hero directions. A leads with the headline, B with the app itself. I lean B.", image: true, reactions: [["love", "kit"], ["agree", "ada"]] });
+msg({ kind: "system", glyph: "▤", parts: [["b", "Pixel"], ["d", " shared "], ["l", "Hero directions"]] });
+const request = msg({ kind: "agent", from: "lead", time: "8:30p", request: "pending", text: "Which hero should we ship, A or B? Ada can build either one tonight, and Kit's copy fits both.", replies: ["Ship A", "Ship B", "Show me both on a phone"] });
+
+const CHANNELS = [
+  { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "◆", color: "#6d4ee6", time: "8:30p", sub: "Ship the landing page for 1.0", att: "waiting", working: ["ada", "iris"] },
+  { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "▲", color: "#d9822b", time: "8:27p", sub: "A tiny app for the family", working: ["kit"] },
+  { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", mark: "●", color: "#2f9e8f", time: "8:18p", sub: "Plan four days in Lisbon", att: "waiting" },
+  { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "■", color: "#d14d72", time: "7:55p", sub: "⌂ api", att: "finished" },
+  { server: "mac-studio", group: "Recent", name: "Weekly digest", mark: "◐", color: "#3e63dd", time: "6:10p", sub: "Summarize the week's work", att: "unread" },
+  { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "◇", color: "#7c8a99", time: "Tue", sub: "⌂ docs-site" },
+  { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "✦", color: "#c2410c", time: "5:02p", sub: "My own mail client", att: "unread", working: ["lead"] },
+  { server: "mac-mini", group: "Recent", name: "Holiday season", mark: "❄", color: "#0e7490", time: "Mon", sub: "Plan the family holidays" },
+];
+
+// ─── Grid ───
+class Grid {
+  constructor(cols, rows, bg) { this.cols = cols; this.rows = rows; this.c = new Array(cols * rows); this.fill(0, 0, cols, rows, { bg }); }
+  put(x, y, ch, st) {
+    if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
+    const i = y * this.cols + x, prev = this.c[i];
+    const bg = st.bg ?? prev?.bg;
+    this.c[i] = { ch, fg: st.fg, bg, b: st.b, i: st.i, u: st.u, alpha: st.alpha };
+  }
+  fill(x, y, w, h, st) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) this.put(q, r, " ", st); }
+  bgRect(x, y, w, h, bg) { for (let r = y; r < y + h; r++) for (let q = x; q < x + w; q++) { if (q < 0 || r < 0 || q >= this.cols || r >= this.rows) continue; const i = r * this.cols + q; this.c[i] = { ...(this.c[i] || { ch: " " }), bg }; } }
+  text(x, y, s, st, max = 1e9) { let n = 0; for (const ch of s) { if (n >= max) break; this.put(x + n, y, ch, st); n++; } return x + n; }
+  segs(x, y, segs, max = 1e9) { let n = 0; for (const [t, st] of segs) for (const ch of t) { if (n >= max) return x + n; this.put(x + n, y, ch, st); n++; } return x + n; }
+  hline(x, y, w, st, ch = "─") { for (let i = 0; i < w; i++) this.put(x + i, y, ch, st); }
+  vline(x, y, h, st, ch = "│") { for (let i = 0; i < h; i++) this.put(x, y + i, ch, st); }
+  box(x, y, w, h, st, title) {
+    this.put(x, y, "╭", st); this.put(x + w - 1, y, "╮", st); this.put(x, y + h - 1, "╰", st); this.put(x + w - 1, y + h - 1, "╯", st);
+    this.hline(x + 1, y, w - 2, st); this.hline(x + 1, y + h - 1, w - 2, st); this.vline(x, y + 1, h - 2, st); this.vline(x + w - 1, y + 1, h - 2, st);
+    if (title) this.text(x + 2, y, " " + title + " ", { ...st, b: true });
+  }
+}
+const len = (s) => [...s].length;
+const segLen = (segs) => segs.reduce((n, [t]) => n + len(t), 0);
+const pad = (s, w) => { const l = len(s); return l >= w ? [...s].slice(0, w).join("") : s + " ".repeat(w - l); };
+const clip = (s, w) => len(s) <= w ? s : [...s].slice(0, Math.max(0, w - 1)).join("") + "…";
+function mix(a, b, t) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+
+// Inline Markdown: **bold**, `code`, @mention → styled segments.
+function inline(text, base, T) {
+  const out = []; const re = /(\*\*[^*]+\*\*|`[^`]+`|@[a-z0-9-]+)/gi; let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push([text.slice(last, m.index), base]);
+    const tok = m[0];
+    if (tok.startsWith("**")) out.push([tok.slice(2, -2), { ...base, b: true }]);
+    else if (tok.startsWith("`")) out.push([" " + tok.slice(1, -1) + " ", { ...base, fg: T.accent, bg: T.chip }]);
+    else { const a = Object.values(AGENTS).find((g) => g.name.toLowerCase() === tok.slice(1).toLowerCase()); out.push([tok, { ...base, fg: a ? mix(a.fill, T.fg, 0.25) : T.link, b: true }]); }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out.push([text.slice(last), base]);
+  return out;
+}
+// Wrap styled segments to a width, breaking at spaces.
+function wrap(segs, width) {
+  const words = []; for (const [t, st] of segs) for (const w of t.split(/(\s+)/)) if (w) words.push([w, st]);
+  const lines = [[]]; let n = 0;
+  for (const [w, st] of words) {
+    const l = len(w);
+    if (/^\s+$/.test(w)) { if (n > 0 && n + 1 <= width) { lines[lines.length - 1].push([" ", st]); n += 1; } continue; }
+    if (n + l > width && n > 0) { const cur = lines[lines.length - 1]; while (cur.length && /^\s+$/.test(cur[cur.length - 1][0])) { cur.pop(); } lines.push([]); n = 0; }
+    let word = w; while (len(word) > width) { lines[lines.length - 1].push([[...word].slice(0, width).join(""), st]); lines.push([]); word = [...word].slice(width).join(""); }
+    lines[lines.length - 1].push([word, st]); n += len(word);
+  }
+  return lines;
+}
+
+// ─── Motion ───
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+function spinner(phase = 0) { return S.reduced ? "•" : SPIN[Math.floor(S.t / 80 + phase) % SPIN.length]; }
+// A highlight sweeps across "working" text, the TUI's version of the web's status shimmer.
+function shimmer(g, x, y, text, base, hi, max = 1e9) {
+  const chars = [...text].slice(0, max); const period = chars.length + 18; const head = (S.t / 55) % period;
+  chars.forEach((ch, i) => { const d = Math.abs(i - head); const k = S.reduced ? 0 : Math.max(0, 1 - d / 5); g.put(x + i, y, ch, { fg: mix(base, hi, k) }); });
+  return x + chars.length;
+}
+function ease(t) { return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3); }
+
+// ─── Layout ───
+function layout() {
+  const { cols, rows } = S.size;
+  const sidebarDock = S.sidebar ?? cols >= 120, overviewDock = S.overview ?? cols >= 180;
+  const L = { cols, rows, top: 1, bottom: rows - 1 };
+  L.side = cols >= 120 && sidebarDock ? { x: 0, w: cols >= 180 ? 32 : 28, overlay: false } : (S.sidebar ? { x: 0, w: Math.min(34, cols - 6), overlay: true } : null);
+  L.over = cols >= 150 && overviewDock ? { w: cols >= 180 ? 46 : 40, overlay: false } : (S.overview ? { w: Math.min(48, cols - 4), overlay: true } : null);
+  const left = L.side && !L.side.overlay ? L.side.w : 0, right = L.over && !L.over.overlay ? L.over.w : 0;
+  L.main = { x: left, w: cols - left - right };
+  if (L.over) L.over.x = cols - L.over.w;
+  L.compact = L.main.w < 76;
+  return L;
+}
+
+// ─── Surfaces ───
+function drawTopBar(g, L, T) {
+  g.fill(0, 0, L.cols, 1, { bg: T.bar });
+  let x = g.text(0, 0, " ◆ toy box ", { fg: "#ffffff", bg: T.brandBg, b: true });
+  if (!L.compact) x = g.text(x + 1, 0, "mac-studio  ›  Launch site", { fg: T.dim, bg: T.bar });
+  const right = [[`? 2 need you`, T.orange], [`  ${spinner()} 4 working`, T.green], [L.compact ? "" : "   ⌃K  commands ", T.faint]];
+  const w = right.reduce((n, [t]) => n + len(t), 0); let rx = L.cols - w - 1;
+  for (const [t, c] of right) rx = g.text(rx, 0, t, { fg: c, bg: T.bar, b: c !== T.faint });
+}
+function drawStatusBar(g, L, T) {
+  const y = L.rows - 1; g.fill(0, y, L.cols, 1, { bg: T.bar });
+  let x = g.text(1, y, "●", { fg: T.green, bg: T.bar });
+  x = g.text(x + 1, y, L.compact ? "live" : "live · mac-studio.tail2f.ts.net", { fg: T.dim, bg: T.bar });
+  const hints = L.cols < 100 ? [["⌃B", "channels"], ["⌃O", "overview"], ["⌃K", "more"]] :
+    [["⌃B", "channels"], ["⌃O", "overview"], ["⌃K", "commands"], ["⌃F", "find"], ["⌃J", "latest"], ["⇧⌃J", "needs you"], ["F2", "all ⇄ yours"]];
+  const hw = hints.reduce((n, [k, v]) => n + len(k) + len(v) + 4, 0);
+  let hx = Math.max(x + 3, Math.floor((L.cols - hw) / 2));
+  for (const [k, v] of hints) { hx = g.text(hx, y, k, { fg: T.fg, bg: T.bar, b: true }); hx = g.text(hx + 1, y, v, { fg: T.faint, bg: T.bar }) + 3; }
+  if (hx + 9 < L.cols - 11) g.text(L.cols - 11, y, "toy 0.1.0", { fg: T.faint, bg: T.bar });
+}
+function drawSidebar(g, L, T) {
+  const s = L.side; if (!s) return; const y0 = L.top, h = L.bottom - L.top;
+  g.fill(s.x, y0, s.w, h, { bg: T.panel });
+  if (s.overlay) g.vline(s.x + s.w, y0, h, { fg: T.rule, bg: T.panel }, "│");
+  let y = y0 + 1;
+  g.text(s.x + 2, y, "Channels", { fg: T.fg, bg: T.panel, b: true });
+  g.text(s.x + s.w - 9, y, "/ filter", { fg: T.faint, bg: T.panel }); y += 2;
+  let server = null, group = null;
+  CHANNELS.forEach((c, i) => {
+    if (c.server !== server) { server = c.server; group = null; if (i) y++; g.text(s.x + 2, y, server === "mac-studio" ? "● mac-studio" : "● mac-mini · peer", { fg: T.dim, bg: T.panel }); y += 1; }
+    if (c.group !== group && server === "mac-studio") { group = c.group; g.text(s.x + 2, y, group.toUpperCase(), { fg: T.faint, bg: T.panel, b: true }); y += 1; }
+    const sel = i === S.selected; const bg = sel ? T.sel : T.panel;
+    g.fill(s.x, y, s.w, 2, { bg }); if (sel) g.vline(s.x, y, 2, { fg: T.accent, bg }, "▌");
+    g.text(s.x + 2, y, ` ${c.mark} `, { fg: "#fff", bg: c.color, b: true });
+    const tw = s.w - 14; g.text(s.x + 6, y, clip(c.name, tw), { fg: T.fg, bg, b: c.att === "unread" || c.att === "waiting" || sel });
+    g.text(s.x + s.w - 1 - len(c.time), y, c.time, { fg: T.faint, bg });
+    let sx = g.text(s.x + 6, y + 1, clip(c.sub, s.w - 13), { fg: T.dim, bg });
+    let ax = s.x + s.w - 2;
+    const att = { waiting: ["?", T.orange], finished: ["✓", T.green], unread: ["•", T.blue] }[c.att];
+    if (att) { g.text(ax, y + 1, att[0], { fg: att[1], bg, b: true }); ax -= 2; }
+    (c.working || []).slice().reverse().forEach((a, k) => { g.text(ax, y + 1, spinner(k * 3 + i), { fg: AGENTS[a].fill, bg }); ax -= 1; });
+    y += 2;
+  });
+  y = L.bottom - 2; g.text(s.x + 2, y, "+ New channel", { fg: T.dim, bg: T.panel }); g.text(s.x + s.w - 5, y, "⌃N", { fg: T.faint, bg: T.panel });
+}
+function taskGlyph(s, T) { return { done: ["✓", T.green], progress: ["◐", T.fg], blocked: ["!", T.red], pending: ["○", T.dim] }[s]; }
+function drawOverview(g, L, T) {
+  const o = L.over; if (!o) return; const y0 = L.top, h = L.bottom - L.top; const x = o.x + 2, w = o.w - 4;
+  g.fill(o.x, y0, o.w, h, { bg: T.panel }); g.vline(o.x, y0, h, { fg: T.rule, bg: T.panel });
+  let y = y0 + 1;
+  for (const line of wrap(inline("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", { fg: T.fg, bg: T.panel }, T), w)) g.segs(x, y++, line);
+  y++; g.text(x, y, "⌂ ~/Developer/launch", { fg: T.dim, bg: T.panel }); y++;
+  g.text(x, y, "▶ ", { fg: T.dim, bg: T.panel }); g.text(x + 2, y, "localhost:5173", { fg: T.link, bg: T.panel, u: true }); y += 2;
+  const section = (title, count, extra) => { g.hline(o.x + 1, y, o.w - 2, { fg: T.rule, bg: T.panel }); y++; let ex = g.text(x, y, title, { fg: T.fg, bg: T.panel, b: true }); g.text(ex + 1, y, count, { fg: T.dim, bg: T.panel }); if (extra) extra(y); y += 2; };
+  section("Team", "5");
+  for (const id of ["lead", "ada", "iris", "kit", "pixel"]) {
+    const a = AGENTS[id], st = S.status[id];
+    g.text(x, y, ` ${a.glyph} `, { fg: a.ink, bg: a.fill, b: true });
+    g.text(x + 4, y, a.name, { fg: T.fg, bg: T.panel, b: true });
+    if (st.since) g.text(x + w - len(st.since), y, st.since, { fg: T.dim, bg: T.panel });
+    if (st.state === "working") { g.text(x + 4, y + 1, spinner(id.length), { fg: a.fill, bg: T.panel }); shimmer(g, x + 6, y + 1, st.text, T.dim, T.fg, w - 6); }
+    else if (st.state === "waiting") g.text(x + 4, y + 1, clip(st.text, w - 4), { fg: T.orange, bg: T.panel });
+    else g.text(x + 4, y + 1, "Idle", { fg: T.faint, bg: T.panel });
+    y += 2;
+  }
+  g.text(x + 4, y, "+ Add agent…", { fg: T.faint, bg: T.panel }); y += 1;
+  const done = S.tasks.filter((t) => t.s === "done").length;
+  section("Tasks", `${done} of ${S.tasks.length}`, (yy) => { g.text(x + w - 11, yy, "+686", { fg: T.green, bg: T.panel }); g.text(x + w - 5, yy, "−59", { fg: T.red, bg: T.panel }); });
+  // A sub-cell progress bar in eighth blocks.
+  const frac = done / S.tasks.length, cells = w, full = frac * cells; const eighths = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+  for (let i = 0; i < cells; i++) { const k = Math.max(0, Math.min(1, full - i)); const ch = k >= 1 ? "█" : eighths[Math.floor(k * 8)] || " "; g.put(x + i, y - 1, ch === "" ? " " : ch, { fg: T.green, bg: T.raise }); }
+  y += 0;
+  const drawTask = (t, depth) => {
+    const [gl, c] = taskGlyph(t.s, T); const tx = x + depth * 2;
+    g.text(tx, y, gl, { fg: c, bg: T.panel, b: true });
+    g.text(tx + 2, y, clip(t.title, w - depth * 2 - 6), { fg: t.s === "done" ? T.dim : T.fg, bg: T.panel });
+    if (t.owner) { const a = AGENTS[t.owner]; g.text(x + w - 1, y, a.glyph, { fg: a.fill, bg: T.panel, b: true }); }
+    const meta = []; if (t.count) meta.push([t.count + "  ", { fg: T.dim, bg: T.panel }]);
+    if (t.diff) { meta.push([`+${t.diff[0]} `, { fg: T.green, bg: T.panel }]); meta.push([`−${t.diff[1]}  `, { fg: T.red, bg: T.panel }]); }
+    if (t.artifact) meta.push(["▤ " + t.artifact, { fg: T.link, bg: T.panel }]);
+    y++; if (meta.length) { g.segs(tx + 2, y, meta, w - depth * 2 - 2); y++; }
+    (t.children || []).forEach((c) => drawTask(c, depth + 1));
+  };
+  S.tasks.forEach((t) => drawTask(t, 0)); y++;
+  section("Artifacts", "2");
+  for (const [n, k, who, when] of [["Launch copy", "Markdown", "Kit", "40 min"], ["Hero directions", "SVG", "Pixel", "5 min"]]) {
+    g.text(x, y, "▤", { fg: T.link, bg: T.panel }); g.text(x + 2, y, n, { fg: T.fg, bg: T.panel }); g.text(x + 2, y + 1, `${k} · ${who} · ${when} ago`, { fg: T.dim, bg: T.panel }); y += 2;
+  }
+  y++; if (y < L.bottom - 3) { section("Routines", "1"); g.text(x, y, "◷", { fg: T.dim, bg: T.panel }); g.text(x + 2, y, "Daily review", { fg: T.fg, bg: T.panel }); g.text(x + 2, y + 1, "Weekdays at 9:00 AM · next tomorrow", { fg: T.dim, bg: T.panel }); }
+}
+
+// Transcript rows render to styled lines once per width, then a bottom-anchored window shows them.
+function renderMessage(m, w, T, compact) {
+  const out = []; const line = (segs, opts = {}) => out.push({ segs, ...opts });
+  const av = compact ? 0 : 5; const bodyW = w - av - 2;
+  const age = (now() - m.at) / 320; const reveal = S.reduced ? 1 : ease(age);
+  if (m.kind === "day") { line([[m.text, { fg: T.dim, b: true }]], { center: true }); line([]); return out; }
+  if (m.kind === "new") { out.push({ rule: true }); line([]); return out; }
+  if (m.kind === "system") { line([[m.glyph + " ", { fg: T.dim }], ...m.parts.map(([k, t]) => [t, k === "b" ? { fg: T.fg, b: true } : k === "l" ? { fg: T.link } : { fg: T.dim }])], { center: true }); line([]); return out; }
+  if (m.kind === "user") {
+    const maxW = Math.min(bodyW, Math.max(24, Math.floor(w * 0.62))); const ls = wrap(inline(m.text, { fg: T.fg }, T), maxW - 2);
+    const bw = Math.max(...ls.map(segLen)) + 2;
+    line([["You", { fg: T.fg, b: true }], ["  " + m.time, { fg: T.dim }], ...(m.sending ? [["  ◌ sending", { fg: T.dim }]] : [])], { right: true });
+    for (const l of ls) line([[" ", {}], ...l, [" ".repeat(bw - 1 - segLen(l)), {}]], { right: true, bg: T.userWash });
+    line([]); return out;
+  }
+  const a = AGENTS[m.from]; const head = [[a.name, { fg: T.fg, b: true }]];
+  if (m.to) head.push([" → " + m.to, { fg: T.dim }]);
+  head.push(["  " + m.time, { fg: T.dim }]);
+  if (m.request === "pending") head.push(["   ? Needs your reply", { fg: T.orange, b: true }]);
+  if (m.request === "answered") head.push(["   ✓ Replied", { fg: T.dim }]);
+  line(head, { avatar: a, reveal, indent: av });
+  const wash = m.request === "pending" ? T.reqWash : null;
+  const ls = wrap(inline(m.text, { fg: T.fg }, T), bodyW - (wash ? 2 : 0));
+  if (wash) line([], { indent: av, bg: wash, edge: true, full: bodyW });
+  for (const l of ls) line(wash ? [[" ", {}], ...l] : l, { indent: av, bg: wash, edge: !!wash, full: wash ? bodyW : 0, reveal });
+  if (m.image) for (let r = 0; r < 7; r++) line([], { indent: av, image: r });
+  if (m.replies && m.request === "pending") {
+    line([], { indent: av, bg: wash, edge: true, full: bodyW });
+    let row = [[" ", {}]];
+    m.replies.forEach((r, i) => { const chip = [[" " + (i + 1) + " ", { fg: T.bg, bg: T.orange, b: true }], [" " + r + " ", { fg: T.fg, bg: T.chip }], ["  ", {}]];
+      if (segLen(row) + segLen(chip) - 2 > bodyW - 1 && row.length > 1) { line(row, { indent: av, bg: wash, edge: true, full: bodyW }); row = [[" ", {}]]; }
+      row.push(...chip); });
+    line(row, { indent: av, bg: wash, edge: true, full: bodyW });
+    line([[" ", {}], ["press 1–3 or type a reply", { fg: T.dim, i: true }]], { indent: av, bg: wash, edge: true, full: bodyW });
+    line([], { indent: av, bg: wash, edge: true, full: bodyW });
+  }
+  if (m.reactions) { const segs = []; m.reactions.forEach(([k, who]) => { segs.push([" " + REACT[k] + " ", { fg: T.fg, bg: T.chip }]); segs.push([AGENTS[who].glyph + " ", { fg: AGENTS[who].fill, bg: T.chip, b: true }]); segs.push([" ", {}]); }); line(segs, { indent: av }); }
+  line([]); return out;
+}
+function drawImage(g, x, y, row, T) {
+  // A half-block thumbnail, the fallback when the terminal has no graphics protocol.
+  const W = 34; const frame = "#e9e4da";
+  for (let c = 0; c < W; c++) g.put(x + c, y, row === 0 || row === 6 ? "▄" : " ", { fg: frame, bg: row === 0 || row === 6 ? T.bg : frame });
+  if (row === 0) { g.put(x + 8, y, "A", { fg: "#555", bg: frame, b: true }); g.put(x + 25, y, "B", { fg: "#555", bg: frame, b: true }); }
+  if (row === 6) { g.fill(x, y, W, 1, { bg: T.bg }); for (let c = 0; c < W; c++) g.put(x + c, y, "▀", { fg: frame, bg: T.bg }); return; }
+  if (row >= 1 && row <= 5) {
+    const A = ["#13254a", "#13254a", "#13254a", "#13254a", "#13254a"], Bc = ["#fafafa", "#fafafa", "#2b2f38", "#2b2f38", "#2b2f38"];
+    for (let c = 2; c < 15; c++) g.put(x + c, y, "▀", { fg: A[row - 1], bg: A[row - 1] });
+    if (row === 2) { for (let c = 3; c < 12; c++) g.put(x + c, y, "▀", { fg: "#f4d03f", bg: "#13254a" }); }
+    if (row === 3) { for (let c = 3; c < 9; c++) g.put(x + c, y, "▄", { fg: "#f4d03f", bg: "#13254a" }); }
+    for (let c = 19; c < 32; c++) g.put(x + c, y, "▀", { fg: Bc[row - 1], bg: Bc[Math.min(4, row)] });
+    if (row === 1) { for (let c = 22; c < 29; c++) g.put(x + c, y, "▄", { fg: "#2b2f38", bg: "#fafafa" }); }
+    if (row === 3) { for (let c = 20; c < 24; c++) g.put(x + c, y, "▀", { fg: "#4f9dff", bg: "#2b2f38" }); for (let c = 25; c < 31; c++) g.put(x + c, y, "▀", { fg: "#e5694c", bg: "#2b2f38" }); }
+  }
+}
+function drawTranscript(g, L, T) {
+  const x0 = L.main.x, W = L.main.w; const compact = L.compact; const px = compact ? 1 : 3; const w = W - px * 2;
+  const composerH = 6; const headY = L.top, headH = compact ? 2 : 3; const top = headY + headH, bottom = L.bottom - composerH - 1;
+  g.fill(x0, L.top, W, L.bottom - L.top, { bg: T.bg });
+  // Header
+  let hx = g.text(x0 + px, headY + (compact ? 0 : 1), "Launch site", { fg: T.fg, b: true });
+  if (!compact) { const right = "⌂ ~/Developer/launch   ▶ localhost:5173"; const rw = len(right); g.text(hx + 2, headY + 1, clip("Ship the landing page for the 1.0 launch, with a waitlist…", Math.max(0, W - px * 2 - rw - 16)), { fg: T.dim });
+    g.text(x0 + W - px - rw, headY + 1, "⌂ ~/Developer/launch   ", { fg: T.dim }); g.text(x0 + W - px - 15, headY + 1, "▶ ", { fg: T.dim }); g.text(x0 + W - px - 13, headY + 1, "localhost:5173", { fg: T.link, u: true }); }
+  else g.text(x0 + W - 12, headY, "? 1 · ⌃O ›", { fg: T.orange });
+  g.hline(x0, top - 1, W, { fg: T.rule });
+  // Lines
+  const lines = []; for (const m of S.messages) for (const l of renderMessage(m, w, T, compact)) lines.push(l);
+  const viewH = bottom - top; const maxScroll = Math.max(0, lines.length - viewH);
+  S.maxScroll = maxScroll; const off = Math.round(Math.min(maxScroll, Math.max(0, S.scroll)));
+  const start = Math.max(0, lines.length - viewH - off);
+  for (let i = 0; i < viewH; i++) {
+    const l = lines[start + i]; if (!l) continue; const y = top + i;
+    const ind = x0 + px + (l.indent || 0);
+    if (l.rule) { g.hline(x0 + px, y, w - 5, { fg: T.blue }); g.text(x0 + px + w - 4, y, " New", { fg: T.blue, b: true }); continue; }
+    if (l.bg && l.full) { g.bgRect(ind, y, l.full, 1, l.bg); if (l.edge) g.put(ind, y, "▎", { fg: T.reqEdge, bg: l.bg }); }
+    if (l.image !== undefined) { drawImage(g, ind, y, l.image, T); continue; }
+    const lw = segLen(l.segs); let x = l.center ? x0 + Math.floor((W - lw) / 2) : l.right ? x0 + W - px - lw : ind;
+    const fade = l.reveal !== undefined && l.reveal < 1 ? l.reveal : 1;
+    for (const [t, st] of l.segs) { const s2 = { ...st }; if (l.bg && !s2.bg) s2.bg = l.bg; if (fade < 1 && s2.fg) s2.fg = mix(T.bg, s2.fg, fade); x = g.text(x, y, t, s2); }
+    if (l.avatar && !compact) { g.text(x0 + px, y, ` ${l.avatar.glyph} `, { fg: l.avatar.ink, bg: fade < 1 ? mix(T.bg, l.avatar.fill, fade) : l.avatar.fill, b: true }); }
+  }
+  if (off > 0) { const pill = S.newBelow ? ` ↓ ${S.newBelow} new ` : " ↓ Latest  ⌃J "; g.text(x0 + Math.floor((W - len(pill)) / 2), bottom - 1, pill, { fg: "#fff", bg: S.newBelow ? T.blue : T.faint, b: true }); }
+  // Working line
+  const working = Object.entries(S.status).filter(([, s]) => s.state === "working");
+  if (working.length) { let wx = x0 + px; working.forEach(([id], i) => { wx = g.text(wx, bottom, spinner(i * 4), { fg: AGENTS[id].fill }); });
+    const names = working.map(([id]) => AGENTS[id].name); const txt = ` ${working.length === 1 ? names[0] + " is" : names.length + " agents are"} working` + (compact ? "" : " · " + working.map(([id]) => S.status[id].text.toLowerCase()).join(" · "));
+    shimmer(g, wx, bottom, txt, T.dim, T.fg, w - working.length - 1); }
+  drawComposer(g, L, T, x0 + px, L.bottom - composerH, w, composerH);
+}
+function audience(text) {
+  const names = [...text.matchAll(/@([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase());
+  if (names.includes("everyone")) return ["everyone", "wakes all 5 agents"];
+  const known = names.map((n) => Object.values(AGENTS).find((a) => a.name.toLowerCase() === n)).filter(Boolean);
+  const unknown = names.filter((n) => !Object.values(AGENTS).some((a) => a.name.toLowerCase() === n));
+  if (unknown.length) return [`@${unknown[0]}`, "creates a new member"];
+  if (known.length) return [known.map((a) => a.name).join(", "), `wakes ${known.length === 1 ? known[0].name : known.length + " agents"}`];
+  return ["Lead", "wakes Lead"];
+}
+function drawComposer(g, L, T, x, y, w, h) {
+  const focus = !S.palette; const edge = { fg: focus ? mix(T.rule, T.accent, 0.55) : T.rule };
+  g.box(x, y, w, h - 2, edge);
+  let tx = g.text(x + 2, y + 1, "▤ Hero directions", { fg: T.dim }); tx = g.text(tx, y + 1, " +1", { fg: T.faint });
+  if (w > 60) { tx = g.text(tx + 3, y + 1, "☰ Tasks 1/5", { fg: T.dim }); g.text(tx + 3, y + 1, "▶ Preview", { fg: T.dim }); }
+  const [to, wakes] = audience(S.draft.replace(/@[a-z0-9-]*$/i, ""));
+  const iw = w - 4; const text = S.draft;
+  if (!text) g.text(x + 3, y + 2, clip("Reply to Lead, or @mention an agent", iw - 1), { fg: T.faint });
+  else { const ls = wrap(inline(text, { fg: T.fg }, T), iw); const shown = ls.slice(-2); shown.forEach((l, i) => g.segs(x + 2, y + 2 + i, l)); }
+  const curLine = text ? Math.min(1, wrap(inline(text, { fg: T.fg }, T), iw).length - 1) : 0;
+  const lastLen = text ? segLen(wrap(inline(text, { fg: T.fg }, T), iw).slice(-1)[0] || []) : 0;
+  const blink = S.reduced || Math.floor(S.t / 530) % 2 === 0; if (focus && blink) g.put(x + 2 + lastLen, y + 2 + curLine, "▏", { fg: T.accent });
+  const fy = y + h - 3; let fx = g.text(x + 2, fy, " → ", { fg: T.dim }); fx = g.text(fx, fy, to, { fg: T.accent, b: true }); fx = g.text(fx, fy, " · " + wakes + " ", { fg: T.faint });
+  if (w > 70) { const k = " ⏎ send · ⇧⏎ newline · ⌃G $EDITOR · / commands "; g.text(x + w - 2 - len(k), fy, k, { fg: T.faint }); }
+  // Mention completion
+  const m = /@([a-z0-9-]*)$/i.exec(text);
+  if (m && focus) { const q = m[1].toLowerCase(); const opts = [...Object.values(AGENTS), { name: "everyone", glyph: "∗", fill: T.faint, ink: "#fff" }].filter((a) => a.name.toLowerCase().startsWith(q));
+    const bw = 46, bh = opts.length + 2; const by = y - bh; g.fill(x + 1, by, bw, bh, { bg: T.raise }); g.box(x + 1, by, bw, bh, { fg: T.rule, bg: T.raise });
+    opts.forEach((a, i) => { const st = S.status[a.name.toLowerCase()]; g.text(x + 3, by + 1 + i, ` ${a.glyph} `, { fg: a.ink, bg: a.fill, b: true }); g.text(x + 7, by + 1 + i, a.name, { fg: T.fg, bg: i === 0 ? T.sel : T.raise, b: i === 0 });
+      g.text(x + 16, by + 1 + i, clip(st ? (st.state === "working" ? st.text : st.state === "waiting" ? "waiting" : "idle") : "all agents", bw - 17), { fg: T.dim, bg: T.raise }); });
+    if (!opts.length) { g.text(x + 3, by + 1, `⏎ create @${q || "name"} as a member`, { fg: T.accent, bg: T.raise }); }
+  }
+}
+const PALETTE = [
+  ["Channels", "◆ Launch site", "mac-studio · ? needs you"], ["Channels", "● Trip to Lisbon", "mac-studio · ? needs you"], ["Channels", "✦ Trail Mix", "mac-mini · 1 unread"],
+  ["Actions", "Jump to the request", "⇧⌃J"], ["Actions", "Show only your messages", "F2"], ["Actions", "Find in channel", "⌃F"], ["Actions", "Pin this channel", ""],
+  ["Actions", "Edit purpose…", ""], ["Actions", "Add an agent…", ""], ["Artifacts", "▤ Hero directions", "SVG · Pixel"], ["Artifacts", "▤ Launch copy", "Markdown · Kit"],
+  ["Agents", "▣ Ada", "Wiring the waitlist form"], ["Agents", "◒ Iris", "Testing signup on an iPhone"], ["Tasks", "◐ Design the hero", "Pixel"],
+];
+function drawPalette(g, L, T) {
+  if (!S.palette) return; for (let i = 0; i < g.c.length; i++) { const c = g.c[i]; if (c) { c.fg = mix(T.bg, c.fg || T.fg, 0.4); c.bg = mix(T.bg, c.bg || T.bg, 0.4); } }
+  const w = Math.min(72, L.cols - 6), x = Math.floor((L.cols - w) / 2), y = Math.max(2, Math.floor(L.rows * 0.16));
+  const q = S.paletteQuery.toLowerCase(); const items = PALETTE.filter(([, t, d]) => !q || fuzzy(q, (t + " " + d).toLowerCase())).slice(0, Math.min(12, L.rows - y - 7));
+  const h = items.length + 5 + new Set(items.map((i) => i[0])).size;
+  g.fill(x, y, w, h, { bg: T.raise }); g.box(x, y, w, h, { fg: mix(T.rule, T.accent, 0.6), bg: T.raise });
+  g.text(x + 2, y + 1, "›", { fg: T.accent, bg: T.raise, b: true }); g.text(x + 4, y + 1, S.paletteQuery || "Search channels, actions, artifacts, agents…", { fg: S.paletteQuery ? T.fg : T.faint, bg: T.raise });
+  if (Math.floor(S.t / 530) % 2 === 0 || S.reduced) g.put(x + 4 + len(S.paletteQuery), y + 1, "▏", { fg: T.accent, bg: T.raise });
+  g.hline(x + 1, y + 2, w - 2, { fg: T.rule, bg: T.raise });
+  let yy = y + 3, group = null; S.paletteIndex = Math.min(S.paletteIndex, Math.max(0, items.length - 1));
+  items.forEach(([grp, t, d], i) => {
+    if (grp !== group) { group = grp; g.text(x + 2, yy++, grp.toUpperCase(), { fg: T.faint, bg: T.raise, b: true }); }
+    const sel = i === S.paletteIndex; const bg = sel ? T.sel : T.raise; g.fill(x + 1, yy, w - 2, 1, { bg });
+    if (sel) g.put(x + 1, yy, "▌", { fg: T.accent, bg });
+    g.text(x + 3, yy, t, { fg: T.fg, bg, b: sel }); g.text(x + w - 2 - len(d), yy, d, { fg: T.dim, bg }); yy++;
+  });
+  g.text(x + 2, y + h - 2, "↑↓ choose · ⏎ open · ⇥ preview · esc close", { fg: T.faint, bg: T.raise });
+}
+function fuzzy(q, s) { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }
+function drawOverlayFrames(g, L, T) {
+  // Drawers slide over the transcript when the terminal is too narrow to dock them.
+  if (!L.side?.overlay && !L.over?.overlay) return;
+  for (let y = L.top; y < L.bottom; y++) for (let x = 0; x < L.cols; x++) { const c = g.c[y * L.cols + x]; if (c) { c.fg = mix(T.bg, c.fg || T.fg, 0.45); c.bg = mix(T.bg, c.bg || T.bg, 0.45); } }
+  if (L.side?.overlay) { drawSidebar(g, L, T); }
+  if (L.over?.overlay) { drawOverview(g, L, T); }
+}
+
+// ─── Frame ───
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+let prev = null, cellW = 8, cellH = 16, font = "", dpr = 1, lastStats = "";
+function fit() {
+  const bar = document.getElementById("bar").getBoundingClientRect().height; const stage = document.getElementById("stage"); stage.style.top = bar + "px";
+  const availW = window.innerWidth - 24, availH = window.innerHeight - bar - 26 - 30;
+  const { cols, rows } = S.size; const ratio = 1.32;
+  let fs = Math.min(availW / (cols * 0.6), availH / (rows * ratio)); fs = Math.max(4, Math.min(15, fs));
+  dpr = window.devicePixelRatio || 1;
+  const family = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
+  font = `${fs}px ${family}`; ctx.font = font; cellW = Math.ceil(ctx.measureText("M").width * 100) / 100; cellH = Math.round(fs * ratio);
+  canvas.style.width = cols * cellW + "px"; canvas.style.height = rows * cellH + "px";
+  canvas.width = Math.round(cols * cellW * dpr); canvas.height = Math.round(rows * cellH * dpr);
+  document.getElementById("wtitle").textContent = `toy — Launch site — ${cols}×${rows}`;
+  prev = null;
+}
+// Box drawing and blocks are drawn as shapes, the way GPU terminals draw them, so lines join perfectly.
+function drawSpecial(ch, x, y, w, h, color) {
+  const t = Math.max(1, Math.round(h / 14)); const cx = Math.round(x + w / 2 - t / 2), cy = Math.round(y + h / 2 - t / 2);
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = t;
+  const H = (x1, x2) => ctx.fillRect(x1, cy, x2 - x1, t), V = (y1, y2) => ctx.fillRect(cx, y1, t, y2 - y1);
+  switch (ch) {
+    case "─": H(x, x + w); return true; case "│": V(y, y + h); return true;
+    case "├": V(y, y + h); H(cx, x + w); return true; case "┤": V(y, y + h); H(x, cx + t); return true;
+    case "╭": case "╮": case "╰": case "╯": {
+      const r = Math.min(w, h) / 2; ctx.beginPath(); const mx = cx + t / 2, my = cy + t / 2;
+      if (ch === "╭") { ctx.moveTo(mx, y + h); ctx.lineTo(mx, my + r); ctx.quadraticCurveTo(mx, my, mx + r, my); ctx.lineTo(x + w, my); }
+      if (ch === "╮") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.quadraticCurveTo(mx, my, mx, my + r); ctx.lineTo(mx, y + h); }
+      if (ch === "╰") { ctx.moveTo(mx, y); ctx.lineTo(mx, my - r); ctx.quadraticCurveTo(mx, my, mx + r, my); ctx.lineTo(x + w, my); }
+      if (ch === "╯") { ctx.moveTo(x, my); ctx.lineTo(mx - r, my); ctx.quadraticCurveTo(mx, my, mx, my - r); ctx.lineTo(mx, y); }
+      ctx.stroke(); return true; }
+    case "█": ctx.fillRect(x, y, w, h); return true; case "▀": ctx.fillRect(x, y, w, Math.round(h / 2)); return true;
+    case "▄": ctx.fillRect(x, y + Math.round(h / 2), w, h - Math.round(h / 2)); return true;
+    case "▌": ctx.fillRect(x, y, Math.round(w / 2), h); return true; case "▐": ctx.fillRect(x + Math.round(w / 2), y, w - Math.round(w / 2), h); return true;
+    case "▎": ctx.fillRect(x, y, Math.max(2, Math.round(w / 4)), h); return true; case "▏": ctx.fillRect(x, y, Math.max(1, Math.round(w / 8)), h); return true;
+    case "▍": ctx.fillRect(x, y, Math.round(w * 3 / 8), h); return true; case "▋": ctx.fillRect(x, y, Math.round(w * 5 / 8), h); return true;
+    case "▊": ctx.fillRect(x, y, Math.round(w * 6 / 8), h); return true; case "▉": ctx.fillRect(x, y, Math.round(w * 7 / 8), h); return true;
+  }
+  return false;
+}
+function paint(g, T) {
+  const t0 = performance.now(); let changed = 0;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = "middle";
+  for (let y = 0; y < g.rows; y++) for (let x = 0; x < g.cols; x++) {
+    const i = y * g.cols + x, c = g.c[i] || { ch: " ", bg: T.bg }, p = prev?.[i];
+    if (p && p.ch === c.ch && p.fg === c.fg && p.bg === c.bg && p.b === c.b && p.u === c.u && p.i === c.i) continue;
+    changed++;
+    const px = Math.floor(x * cellW), py = y * cellH, pw = Math.floor((x + 1) * cellW) - px;
+    ctx.fillStyle = c.bg || T.bg; ctx.fillRect(px, py, pw, cellH);
+    if (c.ch !== " ") {
+      const color = c.fg || T.fg;
+      if (!drawSpecial(c.ch, px, py, pw, cellH, color)) {
+        ctx.font = (c.i ? "italic " : "") + (c.b ? "600 " : "") + font; ctx.fillStyle = color;
+        const mw = ctx.measureText(c.ch).width;
+        if (mw > pw * 1.15) { ctx.save(); ctx.translate(px, py + cellH / 2); ctx.scale(pw / mw, 1); ctx.fillText(c.ch, 0, 1); ctx.restore(); }
+        else ctx.fillText(c.ch, px + (pw - mw) / 2, py + cellH / 2 + 1);
+      }
+      if (c.u) ctx.fillRect(px, py + cellH - Math.max(1, Math.round(cellH / 12)) - 1, pw, Math.max(1, Math.round(cellH / 14)));
+    }
+  }
+  prev = g.c;
+  const ms = performance.now() - t0; lastStats = `${changed.toString().padStart(5)} cells changed · paint ${ms.toFixed(1)} ms`;
+}
+function frame(ts) {
+  S.t = ts; const T = THEMES[S.theme]; const L = layout();
+  // Spring the scroll toward its target.
+  S.scroll = S.reduced ? S.scrollTarget : S.scroll + (S.scrollTarget - S.scroll) * 0.22; if (Math.abs(S.scrollTarget - S.scroll) < 0.05) S.scroll = S.scrollTarget;
+  const t0 = performance.now(); const g = new Grid(L.cols, L.rows, T.bg);
+  drawTopBar(g, L, T); if (L.side && !L.side.overlay) drawSidebar(g, L, T); drawTranscript(g, L, T); if (L.over && !L.over.overlay) drawOverview(g, L, T);
+  drawOverlayFrames(g, L, T); drawStatusBar(g, L, T); drawPalette(g, L, T);
+  const build = performance.now() - t0; paint(g, T);
+  if (S.hud) document.getElementById("hud").textContent = `frame build ${build.toFixed(1)} ms · ${lastStats}`; else document.getElementById("hud").textContent = "";
+  runEvents(); requestAnimationFrame(frame);
+}
+
+// ─── Scenario ───
+function later(ms, fn) { S.events.push({ at: now() + ms, fn }); }
+function runEvents() { const t = now(); S.events = S.events.filter((e) => (e.at <= t ? (e.fn(), false) : true)); }
+function arrive(m) { const x = msg(m); x.at = now(); if (S.scrollTarget > 0) S.newBelow++; return x; }
+function send(text) {
+  const mine = arrive({ kind: "user", time: "8:41p", text, sending: true }); S.draft = ""; S.scrollTarget = 0; S.newBelow = 0;
+  if (request.request === "pending") { request.request = "answered"; S.status.lead = { state: "working", text: "Reading your reply" }; CHANNELS[0].att = null; }
+  later(450, () => { mine.sending = false; });
+  later(1600, () => { S.status.lead = { state: "working", text: "Briefing Ada" }; });
+  later(3200, () => { arrive({ kind: "agent", from: "lead", to: "Ada and Iris", time: "8:41p", text: /a\b/i.test(text) && !/b\b/i.test(text) ? "Going with A. @ada please build it tonight, and @iris check it on a real phone before we ship." : "Going with B. @ada please build it tonight, and @iris check it on a real phone before we ship." });
+    S.status.lead = { state: "idle" }; S.status.ada = { state: "working", text: "Building the hero" }; S.tasks[2].s = "done"; S.tasks[1].children[1].s = "progress"; });
+  later(4200, () => { const m = S.messages[S.messages.length - 1]; m.reactions = [["done", "ada"], ["agree", "iris"]]; });
+}
+later(7000, () => { arrive({ kind: "agent", from: "iris", to: "Ada", time: "8:33p", text: "Signup looks great on an iPhone. One nit: the email field zooms on focus, so I'd bump its font to 16px." }); S.status.iris = { state: "working", text: "Checking the hero on Safari" }; });
+
+// ─── Input ───
+window.addEventListener("keydown", (e) => {
+  const k = e.key;
+  if (e.ctrlKey || k === "Escape") setTimeout(renderControls, 0);
+  if (e.ctrlKey && k.toLowerCase() === "k") { S.palette = !S.palette; S.paletteQuery = ""; S.paletteIndex = 0; e.preventDefault(); return; }
+  if (e.ctrlKey && k.toLowerCase() === "o") { const L = layout(); S.overview = !(L.over); e.preventDefault(); return; }
+  if (e.ctrlKey && k.toLowerCase() === "b") { const L = layout(); S.sidebar = !(L.side); e.preventDefault(); return; }
+  if (e.ctrlKey && k.toLowerCase() === "j") { S.scrollTarget = 0; S.newBelow = 0; e.preventDefault(); return; }
+  if (k === "Escape") { S.palette = false; const L = layout(); if (L.side?.overlay) S.sidebar = false; if (L.over?.overlay) S.overview = false; return; }
+  if (S.palette) {
+    if (k === "ArrowDown") S.paletteIndex++; else if (k === "ArrowUp") S.paletteIndex = Math.max(0, S.paletteIndex - 1);
+    else if (k === "Backspace") S.paletteQuery = S.paletteQuery.slice(0, -1); else if (k === "Enter") S.palette = false;
+    else if (k.length === 1) { S.paletteQuery += k; S.paletteIndex = 0; } e.preventDefault(); return;
+  }
+  if (k === "Enter" && !e.shiftKey) { if (S.draft.trim()) send(S.draft.trim()); e.preventDefault(); return; }
+  if (k === "Tab") { const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (m) { const a = Object.values(AGENTS).find((a) => a.name.toLowerCase().startsWith(m[1].toLowerCase())); if (a) S.draft = S.draft.slice(0, -m[0].length) + "@" + a.name.toLowerCase() + " "; } e.preventDefault(); return; }
+  if (k === "Backspace") { S.draft = S.draft.slice(0, -1); e.preventDefault(); return; }
+  if (!S.draft && /^[1-3]$/.test(k) && request.request === "pending") { send(request.replies[+k - 1]); e.preventDefault(); return; }
+  if (k.length === 1 && !e.metaKey && !e.ctrlKey) { S.draft += k; e.preventDefault(); }
+});
+canvas.addEventListener("wheel", (e) => { S.scrollTarget = Math.max(0, Math.min(S.maxScroll || 0, S.scrollTarget - Math.sign(e.deltaY) * 3)); if (S.scrollTarget === 0) S.newBelow = 0; e.preventDefault(); }, { passive: false });
+
+// ─── Controls ───
+function button(parent, label, on, fn) { const b = document.createElement("button"); b.textContent = label; b.className = on ? "on" : ""; b.onclick = () => { fn(); renderControls(); canvas.focus?.(); }; parent.appendChild(b); }
+function renderControls() {
+  const sizes = document.getElementById("sizes"), toggles = document.getElementById("toggles"), scenes = document.getElementById("scenes");
+  sizes.innerHTML = toggles.innerHTML = scenes.innerHTML = "";
+  SIZES.forEach((z) => button(sizes, z.label, S.size === z, () => { S.size = z; S.sidebar = null; S.overview = null; fit(); }));
+  const L = layout();
+  button(toggles, "Channels ⌃B", !!L.side, () => { S.sidebar = !L.side; });
+  button(toggles, "Overview ⌃O", !!L.over, () => { S.overview = !L.over; });
+  button(toggles, "Palette ⌃K", S.palette, () => { S.palette = !S.palette; S.paletteQuery = ""; });
+  button(toggles, "Light", S.theme === "light", () => { S.theme = S.theme === "light" ? "dark" : "light"; document.body.classList.toggle("light", S.theme === "light"); prev = null; });
+  button(toggles, "Reduce motion", S.reduced, () => { S.reduced = !S.reduced; });
+  button(scenes, "Answer “Ship B”", false, () => { if (request.request === "pending") send("Ship B"); });
+  button(scenes, "Type @mention", false, () => { S.draft = "Looks great @i"; });
+  button(scenes, "Scroll up", false, () => { S.scrollTarget = Math.min(S.maxScroll || 0, S.scrollTarget + 12); });
+  button(scenes, "Frame stats", S.hud, () => { S.hud = !S.hud; });
+}
+window.addEventListener("resize", () => { fit(); });
+renderControls(); fit(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
