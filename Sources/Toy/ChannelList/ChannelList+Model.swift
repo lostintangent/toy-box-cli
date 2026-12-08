@@ -12,13 +12,17 @@ extension ChannelList {
         var cursor: Line.ID?
         /// The filter being typed, from `/` until Esc or opening a channel.
         var filter: EditableText?
+        /// Whether ⌃B hid the list where it docks, and whether it's out where it's a drawer. Each holds for its
+        /// own widths.
+        var isHiddenWhenDocked = false
+        var isOpenAsDrawer = true
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
 
         /// ↑↓ or j and k move the cursor without opening anything. Enter opens the channel it's on, or folds
         /// a server's section, or opens or closes its Archived. `/` starts a filter, and Esc clears it.
-        func press(_ key: Key, lines: [Line], app: ToyApp) -> KeyPress.Result {
+        func press(_ key: Key, lines: [Line], isDrawer: Bool, app: ToyApp) -> KeyPress.Result {
             // While filtering, the cursor stands on what the lines show it on.
             if filter != nil { cursor = lines.first { $0.hasCursor }?.id ?? cursor }
             switch key {
@@ -29,6 +33,7 @@ extension ChannelList {
                 filter = EditableText()
                 app.focus.current = .channelListFilter
             case Key(.escape) where filter != nil: endFilter(app: app)
+            case Key(.escape) where isDrawer: isOpenAsDrawer = false
             default: return .ignored
             }
             return .handled
@@ -38,6 +43,12 @@ extension ChannelList {
             filter = nil
             app.focus.current = .channelList
             if let cursor { scroll.scrollTo(id: cursor) }
+        }
+
+        /// Hides the list or brings it back, giving it the keyboard when it comes back.
+        func toggle(isDocked: Bool, app: ToyApp) {
+            if isDocked { isHiddenWhenDocked.toggle() } else { isOpenAsDrawer.toggle() }
+            if isDocked ? !isHiddenWhenDocked : isOpenAsDrawer { app.focus.current = .channelList }
         }
 
         /// Puts the cursor on a channel and brings its row into view.
@@ -88,7 +99,7 @@ extension ChannelList {
                 if filter != nil { endFilter(app: app) }
             case .server(let server)?: folded.formSymmetricDifference([server])
             case .archived(let server)?: openArchives.formSymmetricDifference([server])
-            case .group?, .gap?, nil: break
+            case .group?, .placeholder?, .gap?, nil: break
             }
         }
     }

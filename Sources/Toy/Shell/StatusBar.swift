@@ -31,7 +31,8 @@ struct StatusBar: View {
     private func keys(fitting columns: Int) -> Text {
         var text = Text("")
         var width = 0
-        for (key, word) in Self.keys(for: app.focus.current) {
+        let isDrawer = !Panes(columns: size.columns).isChannelListDocked
+        for (key, word) in Self.keys(for: app.focus.current, isDrawer: isDrawer) {
             let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
             guard width + next <= columns else { break }
             width += next
@@ -40,9 +41,11 @@ struct StatusBar: View {
         return text
     }
 
-    private static func keys(for focused: ToyApp.Focused?) -> [(key: String, word: String)] {
+    private static func keys(for focused: ToyApp.Focused?, isDrawer: Bool) -> [(key: String, word: String)] {
         switch focused {
-        case .channelList?, nil: [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃C", "quit")]
+        case .channelList?, nil:
+            [("↑↓", "move"), ("⏎", "open"), ("/", "filter")] + (isDrawer ? [("⎋", "close")] : [("⌃B", "hide")])
+                + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         }
     }

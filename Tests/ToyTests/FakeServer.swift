@@ -6,11 +6,12 @@ import ToyBoxKit
 
 /// Toy Box servers that answer in-process through `session`, each at a host a test makes with
 /// `host(_:catalog:)`, so tests never reach a real server. A host without a server is one that
-/// can't be reached. A server streams its catalog's snapshot and holds the stream open.
+/// can't be reached. A server streams its catalog's snapshot and holds the stream open, or with no catalog, opens the
+/// stream and never sends one, as a slow first load does.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
-        var catalog: ChannelCatalog
+        var catalog: ChannelCatalog?
     }
 
     private struct Snapshot: Encodable {
@@ -27,7 +28,7 @@ nonisolated final class FakeServer: URLProtocol {
     }()
 
     /// A new host's address, which answers as `server` with `catalog`, or never answers without a server.
-    static func host(_ server: ServerInfo?, catalog: ChannelCatalog = ChannelCatalog(lead: lead)) -> String {
+    static func host(_ server: ServerInfo?, catalog: ChannelCatalog? = ChannelCatalog(lead: lead)) -> String {
         let host = "\(UUID().uuidString.lowercased()).test"
         hosts.withLock { $0[host] = Answers(server: server, catalog: catalog) }
         return "http://\(host)"
@@ -57,7 +58,8 @@ nonisolated final class FakeServer: URLProtocol {
         case "/api/v1/server":
             respond("application/json", try! JSONEncoder().encode(server), finishes: true)
         case "/api/v1/channels":
-            let snapshot = try! JSONEncoder().encode(Snapshot(catalog: answers.catalog))
+            guard let catalog = answers.catalog else { return respond("text/event-stream", Data(), finishes: false) }
+            let snapshot = try! JSONEncoder().encode(Snapshot(catalog: catalog))
             respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
         default:
             client!.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil,

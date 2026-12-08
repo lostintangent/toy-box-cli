@@ -11,6 +11,7 @@ extension ChannelList {
         case group(GroupHeading)
         case channel(ChannelRow)
         case archived(ArchivedHeading)
+        case placeholder(Placeholder)
         case gap(URL)
 
         enum ID: Hashable {
@@ -18,6 +19,7 @@ extension ChannelList {
             case group(URL, Group.Kind)
             case channel(ChannelTarget)
             case archived(URL)
+            case placeholder(URL, Int)
             case gap(URL)
         }
 
@@ -27,6 +29,7 @@ extension ChannelList {
             case .group(let heading): .group(heading.server, heading.kind)
             case .channel(let row): .channel(row.row.target)
             case .archived(let heading): .archived(heading.server)
+            case .placeholder(let placeholder): .placeholder(placeholder.server, placeholder.index)
             case .gap(let server): .gap(server)
             }
         }
@@ -37,7 +40,7 @@ extension ChannelList {
             case .server(let heading): heading.hasCursor
             case .channel(let row): row.hasCursor
             case .archived(let heading): heading.hasCursor
-            case .group, .gap: false
+            case .group, .placeholder, .gap: false
             }
         }
 
@@ -45,7 +48,7 @@ extension ChannelList {
         var holdsCursor: Bool {
             switch self {
             case .server, .channel, .archived: true
-            case .group, .gap: false
+            case .group, .placeholder, .gap: false
             }
         }
 
@@ -55,15 +58,17 @@ extension ChannelList {
             case .group(let heading): heading
             case .channel(let row): row
             case .archived(let heading): heading
+            case .placeholder(let placeholder): placeholder
             case .gap: Text(" ")
             }
         }
     }
 
     /// The lines of every section, with the open channel and the cursor marked. While a filter narrows the list,
-    /// a cursor on a channel that no longer shows moves to the first one that does.
+    /// a cursor on a channel that no longer shows moves to the first one that does. A server whose first load is
+    /// running shows placeholder rows once `showsPlaceholders` says it's run long enough.
     static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, isFiltering: Bool = false,
-                      theme: Theme, now: Date) -> [Line] {
+                      showsPlaceholders: Bool = false, theme: Theme, now: Date) -> [Line] {
         var cursor = cursor
         if isFiltering, cursor != nil, case let shown = sections.flatMap({ $0.groups ?? [] }).flatMap(\.rows),
            !shown.contains(where: { cursor == .channel($0.target) }) {
@@ -75,7 +80,11 @@ extension ChannelList {
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
                                                waits: server.isFolded && server.waits,
+                                               isLoadingLong: showsPlaceholders && server.groups == nil,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
+            if server.groups == nil, server.catalog.connection == .connecting, showsPlaceholders {
+                lines += (0..<3).map { .placeholder(Placeholder(server: server.id, index: $0, theme: theme)) }
+            }
             let groups = server.groups ?? []
             // Pinned and Recent are headed only when a server has both.
             let headsGroups = groups.count { $0.kind != .archived } > 1
@@ -142,14 +151,15 @@ extension ChannelList {
         }
     }
 
-    /// A server's heading: its name in bold secondary ink, led by `!` while it can't connect or a spinner
-    /// while it reconnects, saying so after its name. A folded section ends with `?` while one of its
-    /// channels waits on you.
+    /// A server's heading: its name in bold secondary ink, led by `!` while it can't connect, or a spinner while
+    /// it reconnects or its first load has run long, saying so after its name. A folded section ends with `?`
+    /// while one of its channels waits on you.
     struct ServerHeading: View, Equatable {
         let server: URL
         let name: String
         let connection: ChannelCatalogStore.Connection
         let waits: Bool
+        let isLoadingLong: Bool
         let hasCursor: Bool
         let accent: Color
         let theme: Theme
@@ -160,6 +170,8 @@ extension ChannelList {
                 switch connection {
                 case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
                 case .reconnecting: HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
+                case .connecting where isLoadingLong:
+                    HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
                 case .connecting, .connected: EmptyView()
                 }
                 Text(name).bold().foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
@@ -171,6 +183,26 @@ extension ChannelList {
                 Spacer(minLength: 1)
                 waits ? Glyphs.attention(.waiting, theme: theme) : Text(" ")
                 Text(" ")
+            }
+        }
+    }
+
+    /// Where a channel will be while a server's first load runs: a blank tile, and thin bars where the name, the
+    /// time and the purpose go, in upper half blocks of the selection's color. Each is a little different.
+    struct Placeholder: View, Equatable {
+        let server: URL
+        let index: Int
+        let theme: Theme
+
+        var body: some View {
+            let bar = { (length: Int) in Text(String(repeating: "▀", count: length)).foregroundStyle(theme.selection) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    Text("  \(Text("▐█▌").foregroundStyle(theme.selection)) \(bar(12 - index * 2))")
+                    Spacer(minLength: 1)
+                    Text("\(bar(4)) ")
+                }
+                Text("      \(bar(8 + index * 2))")
             }
         }
     }

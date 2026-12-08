@@ -1,7 +1,8 @@
 import Starling
 import ToyBoxKit
 
-/// The frame around a channel: the top bar, the channel list beside the transcript, and the status bar.
+/// The frame around a channel: the top bar, the channel list docked beside the transcript or sliding over it as a
+/// drawer, and the status bar. ⌃B hides the list and brings it back.
 struct Shell: View {
     let app: ToyApp
 
@@ -9,17 +10,25 @@ struct Shell: View {
 
     var body: some View {
         let panes = Panes(columns: size.columns)
+        let list = app.channelList
         VStack(alignment: .leading, spacing: 0) {
             TopBar(app: app)
-            HStack(alignment: .top, spacing: 0) {
-                ChannelList(app: app, width: panes.channelList)
-                Spacer()
+            if panes.isChannelListDocked {
+                HStack(alignment: .top, spacing: 0) {
+                    if !list.isHiddenWhenDocked { ChannelList(app: app, width: panes.channelList, isDrawer: false) }
+                    transcript
+                }
+            } else {
+                transcript.drawer(isPresented: list.isOpenAsDrawer, edge: .leading, width: panes.channelList,
+                                  onDismiss: { list.isOpenAsDrawer = false }) {
+                    ChannelList(app: app, width: panes.channelList, isDrawer: true)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             StatusBar(app: app)
         }
         .onKeyPress { key in
             switch key {
+            case Key("b", .control): list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key(.up, .alt): app.channelList.openAdjacent(.previous, app: app)
             case Key(.down, .alt): app.channelList.openAdjacent(.next, app: app)
             case Key("n", .alt): app.channelList.openNextNeedingYou(app: app)
@@ -27,5 +36,10 @@ struct Shell: View {
             }
             return .handled
         }
+    }
+
+    /// Where the open channel's transcript goes.
+    private var transcript: some View {
+        EmptyView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

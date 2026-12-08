@@ -10,16 +10,23 @@ struct ChannelList: View {
     let app: ToyApp
     /// The list's width, whose last column is its edge's rule.
     let width: Int
+    /// Whether it slides over the transcript, which Esc closes, rather than docking beside it.
+    let isDrawer: Bool
 
     @Environment(\.theme) private var theme
+    @Environment(\.reduceMotion) private var reduceMotion
+    @Environment(\.capabilities) private var capabilities
 
     var body: some View {
         let model = app.channelList
         let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter?.text ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
         let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
-        let lines = { Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? model.cursor : nil,
-                                 isFiltering: model.filter != nil, theme: theme, now: app.now()) }
+        let lines = { (showsPlaceholders: Bool) in
+            Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? model.cursor : nil,
+                       isFiltering: model.filter != nil, showsPlaceholders: showsPlaceholders, theme: theme, now: app.now())
+        }
+        let isLoading = capabilities.colorDepth > .ansi && sections.contains { $0.groups == nil && $0.catalog.connection == .connecting }
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
@@ -39,9 +46,16 @@ struct ChannelList: View {
                 if let empty = Self.emptyState(sections, isFiltering: model.filter != nil) {
                     Text("  \(empty)").foregroundStyle(theme.secondary)
                 }
-                // The times read again at each minute, and only the rows whose time changed draw again.
-                TimelineView(.everyMinute) { _ in
-                    List(lines()) { $0 }.scrollPosition(model.scroll)
+                if isLoading {
+                    // A first load shows nothing for 300 ms, then its placeholders.
+                    TimelineView(.periodic(by: .milliseconds(300))) { context in
+                        List(lines(reduceMotion || context.time >= .milliseconds(300))) { $0 }.scrollPosition(model.scroll)
+                    }
+                } else {
+                    // The times read again at each minute, and only the rows whose time changed draw again.
+                    TimelineView(.everyMinute) { _ in
+                        List(lines(false)) { $0 }.scrollPosition(model.scroll)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -50,7 +64,7 @@ struct ChannelList: View {
         .frame(width: width)
         .background(theme.panel)
         .focused(app.focus, equals: .channelList)
-        .onKeyPress { key in model.press(key, lines: lines(), app: app) }
+        .onKeyPress { key in model.press(key, lines: lines(false), isDrawer: isDrawer, app: app) }
     }
 
     /// What the list says when it has no channels to show: that none match the filter, or, once every server has

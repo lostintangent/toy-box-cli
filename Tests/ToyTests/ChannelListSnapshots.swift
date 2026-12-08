@@ -31,11 +31,24 @@ struct ChannelListSnapshots {
     @Test(arguments: sizes, [ColorScheme.dark, .light])
     func theListInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
         let app = try await studio()
-        let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
-        let capabilities = Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground),
-                                        background: Color(hex: background), colorScheme: colorScheme)
-        let host = TestHost(size: size, colorScheme: colorScheme, capabilities: capabilities) { app.body }
+        let host = TestHost(size: size, colorScheme: colorScheme, capabilities: Self.capabilities(colorScheme)) { app.body }
         try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
+    }
+
+    /// A drawer at 58 columns while mac-mini's first load runs: nothing under it for 300 ms, then its placeholders.
+    @Test func aFirstLoadShowsPlaceholdersAfterAMoment() async throws {
+        NSTimeZone.default = Studio.timeZone
+        let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: nil)
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let servers = app.servers
+        for await isShown in Observations({ servers.shown.count == 2 && servers.shown.first?.connection == .connected })
+        where isShown { break }
+        app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
+        let host = TestHost(size: Size(columns: 58, rows: 24), capabilities: Self.capabilities(.dark)) { app.body }
+        #expect(!host.screen.contains("▀"))
+        host.advance(by: .milliseconds(300))
+        try expectSnapshot(host.svg(), named: "channel-list-58-dark-loading")
     }
 
     @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
@@ -56,6 +69,13 @@ struct ChannelListSnapshots {
         let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
         #expect(host.screen.contains("⋯"))
         #expect(!host.screen.contains("⠋"))
+    }
+
+    /// Ghostty's default dark, or Terminal.app's light, in truecolor.
+    private static func capabilities(_ colorScheme: ColorScheme) -> Capabilities {
+        let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
+        return Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground), background: Color(hex: background),
+                            colorScheme: colorScheme)
     }
 
     private func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
