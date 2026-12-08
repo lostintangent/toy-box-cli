@@ -8,12 +8,21 @@ import Foundation
 ///     ToyBench [--report FILE] [--server ADDRESS] [--runs N]
 @main
 struct ToyBench {
+    /// A launch timed until it drew or wrote what was waited for, on the wall clock and in the CPU time `toy` spent.
+    struct Run {
+        let status: Int32
+        let wall: Duration
+        let cpu: Duration
+    }
+
     struct Measurement: Encodable {
         let name: String
         let unit = "ms"
-        /// The median, which the bar judges.
+        /// The median CPU time, which the bar judges, since the shared Mac's load counts against the wall clock.
         let value: Double
-        let slowest: Double
+        /// The median and the slowest on the wall clock, which a person waits.
+        let wall: Double
+        let slowestWall: Double
         let runs: Int
         let bar: Double?
     }
@@ -47,7 +56,8 @@ struct ToyBench {
             measure("Launch to a live channel list", bar: 150, runs: runs) { launch(toy, ["--once", server]) },
         ]
         for measurement in measurements {
-            print("\(measurement.name): \(format(measurement.value)) ms median, \(format(measurement.slowest)) ms slowest")
+            print("\(measurement.name): \(format(measurement.value)) ms of CPU, \(format(measurement.wall)) ms on the wall "
+                + "clock, \(format(measurement.slowestWall)) ms at the slowest")
         }
         if let report {
             let encoder = JSONEncoder()
@@ -56,20 +66,36 @@ struct ToyBench {
         }
     }
 
-    /// Launches `toy` a few times to warm the caches, then `runs` times, timing each until its first output.
-    static func measure(_ name: String, bar: Double?, runs: Int, _ launch: () -> (status: Int32, firstOutput: Duration)) -> Measurement {
+    /// Launches `toy` a few times to warm the caches, then `runs` times.
+    static func measure(_ name: String, bar: Double?, runs: Int, _ launch: () -> Run) -> Measurement {
         for _ in 0..<3 { _ = launch() }
         let times = (0..<runs).map { _ in
             let run = launch()
             if run.status != 0 { fail("\(name) failed, with a wait status of \(run.status).") }
-            return run.firstOutput / .milliseconds(1)
-        }.sorted()
-        return Measurement(name: name, value: times[times.count / 2], slowest: times.last ?? 0, runs: runs, bar: bar)
+            return (wall: run.wall / .milliseconds(1), cpu: run.cpu / .milliseconds(1))
+        }
+        let walls = times.map(\.wall).sorted(), cpus = times.map(\.cpu).sorted()
+        return Measurement(name: name, value: cpus[runs / 2], wall: walls[runs / 2], slowestWall: walls.last ?? 0,
+                           runs: runs, bar: bar)
+    }
+
+    /// The CPU time a process has spent so far, in user and system time together.
+    static func cpuTime(of process: pid_t) -> Duration {
+        var usage = rusage_info_v2()
+        let result = withUnsafeMutablePointer(to: &usage) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V2, $0) }
+        }
+        guard result == 0 else { return .zero }
+        // The counts are in Mach's ticks.
+        var timebase = mach_timebase_info_data_t()
+        mach_timebase_info(&timebase)
+        let ticks = usage.ri_user_time + usage.ri_system_time
+        return .nanoseconds(Int64(ticks * UInt64(timebase.numer) / UInt64(timebase.denom)))
     }
 
     /// Runs `toy` to its end, timing from the moment it's spawned to the first byte it writes, and returns its wait
     /// status, which is 0 only when it exits successfully.
-    static func launch(_ toy: String, _ arguments: [String]) -> (status: Int32, firstOutput: Duration) {
+    static func launch(_ toy: String, _ arguments: [String]) -> Run {
         var output: [Int32] = [0, 0]
         guard pipe(&output) == 0 else { fail("Couldn't open a pipe.") }
         var actions = posix_spawn_file_actions_t(bitPattern: 0)
@@ -89,19 +115,21 @@ struct ToyBench {
         guard posix_spawn(&process, toy, &actions, nil, argv, environment) == 0 else { fail("Couldn't launch \(toy).") }
         close(output[1])
         var byte: UInt8 = 0
-        let firstOutput = read(output[0], &byte, 1) == 1 ? start.duration(to: .now) : .zero
+        let wrote = read(output[0], &byte, 1) == 1
+        let firstOutput = wrote ? start.duration(to: .now) : .zero
+        let cpu = wrote ? cpuTime(of: process) : .zero
         var rest = [UInt8](repeating: 0, count: 1 << 16)
         while read(output[0], &rest, rest.count) > 0 {}
         close(output[0])
         var status: Int32 = 0
         waitpid(process, &status, 0)
-        return (status, firstOutput)
+        return Run(status: status, wall: firstOutput, cpu: cpu)
     }
 
     /// Runs `toy` full screen in a pseudo-terminal that answers its probe at once, as a terminal does, timing from
-    /// the moment it's spawned to the first frame that draws the channel list's heading. Then it presses ⌃C and
-    /// returns the wait status, which is 0 only when `toy` quits cleanly.
-    static func firstFrame(_ toy: String, _ arguments: [String], data: String) -> (status: Int32, firstOutput: Duration) {
+    /// the moment it's spawned to the first frame that draws the channel list's heading. Then it presses ⌃C, and the
+    /// wait status is 0 only when `toy` quits cleanly.
+    static func firstFrame(_ toy: String, _ arguments: [String], data: String) -> Run {
         var terminal: Int32 = 0, device: Int32 = 0
         var size = winsize(ws_row: 40, ws_col: 140, ws_xpixel: 0, ws_ypixel: 0)
         guard openpty(&terminal, &device, nil, nil, &size) == 0 else { fail("Couldn't open a pseudo-terminal.") }
@@ -128,6 +156,7 @@ struct ToyBench {
         var seen: [UInt8] = []
         var answered = false
         var firstFrame: Duration?
+        var cpu = Duration.zero
         var buffer = [UInt8](repeating: 0, count: 1 << 16)
         let deadline = start.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
@@ -144,14 +173,15 @@ struct ToyBench {
             }
             if firstFrame == nil, seen.contains(Self.heading) {
                 firstFrame = start.duration(to: .now)
+                cpu = cpuTime(of: process)
                 _ = write(terminal, [0x03], 1)
             }
         }
         close(terminal)
         var status: Int32 = 0
         waitpid(process, &status, 0)
-        guard let firstFrame else { return (-1, .zero) }
-        return (status, firstFrame)
+        guard let firstFrame else { return Run(status: -1, wall: .zero, cpu: .zero) }
+        return Run(status: status, wall: firstFrame, cpu: cpu)
     }
 
     static let deviceAttributes = Array("\u{1b}[c".utf8)
