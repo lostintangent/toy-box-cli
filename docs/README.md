@@ -123,8 +123,9 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### Images
 
-- Attachments and image artifacts draw at full fidelity with the kitty graphics protocol in Ghostty, kitty and iTerm2, and with iTerm2's inline images in WezTerm and VS Code.
-- Everywhere else, including Terminal.app, a bare SSH session and Mutation until Thrush draws images, they're half-block thumbnails, and `o` opens the original.
+- Attachments and image artifacts draw at full fidelity with the kitty graphics protocol in Ghostty, kitty, iTerm2 and Mutation, and with iTerm2's inline images in WezTerm and VS Code.
+- Everywhere else, including Terminal.app and a bare SSH session, they're half-block thumbnails, and `o` opens the original.
+- `toy` keeps the images it has sent within a budget, deleting the ones no cell shows and sending them again when they return, so a terminal's own limit never leaves an empty picture.
 - Avatars are real wherever images are: a channel's image, or its mark on its color, and an agent's mark on its fill, drawn with CoreGraphics two cells wide and one tall and placed with the kitty protocol's Unicode placeholders, so they scroll, clip and redraw like text. Everywhere else an avatar is a two-cell tile of its color with its initial.
 - Both protocols take the original bytes, and half-blocks decode them with ImageIO.
 
