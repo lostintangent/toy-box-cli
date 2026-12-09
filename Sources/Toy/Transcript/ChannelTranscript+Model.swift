@@ -55,6 +55,8 @@ extension ChannelTranscript {
         @ObservationIgnored private(set) var selected: String?
         /// The message you were last on, which ← and → come back to.
         @ObservationIgnored private var lastSelected: String?
+        /// The quick reply you chose for the waiting request, until it's answered and its fade has run.
+        @ObservationIgnored private(set) var answering: Answer?
         /// The collapsed messages you've shown whole.
         @ObservationIgnored private var expanded: Set<String> = []
         /// Whether the selected message's actions are open under it.
@@ -111,6 +113,10 @@ extension ChannelTranscript {
         /// Follows a change to the store: its rows, the landing once it connects, and reading through the newest message
         /// while it shows.
         private func storeChanged() {
+            // Your reply has arrived once the request no longer waits on you, and its fade starts.
+            if let answer = answering, answer.arrived == nil, store.request?.id != answer.messageID {
+                answering?.arrived = now()
+            }
             // A post you start goes to the latest, by the rule every client shares.
             if ChannelOutbox.Message.startsPost(in: store.sending, after: sending) { jumpsToLatest = true }
             sending = store.sending.map(\.id)
@@ -393,6 +399,12 @@ extension ChannelTranscript {
         var showsMenu: Bool {
             _ = version
             return showsActions
+        }
+
+        /// Marks the quick reply at `index` as your answer to `request`, whose chip shows it until your reply arrives.
+        func choose(_ index: Int, of request: ChannelMessage) {
+            answering = Answer(messageID: request.id, reply: index)
+            changed()
         }
 
         /// What you can do with the message you're on, which the status bar names some of, and draws again as you move.

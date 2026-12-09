@@ -84,7 +84,7 @@ extension Composer {
             case Key("1"), Key("2"), Key("3"), Key("4"):
                 guard !draft.hasContent, let replies = request?.suggestedReplies, case .character(let digit) = key.code,
                       let number = digit.wholeNumberValue, replies.indices.contains(number - 1) else { return .ignored }
-                answer(with: replies[number - 1])
+                answer(choosing: number - 1)
                 return .handled
             default:
                 return .ignored
@@ -181,12 +181,17 @@ extension Composer {
             return true
         }
 
-        /// Sends a quick reply as the answer to the waiting request.
-        func answer(with reply: String) {
-            guard let outbox = store.outbox else { return }
-            let store = store
+        /// Sends the waiting request's quick reply at `index` as its answer, and tells `chose`, so the transcript shows
+        /// which you chose.
+        func answer(choosing index: Int) {
+            guard let request, request.suggestedReplies.indices.contains(index), let outbox = store.outbox else { return }
+            chose(request, index)
+            let (store, reply) = (store, request.suggestedReplies[index])
             Task { await outbox.send(reply, to: store.id, on: store.api.baseURL) }
         }
+
+        /// Told which quick reply you chose for a request.
+        @ObservationIgnored var chose: @MainActor (ChannelMessage, Int) -> Void = { _, _ in }
 
         /// Starts the draft with `@name `, as Reply does in the Apple apps.
         func reply(to agent: ChannelAgent) {

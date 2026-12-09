@@ -95,6 +95,40 @@ struct ComposerTests {
         #expect(app.focus.current == .composer)
     }
 
+    /// Answering a request plays its motion: the chip you chose takes the selection's fill, and once your reply arrives
+    /// the request's tag gives way to `✓ Replied` as its wash fades, and its quick replies close up as the fade ends,
+    /// 300 ms after it arrived. Under reduced motion it's answered at once.
+    @Test(arguments: [false, true])
+    func answeringARequestFadesIt(reduceMotion: Bool) async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: reduceMotion,
+                            wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        app.focus.current = .composer
+        host.press(Key("2"))
+        #expect(transcript.answering?.reply == 1)
+        #expect(host.screen.contains("? Needs your reply"))
+        let address = transcript.store.api.baseURL.absoluteString
+        FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:45:00Z", sender: .user,
+                                       content: .text("Ship B")),
+                        revision: 10, in: "launch-site", on: address)
+        for await _ in Observations({ transcript.version }) where transcript.answering?.arrived != nil { break }
+        host.update()
+        if reduceMotion {
+            #expect(host.screen.contains("✓ Replied"))
+            #expect(!host.screen.contains("Press 1–3"))
+            return
+        }
+        #expect(host.screen.contains("? Needs your reply"))
+        #expect(host.screen.contains("Press 1–3"))
+        host.advance(by: .milliseconds(200))
+        #expect(host.screen.contains("✓ Replied"))
+        #expect(host.screen.contains("Press 1–3"))
+        host.advance(by: .milliseconds(200))
+        #expect(host.screen.contains("✓ Replied"))
+        #expect(!host.screen.contains("Press 1–3"))
+    }
+
     /// Keys that arrive together, as a fast typist's last word and Enter do, send the whole draft, and a digit inside
     /// it is part of the sentence rather than a quick reply.
     @Test func enterRightAfterTypingSendsEveryWord() async throws {

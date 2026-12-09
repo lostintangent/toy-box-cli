@@ -131,7 +131,7 @@ struct Shell: View {
                 // The frame's first row is a margin, as the panes' is. Each channel's transcript is a view of its own,
                 // so nothing it kept of the last channel, such as its size or its rows' heights, carries over.
                 ChannelTranscript(model: transcript, accent: accent, reply: reply, view: view,
-                                  answer: { app.composer?.answer(with: $0) }).id(app.openChannel)
+                                  answer: { _, index in app.composer?.answer(choosing: index) }).id(app.openChannel)
                     .padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in

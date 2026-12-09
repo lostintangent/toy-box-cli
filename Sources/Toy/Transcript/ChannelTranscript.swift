@@ -15,8 +15,8 @@ struct ChannelTranscript: View {
     let reply: (ChannelAgent) -> Void
     /// Shows a message's picture at an index in the viewer, or nil where pictures are files.
     let view: ((ChannelMessage, Int) -> Void)?
-    /// Sends a quick reply as the answer to the waiting request.
-    let answer: (String) -> Void
+    /// Sends the quick reply at an index as the answer to the waiting request.
+    let answer: (ChannelMessage, Int) -> Void
 
     @Environment(\.theme) private var theme
 
@@ -28,7 +28,7 @@ struct ChannelTranscript: View {
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
-                                            answer: { answer($0) })
+                                            answer: { answer($0, $1) }, answering: model.answering)
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },
@@ -67,6 +67,14 @@ struct ChannelTranscript: View {
                 }
             }
         }
+    }
+
+    /// The quick reply you chose for a request, by its message, and once your reply arrives, when, which the request's
+    /// fade runs from.
+    struct Answer: Equatable {
+        let messageID: String
+        let reply: Int
+        var arrived: Date?
     }
 
     /// A row on screen, the row of the content it starts at, and how browsing marks it.

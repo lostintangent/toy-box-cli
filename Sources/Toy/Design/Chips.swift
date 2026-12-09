@@ -9,6 +9,8 @@ struct Chips: View {
     let width: Int
     let theme: Theme
     var choose: (@MainActor (Int) -> Void)?
+    /// The chip that's chosen, on the selection's fill.
+    var selected: Int?
 
     var body: some View {
         let lines = Self.lines(widths.map { $0 + 2 }, within: width)
@@ -16,7 +18,7 @@ struct Chips: View {
             ForEach(lines.indices, id: \.self) { line in
                 HStack(spacing: 2) {
                     ForEach(lines[line], id: \.self) { index in
-                        Text(" \(labels[index]) ").background(theme.raise).lineLimit(1)
+                        Text(" \(labels[index]) ").background(index == selected ? theme.selection : theme.raise).lineLimit(1)
                             .onTapGesture { choose?(index) }
                     }
                 }

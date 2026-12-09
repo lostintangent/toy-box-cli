@@ -255,8 +255,12 @@ public final class ToyApp: App {
         }
         reader.close(app: self)
         viewer.close(app: self)
-        transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
-        composer = Composer.Model(store: store, draft: draft(for: store))
+        let transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
+        let composer = Composer.Model(store: store, draft: draft(for: store))
+        // The chip you choose, by its number or a click, shows in the transcript until your reply arrives.
+        composer.chose = { [weak transcript] in transcript?.choose($1, of: $0) }
+        self.transcript = transcript
+        self.composer = composer
         channelList.show(target)
         overview.visit(target)
         palette.visit(target)

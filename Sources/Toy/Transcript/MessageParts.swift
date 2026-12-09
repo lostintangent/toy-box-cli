@@ -9,12 +9,17 @@ enum MessageParts {}
 
 extension MessageParts {
     /// A request that waits on you: its words on the amber wash with an amber edge, a blank row above and below,
-    /// then its quick replies as numbered chips and how to answer. A click on a chip sends it, as its number does.
+    /// then its quick replies as numbered chips and how to answer. A click on a chip sends it, as its number does, and
+    /// the chip you chose takes the selection's fill. Once your reply arrives the wash fades to the canvas.
     struct Request: View {
         let message: ChannelMessage
         /// Its words, less the mentions that lead them.
         let text: String
         let context: TranscriptRow.Context
+        /// The quick reply you chose.
+        var chosen: Int?
+        /// How much of the wash is left as it fades.
+        var shown = 1.0
 
         var body: some View {
             let theme = context.theme
@@ -29,15 +34,15 @@ extension MessageParts {
                     Chips(labels: replies.enumerated().map { index, label in
                         Text("\(Text("\(index + 1)").bold().foregroundStyle(theme.waiting)) \(label)")
                     }, widths: replies.enumerated().map { ColumnWidth.of("\($0.offset + 1) \($0.element)") }, width: width,
-                          theme: theme, choose: { context.answer(replies[$0]) })
+                          theme: theme, choose: { context.answer(message, $0) }, selected: chosen)
                     Text(replies.count == 1 ? "Press 1, or type a reply" : "Press 1–\(replies.count), or type a reply")
                         .foregroundStyle(theme.secondary)
                     Text(" ")
                 }
             }
             .padding(.horizontal, 2)
-            .background(theme.request)
-            .overlay(alignment: .leading) { Bar("▎").foregroundStyle(theme.requestEdge) }
+            .background(theme.faded(theme.request, shown: shown))
+            .overlay(alignment: .leading) { Bar("▎").foregroundStyle(theme.faded(theme.requestEdge, shown: shown)) }
         }
     }
 

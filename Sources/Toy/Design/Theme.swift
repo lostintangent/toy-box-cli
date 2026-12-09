@@ -103,6 +103,13 @@ struct Theme: Equatable {
         requestEdge = Self.amber.legible(toward: contrasting, on: [request], ratio: 3).color
     }
 
+    /// A surface or mark `shown` of the way from the canvas, as a request's wash fades once it's answered. Where no
+    /// surfaces are painted it's there until it's half gone.
+    func faded(_ color: Color, shown: Double) -> Color {
+        guard let canvas, let color = RGB(color) else { return shown > 0.5 ? color : .default }
+        return canvas.mixed(with: color, shown).color
+    }
+
     /// A server's own accent, `#` and six hex digits, held to 3:1 as a mark, or Toy Box yellow without one.
     func accent(_ hex: String?) -> Color {
         guard canvas != nil, let hue = RGB(hex: hex) else { return accent }

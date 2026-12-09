@@ -52,8 +52,10 @@ struct TranscriptRow: View, Equatable {
         let view: @MainActor (ChannelMessage, Int) -> Void
         /// Opens an attachment in its own app, as a click on a picture's file chip does where pictures are files.
         let open: @MainActor (ChannelAttachment) -> Void
-        /// Sends a quick reply as the answer to the waiting request, as a click on its chip does.
-        let answer: @MainActor (String) -> Void
+        /// Sends the quick reply at an index as the answer to the waiting request, as a click on its chip does.
+        let answer: @MainActor (ChannelMessage, Int) -> Void
+        /// The quick reply you chose for a request, and when your reply arrived, which its fade runs from.
+        let answering: ChannelTranscript.Answer?
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -67,7 +69,7 @@ struct TranscriptRow: View, Equatable {
              now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind,
              view: @escaping @MainActor (ChannelMessage, Int) -> Void,
              open: @escaping @MainActor (ChannelAttachment) -> Void,
-             answer: @escaping @MainActor (String) -> Void) {
+             answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -87,6 +89,7 @@ struct TranscriptRow: View, Equatable {
             self.view = view
             self.open = open
             self.answer = answer
+            self.answering = answering
         }
 
         static func == (lhs: Context, rhs: Context) -> Bool {
@@ -97,7 +100,7 @@ struct TranscriptRow: View, Equatable {
                 && lhs.today == rhs.today
                 && lhs.calendar == rhs.calendar && lhs.pictures === rhs.pictures
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
-                && lhs.find?.current == rhs.find?.current
+                && lhs.find?.current == rhs.find?.current && lhs.answering == rhs.answering
         }
 
         /// A message's reactions, with the looking and working ones agents' statuses put on it.
@@ -185,7 +188,9 @@ private struct DividerLine: View {
 }
 
 /// One message of an agent's run. The run's first has the agent's tile in the avatar column and a header with
-/// their name, who it's to and the time. A later one has a header only when who it's to changes.
+/// their name, who it's to and the time. A later one has a header only when who it's to changes. A request you
+/// answered fades as design.md's Answering a request says: once your reply arrives its wash fades to the canvas over
+/// 300 ms as `? Needs your reply` gives way to `✓ Replied`, and its quick replies close up as the fade ends.
 private struct AgentEntry: View {
     let agentID: String
     let entry: AgentRunEntry
@@ -193,9 +198,34 @@ private struct AgentEntry: View {
     let context: TranscriptRow.Context
     let expand: () -> Void
 
+    @Environment(\.reduceMotion) private var reduceMotion
+
+    /// How long an answered request takes to fade.
+    static let fade: TimeInterval = 0.3
+
     var body: some View {
+        let answer = context.answering.flatMap { $0.messageID == entry.message.id ? $0 : nil }
+        if entry.request != .pending, let arrived = answer?.arrived, !reduceMotion {
+            let end = arrived.addingTimeInterval(Self.fade)
+            TimelineView(.explicit([end])) { settled in
+                if settled.date < end {
+                    TimelineView(.periodic(by: .milliseconds(16))) { tick in
+                        drawn(fading: min(1, max(0, tick.date.timeIntervalSince(arrived) / Self.fade)),
+                              chosen: answer?.reply)
+                    }
+                } else {
+                    drawn(fading: nil, chosen: nil)
+                }
+            }
+        } else {
+            drawn(fading: nil, chosen: answer?.reply)
+        }
+    }
+
+    /// The entry, still as the request it was `fading` of the way through its fade, with the quick reply `chosen`.
+    @ViewBuilder private func drawn(fading: Double?, chosen: Int?) -> some View {
         let agent = ChannelAgent(id: agentID, in: context.agents)
-        let isWaiting = entry.request == .pending
+        let isWaiting = entry.request == .pending || fading != nil
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
                 if !context.isCompact {
@@ -208,7 +238,7 @@ private struct AgentEntry: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     // A bookmarked message gets its header back, so its mark has a line to sit on.
-                    if entry.showHeader || context.bookmarks.contains(entry.message.sequence) { header(agent) }
+                    if entry.showHeader || context.bookmarks.contains(entry.message.sequence) { header(agent, fading: fading) }
                     if !isWaiting {
                         content
                         parts
@@ -219,7 +249,9 @@ private struct AgentEntry: View {
             if isWaiting {
                 HStack(alignment: .top, spacing: 0) {
                     if !context.isCompact { Text("   ") }
-                    MessageParts.Request(message: entry.message, text: entry.body, context: context)
+                    MessageParts.Request(message: entry.message, text: entry.body, context: context,
+                                         chosen: entry.request == .pending || fading != nil ? chosen : nil,
+                                         shown: 1 - (fading ?? 0))
                         .frame(maxWidth: TranscriptRow.readingWidth + 1, alignment: .leading)
                 }
                 HStack(alignment: .top, spacing: 0) {
@@ -251,7 +283,8 @@ private struct AgentEntry: View {
         if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
     }
 
-    private func header(_ agent: ChannelAgent) -> some View {
+    /// The header, whose tag cross-fades from `? Needs your reply` to `✓ Replied` while the request is `fading`.
+    private func header(_ agent: ChannelAgent, fading: Double?) -> some View {
         let theme = context.theme
         return HStack(spacing: 0) {
             if entry.startsRun, context.isCompact {
@@ -268,7 +301,12 @@ private struct AgentEntry: View {
             }
             Text(" \(context.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
             if context.bookmarks.contains(entry.message.sequence) { Text(" ⚑").foregroundStyle(theme.unread) }
-            if entry.request == .pending {
+            if let fading, fading < 0.5 {
+                Text("   \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
+                    .opacity(1 - fading * 2)
+            } else if let fading {
+                Text("   ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1).opacity(fading * 2 - 1)
+            } else if entry.request == .pending {
                 Text("   \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
             } else if entry.request == .acknowledged {
                 Text("   ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
