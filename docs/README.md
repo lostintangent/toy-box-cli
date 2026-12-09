@@ -51,7 +51,7 @@ Version one is everything the workflows need, and nothing they don't.
 ### Connecting
 
 - `toy` reopens the last server, and `toy <address>` connects to another, where an address without a scheme is HTTPS. A server is checked once before it's saved, and the peers it lists open beside it, as the Apple apps open them.
-- The first run asks for an address, with loopback filled in.
+- With no server saved, `toy` tries Toy Box on this Mac, `localhost:3100`, and saves it if it answers. Otherwise it says how to connect with `toy <address>`, so the first run asks nothing.
 - Toy Box has no app-level sign-in. A server trusts loopback and its owner's tailnet, and so does `toy`.
 - Connection is a fact in the status bar (connecting, live, or failed and retrying), never a screen that replaces the channel. Stale state looks stale, and a quick reconnect shows nothing.
 
@@ -169,7 +169,6 @@ Sources/
   Toy/               The app, in folders named for this spec's nouns
     ToyApp.swift       The servers, the open channel and what has focus, as Starling's App
     Shell/             The frame around a channel: which panes dock or become drawers, the top bar and the status bar
-    Servers/           The first run, servers and their peers
     ChannelList/       Channels by server and group, with attention and who's working
     Transcript/        Rows, requests, reactions, attachments, find and paging
     Composer/          The draft, mentions, the audience, attachments and sending
