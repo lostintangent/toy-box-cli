@@ -55,6 +55,7 @@ struct StatusBar: View {
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
+        case .palette?: [("⎋", "close")]
         case .overview?:
             [("↑↓", "move"), ("⏎", "open")] + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
         }

@@ -331,18 +331,21 @@ extension Overview {
         let theme: Theme
 
         var body: some View {
-            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Tile(agent, theme: theme)
-                    Text(" ")
-                    Text(verbatim: agent.name).bold().lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 1)
-                    if let countdown { Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1) }
-                }
-                HStack(spacing: 0) {
-                    Text("    ")
-                    statusLine
-                    Spacer(minLength: 0)
+            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: HStack(alignment: .top, spacing: 0) {
+                Tile(agent, theme: theme, rows: 2)
+                Text(" ")
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 0) {
+                        Text(verbatim: agent.name).bold().lineLimit(1).truncationMode(.tail)
+                        Spacer(minLength: 1)
+                        if let countdown {
+                            Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
+                        }
+                    }
+                    HStack(spacing: 0) {
+                        statusLine
+                        Spacer(minLength: 0)
+                    }
                 }
             })
         }
@@ -419,11 +422,21 @@ extension Overview {
 
         /// Done, in progress, blocked or pending, as a mark that keeps its meaning without its color.
         private var mark: Text {
-            switch task.status {
-            case "done": Text("✓").bold().foregroundStyle(theme.finished)
-            case "in_progress": Text("◐").bold().foregroundStyle(theme.secondary)
-            case "blocked": Text("!").bold().foregroundStyle(theme.error)
-            default: Text("○").bold().foregroundStyle(theme.secondary)
+            let color = switch task.status {
+            case "done": theme.finished
+            case "blocked": theme.error
+            default: theme.secondary
+            }
+            return Text(Self.mark(task.status)).bold().foregroundStyle(color)
+        }
+
+        /// A task's status as its mark: `✓` done, `◐` in progress, `!` blocked and `○` pending.
+        static func mark(_ status: String) -> String {
+            switch status {
+            case "done": "✓"
+            case "in_progress": "◐"
+            case "blocked": "!"
+            default: "○"
             }
         }
 

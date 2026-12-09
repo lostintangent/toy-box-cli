@@ -48,6 +48,13 @@ extension Overview {
             app.focus.current = .overview
         }
 
+        /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
+        func show(_ row: Line.ID, isDocked: Bool, app: ToyApp) {
+            if app.focus.current != .overview { toggle(isDocked: isDocked, app: app) }
+            cursor = row
+            scroll.scrollTo(id: row)
+        }
+
         /// Gives the keyboard back to what had it before, closing the drawer. The channel list's drawer, which the
         /// overview's closed, comes back out if the list had the keyboard.
         func leave(app: ToyApp) {

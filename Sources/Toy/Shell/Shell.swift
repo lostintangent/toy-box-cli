@@ -2,8 +2,8 @@ import Starling
 import ToyBoxKit
 
 /// The frame around a channel: the top bar, the channel list and the overview each docked beside the transcript or
-/// sliding over it as a drawer, and the status bar. ⌃B hides the list and brings it back, and ⌃O does the same for
-/// the overview.
+/// sliding over it as a drawer, and the status bar, with the palette and the keys over it when they're open. ⌃B hides
+/// the list and brings it back, and ⌃O does the same for the overview.
 struct Shell: View {
     let app: ToyApp
 
@@ -39,6 +39,21 @@ struct Shell: View {
             }
             StatusBar(app: app)
         }
+        // The palette and the keys float over everything, which dims under them, and a click outside closes them.
+        .opacity(app.palette.isOpen || app.palette.showsKeys ? 0.45 : 1)
+        .overlay(alignment: .top) {
+            if let query = app.palette.query {
+                ZStack(alignment: .top) {
+                    dismissal
+                    Palette(app: app, query: query)
+                }
+            } else if app.palette.showsKeys {
+                ZStack {
+                    dismissal
+                    Keys(app: app)
+                }
+            }
+        }
         .onKeyPress { key in
             switch key {
             case Key("b", .control):
@@ -46,6 +61,8 @@ struct Shell: View {
                 if !panes.isChannelListDocked && !list.isOpenAsDrawer { overview.closeDrawer(app: app) }
                 list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
+            case Key("k", .control): app.palette.toggle(app: app)
+            case Key("?"): app.palette.showKeys(app: app)
             case Key(.pageUp): app.transcript?.scroll(byPages: -1)
             case Key(.pageDown): app.transcript?.scroll(byPages: 1)
             case Key("j", .control): app.transcript?.scrollToEnd()
@@ -58,6 +75,11 @@ struct Shell: View {
             }
             return .handled
         }
+    }
+
+    /// The dimmed frame under the palette or the keys, which closes them when it's clicked.
+    private var dismissal: some View {
+        Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture { app.palette.close(app: app) }
     }
 
     /// The open channel's transcript, `columns` wide, which browsing gives the keyboard, with presence under it. Each

@@ -25,6 +25,7 @@ public final class ToyApp: App {
     let channelList = ChannelList.Model()
     let overview = Overview.Model()
     let reader: Reader.Model
+    let palette = Palette.Model()
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date
@@ -67,6 +68,8 @@ public final class ToyApp: App {
         case find
         case overview
         case reader
+        /// The palette's field, or the keys panel.
+        case palette
     }
 
     /// What had the keyboard before Find took it, which Esc gives it back to.
@@ -92,6 +95,7 @@ public final class ToyApp: App {
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         channelList.show(target)
         overview.visit(target)
+        palette.visit(target)
     }
 
     /// ⌃F: Find in the open channel, closing a drawer first so nothing covers it. It has the keyboard until Esc
