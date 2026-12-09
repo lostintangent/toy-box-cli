@@ -220,6 +220,7 @@ Benchmarks/
   - Building and diffing a full 200 by 60 frame takes under 4 ms, and scrolling a channel of 5,000 messages holds 60 frames a second without dropping one.
   - With nothing moving, `toy` draws no frames and does no work beyond reading the server's keepalives. A shimmer costs under 1% of a core and under 2 KB a frame.
   - Three servers with 200 channels and a 5,000-message channel open take under 60 MB.
+  - After a day of use, three servers and 24 visits to channels, `toy` sits idle in under 40 MB, and leaving a channel frees what it held.
   - The binary is under 15 MB.
 - **It's polished.** Every surface is signed off against [the design](design.md) at 200, 140, 96 and 58 columns, in dark and light, with reduced motion, from snapshots of its cells and recordings of it running. A frame that tears, flickers, jumps or lags a key is a bug.
 - **It's minimal.** Each type is a noun from this spec or the design, each concept has one word, each piece of state lives in one place, the folders follow the nouns, and each test proves something no other check does.
