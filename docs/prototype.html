@@ -561,12 +561,12 @@ function drawOverview(g, L, T) {
 const NOVA = { name: "Deleted agent", initial: "×", fill: null, removed: true, shape: "circle", mark: "M8 8l8 8M16 8l-8 8" };
 const GALLERY = (() => { const out = []; let n = 900; const g = (m) => { m.seq = ++n; m.arrivedAt = OLD; out.push(m); return m; };
   g({ kind: "agent", day: "Today", from: "nova", deleted: true, to: "Lead", at: "9:02 AM", text: "Handing the API notes over before I go. They're in `notes/api.md`." });
-  g({ kind: "system", day: "Today", icon: "−", parts: [["Nova", "n"], [" left the channel", "s"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Channel renamed ", "s"], ["Launch site", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Purpose updated ", "s"], ["Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Working directory changed ", "s"], ["/Users/ada/Developer/launch", "path"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Preview updated ", "s"], ["http://localhost:5173", "link"]] });
-  g({ kind: "system", day: "Today", icon: "◷", parts: [["New routine scheduled ", "s"], ["Daily standup", "v"]] });
+  g({ kind: "system", day: "Today", icon: "−", parts: [["You removed ", "s"], ["Nova", "n"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Channel renamed: ", "s"], ["Launch site", "v"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Purpose updated: ", "s"], ["Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", "v"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Working directory changed: ", "s"], ["/Users/ada/Developer/launch", "path"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Preview updated: ", "s"], ["http://localhost:5173", "link"]] });
+  g({ kind: "system", day: "Today", icon: "◷", parts: [["New routine scheduled: ", "s"], ["Daily standup", "v"]] });
   g({ kind: "system", day: "Today", icon: "▤", parts: [["Kit", "n"], [" removed ", "s"], ["Old launch copy", "link"]] });
   g({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "9:40 AM", text: "Here are both signup states, and the checklist for your pass.", images: [{ name: "signup-empty.png", size: "88 KB", u0: 0, u1: 0.5 }, { name: "signup-done.png", size: "91 KB", u0: 0.5, u1: 1 }], files: [{ name: "qa-checklist.pdf", kind: "PDF document" }] });
   g({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "9:41 AM", bookmarked: true, text: "The confirmation email goes out within a minute. If it doesn't, check the queue first." });

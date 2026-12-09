@@ -254,26 +254,26 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 | Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
 | Your message | Right-aligned on the yours wash, at most 80% of the transcript's width. Its attachments sit under it, against the right margin. Under them, one line ends at the right margin with its reactions, `⚑` when it's bookmarked, and the time. A message still sending after 1 s says "Sending" before the time. |
 | Not sent | Your message on the not-sent wash, with `! Not sent` in bold red and `r retry` under it in place of the time. A retry never posts twice. |
-| A system line | Its icon in the avatar column, then ToyBoxKit's words in the secondary ink, with names and the changed value in ink, as the Mac sets them. A new name, purpose or routine wraps under the words to 3 lines at most, the last cut short with `…`. A folder and a preview's link keep one line, a path cut short at its start. An artifact's title and a preview's link are underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's artifact changes. Consecutive system lines sit together, and a blank row sets them apart from messages. |
+| A system line | Its icon in the avatar column, then the web's words, from ToyBoxKit, in the secondary ink, with names and the changed value in ink. A new name, purpose or routine wraps under the words to 3 lines at most, the last cut short with `…`. A folder and a preview's link keep one line, a path cut short at its start. An artifact's title and a preview's link are underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's removals or artifact changes. Consecutive system lines sit together, and a blank row sets them apart from messages. |
 | A day | The day's name in bold secondary ink: "Today", "Yesterday", or the full date. A rule runs from it to the far margin. |
 | New | The rule turns the unread blue, and "New" ends it in bold. When a day and the unread messages begin together, one rule does both. |
 | Older messages | While older messages load, the transcript's first row is centered `⠋ Loading history…` in the secondary ink. If they can't load, it reads `Couldn't load older messages  r retry`. |
 
-![The rows the demo channel doesn't have, at 140 columns in Ghostty, then at 96 in Terminal.app's light theme scrolled to the top. A removed agent's message, attributed to Deleted agent in italic with a crossed-out avatar. System lines in a group: an agent leaving, a rename, a purpose wrapped under its words, a working directory, a preview link, a routine and an artifact removed, each with its icon and its names and values in ink. Ada's message with two pictures side by side and a PDF as a chip. A bookmarked message with its flag. Your message with a picture, reactions and its flag beside the time. All tasks completed with a green check. A message that wasn't sent. At the top of the light one, "Couldn't load older messages" with r retry.](rows.png)
+![The rows the demo channel doesn't have, at 140 columns in Ghostty, then at 96 in Terminal.app's light theme scrolled to the top. A removed agent's message, attributed to Deleted agent in italic with a crossed-out avatar. System lines in a group: an agent removed, a rename, a purpose wrapped under its words, a working directory, a preview link, a routine and an artifact removed, each with its icon and its names and values in ink. Ada's message with two pictures side by side and a PDF as a chip. A bookmarked message with its flag. Your message with a picture, reactions and its flag beside the time. All tasks completed with a green check. A message that wasn't sent. At the top of the light one, "Couldn't load older messages" with r retry.](rows.png)
 
-The words are ToyBoxKit's, as the Apple apps show them, and what's in bold here is in ink.
+The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 | System line | Icon | Words |
 | --- | --- | --- |
 | Joined | `+` | "**Ada** joined the channel", or "**Ada and 3 others** joined the channel" |
-| Left | `−` | "**Nova** left the channel" |
-| Renamed | `✎` | "Channel renamed **Launch site**" |
-| Avatar | `✎` | "Avatar updated" then the new avatar, inline |
-| Purpose | `✎` | "Purpose updated **…**", or "Purpose cleared" |
-| Folder | `✎` | "Working directory changed **…/launch**", or "Working directory cleared" |
-| Preview | `✎` | "Preview updated" and its link, or "Preview cleared" |
+| Removed | `−` | "You removed **Nova**", or "**Lead** removed **Nova and 1 other**" |
+| Renamed | `✎` | "Channel renamed: **Launch site**" |
+| Avatar | `✎` | "Avatar updated:" then the new avatar, inline |
+| Purpose | `✎` | "Purpose updated: **…**", or "Purpose cleared" |
+| Folder | `✎` | "Working directory changed: **…/launch**", or "Working directory cleared" |
+| Preview | `✎` | "Preview updated:" and its link, or "Preview cleared" |
 | Artifacts | `▤` | "**Kit** shared Launch copy", "**Kit** removed Old copy", and "**Kit** shared A, B, and C" for several, each title a link |
-| Routines | `◷` | "New routine scheduled **Daily standup**", "Routine edited …", "Routine deleted …" |
+| Routines | `◷` | "New routine scheduled: **Daily standup**", "Routine edited: …", "Routine deleted: …" |
 | Tasks | `✓` in bold finished green | "All tasks completed" |
 
 **An empty channel** reads "Your lead is getting started" in bold over "Send a message or type @ to add a member", the web's words, centered in the transcript under three dots that brighten in turn, one after another, every 1.2 s. With reduced motion the dots hold still.
