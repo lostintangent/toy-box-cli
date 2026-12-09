@@ -452,7 +452,8 @@
 <text x="441 450" y="518" fill="#898b8f">ld</text>
 <text x="9" y="536" fill="#7f4022">⠋</text>
 <text x="18" y="536" fill="#1c5b5a">⠋</text>
-<text x="36 45 54 72" y="536" fill="#898b8f">Adaa</text>
+<text x="36" y="536" fill="#717479">A</text>
+<text x="45 54 72" y="536" fill="#66686e">daa</text>
 <rect x="81" y="522" width="360" height="18" fill="#373b42"/>
 <path d="M85.5,522.0 Q85.5,531.0 90.0,531.0" stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M90.0,531.0 L94.5,531.0 M94.5,531.0 L99.0,531.0 " stroke="#53565d" stroke-width="1" fill="none"/>

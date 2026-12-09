@@ -883,7 +883,11 @@
 <text x="135 144 153 162 171 189 198 207 216 225 234 243" y="1130" fill="#ffffff">Dailystandup</text>
 <text x="9" y="1148" fill="#7f4022">⠙</text>
 <text x="18" y="1148" fill="#1c5b5a">⠙</text>
-<text x="36 45 54 72 81" y="1148" fill="#898b8f">Adaan</text>
+<text x="36" y="1148" fill="#717479">A</text>
+<text x="45" y="1148" fill="#7d7f84">d</text>
+<text x="54" y="1148" fill="#898b8f">a</text>
+<text x="72" y="1148" fill="#717479">a</text>
+<text x="81" y="1148" fill="#66686e">n</text>
 <rect x="90" y="1134" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,1134.0 L94.5,1143.0 M94.5,1143.0 L94.5,1152.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="1134" width="18" height="18" fill="#31343c"/>

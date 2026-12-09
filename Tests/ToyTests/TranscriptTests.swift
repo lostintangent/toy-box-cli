@@ -43,6 +43,36 @@ struct TranscriptTests {
         #expect(host.screen.contains("Sending "))
     }
 
+    /// Presence says once who's working. Two agents' statuses stay out of it, and one agent's follows only when it
+    /// wrote one, never a bare "Working".
+    @Test func presenceSaysWhosWorkingOnce() async throws {
+        let busy = try await Studio.busyApp()
+        let two = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { busy.body }
+        let both = try #require(two.screen.split(separator: "\n").first { $0.contains("are working") })
+        #expect(both.contains("Ada and Iris are working"))
+        #expect(!both.contains("·"))
+
+        var state = Studio.launchSite
+        state.members = state.members.map { member in
+            var member = member
+            member.status = member.id == "ada" ? ChannelAgent.Status(state: "working") : nil
+            return member
+        }
+        var catalog = Studio.studio
+        catalog.working = ["ada"]
+        let app = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: catalog,
+                                                     channels: [state]), now: Studio.now)
+        let servers = app.servers
+        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
+        let store = try #require(app.transcript?.store)
+        for await count in Observations({ store.presence.count }) where count > 0 { break }
+        let one = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let ada = try #require(one.screen.split(separator: "\n").first { $0.contains("is working") })
+        #expect(ada.contains("Ada is working"))
+        #expect(!ada.contains("·"))
+    }
+
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)

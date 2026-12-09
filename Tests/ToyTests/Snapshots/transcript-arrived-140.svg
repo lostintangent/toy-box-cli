@@ -547,8 +547,8 @@
 <text x="288" y="464" fill="#ea580c">⠋</text>
 <text x="297" y="464" fill="#0d9488">⠋</text>
 <text x="306" y="464" fill="#db2777">⠋</text>
-<text x="324 342 351 360 369 378 387 405 414 423 441 450 459 468 477 486 495" y="464" fill="#ffffff">3agentsareworking</text>
-<text x="513 531 540 549 558 567 576 594 603 612 630 639 648 657 666 675 684 693 711 720 729 738 756 774 783 792 801 810 819 828 846 855 864 873 882 891 909 918 936 954 963 972 981 990 1008 1017 1026 1035 1044 1062 1080 1089 1098 1107 1116 1125 1134" y="464" fill="#b1b2b5">·Wiringthewaitlistform·Testingsignuponasmallphone·Working</text>
+<text x="324" y="464" fill="#cbcbcd">A</text>
+<text x="333 342 360 369 378 396 414 423 432 441 450 459 477 486 495 513 522 531 540 549 558 567" y="464" fill="#b1b2b5">daand2othersareworking</text>
 <rect x="1161" y="450" width="9" height="18" fill="#373b42"/>
 <rect x="1170" y="450" width="9" height="18" fill="#373b42"/>
 <text x="1170" y="464" fill="#7db5fb" font-weight="bold">↓</text>

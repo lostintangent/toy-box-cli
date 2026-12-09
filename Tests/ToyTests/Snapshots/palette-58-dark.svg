@@ -504,7 +504,8 @@
 <text x="27 36 45 54 63 81 90 99 108 126 135 144 153 162 171 189 198 216 225 234 243 252 270 288 297 315 324 342 351 360 378 387 396 414 423 432 441 450" y="518" fill="#898b8f">Whichheroshouldweship,AorB?Adacanbuild</text>
 <text x="9" y="536" fill="#7f4022">⠋</text>
 <text x="18" y="536" fill="#1c5b5a">⠋</text>
-<text x="36 45 54 72 81 90 108 117 126 135 153 162 171 189 198 207 216 225 234 243" y="536" fill="#898b8f">AdaandIrisareworking</text>
+<text x="36" y="536" fill="#717479">A</text>
+<text x="45 54 72 81 90 108 117 126 135 153 162 171 189 198 207 216 225 234 243" y="536" fill="#66686e">daandIrisareworking</text>
 <rect x="396" y="522" width="9" height="18" fill="#2f333a"/>
 <rect x="405" y="522" width="9" height="18" fill="#2f333a"/>
 <text x="405" y="536" fill="#66686e">↓</text>
