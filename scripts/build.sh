@@ -5,6 +5,9 @@
 #
 # A release names its Developer ID in CODESIGN_IDENTITY, which signs ad hoc when it's empty, and its tag in
 # TOY_VERSION, which has to match the version in Sources/Main/Info.plist.
+#
+#   scripts/build.sh            check, build and sign toy
+#   scripts/build.sh --checks   only check how toy's parts reach each other, in seconds, as before a push
 # shellcheck disable=SC2016 # The single-quoted dollars are jq's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -78,6 +81,7 @@ then
     fail "toy reaches $core other than through $(jq -r 'join(", ")' <<< "$products")."
 fi
 if find "${sources[@]}" -type l -print | grep .; then fail "A file is linked in from outside toy."; fi
+if [[ "${1:-}" == --checks ]]; then echo "Starling and toy reach only what they should."; exit 0; fi
 
 build=(swift build -c release --scratch-path "$scratch" --product toy)
 "${build[@]}"
