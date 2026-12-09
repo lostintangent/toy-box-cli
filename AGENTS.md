@@ -25,7 +25,7 @@ Edit only what you own, and ask its owner in the channel for anything else. Neve
 
 ## Principles
 
-- `toy` takes ToyBoxKit, TranscriptKit and ToyBoxClient from toy-box-apple's main branch through their library products, as any client would. Every channel rule lives there, so `toy` draws what they hold and sends through them, and a rule it needs changed lands there, through Lead. Starling imports nothing from Toy Box or Toy. `scripts/build.sh` checks both.
+- `toy` takes ToyBoxKit, TranscriptKit and ToyBoxClient from toy-box-apple's main branch through their library products, as any client would. Every channel rule lives there, so `toy` draws what they hold and sends through them, and a rule it needs changed lands there, through Lead. Ask toy-box-apple only for tactical changes, such as making a member public or exposing a parameter it already has. A new type, option or subsystem goes in there only when the Apple apps gain from it too. Build anything else in `toy`, or ask Toy Box's server when it already knows the answer. Starling imports nothing from Toy Box or Toy. `scripts/build.sh` checks both.
 - Add behavior only when a workflow in the spec needs it.
 - Every noun earns its place. Each type is a noun from the spec or the design, or a mechanism a reader already knows, and each concept has one word across the screen, the docs and the code. The folders follow the nouns, so a reader finds a surface's code by its name.
 - Each piece of state lives in one place, and nothing is left over from an approach the code moved past.
