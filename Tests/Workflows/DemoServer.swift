@@ -42,6 +42,32 @@ final class DemoServer {
         }
     }
 
+    /// A message the server holds, with its text, which a system message has none of.
+    struct Message: Decodable {
+        let content: String?
+
+        init(from decoder: any Decoder) throws {
+            content = try? decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .content)
+        }
+
+        private enum CodingKeys: CodingKey { case content }
+    }
+
+    /// Waits until the newest message the server holds in a channel reads `content`, as when `toy`'s send arrives.
+    func waitForMessage(_ content: String, in channel: String) async throws {
+        struct Page: Decodable { let messages: [Message] }
+        let url = URL(string: "\(address)/api/v1/channels/\(channel)/messages?before=\(Int32.max)")!
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        var newest: String?
+        while ContinuousClock.now < deadline {
+            let page = try JSONDecoder().decode(Page.self, from: try await URLSession.shared.data(from: url).0)
+            newest = page.messages.last?.content
+            if newest == content { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw PseudoTerminal.Failure("The server's newest message in \(channel) is “\(newest ?? "")”, not “\(content)”.")
+    }
+
     deinit {
         process.terminate()
         process.waitUntilExit()
