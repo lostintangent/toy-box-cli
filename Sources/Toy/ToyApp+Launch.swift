@@ -33,9 +33,13 @@ extension ToyApp {
                 }
                 let app: ToyApp
                 if triesThisMac {
-                    let thisMac = environment["TOY_THIS_MAC"].map { $0.split(separator: " ").map(String.init) } ?? Self.thisMac
-                    guard let found = await first(of: thisMac, make) else { throw NotStarted(errorDescription: noServer) }
-                    app = found
+                    // `TOY_THIS_MAC` names other addresses, separated by spaces, so a test proves the first run against
+                    // a demo server and never reaches yours.
+                    let thisMac = environment["TOY_THIS_MAC"].map { $0.split(separator: " ").map(String.init) }
+                    app = try make(nil)
+                    guard await app.servers.connectFirst(of: thisMac ?? ChannelServers.thisMac) != nil else {
+                        throw NotStarted(errorDescription: noServer)
+                    }
                 } else {
                     app = try make(address)
                     try await app.connect()
@@ -48,6 +52,8 @@ extension ToyApp {
             printError(error.localizedDescription)
             return 1
         }
+        // However toy ended, the typing a draft hadn't written yet is written before it exits.
+        ComposerDraft.finishSaving()
         return 0
     }
 
@@ -100,23 +106,8 @@ extension ToyApp {
         return lines.joined(separator: "\n")
     }
 
-    /// Toy Box on this Mac, which `toy` tries in turn when it has no server saved: the app's own server, then a
-    /// development build's. `TOY_THIS_MAC` names other addresses in their place, separated by spaces, so a test proves
-    /// the first run against a demo server and never reaches yours.
-    static let thisMac = ["http://localhost:3000", "http://localhost:3100"]
-
-    /// The app `make` makes on the first of `addresses` that answers as Toy Box, saved there, or nil when none does.
-    /// Anything else on a port, such as another app's development server, falls through to the next, as does a port
-    /// nothing listens on, which refuses at once.
-    static func first(of addresses: [String], _ make: (String) throws -> ToyApp) async -> ToyApp? {
-        for address in addresses {
-            guard let app = try? make(address) else { continue }
-            if (try? await app.connect()) != nil { return app }
-        }
-        return nil
-    }
-
-    private static let noServer = "toy has no server yet. Connect to one with toy <address>, such as toy \(thisMac[0])."
+    private static let noServer =
+        "toy has no server yet. Connect to one with toy <address>, such as toy \(ChannelServers.thisMac[0])."
 }
 
 /// Writes a line to standard error, as `toy` says what went wrong in the shell.

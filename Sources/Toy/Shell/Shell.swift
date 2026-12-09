@@ -1,4 +1,5 @@
 import Starling
+import ToyBoxClient
 import ToyBoxKit
 
 /// The frame around a channel: the channel list and the overview each docked beside the transcript or sliding over it
@@ -89,6 +90,11 @@ struct Shell: View {
             case Key(.up, .alt): app.channelList.openAdjacent(.previous, app: app)
             case Key(.down, .alt): app.channelList.openAdjacent(.next, app: app)
             case Key("n", .alt): app.channelList.openNextNeedingYou(app: app)
+            case Key("c", .control), Key("z", .control):
+                // Typing writes a draft at most once a second, so what was just typed is written before the frame loop
+                // quits or suspends, which it does with the keys toy leaves alone.
+                ComposerDraft.finishSaving()
+                return .ignored
             default: return .ignored
             }
             return .handled

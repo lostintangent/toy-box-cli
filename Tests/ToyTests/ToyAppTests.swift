@@ -34,18 +34,6 @@ final class ToyAppTests {
         #expect(saved == studio)
     }
 
-    /// The first run tries Toy Box on this Mac at each address in turn and saves the first that answers as Toy Box,
-    /// past a port nothing listens on and another app's development server.
-    @Test func theFirstRunSavesTheFirstAddressThatAnswersAsToyBox() async throws {
-        let refused = FakeServer.host(nil), webApp = FakeServer.webApp()
-        let studio = FakeServer.host(FakeServer.server(named: "Studio"))
-        let app = await ToyApp.first(of: [refused, webApp, studio]) { try self.app($0) }
-        #expect(app?.servers.catalogs.map(\.api.baseURL.absoluteString) == [studio])
-        #expect(saved == studio)
-        #expect(await ToyApp.first(of: [webApp, refused]) { try self.app($0) } == nil)
-        #expect(saved == studio)
-    }
-
     /// `toy` lands on the channel waiting for your reply with the composer taking the keyboard and no drawer out, so
     /// a digit answers at once. With no channel to open, the list comes out and has the keyboard.
     @Test func landingGivesTheComposerTheKeyboard() async throws {

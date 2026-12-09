@@ -129,6 +129,22 @@ struct ComposerTests {
         #expect(!host.screen.contains("Press 1–3"))
     }
 
+    /// Typing writes a draft at most once a second, so ⌃C, which quits, and ⌃Z, which suspends, write what was just
+    /// typed first.
+    @Test(arguments: [Key("c", .control), Key("z", .control)])
+    func quittingOrSuspendingWritesWhatWasJustTyped(key: Key) async throws {
+        let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let app = try await Studio.app(folder: folder)
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        app.focus.current = .composer
+        host.type("Ship it tonight")
+        host.press(key)
+        let drafts = folder.appending(path: "Drafts", directoryHint: .isDirectory)
+        let saved = try FileManager.default.contentsOfDirectory(at: drafts, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }.map { try String(contentsOf: $0, encoding: .utf8) }
+        #expect(saved.contains { $0.contains("Ship it tonight") })
+    }
+
     /// Keys that arrive together, as a fast typist's last word and Enter do, send the whole draft, and a digit inside
     /// it is part of the sentence rather than a quick reply.
     @Test func enterRightAfterTypingSendsEveryWord() async throws {

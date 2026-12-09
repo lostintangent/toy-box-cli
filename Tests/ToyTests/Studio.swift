@@ -214,12 +214,14 @@ nonisolated enum Studio {
 
 extension Studio {
     /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon. Times
-    /// read in Cupertino's time zone wherever the tests run, and mac-studio's older history fails to load.
-    static func app() async throws -> ToyApp {
+    /// read in Cupertino's time zone wherever the tests run, and mac-studio's older history fails to load. The app
+    /// keeps its drafts and outbox in `folder`.
+    static func app(folder: URL = .temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)",
+                                                                directoryHint: .isDirectory)) async throws -> ToyApp {
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini, channels: [Studio.holidaySeason])
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
                                      channels: [Studio.launchSite, Studio.gallery], historyFails: true)
-        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let app = try ToyApp.scratch(studio, now: Studio.now, folder: folder)
         let servers = app.servers
         for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
         where isLive { break }
