@@ -11,9 +11,10 @@ import Testing
         try await writing(toy)
         try await toy.terminal.type("Hello from toy")
         try await toy.terminal.press(.enter)
-        try await toy.terminal.wait(for: "the message, sent") { screen in
-            screen.screen.contains("Hello from toy") && !screen.screen.contains("Sending")
-                && !screen.screen.contains("Not sent")
+        // The draft leaves the composer for the transcript as it sends.
+        try await toy.terminal.wait(for: "the message in the transcript, sent") { screen in
+            screen.screen.contains("Hello from toy") && screen.draft?.contains("Hello from toy") == false
+                && !screen.screen.contains("Sending") && !screen.screen.contains("Not sent")
         }
         try await server.waitForMessage("Hello from toy", in: "studio-demo")
         #expect(try await toy.terminal.quit() == 0)

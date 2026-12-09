@@ -26,3 +26,13 @@ final class Toy {
         return toy
     }
 }
+
+extension TestTerminal {
+    /// The first line of the composer's draft: the row above its bottom border, inside its rounded field. An empty
+    /// draft shows the composer's prompt.
+    var draft: String? {
+        guard let border = (0..<size.rows).last(where: { text(ofRow: $0).contains("╰") }) else { return nil }
+        let cells = text(ofRow: border - 1).split(separator: "│", omittingEmptySubsequences: false)
+        return cells.count >= 3 ? cells[cells.count - 2].trimmingCharacters(in: .whitespaces) : nil
+    }
+}
