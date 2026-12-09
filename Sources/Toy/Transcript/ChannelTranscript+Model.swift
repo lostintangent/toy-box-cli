@@ -190,7 +190,7 @@ extension ChannelTranscript {
 
         /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on, where they move
         /// instead and Enter does the one you're on. Each action's key does it, open or not, and Esc closes them.
-        func press(_ key: Key) -> KeyPress.Result {
+        func press(_ key: Key, copy: CopyAction) -> KeyPress.Result {
             let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
             let actions = row.map(actions(for:)) ?? []
             if showsActions, let row {
@@ -198,10 +198,11 @@ extension ChannelTranscript {
                 case Key(.escape): showsActions = false
                 case Key("j"), Key(.down): menuIndex = min(menuIndex + 1, actions.count - 1)
                 case Key("k"), Key(.up): menuIndex = max(menuIndex - 1, 0)
-                case Key(.enter) where actions.indices.contains(menuIndex): perform(actions[menuIndex], on: row)
+                case Key(.enter) where actions.indices.contains(menuIndex):
+                    perform(actions[menuIndex], on: row, copy: copy)
                 default:
                     guard let action = actions.first(where: { $0.key == key }) else { return .ignored }
-                    perform(action, on: row)
+                    perform(action, on: row, copy: copy)
                 }
                 changed()
                 return .handled
@@ -218,7 +219,7 @@ extension ChannelTranscript {
                 guard let row, let action = actions.first(where: { $0.key == key && $0.key != Key(.enter) }) else {
                     return .ignored
                 }
-                perform(action, on: row)
+                perform(action, on: row, copy: copy)
             }
             return .handled
         }
@@ -244,8 +245,15 @@ extension ChannelTranscript {
             changed()
         }
 
-        /// What you can do with a message: show all of a collapsed one, and bookmark it or remove its bookmark.
+        /// What you can do with a message: show all of a collapsed one, copy it, and bookmark it or remove its bookmark.
+        /// One that didn't send can be sent again, copied or deleted.
         func actions(for row: TranscriptListRow) -> [Action] {
+            let copy = { (text: String) in Action(key: Key("c"), label: "c", title: "Copy Message", kind: .copy(text)) }
+            if case .sending(let id) = row.content, let message = store.sending.first(where: { $0.id == id }) {
+                guard message.state == .notSent else { return [copy(message.text)] }
+                return [Action(key: Key("r"), label: "r", title: "Retry", kind: .sendAgain(id)), copy(message.text),
+                        Action(key: Key("d"), label: "d", title: "Delete", kind: .withdraw(id), isDestructive: true)]
+            }
             guard case .item(let item) = row.content, let message = item.messages.last else { return [] }
             var actions: [Action] = []
             let columns = Int(place.visibleSize.width)
@@ -254,6 +262,7 @@ extension ChannelTranscript {
                MessageParts.Collapsed.lines(of: entry.body, width: width) != nil {
                 actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))
             }
+            if item.bookmarkable { actions.append(copy(message.text)) }
             let isBookmarked = store.bookmarks.contains(message.sequence)
             if item.bookmarkable {
                 actions.append(Action(key: Key("b"), label: "b", title: isBookmarked ? "Remove Bookmark" : "Bookmark",
@@ -262,11 +271,14 @@ extension ChannelTranscript {
             return actions
         }
 
-        private func perform(_ action: Action, on row: TranscriptListRow) {
+        private func perform(_ action: Action, on row: TranscriptListRow, copy: CopyAction) {
             switch action.kind {
             case .showAll: expanded.insert(row.id)
+            case .copy(let text): copy(text)
             case .bookmark(let bookmarked, let sequence):
                 Task { await store.setBookmarked(bookmarked, sequence: sequence) }
+            case .sendAgain(let id): store.outbox?.sendAgain(id)
+            case .withdraw(let id): store.outbox?.withdraw(id)
             }
             showsActions = false
             changed()
@@ -426,7 +438,11 @@ extension ChannelTranscript {
 
         /// Where the transcript lands, once it's connected: New's divider when the channel has unread messages in
         /// its loaded page, and otherwise the end.
-        @ObservationIgnored private var landing: String??
+        private var landing: String??
+
+        /// Whether the transcript knows where the channel opens, which it learns once its store has connected, and
+        /// lands there in the next frame.
+        var knowsLanding: Bool { landing != nil }
 
         private func land() {
             guard landing == nil, store.isLoaded, store.phase.isConnected, let lead = store.roster.first else { return }

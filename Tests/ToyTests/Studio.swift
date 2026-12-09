@@ -173,7 +173,7 @@ extension Studio {
         let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
         app.open(launchSite)
         let transcript = try #require(app.transcript)
-        for await isBuilt in Observations({ transcript.store.phase.isConnected && transcript.store.isLoaded }) where isBuilt { break }
+        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
         app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
         return app
     }

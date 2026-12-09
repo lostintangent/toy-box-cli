@@ -8,6 +8,7 @@ struct Shell: View {
 
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
+    @Environment(\.copy) private var copy
 
     var body: some View {
         let panes = Panes(columns: size.columns)
@@ -56,7 +57,7 @@ struct Shell: View {
                 ChannelTranscript(model: transcript, accent: accent).padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
-                        if transcript.press(key) == .handled { return .handled }
+                        if transcript.press(key, copy: copy) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
                         transcript.stopBrowsing()
                         app.focus.current = .channelList

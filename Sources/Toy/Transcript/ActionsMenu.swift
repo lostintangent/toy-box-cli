@@ -19,7 +19,7 @@ struct ActionsMenu: View {
                 HStack(spacing: 0) {
                     Text("│").foregroundStyle(theme.rule)
                     Selected(isSelected: index == menu.selected, context: context,
-                             content: Text("  \(Text(action.label).bold())  \(action.title)").lineLimit(1)
+                             content: Text("  \(Text(action.label).bold())  \(title(action))").lineLimit(1)
                                  .frame(width: inner, alignment: .leading))
                     Text("│").foregroundStyle(theme.rule)
                 }
@@ -27,5 +27,9 @@ struct ActionsMenu: View {
             Text("╰\(String(repeating: "─", count: inner))╯").foregroundStyle(theme.rule)
         }
         .background(theme.raise)
+    }
+
+    private func title(_ action: ChannelTranscript.Action) -> Text {
+        action.isDestructive ? Text(action.title).foregroundStyle(context.theme.error) : Text(action.title)
     }
 }

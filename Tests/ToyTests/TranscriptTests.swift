@@ -13,7 +13,7 @@ struct TranscriptTests {
         let app = try await Studio.app()
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
         let transcript = try #require(app.transcript)
-        for await isBuilt in Observations({ transcript.store.phase.isConnected && transcript.store.isLoaded }) where isBuilt { break }
+        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
         app.channelList.isOpenAsDrawer = false
         let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
         try expectSnapshot(host.svg(), named: "transcript-gallery-\(size.columns)")
@@ -46,7 +46,10 @@ struct TranscriptTests {
         host.press(Key("k"))
         host.press(Key("j"))
         #expect(transcript.selected == "message-8")
+        host.press(Key("c"))
+        #expect(host.copied.last?.hasPrefix("@kit the confirmation email needs its subject") == true)
         host.press(Key(.enter))
+        #expect(host.screen.contains("c  Copy Message"))
         #expect(host.screen.contains("b  Bookmark"))
         host.press(Key("b"))
         for await isMarked in Observations({ transcript.store.bookmarks.contains(8) }) where isMarked { break }

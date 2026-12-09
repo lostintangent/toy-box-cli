@@ -58,7 +58,12 @@ struct ChannelTranscript: View {
     struct Action: Equatable {
         enum Kind: Equatable {
             case showAll
+            case copy(String)
             case bookmark(Bool, Int)
+            /// Sends a message that didn't send again, by its ID in the outbox.
+            case sendAgain(UUID)
+            /// Deletes a message that didn't send.
+            case withdraw(UUID)
         }
 
         let key: Key
@@ -66,5 +71,7 @@ struct ChannelTranscript: View {
         let label: String
         let title: String
         let kind: Kind
+        /// Whether it can't be undone, which the menu says in red.
+        var isDestructive = false
     }
 }
