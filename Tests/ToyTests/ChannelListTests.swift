@@ -102,6 +102,20 @@ struct ChannelListTests {
         #expect(host.press(Key(.down)))
     }
 
+    /// A click on `/ filter` starts a filter with the keyboard in its field, as `/` does.
+    @Test func aClickOnFilterStartsOne() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        app.focus.current = .composer
+        let heading = try #require(host.screen.split(separator: "\n").first { $0.contains("/ filter") })
+        let column = heading.distance(from: heading.startIndex, to: heading.range(of: "/ filter")!.lowerBound)
+        host.click(at: Point(column: column + 2, row: 1))
+        #expect(app.focus.current == .channelListFilter)
+        host.type("rec")
+        #expect(host.screen.contains("Recipe box"))
+        #expect(!host.screen.contains("Bug bash"))
+    }
+
     @Test func theTotalLeavesArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,

@@ -46,7 +46,7 @@ struct ChannelList: View {
                     } else {
                         Text("Toy Box").bold()
                         Spacer(minLength: 1)
-                        Text("/ filter").foregroundStyle(theme.secondary)
+                        Text("/ filter").foregroundStyle(theme.secondary).onTapGesture { model.startFilter(app: app) }
                     }
                     Text("  ")
                 }

@@ -25,9 +25,7 @@ extension ChannelList {
             cursor = ChannelList.cursor(cursor, in: sections, isFiltering: filter != nil)
             switch key {
             case Key(.enter): activate(app: app)
-            case Key("/") where filter == nil:
-                filter = ""
-                app.focus.current = .channelListFilter
+            case Key("/") where filter == nil: startFilter(app: app)
             case Key(.escape) where filter != nil: endFilter(app: app)
             case Key(.escape) where app.composer != nil:
                 // Esc leaves the list for the composer, closing it where it's a drawer.
@@ -36,6 +34,12 @@ extension ChannelList {
             default: return .ignored
             }
             return .handled
+        }
+
+        /// Starts a filter with the keyboard in its field, as `/` and a click on `/ filter` do.
+        func startFilter(app: ToyApp) {
+            if filter == nil { filter = "" }
+            app.focus.current = .channelListFilter
         }
 
         private func endFilter(app: ToyApp) {
