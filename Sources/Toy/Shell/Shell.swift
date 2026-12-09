@@ -175,6 +175,10 @@ struct Shell: View {
                             transcript.browse()
                         case Key("g", .control):
                             Task { await composer.edit(running: runInTerminal) }
+                        case .left where !composer.draft.hasContent, .right where !composer.draft.hasContent:
+                            // An empty draft has no caret to move, so ← and → go to the list and the overview.
+                            let panes = Panes(columns: size.columns, widths: app.widths)
+                            return app.moveAcrossPanes(by: key == .left ? -1 : 1, panes: panes) ? .handled : .ignored
                         default: return .ignored
                         }
                         return .handled

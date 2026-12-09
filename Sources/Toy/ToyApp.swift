@@ -186,7 +186,8 @@ public final class ToyApp: App {
     }
 
     /// ← and →, or `h` and `l`, which move the keyboard between the channel list, the messages and the overview in the
-    /// order they sit on screen, by `step`: -1 toward the list and 1 toward the overview. The arrow toward a drawer
+    /// order they sit on screen, by `step`: -1 toward the list and 1 toward the overview. From an empty composer the
+    /// arrows go where they go from the messages. The arrow toward a drawer
     /// slides it in with the keyboard, and the arrow back slides it out. A docked pane you've hidden stays hidden, so
     /// the arrow toward it does nothing, and nothing lies past the list or the overview.
     @discardableResult
@@ -200,13 +201,13 @@ public final class ToyApp: App {
         case (.overview?, -1):
             keyboardBefore[.overview] = .transcript
             overview.leave(app: self)
-        case (.transcript?, -1):
+        case (.transcript?, -1), (.composer?, -1):
             guard reaches(.channelList, panes: panes) else { return false }
             transcript?.stopBrowsing()
             if !panes.isChannelListDocked { drawer = .channelList }
             if let openChannel { channelList.show(openChannel) }
             focus.current = .channelList
-        case (.transcript?, 1):
+        case (.transcript?, 1), (.composer?, 1):
             guard reaches(.overview, panes: panes) else { return false }
             transcript?.stopBrowsing()
             overview.enter(isDocked: panes.isOverviewDocked, app: self)

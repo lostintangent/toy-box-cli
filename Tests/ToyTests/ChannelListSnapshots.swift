@@ -126,6 +126,24 @@ struct ChannelListSnapshots {
         #expect(app.focus.current == .overview)
     }
 
+    /// From an empty composer, ← and → go to the list and the overview, as they do from the messages. With a draft
+    /// they move its caret, and `h` and `l` stay letters.
+    @Test func theArrowsLeaveAnEmptyComposer() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        app.focus.current = .composer
+        host.press(Key(.left))
+        #expect(app.focus.current == .channelList)
+        app.focus.current = .composer
+        host.press(Key(.right))
+        #expect(app.focus.current == .overview)
+        app.focus.current = .composer
+        host.type("hl")
+        host.press(Key(.left))
+        #expect(app.focus.current == .composer)
+        #expect(app.composer?.draft.text == "hl")
+    }
+
     /// The palette slides the list's drawer in before it opens over the frame, so nothing sits under it, and
     /// closing it gives the keyboard to the composer, as sliding the drawer in did.
     @Test func thePaletteTakesTheKeyboardFromTheDrawerAndGivesItBack() async throws {
