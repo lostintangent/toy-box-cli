@@ -8,27 +8,29 @@ import Testing
         let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "the list docked beside the request") {
-            $0.screen.contains("Channels") && $0.screen.contains("Needs your reply")
+            $0.screen.contains("Toy Box") && $0.screen.contains("Needs your reply")
         }
 
         // The composer has the keyboard, so the list folds away and the request takes the width.
         try await toy.terminal.resize(to: Size(columns: 58, rows: 30))
         try await toy.terminal.wait(for: "the request across the width, with no list") { screen in
-            !screen.screen.contains("Channels") && screen.screen.contains("Needs your reply")
+            !screen.screen.contains("Toy Box") && screen.screen.contains("Needs your reply")
                 && screen.screen.contains("Where should the shared library sit")
         }
 
-        // ⌃B slides the list in as a drawer, with its keys at the foot, until Esc closes it.
+        // ⌃B slides the list in as a drawer, and the status bar keeps Esc to close it.
         try await toy.terminal.press(Key("b", .control))
         try await toy.terminal.wait(for: "the list as a drawer at 58 columns") {
-            $0.screen.contains("Channels") && $0.text(ofRow: 29).contains("↑↓ move")
+            $0.screen.contains("Toy Box") && $0.text(ofRow: 29).contains("⎋ close")
         }
         try await toy.terminal.press(.escape)
-        try await toy.terminal.wait(for: "the drawer closed") { !$0.screen.contains("Channels") }
+        try await toy.terminal.wait(for: "the drawer closed") { !$0.screen.contains("Toy Box") }
         try await toy.terminal.press(Key("b", .control))
-        try await toy.terminal.wait(for: "the list as a drawer") { $0.screen.contains("Channels") }
+        try await toy.terminal.wait(for: "the list as a drawer") { $0.screen.contains("Toy Box") }
         try await toy.terminal.press(.up, .enter)
-        try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 0).contains("Release checklist") }
+        try await toy.terminal.wait(for: "Release checklist open") {
+            $0.text(ofRow: $0.size.rows - 1).contains("Release checklist")
+        }
         #expect(try await toy.terminal.quit() == 0)
     }
 
@@ -38,7 +40,7 @@ import Testing
         let server = try await DemoServer()
         let toy = try Toy([server.address], size: Size(columns: 58, rows: 30), insideTmux: true)
         try await toy.terminal.wait(for: "the request above tmux's status line") { screen in
-            screen.screen.contains("Needs your reply") && screen.text(ofRow: 28).contains("⏎ send")
+            screen.screen.contains("Needs your reply") && screen.text(ofRow: 28).contains("⇧⏎ new line")
                 && screen.text(ofRow: 29).hasPrefix("[0]")
         }
         try await toy.terminal.press(Key("1"))
@@ -47,10 +49,11 @@ import Testing
 
         try await toy.terminal.press(Key("b", .control), Key("b", .control))
         try await toy.terminal.wait(for: "the list as a drawer") {
-            $0.screen.contains("Channels") && $0.text(ofRow: 28).contains("↑↓ move")
+            $0.screen.contains("Toy Box") && $0.text(ofRow: 28).contains("↑↓ move")
         }
         try await toy.terminal.press(.up, .enter)
-        try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 0).contains("Release checklist") }
+        // tmux's status line takes the last row, so toy's is the one above it.
+        try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 28).contains("Release checklist") }
         #expect(try await toy.terminal.quit() == 0)
     }
 }

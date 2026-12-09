@@ -263,8 +263,8 @@ struct TranscriptTests {
         #expect(!host.screen.contains("1 of 3"))
     }
 
-    /// F2 shows only your messages, the agents' to you and your bookmarks, says so in the top bar, and leads the status
-    /// bar with the way back.
+    /// F2 shows only your messages, the agents' to you and your bookmarks, says so in the status bar after the
+    /// channel's name, and leads the keys with the way back.
     @Test func yourMessagesLeaveOutCoordinationAndSaySo() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)

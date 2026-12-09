@@ -68,10 +68,10 @@ extension ToyApp {
         return app.servers.shown.allSatisfy { $0.connection == .connected }
     }
 
-    /// The top bar's total and the status bar's words, then each server's section, its groups and their rows,
+    /// The status bar's total and its words, then each server's section, its groups and their rows,
     /// one to a line.
     func printed(now: Date) -> String {
-        var lines = ["? \(TopBar.Total(servers, open: openChannel).waiting) waiting · \(StatusBar.Summary(servers).words)"]
+        var lines = ["? \(StatusBar.Total(servers, open: openChannel).waiting) waiting · \(StatusBar.Summary(servers).words)"]
         for server in ChannelList.sections(servers, open: openChannel) {
             let connection = server.catalog.connection
             lines += ["", [server.name, connection.isFailing ? connection.word : nil, server.catalog.phase.message]

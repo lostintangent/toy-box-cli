@@ -213,7 +213,7 @@ struct ToyBench {
 
     static let deviceAttributes = Array("\u{1b}[c".utf8)
     static let deviceAttributesReply = Array("\u{1b}[?62;22c".utf8)
-    static let heading = Array("Channels".utf8)
+    static let heading = Array("filter".utf8)
 
     static func format(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(value < 1 ? 2 : 1))) }
 

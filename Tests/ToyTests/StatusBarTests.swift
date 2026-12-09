@@ -23,8 +23,11 @@ struct StatusBarTests {
         app.drawer = .channelList
         app.focus.current = .channelList
         let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
-        #expect(bar.hasSuffix("   ⎋ close"))
+        #expect(bar.contains("   ⎋ close   "))
         #expect(!bar.contains("⌃N new"))
+        // The toggles never drop.
+        #expect(bar.hasPrefix(" ◧ ⌃B   "))
+        #expect(bar.hasSuffix("⌃O □"))
     }
 
     /// Inside tmux, a key that's tmux's prefix is written twice, since tmux passes it on only when it's pressed twice.
@@ -35,7 +38,7 @@ struct StatusBarTests {
                             capabilities: Capabilities(colorDepth: .truecolor, tmux: tmux)) { app.body }
         app.focus.current = .channelList
         let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
-        #expect(bar.contains("⌃B⌃B hide"))
+        #expect(bar.hasPrefix(" ◧ ⌃B⌃B   "))
         #expect(bar.contains("⌃N new"))
     }
 }

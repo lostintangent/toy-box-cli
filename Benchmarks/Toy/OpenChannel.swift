@@ -21,11 +21,11 @@ extension ToyBench {
         let size = Size(columns: 140, rows: 40)
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data], size: size)
         let first = try await terminal.wait(for: "the open channel and who's working in it") { screen in
-            let topBar = topBar(of: screen)
-            return presence(of: screen) != nil && channels.contains { topBar.contains($0.name) }
+            let statusBar = statusBar(of: screen)
+            return presence(of: screen) != nil && channels.contains { statusBar.contains($0.name) }
         }
-        // The longest name the top bar holds, since one channel's name can hold another's.
-        let named = channels.filter { topBar(ofText: first).contains($0.name) }
+        // The longest name the status bar holds, since one channel's name can hold another's.
+        let named = channels.filter { statusBar(ofText: first).contains($0.name) }
         let channel = named.max { $0.name.count < $1.name.count }!.id
 
         // Each change alternates the count, so every run's frame differs from the one before it.
@@ -129,11 +129,11 @@ extension ToyBench {
         screen.split(separator: "\n").first { $0.contains(" is working") || $0.contains(" are working") }.map(String.init)
     }
 
-    /// The top bar's text without its spinners, which turn on their own.
-    static func topBar(of screen: TestTerminal) -> String { topBar(ofText: screen.text(ofRow: 0)) }
+    /// The status bar's text, which names the open channel, without its spinners, which turn on their own.
+    static func statusBar(of screen: TestTerminal) -> String { statusBar(ofText: screen.text(ofRow: screen.size.rows - 1)) }
 
-    static func topBar(ofText screen: String) -> String {
-        withoutSpinners(String(screen.split(separator: "\n", omittingEmptySubsequences: false).first ?? ""))
+    static func statusBar(ofText screen: String) -> String {
+        withoutSpinners(String(screen.split(separator: "\n", omittingEmptySubsequences: false).last ?? ""))
     }
 
     static func withoutSpinners(_ text: String) -> String {

@@ -12,15 +12,20 @@ extension ToyBench {
         let other = try await StandInServer(named: "studio", channels: 99, peers: [])
         let hub = try await StandInServer(named: "mini", channels: 98, peers: [server, other.address])
         let terminal = try PseudoTerminal(toy, arguments: [hub.address], environment: ["TOY_DATA": data])
-        try await terminal.wait(for: "three servers live") { $0.text(ofRow: $0.size.rows - 1).contains("3 servers") }
+        // The fixture's channels that need you count in the status bar once it's in, and the fixture and the other
+        // server are the hub's peers together, so the dot that says every server is connected means all three are.
+        try await terminal.wait(for: "three servers live") { screen in
+            let bar = statusBar(of: screen)
+            return bar.contains("●") && bar.contains("need")
+        }
 
         // ⌥N opens the next channel that needs you, which only the fixture's are.
         try await terminal.press(Key("n", .alt))
         let first = try await terminal.wait(for: "a fixture's channel that needs you") { screen in
-            channels.contains { topBar(of: screen).contains($0.name) }
+            channels.contains { statusBar(of: screen).contains($0.name) }
         }
-        // The longest name the top bar holds, since one channel's name can hold another's.
-        let channel = channels.filter { topBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
+        // The longest name the status bar holds, since one channel's name can hold another's.
+        let channel = channels.filter { statusBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
 
         var streamed = 0
         while streamed < 5_000 {

@@ -1,10 +1,11 @@
 import Starling
 import ToyBoxClient
+import ToyBoxKit
 
-/// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are,
-/// which drop from the end as the bar narrows. Under 25 rows it takes the top bar's place: while every server is
-/// connected, the open channel's tile and name follow the `●`, a click on them opens the overview, and its far end
-/// takes the top bar's total.
+/// The status bar, the frame's last row: the channel list's toggle, the connection and the open channel, the keys that
+/// matter where you are, which drop from the end as the bar narrows, what needs you across every server, and the
+/// overview's toggle. Each toggle pictures its pane beside its key, its half filled while the pane shows and an empty
+/// `□` while it's hidden, and a click does what the key does. The toggles never drop.
 struct StatusBar: View {
     let app: ToyApp
 
@@ -14,37 +15,66 @@ struct StatusBar: View {
 
     var body: some View {
         let summary = Summary(app.servers)
-        let isShort = Panes.isShort(rows: size.rows)
-        let channel = isShort && summary.connection == .connected ? app.openListedChannel : nil
-        let total = isShort ? TopBar.Total(app.servers, open: app.openChannel) : nil
-        let totalColumns = total.map { $0.columns(isCompact: true) > 0 ? $0.columns(isCompact: true) + 2 : 0 } ?? 0
+        let panes = Panes(columns: size.columns, widths: app.widths)
+        let channel = summary.connection == .connected ? app.openListedChannel : nil
+        let isYours = app.transcript?.filter == .yours
+        let total = Total(app.servers, open: app.openChannel)
+        let isCompact = size.columns < 100
+        let listKey = Glyphs.key("⌃B", tmux: capabilities.tmux)
+        let showsList = panes.isChannelListDocked ? !app.channelList.isHiddenWhenDocked : app.drawer == .channelList
+        let showsOverview = app.transcript != nil
+            && (panes.isOverviewDocked ? !app.overview.isHiddenWhenDocked : app.drawer == .overview)
+        // The list's toggle and three columns, and at the other end three columns, the total and three more, and the
+        // overview's toggle and its column.
+        let ends = 1 + 2 + ColumnWidth.of(listKey) + 3 + 3 + ColumnWidth.of("⌃O") + 3
+            + (total.waiting > 0 ? total.columns(isCompact: isCompact) + 3 : 0)
+        // While every server is connected the bar names none of them, however many there are.
+        let words = summary.connection == .connected && !app.servers.shown.isEmpty ? "" : summary.words
+        // The connection's mark and a column, then the channel's tile, a column and its name, or the servers' words.
+        let named = 2 + (channel.map { 4 + ColumnWidth.of($0.name) + (isYours ? 17 : 0) } ?? ColumnWidth.of(words))
         HStack(spacing: 0) {
             Text(" ")
+            toggle(showsList ? "◧" : "□", isShown: showsList, key: listKey, keyFirst: false)
+                .onTapGesture { app.channelList.toggle(isDocked: panes.isChannelListDocked, app: app) }
+            Text("   ")
             switch summary.connection {
             case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) ")
             case .connecting, .reconnecting: HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
             case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
             }
             if let channel {
-                // As in the top bar it stands in for, a click opens the overview.
+                // A click on the channel opens the overview, as ⌃O does.
                 HStack(spacing: 0) {
                     Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
                     Text(" \(Text(channel.name).bold())").lineLimit(1).truncationMode(.tail)
+                    if isYours {
+                        Text("  \(Text("⇄").foregroundStyle(theme.secondary)) Your Messages").lineLimit(1).truncationMode(.tail)
+                    }
                 }
-                .onTapGesture { app.overview.toggle(isDocked: Panes(columns: size.columns).isOverviewDocked, app: app) }
-            } else {
-                Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
+                .onTapGesture { app.overview.toggle(isDocked: panes.isOverviewDocked, app: app) }
+            } else if !words.isEmpty {
+                Text(words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                     .lineLimit(1).truncationMode(.tail)
             }
-            let named = channel.map { 4 + ColumnWidth.of($0.name) } ?? ColumnWidth.of(summary.words)
-            keys(fitting: size.columns - 4 - named - totalColumns)
+            keys(fitting: size.columns - ends - named)
             Spacer(minLength: 0)
-            if let total, totalColumns > 0 {
-                total.drawn(isCompact: true)
-                Text(" ")
+            if total.waiting > 0 {
+                total.drawn(isCompact: isCompact)
+                Text("   ")
             }
+            toggle(showsOverview ? "◨" : "□", isShown: showsOverview, key: "⌃O", keyFirst: true)
+                .onTapGesture { app.overview.toggle(isDocked: panes.isOverviewDocked, app: app) }
+            Text(" ")
         }
         .background(theme.panel)
+    }
+
+    /// A pane's toggle: its picture, in ink while the pane shows and in the secondary ink while it's hidden, beside
+    /// its key in bold.
+    private func toggle(_ picture: String, isShown: Bool, key: String, keyFirst: Bool) -> Text {
+        let picture = Text(picture).foregroundStyle(isShown ? .default : theme.secondary)
+        let key = Text(key).bold()
+        return keyFirst ? Text("\(key) \(picture)") : Text("\(picture) \(key)")
     }
 
     /// The keys that matter where you are: each key in bold ink and its word in the secondary ink, three columns
@@ -79,11 +109,13 @@ struct StatusBar: View {
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?) -> [(key: String, word: String)] {
         switch focused {
         case .channelList?, nil:
+            // The list's toggle shows ⌃B, so the keys leave it out.
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
-                + (panes.isChannelListDocked ? [("⌃B", "hide")] : [("⎋", "close")]) + [("⌃C", "quit")]
+                + (panes.isChannelListDocked ? [] : [("⎋", "close")]) + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "write")]
-        case .composer?: [("⏎", "send"), ("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
+        // Enter sends, which everyone knows, so it isn't listed.
+        case .composer?: [("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
@@ -116,6 +148,48 @@ extension StatusBar {
             case .connected: servers.count == 1 ? servers[0].name : summary.title
             case .connecting, .reconnecting: summary.status + "…"
             case .cannotConnect: summary.status
+            }
+        }
+    }
+}
+
+extension StatusBar {
+    /// What needs you across every server: the channels waiting for your reply. Archived channels keep asking, but the
+    /// total leaves them out, as every summary of the list does. Who's working is presence's to say.
+    struct Total: Equatable {
+        /// The channels waiting for your reply. One whose reply is on its way no longer counts.
+        let waiting: Int
+
+        init(_ servers: ChannelServers, open: ChannelTarget?) {
+            waiting = servers.shown.reduce(0) { total, catalog in
+                total + catalog.waitingRequests(openChannelIDs: catalog.openChannelIDs(open))
+                    .count { $0.channel.group != .archived }
+            }
+        }
+
+        /// The columns the total takes as `drawn(isCompact:)` draws it.
+        func columns(isCompact: Bool) -> Int {
+            waiting > 0 ? ColumnWidth.of("? \(waiting)\(words(isCompact: isCompact))") : 0
+        }
+
+        /// The total: `? 2 need you` in amber with its number in bold, or only `? 2` when compact, under 100 columns.
+        /// With nothing waiting it shows nothing.
+        func drawn(isCompact: Bool) -> some View { Drawn(waiting: waiting, words: words(isCompact: isCompact)) }
+
+        private func words(isCompact: Bool) -> String {
+            isCompact ? "" : waiting == 1 ? " needs you" : " need you"
+        }
+
+        private struct Drawn: View {
+            let waiting: Int
+            let words: String
+
+            @Environment(\.theme) private var theme
+
+            var body: some View {
+                if waiting > 0 {
+                    Text("\(Text("? \(waiting)").bold())\(words)").foregroundStyle(theme.waiting).lineLimit(1)
+                }
             }
         }
     }

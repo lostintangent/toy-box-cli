@@ -90,11 +90,11 @@ struct ChannelListTests {
         #expect(narrow.rows[narrow.index + 1].contains("▐L▌ +5"))
     }
 
-    @Test func theTopBarsTotalLeavesArchivedChannelsOut() async throws {
+    @Test func theTotalLeavesArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,
             channels: [channel("Plans", waiting: true), channel("Lisbon", group: .archived, waiting: true)]
         ))
-        #expect(TopBar.Total(app.servers, open: nil).waiting == 1)
+        #expect(StatusBar.Total(app.servers, open: nil).waiting == 1)
     }
 }

@@ -14,10 +14,10 @@ extension ToyBench {
         let channels = try await catalog(server)
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data])
         let first = try await terminal.wait(for: "the open channel") { screen in
-            channels.contains { topBar(of: screen).contains($0.name) }
+            channels.contains { statusBar(of: screen).contains($0.name) }
         }
-        // The longest name the top bar holds, since one channel's name can hold another's.
-        let channel = channels.filter { topBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
+        // The longest name the status bar holds, since one channel's name can hold another's.
+        let channel = channels.filter { statusBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
         let duration = Duration.seconds(5)
 
         // The fixture's channels share their members, so nobody working in this one leaves nobody working anywhere.

@@ -47,6 +47,8 @@ extension ChannelList {
         /// ⌃B: gives a docked list the keyboard, and hides it once it has it, or slides the drawer out and back.
         /// Hiding the list gives the keyboard back to the composer.
         func toggle(isDocked: Bool, app: ToyApp) {
+            // Only one drawer is out at a time, so the overview's slides back first.
+            if !isDocked && app.drawer == .overview { app.closeDrawer() }
             let hasKeyboard = [.channelList, .channelListFilter].contains(app.focus.current)
             let isShown = isDocked ? !isHiddenWhenDocked : app.drawer == .channelList
             guard isShown, hasKeyboard || !isDocked else {

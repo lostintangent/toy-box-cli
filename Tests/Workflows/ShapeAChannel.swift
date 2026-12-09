@@ -7,7 +7,8 @@ import Testing
 @Suite struct ShapeAChannel {
     @Test func createsAChannelAddsAnAgentEditsItsPurposeThenPinsAndArchivesIt() async throws {
         let server = try await DemoServer()
-        let toy = try Toy([server.address])
+        // Wide enough that the overview docks, leading with the channel's purpose.
+        let toy = try Toy([server.address], size: Size(columns: 200, rows: 50))
         try await toy.terminal.wait(for: "Needs your reply")
 
         try await toy.terminal.press(Key("n", .control))
@@ -16,7 +17,7 @@ import Testing
         try await toy.terminal.press(.tab)
         try await toy.terminal.type("Grow a shared garden.")
         try await toy.terminal.press(.enter)
-        try await toy.terminal.wait(for: "Garden open") { $0.text(ofRow: 0).contains("Garden") }
+        try await toy.terminal.wait(for: "Garden open") { $0.text(ofRow: $0.size.rows - 1).contains("Garden") }
         try await server.waitForCatalog("Garden, with its purpose") {
             $0.channel(named: "Garden")?.purpose == "Grow a shared garden."
         }
@@ -39,8 +40,8 @@ import Testing
         try await toy.terminal.press(Key("u", .control))
         try await toy.terminal.type("Grow a garden the whole team shares.")
         try await toy.terminal.press(.enter)
-        try await toy.terminal.wait(for: "the new purpose in the top bar") {
-            $0.text(ofRow: 0).contains("Grow a garden the whole team shares.")
+        try await toy.terminal.wait(for: "the new purpose leading the overview") {
+            $0.screen.contains("Grow a garden the whole team shares.")
         }
         try await server.waitForCatalog("Garden's new purpose") {
             $0.channel(named: "Garden")?.purpose == "Grow a garden the whole team shares."

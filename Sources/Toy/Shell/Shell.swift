@@ -1,9 +1,10 @@
 import Starling
 import ToyBoxKit
 
-/// The frame around a channel: the top bar, the channel list and the overview each docked beside the transcript or
-/// sliding over it as a drawer, and the status bar, with the palette and the keys over it when they're open. ⌃B hides
-/// the list and brings it back, and ⌃O does the same for the overview.
+/// The frame around a channel: the channel list and the overview each docked beside the transcript or sliding over it
+/// as a drawer, and the status bar under them, with the palette and the keys over it when they're open. There's no
+/// bar above, so the frame's first row is the panes' margin. ⌃B hides the list and brings it back, and ⌃O does the
+/// same for the overview, as the status bar's toggles do.
 struct Shell: View {
     let app: ToyApp
 
@@ -18,7 +19,6 @@ struct Shell: View {
         let store = app.transcript?.store
         let showsOverview = store != nil && !overview.isHiddenWhenDocked
         VStack(alignment: .leading, spacing: 0) {
-            if !Panes.isShort(rows: size.rows) { TopBar(app: app) }
             HStack(alignment: .top, spacing: 0) {
                 if panes.isChannelListDocked && !list.isHiddenWhenDocked {
                     ChannelList(app: app, width: panes.channelList, isDrawer: false)
@@ -58,10 +58,7 @@ struct Shell: View {
         }
         .onKeyPress { key in
             switch key {
-            case Key("b", .control):
-                // Only one drawer is out at a time, so the overview's slides back first.
-                if !panes.isChannelListDocked && app.drawer == .overview { app.closeDrawer() }
-                list.toggle(isDocked: panes.isChannelListDocked, app: app)
+            case Key("b", .control): list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
             case Key("k", .control): app.palette.toggle(app: app)
             case Key("n", .control): app.management.newChannel(app: app)
@@ -105,7 +102,7 @@ struct Shell: View {
                     app.composer?.reply(to: agent)
                     app.focus.current = .composer
                 }
-                // A row under the top bar, so a message scrolled half out of view isn't clipped against it.
+                // The frame's first row is a margin, as the panes' is.
                 ChannelTranscript(model: transcript, accent: accent, reply: reply).padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in

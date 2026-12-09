@@ -116,13 +116,22 @@ struct OverviewTests {
         #expect(!host.screen.contains("Copy Message"))
     }
 
-    /// A click on the channel in the top bar opens the overview, as ⌃O does.
-    @Test func aClickOnTheChannelOpensTheOverview() async throws {
+    /// A click on the status bar's channel, or on the overview's toggle at its far end, does what ⌃O does, and the
+    /// toggle pictures whether the overview shows.
+    @Test func theStatusBarOpensTheOverview() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
-        host.click(at: Point(column: 6, row: 0))
+        func bar() -> Substring { host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39] }
+        #expect(bar().hasSuffix("⌃O □"))
+        let channel = try #require(bar().range(of: "Launch site")).lowerBound.utf16Offset(in: bar())
+        host.click(at: Point(column: channel, row: 39))
         #expect(app.drawer == .overview)
         #expect(app.focus.current == .overview)
+        #expect(bar().hasSuffix("⌃O ◨"))
+        host.click(at: Point(column: 138, row: 39))
+        host.advance(by: .milliseconds(200))
+        #expect(app.drawer != .overview)
+        #expect(bar().hasSuffix("⌃O □"))
     }
 
     @Test func onlyOneDrawerIsOutAtATime() async throws {

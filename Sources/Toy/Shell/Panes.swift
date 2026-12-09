@@ -29,13 +29,14 @@ struct Panes {
     }
 
     /// Under 70 columns the transcript and what's around it go compact: the avatar column goes, presence and Find
-    /// say less, the top bar keeps only its numbers, and the margins narrow to one column.
+    /// say less, and the margins narrow to one column.
     static func isCompact(columns: Int) -> Bool { columns < 70 }
 
     /// The transcript's margin at each side, and presence's and the composer's: two columns, or one where compact.
     static func margin(columns: Int) -> Int { isCompact(columns: columns) ? 1 : 2 }
 
-    /// Under 25 rows the top bar folds into the status bar, and the composer gives up its tray and grows to 3 lines.
+    /// Under 25 rows the composer gives up its tray and grows to 3 lines, and the list and the overview's team drop the
+    /// blank rows between their entries.
     static func isShort(rows: Int) -> Bool { rows < 25 }
 
     /// The transcript's width, beside whichever panes show docked.

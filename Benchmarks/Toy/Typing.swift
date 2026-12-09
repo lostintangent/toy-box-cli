@@ -10,7 +10,7 @@ extension ToyBench {
     static func typing(_ toy: String, server: String, data: String, keys: Int) async throws -> [Measurement] {
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data])
         // toy lands on a channel with its composer taking the keyboard.
-        try await terminal.wait(for: "the composer's keys") { $0.text(ofRow: $0.size.rows - 1).contains("⏎ send") }
+        try await terminal.wait(for: "the composer's keys") { $0.text(ofRow: $0.size.rows - 1).contains("⇧⏎ new line") }
         try await terminal.type("s")
         try await terminal.wait(for: "the draft “s”") { draft(on: $0) == "s" }
 
