@@ -70,7 +70,7 @@ struct Composer: View {
             let width = max(1, columns - 4)
             let removes = focus.current == .composer && model.cursor == 0
             let chips = attachments.map { (attachment: $0, width: min(width, Self.chipWidth($0))) }
-            let rows = Self.wrapped(chips.map(\.width) + (removes ? [Self.removeWidth] : []), within: width)
+            let rows = Chips.lines(chips.map(\.width) + (removes ? [Self.removeWidth] : []), within: width)
             ForEach(rows.indices, id: \.self) { row in
                 HStack(spacing: 2) {
                     ForEach(rows[row], id: \.self) { index in
@@ -107,22 +107,6 @@ struct Composer: View {
     }
 
     private static let removeWidth = ColumnWidth.of("⌫ remove")
-
-    /// The indices of items of these widths in rows no wider than `width`, two columns apart.
-    static func wrapped(_ widths: [Int], within width: Int) -> [[Int]] {
-        var rows: [[Int]] = []
-        var used = 0
-        for (index, itemWidth) in widths.enumerated() {
-            if let last = rows.indices.last, used + 2 + itemWidth <= width {
-                rows[last].append(index)
-                used += 2 + itemWidth
-            } else {
-                rows.append([index])
-                used = itemWidth
-            }
-        }
-        return rows
-    }
 
     /// The web's words for what to write, naming the lead while a request waits on you.
     private var placeholder: String {

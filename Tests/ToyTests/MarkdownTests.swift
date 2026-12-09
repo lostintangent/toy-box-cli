@@ -11,7 +11,7 @@ import TranscriptKit
                               depth: .truecolor)
 
     private func host(_ source: String, columns: Int, rows: Int) -> TestHost {
-        let markdown = MessageText.markdown(source, agents: [], theme: theme)
+        let markdown = Markdown(source, agents: [], theme: theme)
         return TestHost(size: Size(columns: columns, rows: rows)) { markdown }
     }
 

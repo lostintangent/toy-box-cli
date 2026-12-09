@@ -1,0 +1,41 @@
+import Starling
+
+/// Chips on the raise, each a space wider than its label at both ends, flowing onto as many lines as `width` needs,
+/// two columns apart: a request's quick replies and a message's reactions.
+struct Chips: View {
+    let labels: [Text]
+    /// Each label's columns, without its spaces.
+    let widths: [Int]
+    let width: Int
+    let theme: Theme
+
+    var body: some View {
+        let lines = Self.lines(widths.map { $0 + 2 }, within: width)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(lines.indices, id: \.self) { line in
+                HStack(spacing: 2) {
+                    ForEach(lines[line], id: \.self) { index in
+                        Text(" \(labels[index]) ").background(theme.raise).lineLimit(1)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The indices of items this many columns wide on lines no wider than `width`, two columns apart, as chips and
+    /// the draft's attachments flow. An item wider than a line has one to itself.
+    static func lines(_ widths: [Int], within width: Int) -> [[Int]] {
+        var lines: [[Int]] = []
+        var used = 0
+        for (index, itemWidth) in widths.enumerated() {
+            if let last = lines.indices.last, used + 2 + itemWidth <= width {
+                lines[last].append(index)
+                used += 2 + itemWidth
+            } else {
+                lines.append([index])
+                used = itemWidth
+            }
+        }
+        return lines
+    }
+}

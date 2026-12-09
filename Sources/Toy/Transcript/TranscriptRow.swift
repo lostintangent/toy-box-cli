@@ -81,6 +81,11 @@ struct TranscriptRow: View, Equatable {
                 && lhs.find?.current == rhs.find?.current
         }
 
+        /// A message's reactions, with the looking and working ones agents' statuses put on it.
+        func reactions(for message: ChannelMessage) -> [ChannelReactionGroup] {
+            ChannelReactionGroup.groups(for: message, agents: agents, statusReactions: statusReactions[message.sequence] ?? [])
+        }
+
         /// A message's time of day, as its header shows it.
         func time(of message: ChannelMessage) -> String {
             (try? Date(message.timestamp, strategy: .iso8601)).map { Times.time($0, calendar: calendar) } ?? ""
@@ -88,13 +93,13 @@ struct TranscriptRow: View, Equatable {
 
         /// How Find marks a message's matches: the current one in bold on the accent, and the rest on the selection's
         /// fill.
-        func highlight(_ message: ChannelMessage) -> MessageText.Highlight? {
+        func highlight(_ message: ChannelMessage) -> Markdown.Highlight? {
             guard let find, find.matches.contains(message.sequence) else { return nil }
             guard message.sequence == find.current else {
-                return MessageText.Highlight(query: find.query, background: theme.selection)
+                return Markdown.Highlight(query: find.query, background: theme.selection)
             }
             let (fill, ink) = theme.onAccent(accent)
-            return MessageText.Highlight(query: find.query, background: fill, foreground: ink, isBold: true)
+            return Markdown.Highlight(query: find.query, background: fill, foreground: ink, isBold: true)
         }
     }
 
@@ -153,17 +158,6 @@ private struct DividerLine: View {
     }
 }
 
-/// A light line across whatever space it's offered, one row tall.
-struct Rule: View {
-    var body: some View {
-        Canvas { region in
-            _ = region.draw(String(repeating: "─", count: max(0, region.size.columns)), at: Point(column: 0, row: 0))
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 1)
-    }
-}
-
 /// One message of an agent's run. The run's first has the agent's tile in the avatar column and a header with
 /// their name, who it's to and the time. A later one has a header only when who it's to changes.
 private struct AgentEntry: View {
@@ -216,8 +210,7 @@ private struct AgentEntry: View {
         if entry.collapsible, !isExpanded, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
             MessageParts.Collapsed(lines: lines, context: context)
         } else {
-            MessageText.markdown(entry.body, agents: context.agents, theme: context.theme,
-                                 highlight: context.highlight(entry.message))
+            Markdown(entry.body, agents: context.agents, theme: context.theme, highlight: context.highlight(entry.message))
                 .frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
         }
     }
@@ -228,8 +221,7 @@ private struct AgentEntry: View {
         if let attachments = message.attachments, !attachments.isEmpty {
             MessageParts.Attachments(attachments: attachments, isSelected: isSelected, context: context)
         }
-        let reactions = ChannelReactionGroup.groups(for: message, agents: context.agents,
-                                                    statusReactions: context.statusReactions[message.sequence] ?? [])
+        let reactions = context.reactions(for: message)
         if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
     }
 
@@ -274,15 +266,12 @@ private struct YourMessage: View {
 
     var body: some View {
         let theme = context.theme
-        let reactions = message.map {
-            ChannelReactionGroup.groups(for: $0, agents: context.agents,
-                                        statusReactions: context.statusReactions[$0.sequence] ?? [])
-        } ?? []
+        let reactions = message.map(context.reactions) ?? []
         VStack(alignment: .trailing, spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                MessageText.markdown(text, agents: context.agents, theme: theme,
-                                     highlight: message.flatMap(context.highlight)).padding(.horizontal, 1)
+                Markdown(text, agents: context.agents, theme: theme, highlight: message.flatMap(context.highlight))
+                    .padding(.horizontal, 1)
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
             if let attachments = message?.attachments, !attachments.isEmpty {

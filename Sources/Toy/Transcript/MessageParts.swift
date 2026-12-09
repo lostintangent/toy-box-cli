@@ -23,12 +23,12 @@ extension MessageParts {
             let width = max(1, context.textWidth - 4)
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
-                MessageText.markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message))
+                Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message))
                 Text(" ")
                 if !replies.isEmpty {
                     Chips(labels: replies.enumerated().map { index, label in
                         Text("\(Text("\(index + 1)").bold().foregroundStyle(theme.waiting)) \(label)")
-                    }, widths: replies.enumerated().map { "\($0.offset + 1) \($0.element)".count + 2 }, width: width,
+                    }, widths: replies.enumerated().map { ColumnWidth.of("\($0.offset + 1) \($0.element)") }, width: width,
                           theme: theme)
                     Text(replies.count == 1 ? "Press 1, or type a reply" : "Press 1–\(replies.count), or type a reply")
                         .foregroundStyle(theme.secondary)
@@ -37,50 +37,7 @@ extension MessageParts {
             }
             .padding(.horizontal, 2)
             .background(theme.request)
-            .overlay(alignment: .leading) {
-                Canvas { region in
-                    for row in 0..<region.size.rows { _ = region.draw("▎", at: Point(column: 0, row: row)) }
-                }
-                .foregroundStyle(theme.requestEdge)
-                .frame(width: 1)
-            }
-        }
-    }
-
-    /// Chips on the raise, each a space wider than its label at both ends, flowing onto as many lines as `width`
-    /// needs, two columns apart.
-    struct Chips: View {
-        let labels: [Text]
-        /// Each chip's width, its label and its two spaces.
-        let widths: [Int]
-        let width: Int
-        let theme: Theme
-
-        var body: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(lines.indices, id: \.self) { line in
-                    HStack(spacing: 2) {
-                        ForEach(lines[line], id: \.self) { index in
-                            Text(" \(labels[index]) ").background(theme.raise).lineLimit(1)
-                        }
-                    }
-                }
-            }
-        }
-
-        /// The chips on each line, by index.
-        private var lines: [[Int]] {
-            var lines: [[Int]] = [[]]
-            var used = 0
-            for (index, chip) in widths.enumerated() {
-                if !lines[lines.count - 1].isEmpty, used + 2 + chip > width {
-                    lines.append([])
-                    used = 0
-                }
-                used += (lines[lines.count - 1].isEmpty ? 0 : 2) + chip
-                lines[lines.count - 1].append(index)
-            }
-            return lines
+            .overlay(alignment: .leading) { Bar("▎").foregroundStyle(theme.requestEdge) }
         }
     }
 
@@ -99,7 +56,11 @@ extension MessageParts {
                 let more = group.agents.count > 3 ? Text(" +\(group.agents.count - 3)").foregroundStyle(theme.secondary) : Text("")
                 return Text("\(group.presentation.emoji) \(initials)\(more)")
             }
-            let widths = groups.map { 2 + 1 + min(3, $0.agents.count) + ($0.agents.count > 3 ? 3 : 0) + 2 }
+            // Measured as the label's own characters, so a wide initial or a two-digit count lays out right.
+            let widths = groups.map { group in
+                ColumnWidth.of(group.presentation.emoji + " " + group.agents.prefix(3).map { Tile.initial(of: $0.name) }.joined()
+                               + (group.agents.count > 3 ? " +\(group.agents.count - 3)" : ""))
+            }
             Chips(labels: labels, widths: widths, width: min(TranscriptRow.readingWidth, context.width), theme: theme)
         }
     }
