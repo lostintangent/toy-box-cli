@@ -51,6 +51,7 @@ const SIZES = [
   { id: "laptop", label: "140×42", cols: 140, rows: 42 },
   { id: "split", label: "96×40", cols: 96, rows: 40 },
   { id: "phone", label: "58×34", cols: 58, rows: 34 },
+  { id: "pocket", label: "50×40", cols: 50, rows: 40 },
   { id: "classic", label: "80×24", cols: 80, rows: 24 },
 ];
 
@@ -364,6 +365,25 @@ function tile(g, x, y, who, surface, T, fade = 1, rows = 1) {
   g.put(x, y, "▐", { fg: fill, bg: surface, tile: "edge" }); g.put(x + 1, y, who.initial, { fg: ink, bg: fill, b: true, tile: true }); g.put(x + 2, y, "▌", { fg: fill, bg: surface, tile: "edge" });
   return x + 3;
 }
+// Up to three of who's working, as the iPhone's AgentAvatarStack draws them, the first in front. It takes two
+// columns for each and one more. Images draw it as one picture, centered in those columns. Tiles keep the first whole
+// and tuck each later one behind the one before it, a half cell apart: ▐A▌I▌K▌.
+function stack(g, x, y, whos, surface, T) {
+  const cols = 2 * whos.length + 1;
+  if (avatarsDrawn()) {
+    const p = { id: "stack:" + whos.map((w) => w.name).join(","), stack: whos, x, y, rows: 1, visible: 1, cols, alpha: 1, surface };
+    g.placements.push(p);
+    for (let k = 0; k < cols; k++) { const c = g.at(x + k, y); if (!c) continue; c.ch = " "; c.fg = undefined; c.bg = surface; c.img = p; c.imgPart = k + ",0"; }
+    return x + cols;
+  }
+  whos.forEach((who, i) => {
+    const fill = who.fill || mix(surface, "#06b6d4", 0.15), ink = who.fill ? who.ink : T.dark ? "#67e8f9" : "#0e7490";
+    if (i === 0) g.put(x, y, "▐", { fg: fill, bg: surface, tile: "edge" });
+    g.put(x + 1 + 2 * i, y, who.initial, { fg: ink, bg: fill, b: true, tile: true });
+    g.put(x + 2 + 2 * i, y, "▌", { fg: fill, bg: surface, tile: "edge" });
+  });
+  return x + cols;
+}
 // A channel's avatar is a rounded square of its fill with its mark, as ChannelMark draws it.
 const channelAvatar = (c) => ({ name: c.name, initial: c.name[0], fill: c.fill, ink: "#ffffff", mark: c.mark, shape: "square" });
 // Where a person is a detail rather than a row's head, the initial alone in their color stands in.
@@ -478,19 +498,18 @@ function drawChannelList(g, L, T) {
         g.hline(x0 + 6, y, 12 - k * 2, ph, "▀"); g.hline(x0 + iw - 5, y, 4, ph, "▀"); g.hline(x0 + 6, y + 1, 8 + k * 2, ph, "▀"); y += 2; }
       return;
     }
-    let group = null;
+    // Pinned channels come first, then the rest by their latest activity, with no headings. A pin before the time
+    // marks a pinned one, as the Apple apps' pin.fill does.
     CHANNELS.forEach((c, i) => {
       if (c.server !== server || y > L.bottom - 4) return;
-      const groups = new Set(CHANNELS.filter((x) => x.server === server).map((x) => x.group));
-      // Pinned keeps its heading whenever a server has pinned channels, and Recent shows only under it, as on the web.
-      if (c.group !== group && (groups.size > 1 || c.group === "Pinned")) { group = c.group; g.text(x0 + 2, y, group, { fg: T.secondary, bg: T.panel }); y++; }
       // The open channel has the selection's fill. The cursor, while the list has focus, is the accent bar.
       const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : T.panel;
       g.fill(x0, y, iw, 2, bg); if (cursor) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
       tile(g, x0 + 2, y, channelAvatar(c), bg, T, 1, 2);
       const strong = c.attention === "waiting" || c.attention === "unread";
-      g.text(x0 + 6, y, clip(c.name, iw - 7 - len(c.time) - 1), { fg: T.fg, bg, b: strong, u: open && (S.depth === "16" || S.depth === "none") });
-      g.text(x0 + iw - 1 - len(c.time), y, c.time, { fg: T.secondary, bg });
+      const pinned = c.group === "Pinned", stamp = (pinned ? "⍒ " : "") + c.time;
+      g.text(x0 + 6, y, clip(c.name, iw - 7 - len(stamp) - 1), { fg: T.fg, bg, b: strong, u: open && (S.depth === "16" || S.depth === "none") });
+      g.text(x0 + iw - 1 - len(stamp), y, stamp, { fg: T.secondary, bg });
       let ax = x0 + iw - 2;
       const att = attentionGlyph(open ? (c.attention === "waiting" && S.waitingTotal < 2 ? null : c.attention === "waiting" ? "waiting" : null) : c.attention, T);
       if (att) { g.text(ax, y + 1, att[0], { fg: att[1], bg, b: true }); ax -= 2; }
@@ -820,8 +839,7 @@ function drawPresence(g, L, T, x, y, w, compact) {
   const working = Object.entries(S.status).filter(([, s]) => s.state === "working");
   if (!working.length) return;
   const end = x + w;
-  for (const [id] of working) x = g.text(x, y, spinner(), { fg: T.mark(AGENTS[id].fill) });
-  x += 1;
+  x = stack(g, x, y, working.slice(0, 3).map(([id]) => AGENTS[id]), T.bg, T) + 1;
   x = shimmer(g, x, y, whoIsWorking(working.map(([id]) => AGENTS[id].name)), T.secondary, T.fg, end - x);
   const text = working.length === 1 && working[0][1].text;
   if (compact || !text || end - x < 14) return;
@@ -849,14 +867,9 @@ function drawComposer(g, L, T, x, y, w, fieldLines) {
   const focused = S.focus === "composer" && !S.layer;
   const edge = { fg: focused ? T.accent : T.rule };
   const h = fieldLines + 2; g.box(x, y, w, h, edge);
-  // The tray rides the top edge: the newest artifact, the tasks' progress and the preview.
-  if (!L.short) {
-    let tx = x + 2; const sep = () => { tx = g.text(tx, y, "─", edge); };
-    const item = (segs) => { if (tx + segLen(segs) + 3 > x + w - 2) return; tx = g.text(tx, y, " ", {}); tx = g.segs(tx, y, segs); tx = g.text(tx, y, " ", {}); sep(); };
-    item([["▤ ", { fg: T.secondary }], ["Hero directions", { fg: T.fg }], [" +1", { fg: T.secondary }]]);
-    item([["Tasks ", { fg: T.secondary }], ["1/5", { fg: T.fg }], ...(w > 70 ? [[" +686", { fg: T.added }], [" −59", { fg: T.removed }]] : [])]);
-    if (w > 70) item([["localhost:5173", { fg: T.link, u: true }]]);
-  }
+  // The tray rides the top edge. The tasks hold its far corner, as "? Input needed" holds the bottom's, and the
+  // newest artifact and the preview take the rest from the left. Each words sit one space in from the corners.
+  if (!L.short) drawTray(g, T, x, y, w, edge);
   const iw = w - 4;
   // Pictures attached to the draft sit inside the field above it, as the transcript's file chips, side by side.
   const chips = S.draftAttachments || [];
@@ -882,6 +895,26 @@ function drawComposer(g, L, T, x, y, w, fieldLines) {
   g.text(ax, y + h - 1, " ", {});
   if (REQUEST.request === "pending") { const s = [[" ", {}], ["? Input needed", { fg: T.waiting }], [" ", {}]]; g.segs(x + w - 2 - segLen(s), y + h - 1, s); }
   if (focused) drawMentionMenu(g, T, x, y, w);
+}
+// What fits on the top edge, giving up in this order until it does: the tasks' diff, the preview, the artifact's
+// title down to 16 columns, then the artifact. The preview and the tasks show whole or not at all.
+function drawTray(g, T, x, y, w, edge) {
+  const title = "Hero directions", more = [[" +1", { fg: T.secondary }]];
+  const artifact = (cut) => [["▤ ", { fg: T.secondary }], [cut, { fg: T.fg }], ...more];
+  const preview = [["localhost:5173", { fg: T.link, u: true }]];
+  const tasks = (diff) => [["Tasks ", { fg: T.secondary }], ["1/5", { fg: T.fg }], ...(diff ? [[" +686", { fg: T.added }], [" −59", { fg: T.removed }]] : [])];
+  const width = (left, right) => (right ? segLen(right) + 2 : 0) + left.reduce((n, segs) => n + segLen(segs) + 3, 0) + 1;
+  const room = w - 2;
+  const tries = [[[artifact(title), preview], tasks(true)], [[artifact(title), preview], tasks(false)], [[artifact(title)], tasks(false)]];
+  let pick = tries.find(([l, r]) => width(l, r) <= room);
+  if (!pick) {
+    const spare = room - width([artifact("")], tasks(false));
+    pick = spare >= Math.min(16, len(title)) ? [[artifact(clip(title, spare))], tasks(false)] : width([], tasks(false)) <= room ? [[], tasks(false)] : [[], null];
+  }
+  const [left, right] = pick;
+  let tx = x + 1;
+  for (const segs of left) { tx = g.text(tx, y, " ", {}); tx = g.segs(tx, y, segs); tx = g.text(tx, y, " ", {}); tx = g.text(tx, y, "─", edge); }
+  if (right) { const rx = x + w - 1 - segLen(right) - 2; g.text(rx, y, " ", {}); g.segs(rx + 1, y, right); g.text(rx + 1 + segLen(right), y, " ", {}); }
 }
 function drawMentionMenu(g, T, x, y, w) {
   const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (!m) return;
@@ -1113,7 +1146,7 @@ function drawSheet(g, L, T) {
   y = col(2, y + 1, "Status", [[spinner(), "Working", { fg: T.mark(AGENTS.ada.fill) }], ["⋯", "Working, reduced motion", { fg: T.mark(AGENTS.ada.fill) }], ["◷", "Waiting, with its wait", { fg: T.secondary }], ["!", "Error", { fg: T.error, b: true }]]);
   y = col(2, y + 1, "Connection", [["●", "Connected", { fg: T.finished }], [spinner(), "Connecting, reconnecting", { fg: T.secondary }], ["!", "Can't connect", { fg: T.error, b: true }]]);
   let y2 = col(34, 1, "Tasks", [["✓", "Done", { fg: T.finished, b: true }], ["◐", "In progress", { fg: T.secondary, b: true }], ["!", "Blocked", { fg: T.error, b: true }], ["○", "Pending", { fg: T.secondary, b: true }]]);
-  y2 = col(34, y2 + 1, "Things", [["▤", "An artifact or file", { fg: T.link }], ["◷", "A routine, a time", { fg: T.secondary }], ["+", "Joined, add", { fg: T.secondary }], ["−", "Left, removed", { fg: T.secondary }], ["✎", "Renamed, edited", { fg: T.secondary }], ["▸", "Collapsed", { fg: T.secondary }], ["⚑", "Bookmarked", { fg: T.unread }]]);
+  y2 = col(34, y2 + 1, "Things", [["▤", "An artifact or file", { fg: T.link }], ["◷", "A routine, a time", { fg: T.secondary }], ["+", "Joined, add", { fg: T.secondary }], ["−", "Left, removed", { fg: T.secondary }], ["✎", "Renamed, edited", { fg: T.secondary }], ["▸", "Collapsed", { fg: T.secondary }], ["⚑", "Bookmarked", { fg: T.unread }], ["⍒", "Pinned", { fg: T.secondary }]]);
   let y3 = col(66, 1, "Marks", [["▌", "Selection, focus", { fg: T.accent }], ["▎", "A request's edge", { fg: T.requestEdge }], ["█▊▌▎", "Progress", { fg: T.finished }], ["╭─╮", "The field", { fg: T.accent }], ["→", "Who it's to", { fg: T.secondary }]]);
   y3 = col(66, y3 + 1, "Keys", [["⌃", "Control", { fg: T.fg, b: true }], ["⌥", "Option", { fg: T.fg, b: true }], ["⇧", "Shift", { fg: T.fg, b: true }], ["⏎", "Return", { fg: T.fg, b: true }], ["⎋", "Escape", { fg: T.fg, b: true }]]);
   // Avatars: agents, a channel, no avatar, a removed agent, and reactions.
@@ -1223,11 +1256,11 @@ function drawAvatar(p, T, g) {
   const { who, x, y, rows, visible } = p;
   const bx = x * cellW, by = y * cellH, bw = 3 * cellW, bh = rows * cellH;
   const side = rows === 2 ? Math.min(bw, bh) - cellW / 2 : cellH - 2;
-  const cx = bx + bw / 2, cy = by + bh / 2, r = side / 2;
+  const [cx, cy] = p.at ?? [bx + bw / 2, by + bh / 2], r = side / 2;
   // Only the cells that still hold the image show it, so anything drawn over them covers it, as with text.
-  ctx.save(); ctx.beginPath();
-  for (let rr = 0; rr < visible; rr++) for (let k = 0; k < 3; k++) { const c = g.at(x + k, y + rr); if (c && c.img === p) ctx.rect((x + k) * cellW, (y + rr) * cellH, cellW, cellH); }
-  ctx.clip();
+  ctx.save();
+  if (g) { ctx.beginPath(); for (let rr = 0; rr < visible; rr++) for (let k = 0; k < (p.cols ?? 3); k++) { const c = g.at(x + k, y + rr); if (c && c.img === p) ctx.rect((x + k) * cellW, (y + rr) * cellH, cellW, cellH); } ctx.clip(); }
+  if (p.stack) { drawStack(p, T); ctx.restore(); return; }
   ctx.globalAlpha = p.alpha;
   ctx.beginPath();
   if (p.who.shape === "square") ctx.roundRect(cx - r, cy - r, side, side, side * 0.26); else ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1246,12 +1279,23 @@ function drawAvatar(p, T, g) {
   }
   ctx.restore();
 }
+// The iPhone's stack: faces h − 2 pixels across, each overlapping the one before by a fifth of a face, with a gap
+// 7.5% of a face cut around the one in front so the surface shows through.
+function drawStack(p, T) {
+  const side = cellH - 2, r = side / 2, step = side * 0.8, gap = side * 0.075, n = p.stack.length;
+  const x0 = p.x * cellW + (p.cols * cellW - (side + step * (n - 1))) / 2 + r, cy = p.y * cellH + cellH / 2;
+  for (let i = n - 1; i >= 0; i--) {
+    const cx = x0 + step * i;
+    if (i < n - 1) { ctx.beginPath(); ctx.arc(cx, cy, r + gap, 0, Math.PI * 2); ctx.fillStyle = p.surface || T.bg; ctx.fill(); }
+    drawAvatar({ who: p.stack[i], x: 0, y: 0, rows: 1, visible: 0, alpha: p.alpha, surface: p.surface, at: [cx, cy] }, T, null);
+  }
+}
 function paint(g, T) {
   const t0 = performance.now(); let changed = 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = "middle";
   const keys = g.c.map(key);
   // An image whose cells changed repaints all of them, then draws once over them.
-  const cellsOf = (p) => { const out = []; for (let r = 0; r < p.visible; r++) for (let k = 0; k < 3; k++) { const i = (p.y + r) * g.cols + p.x + k; if (g.c[i] && g.c[i].img === p) out.push(i); } return out; };
+  const cellsOf = (p) => { const out = []; for (let r = 0; r < p.visible; r++) for (let k = 0; k < (p.cols ?? 3); k++) { const i = (p.y + r) * g.cols + p.x + k; if (g.c[i] && g.c[i].img === p) out.push(i); } return out; };
   const dirty = g.placements.filter((p) => cellsOf(p).some((i) => !prev || prev[i] !== keys[i]));
   const force = new Set(dirty.flatMap(cellsOf));
   for (let y = 0; y < g.rows; y++) for (let x = 0; x < g.cols; x++) {
