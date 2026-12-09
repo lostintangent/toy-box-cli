@@ -86,6 +86,19 @@ struct TranscriptTests {
         #expect(host.screen.contains("preview prop under 90 characters"))
     }
 
+    /// A click on a shared artifact's title opens it in the reader, as each title on the Mac is a link.
+    @Test func aClickOnASharedArtifactOpensItInTheReader() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        for _ in 0..<10 where !host.screen.contains("Pixel shared Hero directions") { host.press(Key(.pageUp)) }
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.firstIndex { $0.contains("Pixel shared Hero directions") })
+        let title = try #require(rows[row].range(of: "directions"))
+        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<title.lowerBound])), row: row))
+        #expect(app.reader.session.artifact?.id == "hero")
+        #expect(app.focus.current == .reader)
+    }
+
     /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.
     @Test func sendingGoesToTheLatest() async throws {
         let app = try await Studio.app()

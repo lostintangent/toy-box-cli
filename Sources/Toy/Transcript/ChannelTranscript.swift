@@ -17,6 +17,8 @@ struct ChannelTranscript: View {
     let view: ((ChannelMessage, Int) -> Void)?
     /// Sends the quick reply at an index as the answer to the waiting request.
     let answer: (ChannelMessage, Int) -> Void
+    /// Opens a shared artifact in the reader.
+    let read: (ChannelArtifact) -> Void
 
     @Environment(\.theme) private var theme
 
@@ -28,7 +30,7 @@ struct ChannelTranscript: View {
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
-                                            answer: { answer($0, $1) }, answering: model.answering)
+                                            read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering)
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },

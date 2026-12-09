@@ -34,9 +34,12 @@ struct StatusBar: View {
         // The connection's mark and a column, then the channel's tile, a column and its name, or the servers' words.
         let named = 2 + (channel.map { 4 + ColumnWidth.of($0.name) + (isYours ? 17 : 0) } ?? ColumnWidth.of(words))
         HStack(spacing: 0) {
-            Text(" ")
-            toggle(showsList ? "◧" : "□", isShown: showsList, key: listKey, keyFirst: false)
-                .onTapGesture { app.channelList.showOrHide(isDocked: panes.isChannelListDocked, app: app) }
+            // The corner cell counts as the toggle, so a click flung at the corner lands on it.
+            HStack(spacing: 0) {
+                Text(" ")
+                toggle(showsList ? "◧" : "□", isShown: showsList, key: listKey, keyFirst: false)
+            }
+            .onTapGesture { app.channelList.showOrHide(isDocked: panes.isChannelListDocked, app: app) }
             Text("   ")
             switch summary.connection {
             case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) ")
@@ -92,7 +95,7 @@ struct StatusBar: View {
         // In the overview and the list, Enter's word says what it does on the row you're on.
         let enter = switch app.focus.current {
         case .overview?: app.overview.enterWord(app: app)
-        case .channelList?: app.channelList.enterWord
+        case .channelList?: app.channelList.enterWord(app: app)
         default: String?.none
         }
         // Browsing names what the message you're on has: pictures to view, and an agent to reply to.

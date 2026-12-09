@@ -105,8 +105,10 @@ extension ChannelList {
 
         /// What Enter does on the cursor's line, as the status bar names it: opens a channel, or folds or opens a
         /// server's section or its Archived row, the Mac's Hide and Show.
-        var enterWord: String {
-            switch cursor {
+        func enterWord(app: ToyApp) -> String {
+            let sections = ChannelList.sections(app.servers, open: app.openChannel, filter: filter ?? "", folded: folded,
+                                                openArchives: openArchives)
+            return switch ChannelList.cursor(cursor, in: sections, isFiltering: filter != nil) {
             case .server(let server)?: folded.contains(server) ? "show" : "hide"
             case .archived(let server)?: openArchives.contains(server) ? "hide" : "show"
             default: "open"

@@ -83,6 +83,24 @@ struct ChannelListTests {
         #expect(host.statusBar.contains("⏎ hide"))
     }
 
+    /// When the open channel is folded away, the cursor starts on the Archived row or the server's heading that holds
+    /// it, so it always shows, and the status bar says what Enter does there.
+    @Test func theCursorFindsTheOpenChannelFoldedAway() async throws {
+        let app = try await live(ChannelCatalog(lead: FakeServer.lead,
+                                                channels: [channel("Plans"), channel("Lisbon", group: .archived)]))
+        let catalog = try #require(app.servers.catalogs.first)
+        app.open(try #require(catalog.target("lisbon")))
+        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
+        app.focus.current = .channelList
+        func line(_ text: String) -> Substring? { host.screen.split(separator: "\n").first { $0.contains(text) } }
+        #expect(line("Archived 1")?.hasPrefix("▌") == true)
+        #expect(host.statusBar.contains("⏎ show"))
+        app.channelList.folded = [catalog.api.baseURL]
+        #expect(line("Studio")?.hasPrefix("▌") == true)
+        host.press(Key(.enter))
+        #expect(line("Plans") != nil)
+    }
+
     /// Who's working stacks up to three faces with how many more, and gives up faces, never the purpose's 10
     /// columns, as the list narrows. A blank row follows each channel.
     @Test func whoIsWorkingStacksAndGivesUpFacesAsTheListNarrows() async throws {

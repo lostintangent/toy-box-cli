@@ -20,7 +20,7 @@ struct ViewerTests {
         #expect(host.statusBar.contains("v view") || size.columns < 100)
         host.press(Key("v"))
         #expect(app.focus.current == .viewer)
-        #expect(host.screen.contains("hero-directions.png · "))
+        #expect(host.screen.contains("hero-directions.png"))
         #expect(host.statusBar.contains("o open"))
         #expect(!host.statusBar.contains("pictures"))
         // Once the frame under the panel has dimmed.
@@ -57,6 +57,19 @@ struct ViewerTests {
         host.press(Key("v"))
         #expect(app.viewer.shown == nil)
         #expect(transcript.selected == "message-31")
+    }
+
+    /// Where the header runs short, the time goes before which picture it is, since at 58 columns the status bar has
+    /// no room for `←→ pictures`.
+    @Test func aNarrowHeaderKeepsWhichPictureItIs() async throws {
+        let app = try await gallery()
+        let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
+        browse(to: "message-31", in: host, app: app)
+        host.press(Key("v"))
+        let header = try #require(host.screen.split(separator: "\n").first { $0.contains("signup-empty.png") })
+        #expect(header.contains("Ada  signup-empty.png · 1 of 2"))
+        #expect(header.contains("⎋ close"))
+        #expect(!header.contains("Today"))
     }
 
     /// A click on a picture shows that one in the viewer, and a click outside the viewer closes it.

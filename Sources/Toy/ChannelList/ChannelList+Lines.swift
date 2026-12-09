@@ -55,11 +55,17 @@ extension ChannelList {
     }
 
     /// Where the cursor stands: where it was, unless a filter narrows the list past it, which moves it to the first
-    /// channel that shows.
+    /// channel that shows, or its channel is folded away, which puts it on the server's heading or the Archived row
+    /// that holds it, so the cursor always shows.
     static func cursor(_ cursor: Line.ID?, in sections: [Server], isFiltering: Bool) -> Line.ID? {
         let shown = sections.flatMap { $0.groups ?? [] }.flatMap(\.rows)
-        guard isFiltering, cursor != nil, !shown.contains(where: { cursor == .channel($0.target) }) else { return cursor }
-        return shown.first.map { .channel($0.target) }
+        guard cursor != nil, !shown.contains(where: { cursor == .channel($0.target) }) else { return cursor }
+        if isFiltering { return shown.first.map { .channel($0.target) } }
+        guard case .channel(let target)? = cursor,
+              let server = sections.first(where: { $0.catalog.target(target.channelID) == target }),
+              let channel = server.catalog.channels.first(where: { $0.id == target.channelID }) else { return cursor }
+        if server.isFolded { return .server(server.id) }
+        return channel.group == .archived ? .archived(server.id) : cursor
     }
 
     /// The lines of every section in a list `width` columns wide, with the open channel and the cursor marked, and a

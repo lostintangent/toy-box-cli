@@ -52,6 +52,8 @@ struct TranscriptRow: View, Equatable {
         let view: @MainActor (ChannelMessage, Int) -> Void
         /// Opens an attachment in its own app, as a click on a picture's file chip does where pictures are files.
         let open: @MainActor (ChannelAttachment) -> Void
+        /// Opens a shared artifact in the reader, as a click on its title does.
+        let read: @MainActor (ChannelArtifact) -> Void
         /// Sends the quick reply at an index as the answer to the waiting request, as a click on its chip does.
         let answer: @MainActor (ChannelMessage, Int) -> Void
         /// The quick reply you chose for a request, and when your reply arrived, which its fade runs from.
@@ -69,6 +71,7 @@ struct TranscriptRow: View, Equatable {
              now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind,
              view: @escaping @MainActor (ChannelMessage, Int) -> Void,
              open: @escaping @MainActor (ChannelAttachment) -> Void,
+             read: @escaping @MainActor (ChannelArtifact) -> Void,
              answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -88,6 +91,7 @@ struct TranscriptRow: View, Equatable {
                 ? (find.query, Set(find.matches.map(\.sequence)), find.selectedSequence) : nil
             self.view = view
             self.open = open
+            self.read = read
             self.answer = answer
             self.answering = answering
         }
@@ -393,12 +397,74 @@ private struct SystemLine: View {
             Text(context.isCompact ? "\(Self.icon(for: type)) " : " \(Self.icon(for: type))")
                 .foregroundStyle(type == "tasks_completed" ? theme.finished : theme.secondary)
                 .frame(width: max(2, context.avatarColumn), alignment: .leading)
-            sentence.foregroundStyle(theme.secondary).frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+            if let group = ChannelArtifactGroup(messages, agents: context.agents) {
+                let width = min(TranscriptRow.readingWidth, context.width - max(2, context.avatarColumn))
+                VStack(alignment: .leading, spacing: 0) {
+                    let lines = Self.lines(of: group, width: width)
+                    ForEach(lines.indices, id: \.self) { line in
+                        HStack(spacing: 0) {
+                            ForEach(lines[line].indices, id: \.self) { index in piece(lines[line][index], of: group) }
+                        }
+                    }
+                }
+                .foregroundStyle(theme.secondary)
+            } else {
+                sentence.foregroundStyle(theme.secondary).frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+            }
         }
     }
 
-    /// ToyBoxKit's words for the group, with names and a changed value in ink, and an artifact's title or a preview's
-    /// address underlined in the link blue.
+    /// A piece of an artifact group's sentence: the actor in ink, or a title underlined in the link blue that opens its
+    /// artifact in the reader when clicked, as each title on the Mac is a link.
+    @ViewBuilder private func piece(_ piece: Piece, of group: ChannelArtifactGroup) -> some View {
+        if let title = piece.title {
+            let artifact = group.entries[title].artifact
+            Text(piece.text).underline().foregroundStyle(context.theme.link).onTapGesture { context.read(artifact) }
+        } else if piece.isActor {
+            Text(piece.text).foregroundStyle(Color.default)
+        } else {
+            Text(piece.text)
+        }
+    }
+
+    /// A run of an artifact group's sentence on one line: the actor's name, one title or part of one, or the words
+    /// between them.
+    struct Piece: Equatable {
+        var text: String
+        var isActor = false
+        /// Which of the group's artifacts it's the title of.
+        var title: Int?
+    }
+
+    /// The group's sentence in the lines it wraps to at `width`, each cut into pieces where the actor and each title
+    /// begin and end, so a title that wraps opens its artifact from either line.
+    static func lines(of group: ChannelArtifactGroup, width: Int) -> [[Piece]] {
+        let sentence = group.sentence
+        func index(_ offset: Int) -> String.Index { String.Index(utf16Offset: offset, in: sentence) }
+        var spans: [(range: Range<String.Index>, piece: Piece)] = []
+        if sentence.hasPrefix(group.actor) {
+            spans.append((sentence.startIndex..<index(group.actor.utf16.count), Piece(text: "", isActor: true)))
+        }
+        for (title, entry) in group.entries.enumerated() {
+            let start = group.titleOffset(at: title)
+            spans.append((index(start)..<index(start + entry.artifact.title.utf16.count), Piece(text: "", title: title)))
+        }
+        return sentence.wrapped(toWidth: max(1, width)).map { line in
+            var pieces: [Piece] = []
+            var at = line.startIndex
+            for span in spans where span.range.upperBound > line.startIndex && span.range.lowerBound < line.endIndex {
+                let start = max(span.range.lowerBound, line.startIndex), end = min(span.range.upperBound, line.endIndex)
+                if at < start { pieces.append(Piece(text: String(sentence[at..<start]))) }
+                pieces.append(Piece(text: String(sentence[start..<end]), isActor: span.piece.isActor, title: span.piece.title))
+                at = end
+            }
+            if at < line.endIndex { pieces.append(Piece(text: String(sentence[at..<line.endIndex]))) }
+            return pieces
+        }
+    }
+
+    /// ToyBoxKit's words for the group, with names and a changed value in ink, and a preview's address underlined in
+    /// the link blue.
     private var sentence: Text {
         let ink = Color.default
         let link = context.theme.link
@@ -406,24 +472,6 @@ private struct SystemLine: View {
         if contents.allSatisfy({ ["member_joined", "member_left"].contains($0.type) }),
            let membership = ChannelSystemContent.membership(contents, agents: context.agents) {
             return Text("\(membership.prefix)\(Text(membership.names).foregroundStyle(ink))\(membership.suffix)")
-        }
-        if let group = ChannelArtifactGroup(messages, agents: context.agents) {
-            let utf16 = group.sentence.utf16
-            var text = Text("")
-            var rest = utf16[...]
-            if group.sentence.hasPrefix(group.actor) {
-                let end = utf16.index(utf16.startIndex, offsetBy: group.actor.utf16.count)
-                text = Text(group.actor).foregroundStyle(ink)
-                rest = utf16[end...]
-            }
-            for (index, entry) in group.entries.enumerated() {
-                let start = utf16.index(utf16.startIndex, offsetBy: group.titleOffset(at: index))
-                let end = utf16.index(start, offsetBy: entry.artifact.title.utf16.count)
-                let title = Text(entry.artifact.title).underline().foregroundStyle(link)
-                text = Text("\(text)\(String(rest[..<start]) ?? "")\(title)")
-                rest = utf16[end...]
-            }
-            return Text("\(text)\(String(rest) ?? "")")
         }
         guard let content = contents.first else { return Text("") }
         let sentence = content.rendered(agents: context.agents)

@@ -25,7 +25,7 @@ struct Viewer: View {
         // The space under the rule, less two columns a side and a row above and below.
         let space = Size(columns: max(1, inner - 4), rows: max(1, size.rows - 1 - 2 - 2 - 2 - 2))
         Panel(width: width) {
-            header.padding(.horizontal, 1)
+            header(width: inner - 2).padding(.horizontal, 1)
             Divider().foregroundStyle(theme.rule)
             picture(in: space).frame(width: inner, height: space.rows + 2)
         }
@@ -34,17 +34,23 @@ struct Viewer: View {
     }
 
     /// Who sent it in bold, then its name, or "Image" without one, when and which of several in the secondary ink, as
-    /// in "signup-done.png · Today at 9:40 AM · 2 of 2", and `⎋ close`, which a click does too.
-    private var header: some View {
-        let subtitle = shown.source.subtitle(index: shown.index, count: shown.pictures.count, now: app.now(),
-                                             calendar: app.calendar)
+    /// in "signup-done.png · Today at 9:40 AM · 2 of 2", and `⎋ close`, which a click does too. Where the row runs
+    /// short the time goes first, then the name is cut short, so who sent it, which one and `⎋ close` always show.
+    private func header(width: Int) -> some View {
+        let parts = shown.source.subtitleParts(index: shown.index, count: shown.pictures.count, now: app.now(),
+                                               calendar: app.calendar)
+        let name = "  \(shown.pictures[shown.index].displayName)"
+        let position = parts.position.map { " · \($0)" } ?? ""
+        let close = Text("\(Text("⎋").bold()) \(Text("close").foregroundStyle(theme.secondary))")
+        let room = width - ColumnWidth.of(shown.source.sender) - 2 - ColumnWidth.of("⎋ close")
+        let time = parts.sent.map { " · \($0)" }
+            .flatMap { ColumnWidth.of(name + $0 + position) <= room ? $0 : nil } ?? ""
         return HStack(spacing: 0) {
             Text(shown.source.sender).bold().lineLimit(1).layoutPriority(2)
-            Text("  \(shown.pictures[shown.index].displayName) · \(subtitle)").foregroundStyle(theme.secondary)
-                .lineLimit(1).truncationMode(.tail).layoutPriority(1)
+            Text(name).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail).layoutPriority(1)
+            Text(time + position).foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(2)
             Spacer(minLength: 2)
-            Text("\(Text("⎋").bold()) \(Text("close").foregroundStyle(theme.secondary))").layoutPriority(2)
-                .onTapGesture { app.viewer.close(app: app) }
+            close.layoutPriority(2).onTapGesture { app.viewer.close(app: app) }
         }
     }
 

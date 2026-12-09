@@ -36,7 +36,8 @@ struct StatusBarTests {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         app.focus.current = .channelList
-        host.click(at: Point(column: 1, row: 39))
+        // The corner cell counts as the toggle.
+        host.click(at: Point(column: 0, row: 39))
         #expect(app.channelList.isHiddenWhenDocked)
         #expect(app.focus.current == .composer)
         host.click(at: Point(column: 1, row: 39))
