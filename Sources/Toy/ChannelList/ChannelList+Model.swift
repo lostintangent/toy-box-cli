@@ -20,12 +20,12 @@ extension ChannelList {
 
         /// ↑↓ or j and k move the cursor without opening anything. Enter opens the channel it's on, or folds
         /// a server's section, or opens or closes its Archived. `/` starts a filter, and Esc clears it.
-        func press(_ key: Key, lines: [Line], isDrawer: Bool, app: ToyApp) -> KeyPress.Result {
-            // While filtering, the cursor stands on what the lines show it on.
-            if filter != nil { cursor = lines.first { $0.hasCursor }?.id ?? cursor }
+        func press(_ key: Key, sections: [Server], isDrawer: Bool, app: ToyApp) -> KeyPress.Result {
+            // While filtering, the cursor stands where the list shows it.
+            cursor = ChannelList.cursor(cursor, in: sections, isFiltering: filter != nil)
             switch key {
-            case Key(.down), Key("j"): move(by: 1, in: lines)
-            case Key(.up), Key("k"): move(by: -1, in: lines)
+            case Key(.down), Key("j"): move(by: 1, through: ChannelList.stops(of: sections))
+            case Key(.up), Key("k"): move(by: -1, through: ChannelList.stops(of: sections))
             case Key(.enter): activate(app: app)
             case Key("/") where filter == nil:
                 filter = ""
@@ -68,17 +68,16 @@ extension ChannelList {
 
         /// Opens the channel before or after the open one, in the list's order, wrapping around.
         func openAdjacent(_ direction: ChannelNavigation.Direction, app: ToyApp) {
-            let targets = channels(app)
-            let ids = targets.map(\.identifier)
-            guard let next = ChannelNavigation.adjacent(in: ids, from: app.openChannel?.identifier, direction: direction),
+            let targets = rows(app).map(\.target)
+            guard let next = ChannelNavigation.adjacent(in: targets.map(\.identifier), from: app.openChannel?.identifier,
+                                                        direction: direction),
                   let target = targets.first(where: { $0.identifier == next }) else { return }
             app.open(target)
         }
 
         /// Opens the next channel after the open one that needs you: one waiting on you, finished or unread.
         func openNextNeedingYou(app: ToyApp) {
-            let rows = ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
-                .flatMap { $0.groups ?? [] }.flatMap(\.rows)
+            let rows = rows(app)
             let needing = Set(rows.filter { $0.attention != nil }.map(\.target.identifier))
             guard let next = ChannelNavigation.nextAttention(in: rows.map(\.target.identifier),
                                                              from: app.openChannel?.identifier, attentionIDs: needing),
@@ -87,13 +86,12 @@ extension ChannelList {
         }
 
         /// The channels the list shows, in its order.
-        private func channels(_ app: ToyApp) -> [ChannelTarget] {
+        private func rows(_ app: ToyApp) -> [Row] {
             ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
-                .flatMap { $0.groups ?? [] }.flatMap(\.rows).map(\.target)
+                .flatMap { $0.groups ?? [] }.flatMap(\.rows)
         }
 
-        private func move(by step: Int, in lines: [Line]) {
-            let stops = lines.filter(\.holdsCursor).map(\.id)
+        private func move(by step: Int, through stops: [Line.ID]) {
             guard !stops.isEmpty else { return }
             let index = cursor.flatMap(stops.firstIndex) ?? (step > 0 ? -1 : stops.count)
             let next = stops[min(max(index + step, 0), stops.count - 1)]

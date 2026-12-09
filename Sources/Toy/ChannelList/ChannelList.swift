@@ -23,12 +23,13 @@ struct ChannelList: View {
         let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
         let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
+        let cursor = hasFocus ? Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil) : nil
         let lines = { (showsPlaceholders: Bool) in
-            Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? model.cursor : nil,
-                       isFiltering: model.filter != nil, showsPlaceholders: showsPlaceholders, theme: theme, now: app.now(),
-                       calendar: app.calendar)
+            List(Self.lines(of: sections, open: app.openChannel, cursor: cursor, showsPlaceholders: showsPlaceholders,
+                            theme: theme, now: app.now(), calendar: app.calendar)) { $0 }
+                .scrollPosition(model.scroll)
         }
-        let isLoading = capabilities.colorDepth > .ansi && sections.contains { $0.groups == nil && $0.catalog.connection == .connecting }
+        let isLoading = capabilities.colorDepth > .ansi && sections.contains(where: \.isLoading)
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
@@ -52,13 +53,11 @@ struct ChannelList: View {
                 if isLoading {
                     // A first load shows nothing for 300 ms, then its placeholders.
                     TimelineView(.periodic(by: .milliseconds(300))) { context in
-                        List(lines(reduceMotion || context.time >= .milliseconds(300))) { $0 }.scrollPosition(model.scroll)
+                        lines(reduceMotion || context.time >= .milliseconds(300))
                     }
                 } else {
                     // The times read again at each minute, and only the rows whose time changed draw again.
-                    TimelineView(.everyMinute) { _ in
-                        List(lines(false)) { $0 }.scrollPosition(model.scroll)
-                    }
+                    TimelineView(.everyMinute) { _ in lines(false) }
                 }
                 Text(" ")
                 HStack(spacing: 0) {
@@ -76,7 +75,7 @@ struct ChannelList: View {
         .frame(width: width)
         .background(theme.panel)
         .focused(app.focus, equals: .channelList)
-        .onKeyPress { key in model.press(key, lines: lines(false), isDrawer: isDrawer, app: app) }
+        .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }
     }
 
     /// What the list says when it has no channels to show: that none match the filter, or, once every server has
@@ -102,7 +101,7 @@ struct ChannelList: View {
 extension ChannelList {
     /// A server's section, which every server has, even a lone one, so a peer that joins never reshapes
     /// the list: its name and connection, then its groups once its channels load, unless it's folded.
-    struct Server: Identifiable {
+    struct Server {
         let catalog: ChannelCatalogStore
         let isFolded: Bool
         /// Whether any of its channels outside Archived waits for you, which a folded section shows.
@@ -113,6 +112,8 @@ extension ChannelList {
 
         var id: URL { catalog.api.baseURL }
         var name: String { catalog.name }
+        /// Whether its first load is still running.
+        var isLoading: Bool { groups == nil && catalog.connection == .connecting }
 
         init(_ catalog: ChannelCatalogStore, open: ChannelTarget?, query: String, isFolded: Bool, showsArchived: Bool) {
             self.catalog = catalog
@@ -143,24 +144,15 @@ extension ChannelList {
 
     /// Pinned, Recent or Archived, in that order. Archived stays closed, counting its channels, until
     /// it's opened.
-    struct Group: Identifiable {
-        enum Kind {
-            case pinned, recent, archived
-
-            var title: String {
-                switch self {
-                case .pinned: "Pinned"
-                case .recent: "Recent"
-                case .archived: "Archived"
-                }
-            }
+    struct Group {
+        enum Kind: String {
+            case pinned = "Pinned", recent = "Recent", archived = "Archived"
         }
 
         let kind: Kind
         let count: Int
         let rows: [Row]
 
-        var id: Kind { kind }
         var isOpen: Bool { rows.count == count }
 
         init(kind: Kind, count: Int?, rows: [Row]) {
@@ -171,7 +163,7 @@ extension ChannelList {
     }
 
     /// A channel as the list shows it: the channel, what needs you there and who's working in it.
-    struct Row: Identifiable, Equatable {
+    struct Row: Equatable {
         let target: ChannelTarget
         /// The channel as its own stream has it while it's open, and as the list has it otherwise.
         let channel: Channel
@@ -181,7 +173,6 @@ extension ChannelList {
         /// The channel's uploaded image, when its avatar is one.
         let picture: Tile.Picture?
 
-        var id: ChannelTarget { target }
         var updatedAt: Date? { try? Date(channel.updatedAt, strategy: .iso8601) }
 
         /// The first line of its purpose, or else its folder's name, marked as `ls -F` marks a folder. The server's

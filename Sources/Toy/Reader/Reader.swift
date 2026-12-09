@@ -20,7 +20,7 @@ struct Reader: View {
     var body: some View {
         let model = app.reader
         let session = model.session
-        let margin = columns < 70 ? 1 : 2
+        let margin = Panes.margin(columns: columns)
         if let artifact = session.artifact {
             VStack(alignment: .leading, spacing: 0) {
                 header(artifact).padding(.horizontal, margin)

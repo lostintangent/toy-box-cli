@@ -34,24 +34,6 @@ extension ChannelList {
             }
         }
 
-        /// Whether the list's cursor is on it.
-        var hasCursor: Bool {
-            switch self {
-            case .server(let heading): heading.hasCursor
-            case .channel(let row): row.hasCursor
-            case .archived(let heading): heading.hasCursor
-            case .group, .placeholder, .gap: false
-            }
-        }
-
-        /// Whether the list's cursor can rest on it: a server's heading, a channel or Archived.
-        var holdsCursor: Bool {
-            switch self {
-            case .server, .channel, .archived: true
-            case .group, .placeholder, .gap: false
-            }
-        }
-
         var body: some View {
             switch self {
             case .server(let heading): heading
@@ -64,25 +46,36 @@ extension ChannelList {
         }
     }
 
-    /// The lines of every section, with the open channel and the cursor marked. While a filter narrows the list,
-    /// a cursor on a channel that no longer shows moves to the first one that does. A server whose first load is
-    /// running shows placeholder rows once `showsPlaceholders` says it's run long enough.
-    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, isFiltering: Bool = false,
-                      showsPlaceholders: Bool = false, theme: Theme, now: Date, calendar: Calendar) -> [Line] {
-        var cursor = cursor
-        if isFiltering, cursor != nil, case let shown = sections.flatMap({ $0.groups ?? [] }).flatMap(\.rows),
-           !shown.contains(where: { cursor == .channel($0.target) }) {
-            cursor = shown.first.map { .channel($0.target) }
+    /// The lines the cursor can rest on, in the list's order: each server's heading, its channels and its Archived.
+    static func stops(of sections: [Server]) -> [Line.ID] {
+        sections.flatMap { server in
+            [Line.ID.server(server.id)] + (server.groups ?? []).flatMap { group in
+                (group.kind == .archived ? [Line.ID.archived(server.id)] : []) + group.rows.map { .channel($0.target) }
+            }
         }
+    }
+
+    /// Where the cursor stands: where it was, unless a filter narrows the list past it, which moves it to the first
+    /// channel that shows.
+    static func cursor(_ cursor: Line.ID?, in sections: [Server], isFiltering: Bool) -> Line.ID? {
+        let shown = sections.flatMap { $0.groups ?? [] }.flatMap(\.rows)
+        guard isFiltering, cursor != nil, !shown.contains(where: { cursor == .channel($0.target) }) else { return cursor }
+        return shown.first.map { .channel($0.target) }
+    }
+
+    /// The lines of every section, with the open channel and the cursor marked. A server whose first load is running
+    /// shows placeholder rows once `showsPlaceholders` says it's run long enough.
+    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, showsPlaceholders: Bool = false,
+                      theme: Theme, now: Date, calendar: Calendar) -> [Line] {
         var lines: [Line] = []
         for server in sections {
             if !lines.isEmpty { lines.append(.gap(server.id)) }
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
                                                waits: server.isFolded && server.waits,
-                                               isLoadingLong: showsPlaceholders && server.groups == nil,
+                                               isLoadingLong: showsPlaceholders && server.isLoading,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
-            if server.groups == nil, server.catalog.connection == .connecting, showsPlaceholders {
+            if server.isLoading, showsPlaceholders {
                 lines += (0..<3).map { .placeholder(Placeholder(server: server.id, index: $0, theme: theme)) }
             }
             let groups = server.groups ?? []
@@ -220,7 +213,7 @@ extension ChannelList {
         let theme: Theme
 
         var body: some View {
-            Text("  \(kind.title)").foregroundStyle(theme.secondary)
+            Text("  \(kind.rawValue)").foregroundStyle(theme.secondary)
         }
     }
 

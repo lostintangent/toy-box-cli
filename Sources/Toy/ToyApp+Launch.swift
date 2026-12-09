@@ -76,7 +76,7 @@ extension ToyApp {
             lines += ["", [server.name, connection.isFailing ? connection.word : nil, server.catalog.phase.message]
                 .compactMap(\.self).joined(separator: " · ")]
             for group in server.groups ?? [] {
-                lines.append("  " + group.kind.title + (group.isOpen ? "" : " · \(group.count)"))
+                lines.append("  " + group.kind.rawValue + (group.isOpen ? "" : " · \(group.count)"))
                 for row in group.rows {
                     let attention = row.attention.map(Glyphs.mark) ?? " "
                     let working = row.working.isEmpty ? nil : row.working.map(\.name).formatted(.list(type: .and)) + " working"

@@ -60,7 +60,7 @@ struct TranscriptRow: View, Equatable {
             historyError = store.historyError
             self.theme = theme
             self.accent = accent
-            margin = columns < 70 ? 1 : 2
+            margin = Panes.margin(columns: columns)
             width = max(1, columns - 2 * margin)
             height = rows
             self.pictures = pictures
