@@ -8,7 +8,52 @@ Toy Box in your terminal. `toy` is a fast, full-screen client for [Toy Box](http
 
 It's built on Starling, the terminal UI framework that grows up in this repository.
 
-> 🚧 `toy` is in early development. [The spec](docs/README.md) says what it will do, and [the prototype](docs/prototype.html) shows how it will feel.
+> 🚧 `toy` is in alpha. [The spec](docs/README.md) says what it does, and [the design](docs/design.md) shows how it looks.
+
+## Install
+
+`toy` runs on macOS 27 on Apple silicon. Build it from this repository with Xcode 27:
+
+```sh
+swift build -c release
+.build/release/toy
+```
+
+## Use
+
+```sh
+toy                         # reopen your server, or try Toy Box on this Mac the first time
+toy my-mac.tail1234.ts.net  # connect to another server and save it
+toy --once                  # print the channel list and exit
+toy update                  # update to the newest release
+eval "$(toy completions zsh)"
+```
+
+`toy` opens on the channel that needs you most, with the keyboard in the composer. Press `1` to answer the lead, or write and press Enter. `?` shows the keys wherever you are, and ⌃K finds any channel, action, artifact, agent or task.
+
+| Key | Does |
+| --- | --- |
+| ⏎, ⇧⏎ | Send, new line |
+| 1 to 4 | Answer the request, from an empty composer |
+| ⎋ | Browse messages, where j and k move and ⏎ offers actions |
+| ⌃K | Commands |
+| ⌃B, ⌃O | The channel list, the overview |
+| ⌥↑, ⌥↓, ⌥N | Previous channel, next channel, next one that needs you |
+| ⌃J, ⌃R | Jump to the latest message, to the request |
+| ⌃F, F2 | Find, all or your messages |
+| ⌃G | Edit the draft in `$EDITOR` |
+| ⌃C | Quit, keeping the draft |
+
+`/attach <path>` or a file dropped on the terminal attaches a picture, and ⌃V pastes one from the Mac's clipboard. `--reduce-motion` holds motion still, and `--no-color` or `NO_COLOR` draws without color.
+
+### In tmux
+
+```tmux
+set -g allow-passthrough all  # pictures and avatars, where tmux's own terminal draws them
+set -sg escape-time 10        # Esc without tmux's half-second wait
+```
+
+⌃B is tmux's prefix, so press it twice to reach the channel list.
 
 ## License
 
