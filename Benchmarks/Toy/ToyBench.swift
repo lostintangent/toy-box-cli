@@ -1,8 +1,9 @@
 import Foundation
 
 /// ToyBench measures `toy` as a person meets it, by launching the release binary in `TOY` against a
-/// Toy Box server: the one in `TOY_SERVER`, which `scripts/bench.sh` starts, or else toy-box-apple's
-/// demo server on its own port. Full screen, `toy` runs in a pseudo-terminal of the bench's own and keeps
+/// Toy Box server: the one in `TOY_SERVER`, which `scripts/bench.sh` starts from toy-box-apple's benchmark
+/// fixture, or else the fixture on its own port (`bun run demo:perf` there, with `--server`), whose routes
+/// change what the server holds. Full screen, `toy` runs in a pseudo-terminal of the bench's own and keeps
 /// what it saves in a folder of the run's own.
 ///
 ///     ToyBench [--report FILE] [--server ADDRESS] [--runs N]
@@ -16,9 +17,16 @@ struct ToyBench {
     }
 
     struct Measurement: Encodable {
+        /// The clock a measurement's bar judges: for a launch, the CPU time `toy` spent, since the shared Mac's load
+        /// counts against the wall clock, and for an event, the wall clock a person waits.
+        enum Clock: String, Encodable {
+            case cpu, wall
+        }
+
         let name: String
         let unit = "ms"
-        /// The median CPU time, which the bar judges, since the shared Mac's load counts against the wall clock.
+        let judges: Clock
+        /// The median on the clock the bar judges.
         let value: Double
         /// The median and the slowest on the wall clock, which a person waits.
         let wall: Double
@@ -27,7 +35,7 @@ struct ToyBench {
         let bar: Double?
     }
 
-    static func main() throws {
+    static func main() async throws {
         var arguments = CommandLine.arguments.dropFirst()
         var report: String?
         var server = ProcessInfo.processInfo.environment["TOY_SERVER"] ?? "http://127.0.0.1:3210"
@@ -42,22 +50,25 @@ struct ToyBench {
         }
         guard let toy = ProcessInfo.processInfo.environment["TOY"] else { fail("Set TOY to the release toy's path.") }
         guard launch(toy, ["--once", server]).status == 0 else {
-            fail("ToyBench needs a Toy Box server at \(server), such as toy-box-apple's demo server: bun run demo.")
+            fail("ToyBench needs a Toy Box server at \(server), such as toy-box-apple's benchmark fixture: "
+                + "bun run demo:perf.")
         }
 
         // toy keeps the server it saves in a folder of the run's own, never the person's.
         let data = FileManager.default.temporaryDirectory.appending(path: "ToyBench-\(UUID().uuidString)").path
         defer { try? FileManager.default.removeItem(atPath: data) }
-        let measurements = [
+        var measurements = [
             // Launching to its version is the floor under the first frame: loading the binary and every framework
             // it links.
             measure("Launch to toy's first output", bar: nil, runs: runs) { launch(toy, ["--version"]) },
             measure("Launch to the first frame", bar: 30, runs: runs) { firstFrame(toy, [server], data: data) },
             measure("Launch to a live channel list", bar: 150, runs: runs) { launch(toy, ["--once", server]) },
         ]
+        measurements += try await openChannel(toy, server: server, data: data, runs: runs)
         for measurement in measurements {
-            print("\(measurement.name): \(format(measurement.value)) ms of CPU, \(format(measurement.wall)) ms on the wall "
-                + "clock, \(format(measurement.slowestWall)) ms at the slowest")
+            let cpu = measurement.judges == .cpu ? "\(format(measurement.value)) ms of CPU, " : ""
+            print("\(measurement.name): \(cpu)\(format(measurement.wall)) ms on the wall clock, "
+                + "\(format(measurement.slowestWall)) ms at the slowest")
         }
         if let report {
             let encoder = JSONEncoder()
@@ -75,8 +86,8 @@ struct ToyBench {
             return (wall: run.wall / .milliseconds(1), cpu: run.cpu / .milliseconds(1))
         }
         let walls = times.map(\.wall).sorted(), cpus = times.map(\.cpu).sorted()
-        return Measurement(name: name, value: cpus[runs / 2], wall: walls[runs / 2], slowestWall: walls.last ?? 0,
-                           runs: runs, bar: bar)
+        return Measurement(name: name, judges: .cpu, value: cpus[runs / 2], wall: walls[runs / 2],
+                           slowestWall: walls.last ?? 0, runs: runs, bar: bar)
     }
 
     /// The CPU time a process has spent so far, in user and system time together.

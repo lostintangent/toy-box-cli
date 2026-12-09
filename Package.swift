@@ -47,7 +47,7 @@ let package = Package(
         // The spec's workflows, driven through a terminal against toy-box-apple's demo server, as a person would.
         .testTarget(name: "Workflows", dependencies: ["Main", "StarlingTesting"]),
         // ToyBench measures toy as a person meets it, launching the release binary against a server.
-        .executableTarget(name: "ToyBench", path: "Benchmarks/Toy"),
+        .executableTarget(name: "ToyBench", dependencies: ["Starling", "StarlingTesting"], path: "Benchmarks/Toy"),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -1,0 +1,169 @@
+import Foundation
+import Starling
+import StarlingTesting
+import Synchronization
+
+extension ToyBench {
+    /// `toy` full screen on the channel it opens, as the benchmark fixture changes it, timed on the wall clock a
+    /// person waits:
+    /// - A status: the fixture changes how many agents work in the channel, timed from asking for the change to the
+    ///   first whole frame whose top bar shows it.
+    /// - A message: the fixture streams an agent's message, timed to the first frame that shows its text.
+    /// - A burst: 5,000 messages stream in as fast as the fixture sends them, timed to the frame that shows the last.
+    /// - Scrolling: once they're in, the wheel scrolls up a notch every 60th of a second, each timed to the frame
+    ///   that shows it. The bar judges the slowest, since a notch slower than a 60th of a second drops a frame.
+    ///
+    /// Each event is timed from the moment the bench asks the fixture for it, so the request's round trip on loopback
+    /// counts beside the event's last byte.
+    static func openChannel(_ toy: String, server: String, data: String, runs: Int) async throws -> [Measurement] {
+        let channels = try await catalog(server)
+        let size = Size(columns: 140, rows: 40)
+        let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data], size: size)
+        let first = try await terminal.wait(for: "the open channel and who's working in the top bar") { screen in
+            let topBar = topBar(of: screen)
+            return topBar.contains("working") && channels.contains { topBar.contains($0.name) }
+        }
+        // The longest name the top bar holds, since one channel's name can hold another's.
+        let named = channels.filter { topBar(ofText: first).contains($0.name) }
+        let channel = named.max { $0.name.count < $1.name.count }!.id
+
+        // Each change alternates the count, so every run's frame differs from the one before it.
+        var previous = topBar(ofText: first)
+        var statuses: [Double] = []
+        for run in 0..<(runs + warmUp) {
+            let shown = Moment()
+            let start = ContinuousClock.now
+            try await post(server, "/perf/working?channel=\(channel)&count=\(run % 2 == 0 ? 1 : 5)")
+            let screen = try await terminal.wait(for: "the new working count") { [previous] screen in
+                guard topBar(of: screen) != previous else { return false }
+                shown.mark()
+                return true
+            }
+            previous = topBar(ofText: screen)
+            if run >= warmUp { statuses.append(start.duration(to: shown.instant) / .milliseconds(1)) }
+        }
+
+        // The fixture numbers the messages it streams into a channel from 1, and each one's text names its number.
+        var streamed = 0
+        var messages: [Double] = []
+        for run in 0..<(runs + warmUp) {
+            streamed += 1
+            let shown = Moment()
+            let start = ContinuousClock.now
+            try await post(server, "/perf/messages?channel=\(channel)&count=1")
+            try await terminal.wait(for: "message \(streamed)") { [streamed] screen in
+                guard showsMessage(streamed, on: screen) else { return false }
+                shown.mark()
+                return true
+            }
+            if run >= warmUp { messages.append(start.duration(to: shown.instant) / .milliseconds(1)) }
+        }
+
+        // 5,000 messages, in the fixture's batches of 500 at most.
+        let batch = 500
+        let burst = ContinuousClock.now
+        while streamed < 5_000 {
+            let count = min(batch, 5_000 - streamed)
+            try await post(server, "/perf/messages?channel=\(channel)&count=\(count)")
+            streamed += count
+        }
+        let caughtUp = Moment()
+        var shownText = try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] in
+            guard showsMessage(streamed, on: $0) else { return false }
+            caughtUp.mark()
+            return true
+        }
+
+        // A wheel notch over the transcript's middle, in SGR's encoding.
+        let notch = "\u{1b}[<64;\(size.columns * 2 / 3);\(size.rows / 2)M"
+        let frame = Duration.seconds(1) / 60
+        var notches: [Double] = []
+        for run in 0..<(runs * 4 + warmUp) {
+            let shown = Moment()
+            let start = ContinuousClock.now
+            try await terminal.type(notch)
+            shownText = try await terminal.wait(for: "the transcript scrolled") { [shownText] screen in
+                guard withoutSpinners(screen.screen) != withoutSpinners(shownText) else { return false }
+                shown.mark()
+                return true
+            }
+            if run >= warmUp { notches.append(start.duration(to: shown.instant) / .milliseconds(1)) }
+            try await Task.sleep(until: start.advanced(by: frame))
+        }
+        _ = try await terminal.quit()
+
+        let sixtieth = frame / .milliseconds(1)
+        return [
+            Measurement(name: "A status to its frame", median: statuses, bar: 16),
+            Measurement(name: "A message to its frame", median: messages, bar: 16),
+            Measurement(name: "5,000 messages streamed in",
+                        median: [burst.duration(to: caughtUp.instant) / .milliseconds(1)], bar: nil),
+            Measurement(name: "A wheel notch to its frame in 5,000 messages", slowest: notches,
+                        bar: (sixtieth * 10).rounded() / 10),
+        ]
+    }
+
+    private static let warmUp = 3
+
+    /// Whether the screen shows the text of the fixture's message `number`, which reads "update N:" or "pass N".
+    private static func showsMessage(_ number: Int, on screen: TestTerminal) -> Bool {
+        screen.screen.contains(try! Regex("\\b(update|pass) \(number)\\b"))
+    }
+
+    /// The top bar's text without its spinners, which turn on their own.
+    private static func topBar(of screen: TestTerminal) -> String { topBar(ofText: screen.text(ofRow: 0)) }
+
+    private static func topBar(ofText screen: String) -> String {
+        withoutSpinners(String(screen.split(separator: "\n", omittingEmptySubsequences: false).first ?? ""))
+    }
+
+    private static func withoutSpinners(_ text: String) -> String {
+        var text = String(text.unicodeScalars.filter { !(0x2800...0x28FF).contains($0.value) }.map(Character.init))
+        while text.last == " " { text.removeLast() }
+        return text
+    }
+
+    /// When the frame a run waited for showed, noted on the pseudo-terminal's queue as it reads the frame.
+    private final class Moment: Sendable {
+        private let shown = Mutex<ContinuousClock.Instant?>(nil)
+        func mark() { shown.withLock { $0 = .now } }
+        var instant: ContinuousClock.Instant { shown.withLock { $0 } ?? .now }
+    }
+
+    private struct Channel: Decodable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    /// The server's channels.
+    private static func catalog(_ server: String) async throws -> [Channel] {
+        struct Catalog: Decodable { let channels: [Channel] }
+        let (body, _) = try await URLSession.shared.data(from: URL(string: "\(server)/api/v1/channels")!)
+        return try JSONDecoder().decode(Catalog.self, from: body).channels
+    }
+
+    private static func post(_ server: String, _ path: String) async throws {
+        var request = URLRequest(url: URL(string: server + path)!)
+        request.httpMethod = "POST"
+        let (body, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            fail("The fixture refused \(path): \(String(decoding: body, as: UTF8.self))")
+        }
+    }
+}
+
+extension ToyBench.Measurement {
+    /// Times on the wall clock whose median the bar judges.
+    init(name: String, median times: [Double], bar: Double?) {
+        let times = times.sorted()
+        self.init(name: name, judges: .wall, value: times[times.count / 2], wall: times[times.count / 2],
+                  slowestWall: times.last ?? 0, runs: times.count, bar: bar)
+    }
+
+    /// Times on the wall clock whose slowest the bar judges.
+    init(name: String, slowest times: [Double], bar: Double) {
+        let times = times.sorted()
+        self.init(name: name, judges: .wall, value: times.last ?? 0, wall: times[times.count / 2],
+                  slowestWall: times.last ?? 0, runs: times.count, bar: bar)
+    }
+}
