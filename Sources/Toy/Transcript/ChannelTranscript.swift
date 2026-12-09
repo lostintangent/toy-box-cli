@@ -30,7 +30,8 @@ struct ChannelTranscript: View {
                 TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded)
             }
             if let menu = model.menu() {
-                ActionsMenu(menu: menu, context: context)
+                ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) }, selected: menu.selected,
+                           accent: context.accent, theme: context.theme)
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
         }

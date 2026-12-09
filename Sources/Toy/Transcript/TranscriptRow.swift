@@ -103,7 +103,8 @@ struct TranscriptRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Selected(isSelected: isSelected, context: context, content: content.padding(.horizontal, context.margin))
+            Selected(isSelected: isSelected, accent: context.accent, theme: context.theme,
+                     content: content.padding(.horizontal, context.margin))
             // The gap below, a blank row between messages and none between stacked system lines. The paging row
             // always keeps one off what follows.
             if row.gapBelow >= TranscriptSpacing.entry || row.id == TranscriptListRow.olderHistoryID { Text(" ") }
@@ -463,24 +464,3 @@ extension Tile {
     }
 }
 
-/// The message you're on while browsing: the selection's fill across the row, and the accent's bar in its first
-/// column beside every line it covers.
-struct Selected<Content: View>: View {
-    let isSelected: Bool
-    let context: TranscriptRow.Context
-    let content: Content
-
-    var body: some View {
-        if isSelected {
-            content.background(context.theme.selection).overlay(alignment: .leading) {
-                Canvas { region in
-                    for row in 0..<region.size.rows { _ = region.draw(Glyphs.cursor, at: Point(column: 0, row: row)) }
-                }
-                .foregroundStyle(context.accent)
-                .frame(width: 1)
-            }
-        } else {
-            content
-        }
-    }
-}
