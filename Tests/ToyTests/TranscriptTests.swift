@@ -17,13 +17,30 @@ struct TranscriptTests {
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
         app.drawer = nil
-        let host = TestHost(size: size, playing: .dark) { app.body }
+        // A second after the outbox's clock, so the message still sending says so.
+        let host = TestHost(size: size, playing: .dark, wallClock: Studio.now.addingTimeInterval(1)) { app.body }
         let store = transcript.store
         for await failed in Observations({ store.historyError != nil }) where failed { break }
         await app.outbox.send("Can we ship it tonight?", to: "gallery", on: store.api.baseURL)
         await app.outbox.send("Ping me when it's live.", to: "gallery", on: store.api.baseURL)
         for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
         try expectSnapshot(host.svg(), named: "transcript-gallery-\(size.columns)")
+    }
+
+    /// A message still sending says so once it's taken a second, even with motion held still.
+    @Test func sendingShowsAfterASecondUnderReducedMotion() async throws {
+        let app = try await Studio.app()
+        let store = try #require(app.transcript?.store)
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true,
+                            wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        await app.outbox.send("Can we ship it tonight?", to: store.id, on: store.api.baseURL)
+        await app.outbox.send("Ping me when it's live.", to: store.id, on: store.api.baseURL)
+        for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
+        host.update()
+        #expect(host.screen.contains("Ping me when it's live."))
+        #expect(!host.screen.contains("Sending "))
+        host.advance(by: .seconds(2))
+        #expect(host.screen.contains("Sending "))
     }
 
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {

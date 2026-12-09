@@ -307,8 +307,9 @@ private struct Sending: View {
         let time = context.time(of: message.message)
         switch message.state {
         case .sending:
-            TimelineView(.periodic(by: .seconds(1))) { _ in
-                let isSlow = Date.now.timeIntervalSince(message.sentAt) >= 1
+            // It wakes once, a second after it was sent, on the app's clock.
+            TimelineView(.explicit([message.sentAt.addingTimeInterval(1)])) { timeline in
+                let isSlow = timeline.date.timeIntervalSince(message.sentAt) >= 1
                 YourMessage(text: message.text, time: time,
                             note: Text("\(isSlow ? "Sending  " : "")\(time)").foregroundStyle(theme.secondary),
                             context: context)

@@ -375,12 +375,14 @@ extension Studio {
 }
 
 extension TestHost {
-    /// A host for Ghostty's default dark, or Terminal.app's light, in truecolor.
+    /// A host for Ghostty's default dark, or Terminal.app's light, in truecolor, whose wall clock starts at `wallClock`.
     convenience init<Content: View>(size: Size, playing colorScheme: ColorScheme,
                                     capabilities: Capabilities = Capabilities(colorDepth: .truecolor),
+                                    wallClock: Date? = nil,
                                     @ViewBuilder content: @escaping @MainActor () -> Content) {
         let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
         self.init(size: size, colorScheme: colorScheme, foreground: Color(hex: foreground),
-                  background: Color(hex: background), capabilities: capabilities, content: content)
+                  background: Color(hex: background), capabilities: capabilities,
+                  wallClock: wallClock?.timeIntervalSince1970 ?? 0, content: content)
     }
 }
