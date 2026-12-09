@@ -9,11 +9,14 @@ struct Tab: View {
     let app: ToyApp
 
     var body: some View {
+        let notifications = app.notifications
+        let servers = app.servers
         ZStack {
-            ForEach(app.notifications.update(app.servers)) { notification in
+            ForEach(notifications.pending) { notification in
                 EmptyView().terminalNotification(id: notification.id, title: notification.title, body: notification.body)
             }
         }
+        .onChange(of: Notifications.milestones(servers), initial: true) { notifications.note(servers) }
         .terminalTitle(Self.title(app))
         .terminalProgress(Self.isWorking(app))
     }

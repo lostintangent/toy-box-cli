@@ -25,10 +25,10 @@ struct TabTests {
     }
 
     @Test func aRequestOrFinishedTasksNotifyOnceWhileYouAreAway() async throws {
-        func channel(_ id: String, _ name: String, latest: Int = 3, completed: Int? = nil,
+        func channel(_ id: String, _ name: String, latest: Int = 3, seen: Int = 3, completed: Int? = nil,
                      request: (sequence: Int, text: String)? = nil) -> Channel {
             Channel(id: id, name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
-                    latestSequence: latest, seenThrough: 3, completedSequence: completed, requestSequence: request?.sequence,
+                    latestSequence: latest, seenThrough: seen, completedSequence: completed, requestSequence: request?.sequence,
                     request: request.map {
                         ChannelMessage(id: "message-\($0.sequence)", sequence: $0.sequence, timestamp: "2026-12-08T12:00:00Z",
                                        sender: .agent(id), content: .text($0.text), request: true)
@@ -42,18 +42,21 @@ struct TabTests {
                             capabilities: Capabilities(notifications: .osc777, colorDepth: .truecolor)) { app.body }
         let catalogs = app.servers.catalogs
         func milestones(_ channels: [Channel]) -> Set<String> {
-            Set(channels.map { "\($0.id) \($0.name) \($0.requestSequence ?? 0) \($0.completedSequence ?? 0)" })
+            Set(channels.map { "\($0.id) \($0.name) \($0.requestSequence ?? 0) \($0.completedSequence ?? 0) \($0.seenThrough)" })
         }
+        // The policy runs once a frame has seen the catalog, and what it adds posts with the frame after.
         func arrive(_ next: ChannelCatalog) async {
             FakeServer.update(next, on: address)
             let expected = milestones(next.channels)
             for await arrived in Observations({ milestones(catalogs.first?.channels ?? []) == expected }) where arrived { break }
+            host.update()
             host.update()
         }
 
         // What the first catalog holds is old news, even when it arrives while you're away.
         host.setFocused(false)
         await app.live(within: .seconds(10))
+        host.update()
         host.update()
         #expect(Tab.title(app) == "? 1 · toy")
         #expect(host.terminal.notifications.isEmpty)
@@ -67,9 +70,15 @@ struct TabTests {
             "Trip to Lisbon: All tasks completed",
         ])
 
-        // Nothing new says nothing, and what arrives while you're looking never notifies, even once you look away.
+        // Nothing new says nothing. An answered request and tasks you've read leave, as the Mac withdraws them.
         await arrive(catalog(channel("launch", "Launch site", latest: 5, request: (5, "Ship A or B?")),
                              channel("lisbon", "Trip to\nLisbon", latest: 5, completed: 5), channel("bugs", "Bug bash")))
+        #expect(app.notifications.pending.count == 2)
+        await arrive(catalog(channel("launch", "Launch site", latest: 6),
+                             channel("lisbon", "Trip to\nLisbon", latest: 5, seen: 5, completed: 5), channel("bugs", "Bug bash")))
+        #expect(app.notifications.pending.isEmpty)
+
+        // What arrives while you're looking never notifies, even once you look away.
         host.setFocused(true)
         await arrive(catalog(channel("launch", "Launch site", latest: 7, request: (7, "And the footer?"))))
         host.setFocused(false)
