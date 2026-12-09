@@ -43,7 +43,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 **Under 25 rows** the tray leaves the composer's top edge, the field grows to 3 lines at most, and the channel list and the overview's team drop the blank rows between their entries. An 80 by 24 terminal keeps 18 rows of transcript.
 
-**Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
+**Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time. A docked pane that has the keyboard when the terminal narrows past where it docks becomes a drawer and keeps the keyboard, so a key never goes to a pane you can't see.
 
 ### The bars
 
