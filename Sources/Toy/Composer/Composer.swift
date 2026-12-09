@@ -50,7 +50,7 @@ struct Composer: View {
             bottomEdge(border: border)
         }
         .popover(isPresented: mention != nil, arrowEdge: .top) {
-            if let mention { MentionMenu(choices: mention.choices, selected: model.mentionIndex) }
+            if let mention { MentionMenu(choices: mention.choices, selected: model.mentionIndex, columns: columns) }
         }
     }
 
@@ -206,6 +206,9 @@ private struct SideRule: View {
 private struct MentionMenu: View {
     let choices: [AgentMentions.Choice]
     let selected: Int
+    /// The most it may span, border to border: the composer's width, so a long role is cut short rather than
+    /// wrapping the menu's border.
+    let columns: Int
 
     @Environment(\.theme) private var theme
 
@@ -214,7 +217,7 @@ private struct MentionMenu: View {
         let names = shown.map { ColumnWidth.of($0.name) }.max() ?? 0
         let details = shown.map { ColumnWidth.of($0.detail) }.max() ?? 0
         // The bar's column and a space, the tile and a space, the name, two spaces, the detail and two spaces.
-        let inner = min(2 + 4 + names + 2 + details + 2, 72)
+        let inner = min(2 + 4 + names + 2 + details + 2, 72, columns - 2)
         VStack(alignment: .leading, spacing: 0) {
             Text("╭\(String(repeating: "─", count: inner))╮").foregroundStyle(theme.rule)
             ForEach(shown.indices, id: \.self) { index in

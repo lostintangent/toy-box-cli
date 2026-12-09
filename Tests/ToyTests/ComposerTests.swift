@@ -36,6 +36,20 @@ struct ComposerTests {
         for await cleared in Observations({ composer.draft.text.isEmpty }) where cleared { break }
     }
 
+    /// In a composer narrower than the mention menu wants, the menu keeps to the composer's width and cuts the
+    /// choices' words short.
+    @Test func theMentionMenuFitsANarrowComposer() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 46, rows: 34), playing: .dark) { app.body }
+        app.focus.current = .composer
+        host.type("@")
+        #expect(host.screen.contains("Iris"))
+        // A border that wrapped would leave a corner on a row of its own.
+        for row in host.screen.split(separator: "\n") {
+            #expect(row.filter { $0 == "╭" }.count == row.filter { $0 == "╮" }.count)
+        }
+    }
+
     /// With nothing written, a digit answers the waiting request with that quick reply.
     @Test func aDigitAnswersTheRequestFromAnEmptyComposer() async throws {
         let app = try await Studio.app()
