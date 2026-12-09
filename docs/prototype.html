@@ -157,8 +157,8 @@ const TASKS = [
   { status: "pending", title: "Ship it", owner: "lead" },
 ];
 const ARTIFACTS = [
-  { title: "Hero directions", kind: "SVG", by: "Pixel", when: "5 min ago" },
-  { title: "Launch copy", kind: "Markdown", by: "Kit", when: "40 min ago" },
+  { title: "Hero directions", kind: "SVG", by: "Pixel", when: "5 min. ago" },
+  { title: "Launch copy", kind: "Markdown", by: "Kit", when: "40 min. ago" },
 ];
 const ROUTINES = [{ title: "Daily standup", words: "Weekdays at 9:00 AM", cron: "0 9 * * 1-5" }];
 const LAUNCH_COPY = `# Launch copy
@@ -857,7 +857,7 @@ function drawReader(g, L, T) {
   for (let y = top; y < bottom; y++) for (let x = x0; x < x0 + W; x++) { const c = g.at(x, y); if (c) { c.bg = undefined; c.ch = " "; } }
   const px = L.compact ? 1 : 2; let x = x0 + px; const y = top + 1;
   x = g.text(x, y, "▤", { fg: T.link }) + 1; x = g.text(x, y, "Launch copy", { fg: T.fg, b: true }) + 2;
-  if (W > 70) g.text(x, y, "Markdown · Kit · 40 min ago", { fg: T.secondary });
+  if (W > 70) g.text(x, y, "Markdown · Kit · 40 min. ago", { fg: T.secondary });
   const back = [["⎋", { fg: T.fg, b: true }], [" back", { fg: T.secondary }]]; g.segs(x0 + W - px - segLen(back), y, back);
   g.hline(x0, y + 1, W, { fg: T.rule });
   const rw = Math.min(80, W - px * 2 - 2), rx = x0 + Math.floor((W - rw) / 2);
