@@ -241,3 +241,133 @@ func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLoc
     #expect(svg == recorded, "\(name) differs from its snapshot. Record it again with TOY_RECORD_SNAPSHOTS=1.",
             sourceLocation: sourceLocation)
 }
+
+extension Studio {
+    /// mac-studio with Launch site open and busy: Lead waiting on your pick, Ada and Iris working, Kit idle with his
+    /// role, Pixel stopped by an error, five tasks with a parent, two artifacts and a routine. The server serves the
+    /// artifacts' files and its models.
+    static func busyApp() async throws -> ToyApp {
+        var catalog = Studio.studio
+        catalog.working = ["ada", "iris"]
+        catalog.channels[0].purpose = busyLaunchSite.channel.purpose
+        catalog.channels[0].directory = busyLaunchSite.channel.directory
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: catalog, channels: [busyLaunchSite],
+                                     files: busyFiles)
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let servers = app.servers
+        // Live, and named, so the bars never show the server's address in its name's place.
+        for await isLive in Observations({ servers.shown.first?.connection == .connected && servers.shown.first?.name == "mac-studio" })
+        where isLive { break }
+        app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
+        let transcript = try #require(app.transcript)
+        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+        let store = transcript.store
+        for await count in Observations({ store.routines.count }) where count == 1 { break }
+        return app
+    }
+
+    /// Launch site's artifacts' files.
+    private static let artifactFiles = [
+        "/artifacts/copy.md": """
+            # Launch copy
+
+            **toy** is Toy Box in your terminal. It's the channels you already use, drawn in your terminal's own colors.
+
+            ## Headline
+
+            Your team, one keystroke away.
+
+            ## Why it's different
+
+            - It opens on what needs you, across every server.
+            - It answers a request in one key.
+            - It's fast enough that you'll forget it's there.
+
+            > Short, friendly and fast on a phone.
+
+            | Width | What docks |
+            | --- | --- |
+            | 200 | The channel list and the overview |
+            | 140 | The channel list |
+            | 96 | Nothing |
+            """,
+        "/artifacts/hero.svg": #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>"#,
+    ]
+
+    private static let models = #"""
+        {"models":[
+          {"id":"claude-opus-5.5","name":"Claude Opus 5.5","provider":"copilot","providerName":"GitHub Copilot",
+           "supportedReasoningEfforts":["low","medium","high","xhigh"],"defaultReasoningEffort":"high",
+           "supportedContextTiers":[{"name":"default"},{"name":"long_context","tokenWindow":1000000}]},
+          {"id":"claude-sonnet-5.5","name":"Claude Sonnet 5.5","provider":"copilot","providerName":"GitHub Copilot",
+           "supportedReasoningEfforts":["low","medium","high"],"defaultReasoningEffort":"medium"}],
+         "defaultModel":{"provider":"copilot","name":"claude-opus-5.5"}}
+        """#
+
+    /// What the busy Launch site's server serves beside its channels: its artifacts' files, and its models and each
+    /// agent's.
+    static let busyFiles: [String: Data] = {
+        var files = artifactFiles.mapValues { Data($0.utf8) }
+        files["/api/v1/models"] = Data(models.utf8)
+        for agent in ["ada", "iris", "kit", "pixel"] {
+            files["/api/v1/channels/launch-site/members/\(agent)/models"] = Data(models.utf8)
+        }
+        return files
+    }()
+
+    nonisolated static let busyLaunchSite: ChannelState = {
+        var state = Studio.launchSite
+        func at(minutes: Int) -> String { Studio.now.addingTimeInterval(Double(minutes) * 60).formatted(.iso8601) }
+        state.channel.purpose = "Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone."
+        state.channel.directory = "/Users/ada/Developer/launch"
+        state.channel.preview = ChannelPreview(kind: "url", url: "http://localhost:5173")
+        state.lead.status = ChannelAgent.Status(state: "waiting", text: "your pick", wakeAt: at(minutes: 8))
+        func member(_ id: String, role: String, color: String, status: ChannelAgent.Status? = nil) -> ChannelAgent {
+            var agent = state.members.first { $0.id == id }!
+            agent.role = role
+            agent.avatar = AgentAvatar(mark: "M4 4h16", color: color, ink: "#ffffff")
+            agent.status = status
+            return agent
+        }
+        state.members = [
+            member("ada", role: "Builds the page", color: "#ea580c",
+                   status: ChannelAgent.Status(state: "working", text: "Wiring the waitlist form")),
+            member("iris", role: "Tests on phones", color: "#0d9488",
+                   status: ChannelAgent.Status(state: "working", text: "Testing signup on an iPhone")),
+            member("kit", role: "Writes the launch copy", color: "#db2777"),
+            member("pixel", role: "Draws the hero directions", color: "#2563eb",
+                   status: ChannelAgent.Status(state: "error", text: "Hit the image service's rate limit")),
+        ]
+        let copy = ChannelArtifact(id: "copy", file: WorkspaceFile(kind: "machine", path: "/Users/ada/Developer/launch/copy.md"),
+                                   title: "Launch copy", sharedAt: at(minutes: -8), url: "/artifacts/copy.md")
+        let hero = ChannelArtifact(id: "hero", file: WorkspaceFile(kind: "machine", path: "/Users/ada/Developer/launch/hero.svg"),
+                                   title: "Hero directions", sharedAt: at(minutes: -5), url: "/artifacts/hero.svg")
+        state.artifacts = [copy, hero]
+        func shared(_ artifact: ChannelArtifact, by agent: String, _ sequence: Int) -> ChannelMessage {
+            ChannelMessage(id: "message-\(sequence)", sequence: sequence, timestamp: artifact.sharedAt!, sender: .system,
+                           content: .system(ChannelSystemContent(type: "artifact_shared", actor: .agent(agent),
+                                                                 artifact: artifact)))
+        }
+        state.messages += [shared(copy, by: "kit", 10), shared(hero, by: "pixel", 11)]
+        state.revision = 11
+        state.channel.latestSequence = 11
+        state.channel.tasks = [
+            ChannelTask(id: "copy", title: "Write the launch copy", status: "done", owner: .agent("kit"), artifactId: "copy",
+                        diff: DiffStats(added: 86, removed: 12)),
+            ChannelTask(id: "build", title: "Build the landing page", status: "in_progress", owner: .agent("ada"),
+                        diff: DiffStats(added: 412, removed: 38), children: [
+                            ChannelTask(id: "waitlist", title: "Waitlist signup", status: "done", owner: .agent("ada"),
+                                        diff: DiffStats(added: 188, removed: 9)),
+                            ChannelTask(id: "hero-section", title: "Hero section", status: "blocked", owner: .agent("ada")),
+                        ], startedAt: at(minutes: -42), checkInAt: at(minutes: 18)),
+            ChannelTask(id: "design", title: "Design the hero", status: "in_progress", owner: .agent("pixel"),
+                        artifactId: "hero", startedAt: at(minutes: -65)),
+            ChannelTask(id: "test", title: "Test on real phones", status: "in_progress", owner: .agent("iris"),
+                        startedAt: at(minutes: -12)),
+            ChannelTask(id: "ship", title: "Ship it", owner: .agent("launch-site")),
+        ]
+        state.routines = [ChannelRoutine(id: "standup", title: "Daily standup", schedule: "0 9 * * 1-5",
+                                         prompt: "Post the standup")]
+        return state
+    }()
+}

@@ -138,7 +138,7 @@ struct ComposerTests {
     /// At 80 by 24 the top bar folds into the status bar, whose far end takes the totals, the tray leaves the
     /// composer's top edge, and the field grows to 3 lines at most.
     @Test func underTwentyFiveRowsTheBarsFoldAndTheTrayLeaves() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let composer = try #require(app.composer)
         let host = TestHost(size: Size(columns: 80, rows: 24), playing: .dark) {
             app.body

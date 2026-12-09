@@ -12,7 +12,7 @@ struct PaletteTests {
     @Test(arguments: [(Size(columns: 140, rows: 42), ColorScheme.dark, ""), (Size(columns: 140, rows: 42), .light, "her"),
                       (Size(columns: 58, rows: 34), .dark, "")])
     func thePaletteOverTheFrame(size: Size, colorScheme: ColorScheme, query: String) async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: size, playing: colorScheme) { app.body }
         host.press(Key("k", .control))
         host.type(query)
@@ -21,7 +21,7 @@ struct PaletteTests {
 
     @Test(arguments: [Size(columns: 140, rows: 42), Size(columns: 58, rows: 34)])
     func theKeys(size: Size) async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: size, playing: .dark) { app.body }
         host.press(Key("?"))
         try expectSnapshot(host.svg(), named: "keys-\(size.columns)-dark")
@@ -33,7 +33,7 @@ struct PaletteTests {
 
     /// ⌃K then Enter takes you to the channel that needs you most.
     @Test func controlKThenEnterOpensTheChannelThatNeedsYouMost() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.press(Key(.enter))
@@ -45,7 +45,7 @@ struct PaletteTests {
     /// The group with the best match leads, so ⌃K, `her` and Enter opens Hero directions, which starts with it, rather
     /// than Show Overview, which only has its letters in order.
     @Test func theBestMatchLeads() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.type("her")
@@ -55,7 +55,7 @@ struct PaletteTests {
 
     /// Typing narrows every group to what matches, and Enter on a task shows it in the overview.
     @Test func aQueryNarrowsToItsMatchesAndATaskOpensInTheOverview() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.type("design the")

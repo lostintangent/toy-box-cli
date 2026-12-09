@@ -11,7 +11,7 @@ import ToyBoxKit
 struct ReaderTests {
     @Test(arguments: [Size(columns: 140, rows: 42), Size(columns: 58, rows: 42)], [ColorScheme.light, .dark])
     func markdownReadsAtAReadingWidth(size: Size, colorScheme: ColorScheme) async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: size, playing: colorScheme) { app.body }
         try await read("copy", in: app, host: host)
         #expect(host.screen.contains("Why it's different"))
@@ -19,7 +19,7 @@ struct ReaderTests {
     }
 
     @Test func anArtifactOpensFromTheOverviewAndEscPutsTheTranscriptBack() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         try await read("copy", in: app, host: host)
         #expect(app.focus.current == .reader)
@@ -33,7 +33,7 @@ struct ReaderTests {
 
     /// An SVG is a link to the browser, which `o` opens too, and the status bar says so.
     @Test func anSVGOpensInTheBrowserThroughALinkOrO() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         var opened: [URL] = []
         app.reader.opens = { opened.append($0) }

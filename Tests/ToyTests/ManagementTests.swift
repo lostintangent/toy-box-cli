@@ -11,7 +11,7 @@ import ToyBoxKit
 struct ManagementTests {
     /// New Channel with a name typed, in dark at 140.
     @Test func newChannel() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42), playing: .dark) {
             app.body
         }
@@ -23,7 +23,7 @@ struct ManagementTests {
 
     /// Add Agent at 96 in light, with a name another agent has, which ToyBoxKit says why, so it can't be sent.
     @Test func addAgentWithANameTaken() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 96, rows: 40), playing: .light) { app.body }
         host.press(Key("o", .control))
         host.advance(by: .milliseconds(200))
@@ -38,7 +38,7 @@ struct ManagementTests {
 
     /// Enter on an agent opens their actions under their row, and each action's key does it from the menu or the row.
     @Test func anAgentsActions() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 50), playing: .dark) {
             app.body
         }
@@ -59,7 +59,7 @@ struct ManagementTests {
 
     /// Removing an agent asks first, in the Mac's words, and Esc leaves them in the channel.
     @Test func removingAnAgentAsksFirst() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 58, rows: 34), playing: .dark) {
             app.body
         }
@@ -78,16 +78,16 @@ struct ManagementTests {
 
     /// New Channel sends once and opens the channel it made.
     @Test func newChannelOpensWhatItMade() async throws {
-        let app = try await OverviewTests.app()
+        let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
-        let before = LaunchSiteAnswers.created
+        let server = try #require(app.servers.catalogs.first?.api.baseURL.absoluteString)
         host.press(Key("n", .control))
         try await models(app)
         host.type("Pricing page")
         host.press(Key(.enter))
         host.press(Key(.enter))
         for await opened in Observations({ app.openChannel?.channelID == "pricing-page" }) where opened { break }
-        #expect(LaunchSiteAnswers.created == before + 1)
+        #expect(FakeServer.created(on: server) == 1)
         #expect(app.management.flow == nil)
     }
 

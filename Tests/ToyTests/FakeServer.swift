@@ -10,8 +10,8 @@ import ToyBoxKit
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
 /// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
 /// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
-/// `send(_:revision:in:on:)` streams a new message to a channel's open streams, and `update(_:on:)` a new catalog to
-/// the server's.
+/// It makes a channel posted to it, which `created(on:)` counts. `send(_:revision:in:on:)` streams a new message to a
+/// channel's open streams, and `update(_:on:)` a new catalog to the server's.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
@@ -22,6 +22,8 @@ nonisolated final class FakeServer: URLProtocol {
         var files: [String: Data] = [:]
         /// The channels a message has been posted to.
         var posted: Set<String> = []
+        /// How many channels it has made.
+        var created = 0
     }
 
     private struct Snapshot: Encodable {
@@ -84,6 +86,11 @@ nonisolated final class FakeServer: URLProtocol {
         return "http://\(host)"
     }
 
+    /// How many channels the server at an address has made.
+    static func created(on address: String) -> Int {
+        hosts.withLock { $0[URL(string: address)!.host!]?.created ?? 0 }
+    }
+
     /// The server at an address stops answering.
     static func stop(_ address: String) {
         hosts.withLock { $0[URL(string: address)!.host!]?.server = nil }
@@ -109,6 +116,16 @@ nonisolated final class FakeServer: URLProtocol {
             respond("image/png", answers.files[path]!, finishes: true)
         case "/api/v1/server":
             respond("application/json", try! JSONEncoder().encode(server), finishes: true)
+        case "/api/v1/channels" where request.httpMethod == "POST":
+            // A new channel takes its name from what's sent, and its ID from its name.
+            struct Sent: Decodable { let name: String }
+            let name = request.httpBodyStream.map(Self.read).flatMap { try? JSONDecoder().decode(Sent.self, from: $0) }?.name
+                ?? "New channel"
+            Self.hosts.withLock { $0[url.host ?? ""]?.created += 1 }
+            let channel = Channel(id: name.lowercased().replacingOccurrences(of: " ", with: "-"), name: name,
+                                  model: ModelConfiguration(provider: "copilot", name: "claude-opus-5.5"),
+                                  updatedAt: "2026-12-08T20:00:00Z")
+            respond("application/json", try! JSONEncoder().encode(channel), finishes: true)
         case "/api/v1/channels":
             guard let catalog = answers.catalog else { return respond("text/event-stream", Data(), finishes: false) }
             let snapshot = try! JSONEncoder().encode(Snapshot(catalog: catalog))
@@ -138,6 +155,19 @@ nonisolated final class FakeServer: URLProtocol {
         default:
             notFound()
         }
+    }
+
+    private static func read(_ stream: InputStream) -> Data {
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        stream.open()
+        defer { stream.close() }
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            guard count > 0 else { break }
+            data.append(buffer, count: count)
+        }
+        return data
     }
 
     private func notFound() {
