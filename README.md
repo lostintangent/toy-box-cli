@@ -21,7 +21,7 @@ It's built on Starling, the terminal UI framework that grows up in this reposito
 curl -fsSL https://raw.githubusercontent.com/lostintangent/toy-box-cli/main/scripts/install.sh | sh
 ```
 
-It installs the newest release, or the newest prerelease until there's a release, into `~/.local/bin`. `toy update` updates it the same way. To build it from this repository instead, use Xcode 27:
+It installs the newest release into `~/.local/bin`. `toy update` updates it the same way. To build it from this repository instead, use Xcode 27:
 
 ```sh
 swift build -c release
