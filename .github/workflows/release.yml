@@ -46,7 +46,7 @@ jobs:
       - name: Build and test
         run: |
           swift build
-          swift test
+          scripts/test.sh
       # codesign reads the identity from a keychain, and one of the job's own asks for no password. An exported identity
       # leaves out the certificates that issued it, so the keychain takes Apple's from apple.com.
       - name: Add the Developer ID to a keychain

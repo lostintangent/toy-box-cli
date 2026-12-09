@@ -48,7 +48,7 @@ jobs:
       - name: Build and test
         run: |
           swift build
-          swift test
+          scripts/test.sh
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
       - name: Record the snapshots this Mac draws
         if: failure()
