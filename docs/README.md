@@ -81,7 +81,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### Presence
 
-- Above the composer: a spinner per working agent, then `Ada and Iris are working · Wiring the waitlist form · …` under a soft shimmer, each status in its own words.
+- Above the composer: a spinner per working agent, then who's working under a soft shimmer, as the iPhone app says it: `Ada is working`, `Ada and Iris are working` or `Ada and 2 others are working`. When one agent is working and wrote a status, it follows in its own words: `Ada is working · Wiring the waitlist form`.
 - A status reads as the other apps word it: Working, Waiting for…, Idle, or an error in red with a `!`.
 - Presence comes from the server's stream, never a timer, and it shows as unavailable while `toy` is disconnected, without blinking through a quick reconnect.
 
