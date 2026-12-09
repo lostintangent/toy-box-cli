@@ -26,7 +26,7 @@ Four rules shape the rest.
 | The overview | The right edge | Docked at 46 columns from 180 columns. Below that it's a drawer, 48 columns wide or the width less 6. |
 | The status bar | The last row, on the panel | The channel list's toggle, the connection and the open channel, the keys that matter where you are, what needs you across every server, and the overview's toggle |
 
-A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane: the list from 24 to 48 columns and the overview from 36 to 64, never leaving the transcript under 80. While you drag, the rule takes the accent, and the pane follows the pointer on every frame. The width you leave is remembered across launches. A narrower terminal holds the pane to what it leaves the transcript without forgetting it, so widening the terminal brings it back. ⌃B moves focus into a docked channel list, and Esc gives it back to the composer. Hide Channels and Hide Overview in the palette hide a docked pane until you show it again or the terminal crosses a breakpoint.
+A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane: the list from 24 to 48 columns and the overview from 36 to 64, never leaving the transcript under 80. While you drag, the rule takes the accent, and the pane follows the pointer on every frame. The width you leave is remembered across launches. A narrower terminal holds the pane to what it leaves the transcript without forgetting it, so widening the terminal brings it back. ⌃B and ⌃O show and hide the list and the overview, and [← and →](#moving-between-panes) move the keyboard between them. Hide Channels and Hide Overview in the palette do what the keys do. A hidden docked pane stays hidden until you show it again or the terminal crosses a breakpoint.
 
 | Width | Channel list | Overview | Transcript |
 | --- | --- | --- | --- |
@@ -58,11 +58,26 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
 
+### Moving between panes
+
+**← and → move the keyboard between the channel list, the messages and the overview, in the order they sit on screen,** and `h` and `l` do too, beside `j` and `k`. Each key does one thing: the arrows move, and ⌃B and ⌃O only show and hide. They work wherever you aren't typing. In the composer, a field or the list's filter, ← and → move the caret, so it's Esc, then ←.
+
+| From | ← | → |
+| --- | --- | --- |
+| The channel list | Nothing, at the left edge | The messages, browsing the message you were last on, or the newest |
+| The messages, browsing | The list, its cursor on the open channel | The overview, on the row you were last on, or its first row that does something |
+| The overview | The messages, as from the list | Nothing, at the right edge |
+
+- **A drawer.** Where a pane is a drawer, the arrow toward it slides it in with the keyboard, and the arrow back slides it out, so ← and → feel the same at 96 columns as at 200. Esc still closes a drawer and returns to the composer.
+- **A hidden pane.** A docked pane you've hidden stays hidden, so the arrow toward it does nothing. Its `□` toggle at that end of the status bar says how to bring it back.
+- **Where ← and → are taken.** An open menu, the viewer, a form's choice, the palette, find and the reader keep their own arrows, or ignore them, and ← and → don't leave them. Esc first.
+- **⌃B and ⌃O** show and hide from anywhere, even while you type, and never move the keyboard, except that a drawer slides in with it. Hiding the pane that has the keyboard gives it back to the composer. Inside tmux ⌃B is `⌃B⌃B`, and ← reaches the list without it.
+
 ### The bars
 
 ![The status bar four ways at 140 columns: connected, with a green dot, Launch site's tile and name, the composer's keys and "? 2 need you" in amber at its end; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio"; and while Your Messages is on, with "⇄ Your Messages" after the channel's name and the keys beginning with "F2 all messages".](bars.png)
 
-**The panes' toggles hold the status bar's two ends,** each at the edge where its pane lives: `◧ ⌃B` at the left for the channel list and `⌃O ◨` at the right for the overview. Each is a picture of its pane beside its key, which is how you find the key without the keys panel. The pane's half is filled, in ink, while the pane shows, docked or as a drawer. While it's hidden the picture is an empty `□` in the secondary ink, so the two states differ in shape, not only in color. A click only shows or hides, in one click, while the keys still move the keyboard first. A showing pane hides, and the keyboard goes back to the composer if the pane had it. A hidden docked pane shows and leaves the keyboard where it was. Either way it's remembered as the key remembers it, so a wide terminal can keep the overview tucked away. A drawer slides in with the keyboard, since everything under it is dimmed, and slides out with another click. Inside tmux the list's reads `◧ ⌃B⌃B`. The toggles never drop as the bar narrows.
+**The panes' toggles hold the status bar's two ends,** each at the edge where its pane lives: `◧ ⌃B` at the left for the channel list and `⌃O ◨` at the right for the overview. Each is a picture of its pane beside its key, which is how you find the key without the keys panel. The pane's half is filled, in ink, while the pane shows, docked or as a drawer. While it's hidden the picture is an empty `□` in the secondary ink, so the two states differ in shape, not only in color. A click does what its key does, and both only show or hide. A showing pane hides, and the keyboard goes back to the composer if the pane had it. A hidden docked pane shows and leaves the keyboard where it was. Either way it's remembered, so a wide terminal can keep the overview tucked away. A drawer slides in with the keyboard, since everything under it is dimmed, and slides out with another click. Inside tmux the list's reads `◧ ⌃B⌃B`. The toggles never drop as the bar narrows.
 
 After the list's toggle and three columns, the status bar names the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
 
@@ -78,10 +93,11 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | Focus | Keys |
 | --- | --- |
 | The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. |
-| Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
-| The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
+| Browsing | `↑↓ move` `←→ panes` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
+| The channel list | `↑↓ move` `→ messages` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
+| The overview | `↑↓ move` `← messages`, `⏎` with what Enter does there, then `⎋ back` where it's docked or `⎋ close` in a drawer |
 
-While the message you're on has pictures, `v view` follows `⏎ actions`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
+While the message you're on has pictures, `v view` follows `⏎ actions`. Where the pane an arrow leads to is hidden, that arrow leaves the keys, so with the list hidden, browsing reads `→ panes`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
 
 The total ends three columns before the overview's toggle. It reads `? 2 need you` in amber, or `? 1 needs you`, and `? 2` under 100 columns, and a quiet day leaves it out. Who's working isn't counted here, since [presence](#presence) says so above the composer. While a server isn't connected, its state takes the channel's place, since that's the fact that matters then.
 
@@ -414,7 +430,7 @@ A status keeps the case its agent wrote it in, and stays still in the secondary 
 
 A rule separates the sections. The empty states are the web's: "No tasks yet.", "No artifacts shared yet." and "No routines scheduled yet."
 
-⌃O gives the overview the keyboard, and where it's docked, a second ⌃O hides it, as ⌃B does the list. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads `↑↓ move`, then `⏎` with what Enter does there, `⌃O hide` and `⎋ back` where it's docked, and ends with `⎋ close` in a drawer.
+→ from browsing gives the overview the keyboard, and ← gives it back. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads as [the bars](#the-bars) say.
 
 ## The reader and the keys
 
@@ -435,7 +451,7 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 | The panel | On the raise with a rounded rule border, two columns in from each side, a row below the top and a row above the status bar, so the dimmed frame rings it. A click outside it closes it. |
 | The header | The Mac's toolbar in a row: the sender's name in bold, then the picture's name, when it was sent and, with several, which one, in the secondary ink, as in "signup-done.png · Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. |
 | The picture | Centered in the space under the rule, less two columns a side and a row above and below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
-| Moving | ← and → move between the message's pictures, stopping at the first and the last |
+| Moving | ← and → move between the message's pictures, stopping at the first and the last. In the viewer they never move between panes. |
 | Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, closes it, back where you were. The status bar stays bright and reads `←→ pictures` when there are several, then `o open` and `⎋ close`. |
 | Motion | The frame dims over 120 ms, as under the palette, and the panel appears at once. With reduced motion, both at once. |
 | Loading | A picture that takes longer than 300 ms shows a spinner and its name where it will go |
