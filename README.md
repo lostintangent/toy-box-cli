@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/logo.png" alt="The toy logo: a cream speech bubble with a magenta prompt and a green cursor, under a green antenna, on a charcoal plate" width="200"></p>
 
-# Toy Box CLI (toy)
+# Toy Box CLI (`toy`)
 
-`toy` is a fast, full-screen CLI client for [Toy Box](https://github.com/lostintangent/toy-box) channels: see what needs you across every server, read a channel's whole transcript as it happens, answer the lead in one key, and follow the team's work in the overview. It's a companion to the web and the [Mac and iPhone apps](https://github.com/lostintangent/toy-box-apple), built on the same Swift channel core.
+`toy` is a super fast TUI client for [Toy Box](https://github.com/lostintangent/toy-box) channels. It let’s you navigate all of your channels, read and respond to messages, view attachments and artifacts, and follow along with team progress. It’s meant to act a companion to the web and the [macOS and iOS apps](https://github.com/lostintangent/toy-box-apple), so you can enjoy the goodness of Toy Box from the comfort of your [favorite terminal](https://github.com/lostintangent/mutation) 🖥️
 
 <p>
 <picture>
@@ -11,34 +11,23 @@
 </picture>
 </p>
 
-It's built on Starling, the terminal UI framework that grows up in this repository.
+> 💡 The `toy` CLI is built with Swift, using a bespoke TUI framework called Starling. The use of Swift allows it to share all the core channel logic with the Toy Box clients for macOS/iOS, and therefore, make it slightly easier to maintain the suite of apps.
 
-## Install
+## Installation
 
-`toy` runs on macOS 27 on Apple silicon:
+> ℹ️ Currently, the `toy` CLI only works on macOS 27+, but I intend to port/migrate it to Linux/WSL2 once there’s enough interest in doing that.
+
+Simply run the following script in your terminal, which will install the latest release into ~/.local/bun`. 
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/lostintangent/toy-box-cli/main/scripts/install.sh | sh
 ```
 
-It installs the newest release into `~/.local/bin`. `toy update` updates it the same way. To build it from this repository instead, use Xcode 27:
+Moving forward, you can simply run `toy update` to update it as new releases come out 🚀
 
-```sh
-swift build -c release
-.build/release/toy
-```
+## Basic Usage
 
-## Use
-
-```sh
-toy                         # reopen your server, or try Toy Box on this Mac the first time
-toy my-mac.tail1234.ts.net  # connect to another server and save it
-toy --once                  # print the channel list and exit
-toy update                  # update to the newest release
-eval "$(toy completions zsh)"
-```
-
-`toy` opens on the channel that needs you most, with the keyboard in the composer. Press `1` to answer the lead, or write and press Enter. `?` shows the keys wherever you are, and ⌃K finds any channel, action, artifact, agent or task.
+Once installed, simply run `toy` in your terminal, which will auto-detect your locally running Toy Box server, and open the top channel. If you want to connect to a specific Toy Box server, simply run `toy <url>`. That’s it! Once running, you can use either your mouse or keyboard to navigate channels, the transcript and overview, just like you would from the Toy Box web or native macOS/iOS clients.
 
 | Key | Does |
 | --- | --- |
