@@ -9,26 +9,61 @@ import TranscriptKit
 struct ChannelTranscript: View {
     let model: Model
 
+    /// The server's accent, which marks the message you're on.
+    let accent: Color
+
     @Environment(\.theme) private var theme
 
     var body: some View {
         let _ = model.version
         let _ = model.prepare()
         let place = model.place
-        let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme,
-                                            width: Int(place.visibleSize.width), now: model.now())
-        Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
-                 onMeasure: { model.measure($0, height: $1) },
-                 onResize: { model.resize(to: (columns: $0.columns, rows: $0.rows)) },
-                 onScroll: { model.scroll(by: $0) }) { shown in
-            TranscriptRow(row: shown.row, context: context)
+        let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme, accent: accent,
+                                            columns: Int(place.visibleSize.width), now: model.now())
+        ZStack(alignment: .topLeading) {
+            Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
+                     onMeasure: { model.measure($0, height: $1) },
+                     onResize: { model.resize(to: (columns: $0.columns, rows: $0.rows)) },
+                     onScroll: { model.scroll(by: $0) }) { shown in
+                TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded)
+            }
+            if let menu = model.menu() {
+                ActionsMenu(menu: menu, context: context)
+                    .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
+            }
         }
     }
 
-    /// A row on screen, and the row of the content it starts at.
+    /// A row on screen, the row of the content it starts at, and how browsing marks it.
     struct Shown {
         let row: TranscriptListRow
         let top: Int
+        let isSelected: Bool
+        let isExpanded: Bool
         var id: String { row.id }
+    }
+
+    /// The actions open for the message you're on, the one Enter does, and the row of the band its top border is on.
+    struct Menu {
+        /// The rows its rounded border takes, above and below the actions.
+        static let borders = 2
+
+        let actions: [Action]
+        let selected: Int
+        let top: Int
+    }
+
+    /// Something you can do with the message you're on, and the key that does it.
+    struct Action: Equatable {
+        enum Kind: Equatable {
+            case showAll
+            case bookmark(Bool, Int)
+        }
+
+        let key: Key
+        /// The key as the menu writes it.
+        let label: String
+        let title: String
+        let kind: Kind
     }
 }

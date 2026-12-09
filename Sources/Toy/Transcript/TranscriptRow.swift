@@ -8,6 +8,10 @@ import ToyBoxKit
 struct TranscriptRow: View, Equatable {
     let row: TranscriptListRow
     let context: Context
+    /// Whether it's the message you're on while browsing, which wears the selection's fill and the accent's bar.
+    var isSelected = false
+    /// Whether a collapsed message shows all its lines.
+    var isExpanded = false
 
     /// What every row draws with. It's a value, so a row whose row and context haven't changed doesn't draw again.
     struct Context: Equatable {
@@ -21,6 +25,10 @@ struct TranscriptRow: View, Equatable {
         let isLoadingOlder: Bool
         let historyError: String?
         let theme: Theme
+        /// The server's accent, which marks the message you're on.
+        let accent: Color
+        /// The columns at each side, two or one where the transcript is narrower than 70.
+        let margin: Int
         /// The transcript's width, inside its margins.
         let width: Int
         /// The start of today, which day dividers are named from.
@@ -28,11 +36,13 @@ struct TranscriptRow: View, Equatable {
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
-        var isCompact: Bool { width + 2 < 70 }
+        var isCompact: Bool { margin == 1 }
         /// The avatar column's width, which a run's tile and a system line's icon sit in.
         var avatarColumn: Int { isCompact ? 0 : 4 }
+        /// The widest a message's words run.
+        var textWidth: Int { min(TranscriptRow.readingWidth, width - avatarColumn) }
 
-        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, width: Int, now: Date) {
+        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, now: Date) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -40,7 +50,9 @@ struct TranscriptRow: View, Equatable {
             isLoadingOlder = store.isLoadingOlder
             historyError = store.historyError
             self.theme = theme
-            self.width = width
+            self.accent = accent
+            margin = columns < 70 ? 1 : 2
+            width = max(1, columns - 2 * margin)
             today = Calendar.current.startOfDay(for: now)
         }
     }
@@ -50,11 +62,20 @@ struct TranscriptRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Selected(isSelected: isSelected, context: context, content: content.padding(.horizontal, context.margin))
+            // The gap below, a blank row between messages and none between stacked system lines.
+            if row.gapBelow >= TranscriptSpacing.entry { Text(" ") }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
             switch row.content {
             case .divider(let divider): DividerLine(divider: divider, context: context)
             case .item(let item):
                 switch item.content {
-                case .agent(let agentID, let entry): AgentEntry(agentID: agentID, entry: entry, context: context)
+                case .agent(let agentID, let entry):
+                    AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, context: context)
                 case .user(let message): YourMessage(text: message.text, time: Self.time(of: message), note: nil,
                                                      message: message, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
@@ -64,8 +85,6 @@ struct TranscriptRow: View, Equatable {
             case .olderHistory: OlderHistory(context: context)
             case .empty: EmptyChannel(context: context)
             }
-            // The gap below, a blank row between messages and none between stacked system lines.
-            if row.gapBelow >= TranscriptSpacing.entry { Text(" ") }
         }
     }
 
@@ -111,6 +130,7 @@ struct Rule: View {
 private struct AgentEntry: View {
     let agentID: String
     let entry: AgentRunEntry
+    let isExpanded: Bool
     let context: TranscriptRow.Context
 
     var body: some View {
@@ -148,8 +168,8 @@ private struct AgentEntry: View {
 
     /// The words, collapsed to five lines when it's coordination that runs past six.
     @ViewBuilder private var content: some View {
-        let width = min(TranscriptRow.readingWidth, context.width - context.avatarColumn)
-        if entry.collapsible, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
+        let width = context.textWidth
+        if entry.collapsible, !isExpanded, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
             MessageParts.Collapsed(lines: lines, context: context)
         } else {
             MessageText.markdown(entry.body, agents: context.agents, theme: context.theme)
@@ -339,5 +359,27 @@ extension Tile {
         self.init(initial: agent.deleted == true ? "×" : Self.initial(of: agent.name),
                   fill: Color(hex: agent.avatar?.color) ?? Color(hex: Self.channelFill)!,
                   ink: Color(hex: agent.avatar?.resolvedInk) ?? .rgb(255, 255, 255))
+    }
+}
+
+/// The message you're on while browsing: the selection's fill across the row, and the accent's bar in its first
+/// column beside every line it covers.
+struct Selected<Content: View>: View {
+    let isSelected: Bool
+    let context: TranscriptRow.Context
+    let content: Content
+
+    var body: some View {
+        if isSelected {
+            content.background(context.theme.selection).overlay(alignment: .leading) {
+                Canvas { region in
+                    for row in 0..<region.size.rows { _ = region.draw(Glyphs.cursor, at: Point(column: 0, row: row)) }
+                }
+                .foregroundStyle(context.accent)
+                .frame(width: 1)
+            }
+        } else {
+            content
+        }
     }
 }

@@ -20,7 +20,7 @@ extension MessageParts {
             let theme = context.theme
             let replies = message.suggestedReplies
             // The wash's own margins: two columns inside its edge and two at its end.
-            let width = max(1, min(TranscriptRow.readingWidth, context.width - context.avatarColumn) - 4)
+            let width = max(1, context.textWidth - 4)
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
                 MessageText.markdown(text, agents: context.agents, theme: theme)

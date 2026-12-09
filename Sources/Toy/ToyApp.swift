@@ -54,6 +54,8 @@ public final class ToyApp: App {
     enum Focused: Hashable {
         case channelList
         case channelListFilter
+        /// Browsing the transcript, on a message.
+        case transcript
     }
 
     public var body: some View { Shell(app: self) }

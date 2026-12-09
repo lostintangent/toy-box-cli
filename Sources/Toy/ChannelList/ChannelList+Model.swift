@@ -33,7 +33,11 @@ extension ChannelList {
                 filter = EditableText()
                 app.focus.current = .channelListFilter
             case Key(.escape) where filter != nil: endFilter(app: app)
-            case Key(.escape) where isDrawer: isOpenAsDrawer = false
+            case Key(.escape) where app.transcript != nil:
+                // Esc leaves the list for the transcript, closing it where it's a drawer.
+                if isDrawer { isOpenAsDrawer = false }
+                app.focus.current = .transcript
+                app.transcript?.browse()
             default: return .ignored
             }
             return .handled

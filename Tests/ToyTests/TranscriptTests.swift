@@ -30,4 +30,35 @@ struct TranscriptTests {
         host.press(Key("j", .control))
         #expect(host.screen.contains("Press 1–3, or type a reply"))
     }
+
+    /// Esc goes from the list into the transcript, on its newest message. k and j move by message, Enter opens what
+    /// you can do with the one you're on, b bookmarks it, and Esc closes the actions and then goes back to the list.
+    @Test func browsingMovesByMessageAndBookmarksFromTheActions() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(Key(.escape))
+        #expect(app.focus.current == .transcript)
+        #expect(transcript.selected == "message-9")
+        host.press(Key("k"))
+        host.press(Key("k"))
+        host.press(Key("j"))
+        #expect(transcript.selected == "message-8")
+        host.press(Key(.enter))
+        #expect(host.screen.contains("b  Bookmark"))
+        host.press(Key("b"))
+        for await isMarked in Observations({ transcript.store.bookmarks.contains(8) }) where isMarked { break }
+        #expect(!host.screen.contains("b  Bookmark"))
+        host.press(Key(.enter))
+        #expect(host.screen.contains("b  Remove Bookmark"))
+        try expectSnapshot(host.svg(), named: "transcript-actions-140")
+        host.press(Key(.escape))
+        #expect(!host.screen.contains("Remove Bookmark"))
+        #expect(app.focus.current == .transcript)
+        host.press(Key(.escape))
+        #expect(app.focus.current == .channelList)
+        #expect(transcript.selected == nil)
+    }
 }

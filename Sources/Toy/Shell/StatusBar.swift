@@ -47,6 +47,7 @@ struct StatusBar: View {
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter")] + (isDrawer ? [("⎋", "close")] : [("⌃B", "hide")])
                 + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
+        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("F2", "all ⇄ yours"), ("⎋", "channels")]
         }
     }
 }

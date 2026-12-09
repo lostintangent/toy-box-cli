@@ -82,6 +82,8 @@ nonisolated final class FakeServer: URLProtocol {
                 respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
             case "read":
                 respond("application/json", Data(#"{"seenThrough":\#(state.channel.latestSequence)}"#.utf8), finishes: true)
+            case "bookmarks":
+                respond("application/json", Data(), finishes: true)
             default: notFound()
             }
         default:
