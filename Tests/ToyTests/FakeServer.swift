@@ -1,6 +1,6 @@
 import Foundation
 import Synchronization
-import ToyBoxClient
+@testable import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
@@ -8,13 +8,17 @@ import ToyBoxKit
 /// `host(_:catalog:)`, so tests never reach a real server. A host without a server is one that
 /// can't be reached. A server streams its catalog's snapshot and holds the stream open, or with no catalog, opens the
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
-/// way, has no history before it, and takes reads and bookmarks. `send(_:revision:in:on:)` streams a new message
-/// to a channel's open streams.
+/// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
+/// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
+/// `send(_:revision:in:on:)` streams a new message to a channel's open streams.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
         var catalog: ChannelCatalog?
         var channels: [String: ChannelState]
+        var historyFails = false
+        /// The channels a message has been posted to.
+        var posted: Set<String> = []
     }
 
     private struct Snapshot: Encodable {
@@ -56,10 +60,10 @@ nonisolated final class FakeServer: URLProtocol {
 
     /// A new host's address, which answers as `server` with `catalog`, or never answers without a server.
     static func host(_ server: ServerInfo?, catalog: ChannelCatalog? = ChannelCatalog(lead: lead),
-                     channels: [ChannelState] = []) -> String {
+                     channels: [ChannelState] = [], historyFails: Bool = false) -> String {
         let host = "\(UUID().uuidString.lowercased()).test"
         let channels = Dictionary(channels.map { ($0.channel.id, $0) }, uniquingKeysWith: { first, _ in first })
-        hosts.withLock { $0[host] = Answers(server: server, catalog: catalog, channels: channels) }
+        hosts.withLock { $0[host] = Answers(server: server, catalog: catalog, channels: channels, historyFails: historyFails) }
         return "http://\(host)"
     }
 
@@ -98,6 +102,11 @@ nonisolated final class FakeServer: URLProtocol {
                 let snapshot = try! JSONEncoder().encode(ChannelSnapshot(revision: state.revision, state: state))
                 respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
                 Self.streamsLock.withLock { _ in Self.streams["\(url.host ?? "")/\(parts[3])", default: []].append(self) }
+            case "messages" where request.httpMethod == "POST":
+                let isFirst = Self.hosts.withLock { $0[url.host ?? ""]?.posted.insert(parts[3]).inserted ?? false }
+                if isFirst { respond("application/json", Data(#"{"error":"Refused"}"#.utf8), status: 400, finishes: true) }
+            case "messages" where answers.historyFails:
+                respond("application/json", Data(#"{"error":"Unavailable"}"#.utf8), status: 500, finishes: true)
             case "messages":
                 respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
             case "read":
@@ -123,8 +132,8 @@ nonisolated final class FakeServer: URLProtocol {
         }
     }
 
-    private func respond(_ type: String, _ body: Data, finishes: Bool) {
-        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+    private func respond(_ type: String, _ body: Data, status: Int = 200, finishes: Bool) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil,
                                        headerFields: ["Content-Type": type])!
         client!.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client!.urlProtocol(self, didLoad: body)
@@ -138,7 +147,9 @@ extension ToyApp {
     static func scratch(_ address: String?, defaults: UserDefaults = UserDefaults(suiteName: "/dev/null")!,
                         saves: Bool = false, now: Date = .now, calendar: Calendar = Studio.calendar) throws -> ToyApp {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder),
+        // The outbox dates what it sends by the test's time too.
+        let outbox = ChannelOutbox(folder: folder, retryWindow: 120, now: { now })
+        return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: outbox,
                           session: FakeServer.session, now: { now }, calendar: calendar)
     }
 }

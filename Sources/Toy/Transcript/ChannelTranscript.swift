@@ -19,7 +19,8 @@ struct ChannelTranscript: View {
         let _ = model.prepare()
         let place = model.place
         let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme, accent: accent,
-                                            columns: Int(place.visibleSize.width), now: model.now(), calendar: model.calendar,
+                                            columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
+                                            now: model.now(), calendar: model.calendar,
                                             find: model.find)
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),

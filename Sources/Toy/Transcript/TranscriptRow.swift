@@ -31,6 +31,8 @@ struct TranscriptRow: View, Equatable {
         let margin: Int
         /// The transcript's width, inside its margins.
         let width: Int
+        /// The rows the transcript shows at once.
+        let height: Int
         /// The start of today, which day dividers are named from.
         let today: Date
         /// The days, time zone and locale that times are written in.
@@ -46,8 +48,8 @@ struct TranscriptRow: View, Equatable {
         /// The widest a message's words run.
         var textWidth: Int { min(TranscriptRow.readingWidth, width - avatarColumn) }
 
-        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, now: Date,
-             calendar: Calendar, find: TranscriptFind) {
+        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, rows: Int,
+             now: Date, calendar: Calendar, find: TranscriptFind) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -58,6 +60,7 @@ struct TranscriptRow: View, Equatable {
             self.accent = accent
             margin = columns < 70 ? 1 : 2
             width = max(1, columns - 2 * margin)
+            height = rows
             today = calendar.startOfDay(for: now)
             self.calendar = calendar
             self.find = find.isPresented && find.hasQuery
@@ -68,7 +71,8 @@ struct TranscriptRow: View, Equatable {
             lhs.agents == rhs.agents && lhs.sending == rhs.sending && lhs.statusReactions == rhs.statusReactions
                 && lhs.bookmarks == rhs.bookmarks && lhs.isLoadingOlder == rhs.isLoadingOlder
                 && lhs.historyError == rhs.historyError && lhs.theme == rhs.theme && lhs.accent == rhs.accent
-                && lhs.margin == rhs.margin && lhs.width == rhs.width && lhs.today == rhs.today
+                && lhs.margin == rhs.margin && lhs.width == rhs.width && lhs.height == rhs.height
+                && lhs.today == rhs.today
                 && lhs.calendar == rhs.calendar
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
                 && lhs.find?.current == rhs.find?.current
@@ -253,6 +257,7 @@ private struct YourMessage: View {
     let time: String
     /// Said under it in place of the time: that it's sending, or that it didn't send.
     let note: Text?
+    var wash: Color?
     /// The message once the server has it, whose reactions and bookmark sit beside its time.
     var message: ChannelMessage?
     let context: TranscriptRow.Context
@@ -268,7 +273,7 @@ private struct YourMessage: View {
                 Spacer(minLength: 0)
                 MessageText.markdown(text, agents: context.agents, theme: theme,
                                      highlight: message.flatMap(context.highlight)).padding(.horizontal, 1)
-                    .background(theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
+                    .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
             // One line ending at the right margin: its reactions, its bookmark, then its time.
             HStack(alignment: .top, spacing: 0) {
@@ -281,18 +286,29 @@ private struct YourMessage: View {
     }
 }
 
-/// A message the outbox holds: sending, or red once it didn't send.
+/// A message the outbox holds. Sending says so before its time once it's taken a second, as the Apple apps wait
+/// before they say it. One that didn't send is on the not-sent wash, with `! Not sent` and how to retry in place of
+/// its time.
 private struct Sending: View {
     let message: ChannelOutbox.Message
     let context: TranscriptRow.Context
 
     var body: some View {
         let theme = context.theme
-        let note = switch message.state {
-        case .sending: Text("Sending").foregroundStyle(theme.secondary)
-        case .notSent: Text("\(Text("! Not sent").bold().foregroundStyle(theme.error))")
+        let time = context.time(of: message.message)
+        switch message.state {
+        case .sending:
+            TimelineView(.periodic(by: .seconds(1))) { _ in
+                let isSlow = Date.now.timeIntervalSince(message.sentAt) >= 1
+                YourMessage(text: message.text, time: time,
+                            note: Text("\(isSlow ? "Sending  " : "")\(time)").foregroundStyle(theme.secondary),
+                            context: context)
+            }
+        case .notSent:
+            let note = Text("\(Text("! Not sent").bold().foregroundStyle(theme.error))  \(Text("r").bold()) retry")
+                .foregroundStyle(theme.secondary)
+            YourMessage(text: message.text, time: time, note: note, wash: theme.notSent, context: context)
         }
-        YourMessage(text: message.text, time: "", note: note, context: context)
     }
 }
 
@@ -384,8 +400,8 @@ private struct OlderHistory: View {
     }
 }
 
-/// What a channel with nothing in it yet says, in the web's words, under three dots that brighten in turn, one after
-/// another, every 1.2 s, and hold still under reduced motion.
+/// What a channel with nothing in it yet says, in the web's words, centered in the transcript under three dots that
+/// brighten in turn, one after another, every 1.2 s, and hold still under reduced motion.
 private struct EmptyChannel: View {
     let context: TranscriptRow.Context
 
@@ -403,6 +419,8 @@ private struct EmptyChannel: View {
             Text("Send a message or type @ to add a member").foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity)
+        // The dots, a blank row and two lines of words.
+        .padding(.top, max(0, (context.height - 4) / 2))
     }
 
     private func dot(_ index: Int, _ bright: Int?) -> Text {

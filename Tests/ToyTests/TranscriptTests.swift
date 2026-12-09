@@ -7,8 +7,9 @@ import ToyBoxKit
 
 @Suite(.timeLimit(.minutes(1)))
 struct TranscriptTests {
-    /// Every row kind the Gallery holds, at 140 columns and compact at 58, for the design's sign-off.
-    @Test(arguments: [Size(columns: 140, rows: 50), Size(columns: 58, rows: 60)])
+    /// Every row kind the Gallery holds, at 140 columns and compact at 58, for the design's sign-off, with older
+    /// history that couldn't load above them, and a message that didn't send and one sending below.
+    @Test(arguments: [Size(columns: 140, rows: 60), Size(columns: 58, rows: 70)])
     func theGallerysRows(size: Size) async throws {
         let app = try await Studio.app()
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
@@ -16,6 +17,11 @@ struct TranscriptTests {
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
         app.channelList.isOpenAsDrawer = false
         let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
+        let store = transcript.store
+        for await failed in Observations({ store.historyError != nil }) where failed { break }
+        await app.outbox.send("Can we ship it tonight?", to: "gallery", on: store.api.baseURL)
+        await app.outbox.send("Ping me when it's live.", to: "gallery", on: store.api.baseURL)
+        for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
         try expectSnapshot(host.svg(), named: "transcript-gallery-\(size.columns)")
     }
 
@@ -138,5 +144,18 @@ struct TranscriptTests {
         host.press(Key(.function(2)))
         for await isAll in Observations({ transcript.filter == .all }) where isAll { break }
         #expect(!host.screen.contains("Your Messages"))
+    }
+
+    /// A channel nobody's written in yet says so in the web's words, under three dots that brighten in turn.
+    @Test func anEmptyChannelSaysItsLeadIsGettingStarted() async throws {
+        let app = try await Studio.app()
+        app.open(try #require(app.servers.catalogs.last?.target("holiday-season")))
+        let transcript = try #require(app.transcript)
+        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        #expect(host.screen.contains("Your lead is getting started"))
+        try expectSnapshot(host.svg(), named: "transcript-empty-140")
     }
 }
