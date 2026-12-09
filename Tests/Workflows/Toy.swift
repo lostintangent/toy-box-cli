@@ -27,6 +27,26 @@ final class Toy {
     }
 }
 
+extension Toy {
+    /// Performs one of the palette's actions as a person does: ⌃K, its name, and Enter once the palette has chosen it.
+    func perform(_ action: String) async throws {
+        try await terminal.press(Key("k", .control))
+        try await terminal.wait(for: "the palette") { $0.screen.contains("↑↓ choose") }
+        try await terminal.type(action)
+        // The chosen row starts with the palette's bar, then the action's glyph and its name.
+        try await terminal.wait(for: "\(action), chosen in the palette") { screen in
+            (0..<screen.size.rows).contains { row in
+                let text = screen.text(ofRow: row)
+                guard let name = text.range(of: action), let bar = text[..<name.lowerBound].lastIndex(of: "▌") else {
+                    return false
+                }
+                return text[text.index(after: bar)..<name.lowerBound].split(separator: " ").count == 1
+            }
+        }
+        try await terminal.press(.enter)
+    }
+}
+
 extension TestTerminal {
     /// The first line of the composer's draft: the row above its bottom border, inside its rounded field. An empty
     /// draft shows the composer's prompt.

@@ -66,6 +66,29 @@ final class DemoServer {
         throw PseudoTerminal.Failure("The server's newest message in \(channel) is “\(newest ?? "")”, not “\(content)”.")
     }
 
+    /// A channel as the server's catalog lists it.
+    struct Channel: Decodable {
+        let id: String
+        let purpose: String?
+        /// Pinned, archived, or none for a recent channel.
+        let group: String?
+    }
+
+    /// Waits until the server's catalog lists a channel as `condition` looks for, as when `toy`'s change arrives.
+    func waitForChannel(_ id: String, _ what: String, until condition: (Channel) -> Bool) async throws {
+        struct Catalog: Decodable { let channels: [Channel] }
+        let url = URL(string: "\(address)/api/v1/channels")!
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        var channel: Channel?
+        while ContinuousClock.now < deadline {
+            channel = try JSONDecoder().decode(Catalog.self, from: try await URLSession.shared.data(from: url).0)
+                .channels.first { $0.id == id }
+            if let channel, condition(channel) { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw PseudoTerminal.Failure("The server never held \(id) \(what): \(channel.map { "\($0)" } ?? "it's gone").")
+    }
+
     // Waiting for the exit here could hang, since Foundation's waitUntilExit sometimes misses a terminated process's end.
     deinit {
         process.terminate()
