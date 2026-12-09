@@ -241,7 +241,7 @@ class Grid {
       this.put(x + n, y, g, st); if (k === 2) { const c = this.at(x + n, y); if (c) c.w = 2; this.put(x + n + 1, y, "", st); } n += k; }
     return x + n;
   }
-  segs(x, y, segs, max = 1e9) { let n = 0; for (const [t, st] of segs) { n = this.text(x + n, y, t, st, max - n) - x; if (n >= max) break; } return x + n; }
+  segs(x, y, segs, max = 1e9) { let n = 0; for (const [t, st] of segs) { if (st.stack) { n = stack(this, x + n, y, st.stack, st.bg, st.T) - x; continue; } n = this.text(x + n, y, t, st, max - n) - x; if (n >= max) break; } return x + n; }
   hline(x, y, w, st, ch = "─") { for (let i = 0; i < w; i++) this.put(x + i, y, ch, st); }
   vline(x, y, h, st, ch = "│") { for (let i = 0; i < h; i++) this.put(x, y + i, ch, st); }
   box(x, y, w, h, st) {
@@ -405,8 +405,6 @@ function pin(g, x, y, surface, T) {
 }
 // A channel's avatar is a rounded square of its fill with its mark, as ChannelMark draws it.
 const channelAvatar = (c) => ({ name: c.name, initial: c.name[0], fill: c.fill, ink: "#ffffff", mark: c.mark, shape: "square" });
-// Where a person is a detail rather than a row's head, the initial alone in their color stands in.
-const initial = (who, surface, T) => [who.initial, { fg: T.ink(who.fill, surface), bg: surface, b: true }];
 
 // ─── The frame ───
 // The transcript is the screen. The channel list docks from 120 columns and the overview from 180, and
@@ -439,7 +437,7 @@ function totalsSegs(T, bg, compact) {
 
 // ─── The status bar ───
 const KEYS = {
-  composer: [["⏎", "send"], ["⇧⏎", "new line"], ["⌃K", "commands"], ["⌃G", "editor"], ["⎋", "browse"]],
+  composer: [["⇧⏎", "new line"], ["⌃K", "commands"], ["⌃G", "editor"], ["⎋", "browse"]],
   browse: [["j k", "move"], ["⏎", "actions"], ["r", "reply"], ["⌃J", "latest"], ["⎋", "write"]],
   list: [["↑↓", "move"], ["⏎", "open"], ["/", "filter"], ["⌃N", "new"], ["⎋", "close"]],
   overview: [["↑↓", "move"], ["⏎", "actions"], ["⌃O", "hide"], ["⎋", "back"]],
@@ -655,9 +653,17 @@ const GALLERY = (() => { const out = []; let n = 900; const g = (m) => { m.seq =
 const messageSource = () => S.gallery === "empty" ? [] : S.gallery ? GALLERY : MESSAGES;
 const agentOf = (m) => m.from === "nova" ? NOVA : AGENTS[m.from];
 const graphicsOK = () => S.depth === "truecolor" || S.depth === "256";
+// A reaction's chip, as the Apple apps' pill: the emoji, then up to three reactors as the stack who's working uses,
+// and +N for the rest. The stack's own half cell of edge is the gap after the emoji.
 function reactionSegs(reactions, T) {
-  const segs = [];
-  for (const [kind, who] of reactions) { const P = T.raise; segs.push([" " + REACTIONS[kind] + " ", { bg: P }]); for (const id of who.slice(0, 3)) segs.push(initial(AGENTS[id], P, T)); if (who.length > 3) segs.push(["+" + (who.length - 3), { fg: T.secondary, bg: P }]); segs.push([" ", { bg: P }], [" ", {}]); }
+  const segs = [], P = T.raise;
+  for (const [kind, who] of reactions) {
+    segs.push([" " + REACTIONS[kind], { bg: P }]);
+    const faces = who.slice(0, 3).map((id) => AGENTS[id]);
+    segs.push(["▐" + "x▌".repeat(faces.length), { stack: faces, bg: P, T }]);
+    if (who.length > 3) segs.push(["+" + (who.length - 3), { fg: T.secondary, bg: P }]);
+    segs.push([" ", { bg: P }], [" ", {}]);
+  }
   return segs;
 }
 // A message's attachments: one picture up to 36 by 8 cells, several up to 24 by 6 in a row, then files as chips.
@@ -804,6 +810,7 @@ function drawTranscript(g, L, T) {
     else x = lx + (l.wash ? 1 : 0);
     for (const [t, st] of l.segs) {
       if (st.avatarInline) { x = tile(g, x, y, st.avatarInline, l.sel ? T.selection : T.bg, T, fade) + 1; continue; }
+      if (st.stack) { x = stack(g, x, y, st.stack, st.bg, T); continue; }
       x = g.text(x, y, t, style(st));
     }
     if (l.avatar) tile(g, cx, y, l.avatar, l.sel ? T.selection : T.bg, T, fade, 2);
@@ -886,7 +893,7 @@ function audience(text) {
   if (!names.length) return { label: "Lead", agents: [AGENTS.lead] };
   const known = names.map((n) => Object.values(AGENTS).find((a) => a.name.toLowerCase() === n)).filter(Boolean);
   if (!known.length) return { label: null, agents: [] };
-  return { label: known.map((a) => a.name).join(", "), agents: known };
+  return { label: known.length === 2 ? known.map((a) => a.name).join(" and ") : known.map((a) => a.name).join(", "), agents: known };
 }
 function drawComposer(g, L, T, x, y, w, fieldLines) {
   const focused = S.focus === "composer" && !S.layer;
@@ -915,7 +922,8 @@ function drawComposer(g, L, T, x, y, w, fieldLines) {
   // Who the message goes to rides the bottom edge, as the web's audience pill does.
   const aud = audience(S.draft);
   let ax = x + 2; ax = g.text(ax, y + h - 1, " ", {});
-  if (aud.label) { ax = g.text(ax, y + h - 1, "To ", { fg: T.secondary }); ax = g.text(ax, y + h - 1, aud.label, { fg: T.fg, b: true }); }
+  // As the Apple apps' audience pill: up to three recipients' faces as a stack, then who it's to in words.
+  if (aud.label) { ax = stack(g, ax, y + h - 1, aud.agents.slice(0, 3), T.bg, T); ax = g.text(ax, y + h - 1, " To ", { fg: T.secondary }); ax = g.text(ax, y + h - 1, aud.label, { fg: T.fg, b: true }); }
   else { ax = g.text(ax, y + h - 1, "! ", { fg: T.waiting, b: true }); ax = g.text(ax, y + h - 1, "No one will be notified", { fg: T.waiting }); }
   g.text(ax, y + h - 1, " ", {});
   if (REQUEST.request === "pending") { const s = [[" ", {}], ["? Input needed", { fg: T.waiting }], [" ", {}]]; g.segs(x + w - 2 - segLen(s), y + h - 1, s); }
@@ -1206,7 +1214,7 @@ function drawSheet(g, L, T) {
   g.text(2, ay + 4, "Agents", { fg: T.secondary }); g.text(24, ay + 4, "Channel", { fg: T.secondary }); g.text(34, ay + 4, "No mark", { fg: T.secondary }); g.text(44, ay + 4, "Removed", { fg: T.secondary });
   g.text(66, ay, "Reactions", { fg: T.fg, b: true }); let rx = 66;
   for (const e of Object.values(REACTIONS)) rx = g.text(rx, ay + 2, e) + 1;
-  g.segs(66, ay + 4, [[" 👍 ", { bg: T.raise }], initial(AGENTS.ada, T.raise, T), initial(AGENTS.lead, T.raise, T), initial(AGENTS.kit, T.raise, T), ["+2", { fg: T.secondary, bg: T.raise }], [" ", { bg: T.raise }]]);
+  g.segs(66, ay + 4, reactionSegs([["agree", ["ada", "lead", "kit", "iris", "pixel"]]], T));
 }
 
 // ─── Color depth ───

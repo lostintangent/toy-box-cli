@@ -55,7 +55,7 @@ After the list's toggle and three columns, the status bar names the connection, 
 
 | State | When | Shows |
 | --- | --- | --- |
-| Connected | Every server is connected | `●` in the finished green, then the open channel's tile and its name in bold. While F2 shows only your messages, `⇄` in the secondary ink and "Your Messages" in ink follow it, the words the iPhone puts under the channel's name. A click on the channel opens the overview, as ⌃O does. |
+| Connected | Every server is connected | `●` in the finished green, then the open channel's tile and its name in bold, with no server named, however many there are. While F2 shows only your messages, `⇄` in the secondary ink and "Your Messages" in ink follow it, the words the iPhone puts under the channel's name. A click on the channel opens the overview, as ⌃O does. |
 | Connecting | A server's first load | A spinner and "Connecting to mac-studio…" in the secondary ink |
 | Reconnecting | A loaded server failed, and its channels stay | A spinner and "Reconnecting to mac-studio…" in ink |
 | Can't connect | It never loaded, or it refused `toy` with a 401 or 403 | `!` in bold red, then "Can't connect to mac-studio" in ink |
@@ -64,7 +64,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 
 | Focus | Keys |
 | --- | --- |
-| The composer | `⏎ send` `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse` |
+| The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. |
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
 
@@ -226,7 +226,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 
 ### The stack
 
-**Who's working stacks up to three avatars, as the iPhone's `AgentAvatarStack` does, the first in front.** Above the composer the rest are counted in the words beside it, so there's no `+N`. In the channel list, `+N` follows in the secondary ink. A stack of `n` takes `2n + 1` columns in both forms, so text never moves when one stands in for the other.
+**Who's working stacks up to three avatars, as the iPhone's `AgentAvatarStack` does, the first in front.** Above the composer the rest are counted in the words beside it, so there's no `+N`. In the channel list and a reaction's chip, `+N` follows in the secondary ink. On the composer's edge the names say the rest. A stack of `n` takes `2n + 1` columns in both forms, so text never moves when one stands in for the other.
 
 | Form | The stack |
 | --- | --- |
@@ -235,7 +235,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 
 The stack changes at once when someone starts or stops working, and dims under a drawer as any avatar does.
 
-**An avatar heads a row, and an initial marks a detail.** An avatar heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor, their initial stands alone, bold, in their color at 4.5:1. A cell is too narrow for a face, so details keep their initials even where images draw. A task's owner is the one exception: their inline avatar ends the task's row, as the Apple apps show it.
+**An avatar stands for someone wherever `toy` shows who they are,** and a letter alone never does. An avatar heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Inline, one row tall, it marks the open channel in the status bar, a compact run's header and a task's owner. Stacked, it shows who's working, who reacted and who a draft goes to. Names stay words where the Apple apps write them, as in a run's header, a system line and an artifact's sharer, and Everyone and a new agent in the mention menu keep their `@` and `+`, since they aren't anyone's face. Where images don't draw, each is its tile, so the initial on its fill is the fallback, and with 16 colors or none it's the initial in reverse video.
 
 ## The channel list
 
@@ -313,7 +313,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
-**Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
+**Reactions** are chips on the raise, as the Apple apps' `TranscriptReactionPill`: a space, the emoji, then up to three reactors as [the stack](#the-stack), in the order they reacted, then `+2` in the secondary ink for the rest, and a space. The stack's own half cell of edge is the gap after the emoji, so `👍` with Ada, Lead and Kit takes 11 columns. Chips sit two columns apart and wrap.
 
 **Landing.** A channel opens where ToyBoxClient's `TranscriptLanding` says, as the web and the Apple apps do: at the New line when more than eight messages are unread, otherwise at the end. A request below the fold is a click on the composer's `? Input needed` away, or ⌃R, as the Mac's Input Needed capsule reveals it.
 
@@ -362,7 +362,7 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 | The placeholder | "Message #launch-site, or @mention an agent", or "Reply to Lead, or @mention an agent" while a request is open. Both are the web's words, in the secondary ink. |
 | The cursor | The terminal's own cursor, set to a bar with DECSCUSR, so it blinks without `toy` drawing a frame |
 | The tray | On the top edge. The newest artifact with a count of the rest and the preview's address start at the left, and the tasks done with their diff hold the far corner, as `? Input needed` holds the bottom's. Each one is a link and opens its thing. |
-| The audience | On the bottom edge: "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber, as the Apple apps do while a mention is still being typed. |
+| The audience | On the bottom edge, as the Apple apps' audience pill: up to three recipients as [the stack](#the-stack), then "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber, as the Apple apps do while a mention is still being typed. |
 | Attachments | Pictures attached to the draft sit inside the field above it, side by side as the transcript's file chips, two columns apart and wrapping: `▤`, the name in ink and the size in the secondary ink, on the raise. They don't count toward the field's 6 lines. While the cursor is at the draft's start, `⌫ remove` follows the last chip, and ⌫ removes it. A click on a chip removes that one. One that can't be read is red, led by `!`, as the Mac's "must be reattached". A file that can't be attached says why on a red line led by `!` above the draft, where the Mac puts its notices, until the next key. |
 | The request | `? Input needed` in amber at the bottom edge's far end while a request is open |
 
