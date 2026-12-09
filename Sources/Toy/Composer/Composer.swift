@@ -165,10 +165,10 @@ struct Composer: View {
             }
             Rule().foregroundStyle(border)
             if model.request != nil {
-                Text(" \(Text("? Input needed").foregroundStyle(theme.waiting))").lineLimit(1).layoutPriority(1)
+                Text(" \(Text("? Input needed").foregroundStyle(theme.waiting)) ").lineLimit(1).layoutPriority(1)
                     .onTapGesture { revealRequest() }
             }
-            Text(" ╯").foregroundStyle(border)
+            Text("╯").foregroundStyle(border)
         }
     }
 }
