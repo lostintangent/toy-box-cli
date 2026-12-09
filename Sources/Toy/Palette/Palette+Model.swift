@@ -114,7 +114,7 @@ extension Palette {
             }
             return ordered.map { choice in
                 let mark = attention(choice).map { Text("\(Glyphs.attention($0, theme: theme)) ") } ?? Text("")
-                return Item(id: "channel-\(choice.target.identifier)", group: .channels, icon: .channel(choice.channel),
+                return Item(group: .channels, icon: .channel(choice.channel),
                             title: choice.channel.name,
                             detail: Text("\(mark)\(Text(choice.catalog.name).foregroundStyle(theme.secondary))"),
                             perform: { $0.open(choice.target) })
@@ -126,7 +126,7 @@ extension Palette {
             var actions: [Item] = []
             func action(_ glyph: String, ink: Color? = nil, _ title: String, key: String,
                         _ perform: @escaping @MainActor (ToyApp) -> Void) {
-                actions.append(Item(id: "action-\(title)", group: .actions, icon: .glyph(glyph, ink: ink), title: title,
+                actions.append(Item(group: .actions, icon: .glyph(glyph, ink: ink), title: title,
                                     detail: Text(key).bold(), perform: perform))
             }
             if let transcript = app.transcript {
@@ -140,7 +140,7 @@ extension Palette {
                 }
             }
             // Amber, as a channel that needs you reads in the list.
-            action("?", ink: theme.waiting, "Next Channel Needing Attention", key: "⌥N") {
+            action("»", ink: theme.waiting, "Next Channel Needing Attention", key: "⌥N") {
                 $0.channelList.openNextNeedingYou(app: $0)
             }
             action("›", "Next Channel", key: "⌥↓") { $0.channelList.openAdjacent(.next, app: $0) }
@@ -179,16 +179,9 @@ extension Palette {
 
         private static func artifacts(_ store: ChannelStore, theme: Theme) -> [Item] {
             store.artifacts.newestFirst.map { artifact in
-                var detail = [ArtifactContentKind(artifact).label(for: artifact)]
-                switch store.artifactShares[artifact.file.id]?.actor?.type {
-                case "user": detail.append("You")
-                case "agent":
-                    if let id = store.artifactShares[artifact.file.id]?.actor?.agentId {
-                        detail.append(ChannelAgent(id: id, in: store.roster).name)
-                    }
-                default: break
-                }
-                return Item(id: "artifact-\(artifact.id)", group: .artifacts, icon: .glyph("▤", ink: nil), title: artifact.title,
+                let sharer = Overview.ArtifactRow.sharer(store.artifactShares[artifact.file.id], agents: store.roster)
+                let detail = [ArtifactContentKind(artifact).label(for: artifact)] + [sharer].compactMap(\.self)
+                return Item(group: .artifacts, icon: .glyph("▤", ink: nil), title: artifact.title,
                             detail: Text(detail.joined(separator: " · ")).foregroundStyle(theme.secondary),
                             perform: { $0.reader.open(artifact, in: store, app: $0) })
             }
@@ -200,9 +193,8 @@ extension Palette {
             return store.roster.teamOrder.map { agent in
                 let presence = store.presence[agent.id]
                 let status = ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable)
-                let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let words = status.cue == .none && isAvailable && presence != nil && !role.isEmpty ? role : status.text
-                return Item(id: "agent-\(agent.id)", group: .agents, icon: .agent(agent), title: agent.name,
+                let words = Overview.AgentRow.words(agent, status: status, isIdle: isAvailable && presence != nil)
+                return Item(group: .agents, icon: .agent(agent), title: agent.name,
                             detail: Text(words).foregroundStyle(theme.secondary),
                             perform: { $0.overview.show(.agent(agent.id), isDocked: isDocked, app: $0) })
             }
@@ -213,7 +205,7 @@ extension Palette {
         private static func tasks(_ store: ChannelStore, isDocked: Bool, theme: Theme) -> [Item] {
             var items: [Item] = []
             func add(_ task: ChannelTask, key: String, parents: [(task: ChannelTask, key: String)]) {
-                items.append(Item(id: "task-\(key)", group: .tasks, icon: .glyph(Overview.TaskRow.mark(task.status), ink: nil),
+                items.append(Item(group: .tasks, icon: .glyph(Overview.TaskRow.mark(task.status), ink: nil),
                                   title: task.title.trimmingCharacters(in: .whitespacesAndNewlines),
                                   detail: Text(task.owner(in: store.roster)?.name ?? "")
                                       .foregroundStyle(theme.secondary),
@@ -233,19 +225,9 @@ extension Palette {
     }
 
     /// One row the palette offers: what it is, how it looks, and what Enter does.
-    struct Item: Identifiable {
-        enum Group {
-            case channels, actions, artifacts, agents, tasks
-
-            var title: String {
-                switch self {
-                case .channels: "Channels"
-                case .actions: "Actions"
-                case .artifacts: "Artifacts"
-                case .agents: "Agents"
-                case .tasks: "Tasks"
-                }
-            }
+    struct Item {
+        enum Group: String {
+            case channels = "Channels", actions = "Actions", artifacts = "Artifacts", agents = "Agents", tasks = "Tasks"
         }
 
         enum Icon {
@@ -255,7 +237,6 @@ extension Palette {
             case glyph(String, ink: Color?)
         }
 
-        let id: String
         let group: Group
         let icon: Icon
         let title: String
@@ -264,17 +245,7 @@ extension Palette {
         let detail: Text
         let perform: @MainActor (ToyApp) -> Void
         /// How the query matched the title, whose letters draw bold.
-        private(set) var match: TextMatch?
-
-        init(id: String, group: Group, icon: Icon, title: String, detail: Text,
-             perform: @escaping @MainActor (ToyApp) -> Void) {
-            self.id = id
-            self.group = group
-            self.icon = icon
-            self.title = title
-            self.detail = detail
-            self.perform = perform
-        }
+        var match: TextMatch?
 
         func matched(_ match: TextMatch) -> Item {
             var item = self

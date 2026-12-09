@@ -33,7 +33,7 @@ struct Palette: View {
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]
                 if index == 0 || items[index - 1].group != item.group {
-                    Text(" \(item.group.title)").bold().foregroundStyle(theme.secondary)
+                    Text(" \(item.group.rawValue)").bold().foregroundStyle(theme.secondary)
                 }
                 Row(item: item, isSelected: index == model.selected, isEmpty: query.isEmpty, accent: accent,
                     theme: theme)

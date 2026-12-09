@@ -401,10 +401,15 @@ extension Overview {
                 Text("\(Text("!").bold()) \(Text(status.text))").foregroundStyle(theme.error).lineLimit(1)
                     .truncationMode(.tail)
             case .none:
-                let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                Text(isIdle && !role.isEmpty ? role : status.text).foregroundStyle(theme.secondary).lineLimit(1)
+                Text(Self.words(agent, status: status, isIdle: isIdle)).foregroundStyle(theme.secondary).lineLimit(1)
                     .truncationMode(.tail)
             }
+        }
+
+        /// What an agent's row says: its status, or an idle agent's role while it has nothing to say.
+        static func words(_ agent: ChannelAgent, status: ChannelAgent.StatusLine, isIdle: Bool) -> String {
+            let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return status.cue == .none && isIdle && !role.isEmpty ? role : status.text
         }
     }
 
@@ -529,15 +534,19 @@ extension Overview {
             .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
         }
 
+        /// Who shared it, as the Mac names them: "You", or the agent.
+        static func sharer(_ share: ChannelArtifact.Share?, agents: [ChannelAgent]) -> String? {
+            switch share?.actor?.type {
+            case "user": "You"
+            case "agent": share?.actor?.agentId.map { ChannelAgent(id: $0, in: agents).name }
+            default: nil
+            }
+        }
+
         /// Its kind, who shared it in the latest share the channel has loaded, and how long ago, as the Mac says them.
         static func detail(_ artifact: ChannelArtifact, share: ChannelArtifact.Share?, agents: [ChannelAgent], now: Date,
                            locale: Locale) -> String {
-            var parts = [ArtifactContentKind(artifact).label(for: artifact)]
-            switch share?.actor?.type {
-            case "user": parts.append("You")
-            case "agent": if let id = share?.actor?.agentId { parts.append(ChannelAgent(id: id, in: agents).name) }
-            default: break
-            }
+            var parts = [ArtifactContentKind(artifact).label(for: artifact)] + [sharer(share, agents: agents)].compactMap(\.self)
             if let shared = (share?.sharedAt ?? artifact.sharedAt).flatMap({ try? Date($0, strategy: .iso8601) }) {
                 let formatter = RelativeDateTimeFormatter()
                 formatter.dateTimeStyle = .named
