@@ -30,6 +30,26 @@ struct StatusBarTests {
         #expect(bar.hasSuffix("⌃O □"))
     }
 
+    /// A click on a docked pane's toggle only shows or hides it, in one click: hiding gives the keyboard the pane had
+    /// to the composer, and showing leaves the keyboard where it was.
+    @Test func aClickOnAToggleOnlyShowsOrHidesItsPane() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
+        app.focus.current = .channelList
+        host.click(at: Point(column: 1, row: 39))
+        #expect(app.channelList.isHiddenWhenDocked)
+        #expect(app.focus.current == .composer)
+        host.click(at: Point(column: 1, row: 39))
+        #expect(!app.channelList.isHiddenWhenDocked)
+        #expect(app.focus.current == .composer)
+        host.click(at: Point(column: 198, row: 39))
+        #expect(app.overview.isHiddenWhenDocked)
+        host.click(at: Point(column: 198, row: 39))
+        #expect(!app.overview.isHiddenWhenDocked)
+        #expect(app.focus.current == .composer)
+        #expect(host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39].hasSuffix("⌃O ◨"))
+    }
+
     /// Inside tmux, a key that's tmux's prefix is written twice, since tmux passes it on only when it's pressed twice.
     @Test func tmuxsPrefixIsWrittenTwice() async throws {
         let app = try await Studio.app()

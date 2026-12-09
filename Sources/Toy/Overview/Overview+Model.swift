@@ -40,6 +40,19 @@ extension Overview {
             app.give(.overview)
         }
 
+        /// A click on the status bar's toggle, which only shows or hides the overview: a showing overview hides, giving
+        /// the keyboard it had to the composer, and a hidden docked one shows, leaving the keyboard where it was. As a
+        /// drawer it slides in with the keyboard and out again, as ⌃O does, since everything under it is dimmed.
+        func showOrHide(isDocked: Bool, app: ToyApp) {
+            guard isDocked, app.transcript != nil else { return toggle(isDocked: isDocked, app: app) }
+            isHiddenWhenDocked.toggle()
+            if cursor == nil { cursor = app.transcript?.store.roster.first.map { .agent($0.id) } }
+            if isHiddenWhenDocked, app.focus.current == .overview {
+                menu = nil
+                app.focus.current = .composer
+            }
+        }
+
         /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
         func show(_ row: Line.ID, isDocked: Bool, app: ToyApp) {
             if app.focus.current != .overview { toggle(isDocked: isDocked, app: app) }

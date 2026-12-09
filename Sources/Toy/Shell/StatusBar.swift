@@ -5,7 +5,8 @@ import ToyBoxKit
 /// The status bar, the frame's last row: the channel list's toggle, the connection and the open channel, the keys that
 /// matter where you are, which drop from the end as the bar narrows, what needs you across every server, and the
 /// overview's toggle. Each toggle pictures its pane beside its key, its half filled while the pane shows and an empty
-/// `□` while it's hidden, and a click does what the key does. The toggles never drop.
+/// `□` while it's hidden, and a click only shows or hides it, where the key moves the keyboard first. The toggles
+/// never drop.
 struct StatusBar: View {
     let app: ToyApp
 
@@ -35,7 +36,7 @@ struct StatusBar: View {
         HStack(spacing: 0) {
             Text(" ")
             toggle(showsList ? "◧" : "□", isShown: showsList, key: listKey, keyFirst: false)
-                .onTapGesture { app.channelList.toggle(isDocked: panes.isChannelListDocked, app: app) }
+                .onTapGesture { app.channelList.showOrHide(isDocked: panes.isChannelListDocked, app: app) }
             Text("   ")
             switch summary.connection {
             case .connected: Text("\(Text("●").foregroundStyle(theme.finished)) ")
@@ -63,7 +64,7 @@ struct StatusBar: View {
                 Text("   ")
             }
             toggle(showsOverview ? "◨" : "□", isShown: showsOverview, key: "⌃O", keyFirst: true)
-                .onTapGesture { app.overview.toggle(isDocked: panes.isOverviewDocked, app: app) }
+                .onTapGesture { app.overview.showOrHide(isDocked: panes.isOverviewDocked, app: app) }
             Text(" ")
         }
         .background(theme.panel)

@@ -60,6 +60,17 @@ extension ChannelList {
             if hasKeyboard, app.composer != nil { app.focus.current = .composer }
         }
 
+        /// A click on the status bar's toggle, which only shows or hides the list: a showing list hides, giving the
+        /// keyboard it had to the composer, and a hidden docked one shows, leaving the keyboard where it was. As a
+        /// drawer it slides in with the keyboard and out again, as ⌃B does, since everything under it is dimmed.
+        func showOrHide(isDocked: Bool, app: ToyApp) {
+            guard isDocked else { return toggle(isDocked: false, app: app) }
+            isHiddenWhenDocked.toggle()
+            if isHiddenWhenDocked, [.channelList, .channelListFilter].contains(app.focus.current), app.composer != nil {
+                app.focus.current = .composer
+            }
+        }
+
         /// Puts the cursor on a channel, which the list brings into view.
         func show(_ target: ChannelTarget) {
             cursor = .channel(target)
