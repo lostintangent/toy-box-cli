@@ -123,7 +123,11 @@ struct Shell: View {
                     FindField(model: transcript, focus: app.focus, isCompact: columns < 70,
                               close: { app.stopFinding() })
                 } else {
-                    Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)
+                    HStack(spacing: 0) {
+                        Presence(store: transcript.store, isCompact: columns < 70)
+                        ChannelTranscript.LatestPill(model: transcript).layoutPriority(2)
+                    }
+                    .padding(.horizontal, columns < 70 ? 1 : 2)
                 }
                 if let composer = app.composer {
                     Composer(model: composer, focus: app.focus, accent: accent,

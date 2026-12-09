@@ -536,13 +536,7 @@
 <rect x="252" y="432" width="9" height="18" fill="#31343c"/>
 <rect x="261" y="432" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,432.0 L265.5,441.0 M265.5,441.0 L265.5,450.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="324 333 342 360 369 378 387 405 414 423 432 441 450 459 468 477 486 495 513 531 540 549 558 567 585 594 603 612 630 639 648 666 675 684 693 702 711" y="446" fill="#ffffff">Twoherodirections.Aleadswiththeheadli</text>
-<rect x="720" y="432" width="9" height="18" fill="#373b42"/>
-<rect x="729" y="432" width="9" height="18" fill="#373b42"/>
-<text x="729" y="446" fill="#7db5fb" font-weight="bold">↓</text>
-<rect x="738" y="432" width="63" height="18" fill="#373b42"/>
-<text x="747 765 774 783" y="446" fill="#ffffff" font-weight="bold">3new</text>
-<text x="801 819 828 837 855 864 873 891 900 909 918 927 936 945 963 981 990 999 1008 1026 1035" y="446" fill="#ffffff">htheappitself.IleanB.</text>
+<text x="324 333 342 360 369 378 387 405 414 423 432 441 450 459 468 477 486 495 513 531 540 549 558 567 585 594 603 612 630 639 648 666 675 684 693 702 711 720 729 738 756 774 783 792 801 819 828 837 855 864 873 891 900 909 918 927 936 945 963 981 990 999 1008 1026 1035" y="446" fill="#ffffff">Twoherodirections.Aleadswiththeheadline,Bwiththeappitself.IleanB.</text>
 <rect x="0" y="450" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="450" width="45" height="18" fill="#31343c"/>
 <rect x="54" y="450" width="171" height="18" fill="#31343c"/>
@@ -555,6 +549,11 @@
 <text x="306" y="464" fill="#db2777">⠋</text>
 <text x="324 342 351 360 369 378 387 405 414 423 441 450 459 468 477 486 495" y="464" fill="#ffffff">3agentsareworking</text>
 <text x="513 531 540 549 558 567 576 594 603 612 630 639 648 657 666 675 684 693 711 720 729 738 756 774 783 792 801 810 819 828 846 855 864 873 882 891 909 918 936 954 963 972 981 990 1008 1017 1026 1035 1044 1062 1080 1089 1098 1107 1116 1125 1134" y="464" fill="#b1b2b5">·Wiringthewaitlistform·Testingsignuponasmallphone·Working</text>
+<rect x="1161" y="450" width="9" height="18" fill="#373b42"/>
+<rect x="1170" y="450" width="9" height="18" fill="#373b42"/>
+<text x="1170" y="464" fill="#7db5fb" font-weight="bold">↓</text>
+<rect x="1179" y="450" width="63" height="18" fill="#373b42"/>
+<text x="1188 1206 1215 1224" y="464" fill="#ffffff" font-weight="bold">3new</text>
 <rect x="0" y="468" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="468" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,468.0 L265.5,477.0 M265.5,477.0 L265.5,486.0 " stroke="#53565d" stroke-width="1" fill="none"/>

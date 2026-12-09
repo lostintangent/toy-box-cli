@@ -34,23 +34,27 @@ struct ChannelTranscript: View {
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
         }
-        // An overlay takes only the pill's own cells, so the wheel still reaches the rows around it.
-        .overlay(alignment: .bottom) {
-            if let arrived = model.arrivedBelow() { LatestPill(arrived: arrived, theme: theme) }
-        }
     }
 
-    /// On the transcript's last row while you're scrolled away from the newest message: how many arrived below, as in
-    /// `↓ 3 new`, or `↓ Latest ⌃J`.
-    private struct LatestPill: View {
-        let arrived: Int
-        let theme: Theme
+    /// At the presence row's far end while you're scrolled away from the newest message, two columns after
+    /// presence, as the Mac puts its Jump to Latest beside who's working: how many arrived below, as in `↓ 3 new`, or
+    /// `↓ Latest ⌃J`, on the raise. A click goes to the newest message, as ⌃J does.
+    struct LatestPill: View {
+        let model: Model
+
+        @Environment(\.theme) private var theme
 
         var body: some View {
-            let words = arrived > 0
-                ? Text(" \(Text("↓").foregroundStyle(theme.unread)) \(arrived) new ").bold()
-                : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text("⌃J").foregroundStyle(theme.secondary)) ")
-            words.background(theme.raise)
+            let _ = model.version
+            if let arrived = model.arrivedBelow() {
+                let words = arrived > 0
+                    ? Text(" \(Text("↓").foregroundStyle(theme.unread)) \(arrived) new ").bold()
+                    : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text("⌃J").foregroundStyle(theme.secondary)) ")
+                HStack(spacing: 0) {
+                    Text("  ")
+                    words.background(theme.raise).onTapGesture { model.scrollToEnd() }
+                }
+            }
         }
     }
 

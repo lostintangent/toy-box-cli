@@ -35,8 +35,9 @@ struct TranscriptTests {
         #expect(host.screen.contains("Press 1–3, or type a reply"))
         host.press(Key(.pageUp))
         #expect(!host.screen.contains("Press 1–3, or type a reply"))
-        #expect(host.screen.contains("↓ Latest ⌃J"))
-        // The wheel still scrolls with the pill showing, even right beside it.
+        // The pill sits at the presence row's far end, so it covers no message.
+        let pill = try #require(host.screen.split(separator: "\n").first { $0.contains("↓ Latest ⌃J") })
+        #expect(pill.contains("working"))
         let top = transcript.place.contentOffset.y
         host.scroll(.down, at: Point(column: 50, row: 30))
         #expect(transcript.place.contentOffset.y > top)
@@ -64,6 +65,13 @@ struct TranscriptTests {
         for await count in Observations({ store.messages.count }) where count == 12 { break }
         #expect(host.screen.contains("↓ 3 new"))
         try expectSnapshot(host.svg(), named: "transcript-arrived-140")
+        // A click on the pill goes to the newest message.
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.firstIndex { $0.contains("↓ 3 new") })
+        let pill = try #require(rows[row].range(of: "3 new"))
+        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<pill.lowerBound])), row: row))
+        #expect(host.screen.contains("Kit tightened the copy."))
+        #expect(!host.screen.contains("3 new"))
     }
 
     /// Esc goes from the list to the composer, and from there into the transcript, on its newest message. k and j
