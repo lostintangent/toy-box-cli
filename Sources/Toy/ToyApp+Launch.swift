@@ -22,7 +22,8 @@ extension ToyApp {
         let outbox = data.map { ChannelOutbox(folder: $0.appending(path: "Sending")) } ?? ChannelOutbox()
         let app: ToyApp
         do {
-            app = try ToyApp(address: address, defaults: defaults, saves: true, outbox: outbox)
+            app = try ToyApp(address: address, defaults: defaults, saves: true, outbox: outbox,
+                             drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory))
             try await app.connect()
         } catch {
             try? await opening?.value.close()

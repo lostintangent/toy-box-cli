@@ -149,6 +149,7 @@ extension ToyApp {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         // The outbox dates what it sends by the test's time too.
         return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder, now: { now }),
-                          session: FakeServer.session, now: { now }, calendar: calendar)
+                          session: FakeServer.session, now: { now }, calendar: calendar,
+                          drafts: folder.appending(path: "Drafts", directoryHint: .isDirectory))
     }
 }

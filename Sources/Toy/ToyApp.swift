@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Observation
 import Starling
 import ToyBoxClient
@@ -20,6 +21,8 @@ public final class ToyApp: App {
     private(set) var openChannel: ChannelTarget?
     /// Its transcript.
     private(set) var transcript: ChannelTranscript.Model?
+    /// Its composer.
+    private(set) var composer: Composer.Model?
     /// What has the keyboard.
     let focus = Focus<Focused>(.channelList)
     let channelList = ChannelList.Model()
@@ -41,7 +44,7 @@ public final class ToyApp: App {
     /// the Mac app's.
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
          session: URLSession = .shared, now: @escaping () -> Date = { .now },
-         calendar: Calendar = .autoupdatingCurrent) throws {
+         calendar: Calendar = .autoupdatingCurrent, drafts draftsFolder: URL? = nil) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
         let saved = ChannelServers.saved(in: defaults)
         let checks = saves && address != nil
@@ -52,10 +55,29 @@ public final class ToyApp: App {
         reader = Reader.Model(urlSession: session)
         self.now = now
         self.calendar = calendar
+        self.draftsFolder = draftsFolder
         servers = ChannelServers(checks ? nil : saves ? saved : address ?? saved, savingTo: saves ? defaults : nil,
                                  session: session, outbox: outbox, connections: connections,
                                  isActive: true, streamsInBackground: true)
         unchecked = checks ? address : nil
+    }
+
+    /// Where drafts save when it isn't `toy`'s own folder, and the drafts made there this run.
+    @ObservationIgnored private let draftsFolder: URL?
+    @ObservationIgnored private var drafts: [String: ComposerDraft] = [:]
+
+    /// The channel's draft, which saves as you type and outlives quitting: in `toy`'s own folder, as the Apple apps
+    /// keep theirs, or in the folder `TOY_DATA` or a test names.
+    private func draft(for store: ChannelStore) -> ComposerDraft {
+        let isReadable: @MainActor (Data) -> Bool = { CGImageSourceCreateWithData($0 as CFData, nil) != nil }
+        guard let draftsFolder else {
+            return .shared(serverURL: store.api.baseURL, channelID: store.id, imageIsReadable: isReadable)
+        }
+        let key = ComposerDraft.storageKey(serverURL: store.api.baseURL, channelID: store.id)
+        if let draft = drafts[key] { return draft }
+        let draft = ComposerDraft(fileURL: draftsFolder.appending(path: "\(key).json"), imageIsReadable: isReadable)
+        drafts[key] = draft
+        return draft
     }
 
     /// The parts of `toy` that take the keyboard.
@@ -70,6 +92,8 @@ public final class ToyApp: App {
         case reader
         /// The palette's field, or the keys panel.
         case palette
+        /// The composer's field.
+        case composer
     }
 
     /// What had the keyboard before Find took it, which Esc gives it back to.
@@ -93,6 +117,7 @@ public final class ToyApp: App {
         }
         reader.close(app: self)
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
+        composer = Composer.Model(store: store, draft: draft(for: store))
         channelList.show(target)
         overview.visit(target)
         palette.visit(target)

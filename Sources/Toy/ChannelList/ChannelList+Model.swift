@@ -33,11 +33,10 @@ extension ChannelList {
                 filter = EditableText()
                 app.focus.current = .channelListFilter
             case Key(.escape) where filter != nil: endFilter(app: app)
-            case Key(.escape) where app.transcript != nil:
-                // Esc leaves the list for the transcript, closing it where it's a drawer.
+            case Key(.escape) where app.composer != nil:
+                // Esc leaves the list for the composer, closing it where it's a drawer.
                 if isDrawer { isOpenAsDrawer = false }
-                app.focus.current = .transcript
-                app.transcript?.browse()
+                app.focus.current = .composer
             default: return .ignored
             }
             return .handled
@@ -101,6 +100,9 @@ extension ChannelList {
             case .channel(let target)?:
                 app.open(target)
                 if filter != nil { endFilter(app: app) }
+                // The channel you open is the one you write in, as in the Apple apps.
+                isOpenAsDrawer = false
+                app.focus.current = .composer
             case .server(let server)?: folded.formSymmetricDifference([server])
             case .archived(let server)?: openArchives.formSymmetricDifference([server])
             case .group?, .placeholder?, .gap?, nil: break

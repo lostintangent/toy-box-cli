@@ -38,7 +38,7 @@ struct TranscriptTests {
         #expect(host.screen.contains("↓ Latest ⌃J"))
         // The wheel still scrolls with the pill showing, even right beside it.
         let top = transcript.place.contentOffset.y
-        host.scroll(.down, at: Point(column: 50, row: 37))
+        host.scroll(.down, at: Point(column: 50, row: 30))
         #expect(transcript.place.contentOffset.y > top)
         host.press(Key("j", .control))
         #expect(host.screen.contains("Press 1–3, or type a reply"))
@@ -66,14 +66,17 @@ struct TranscriptTests {
         try expectSnapshot(host.svg(), named: "transcript-arrived-140")
     }
 
-    /// Esc goes from the list into the transcript, on its newest message. k and j move by message, Enter opens what
-    /// you can do with the one you're on, b bookmarks it, and Esc closes the actions and then goes back to the list.
+    /// Esc goes from the list to the composer, and from there into the transcript, on its newest message. k and j
+    /// move by message, Enter opens what you can do with the one you're on, b bookmarks it, and Esc closes the actions
+    /// and then goes back to writing.
     @Test func browsingMovesByMessageAndBookmarksFromTheActions() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
         let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
             app.body
         }
+        host.press(Key(.escape))
+        #expect(app.focus.current == .composer)
         host.press(Key(.escape))
         #expect(app.focus.current == .transcript)
         #expect(transcript.selected == "message-9")
@@ -96,7 +99,7 @@ struct TranscriptTests {
         #expect(!host.screen.contains("Remove Bookmark"))
         #expect(app.focus.current == .transcript)
         host.press(Key(.escape))
-        #expect(app.focus.current == .channelList)
+        #expect(app.focus.current == .composer)
         #expect(transcript.selected == nil)
     }
 
@@ -136,7 +139,7 @@ struct TranscriptTests {
     @Test func yourMessagesLeaveOutCoordinationAndSaySo() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 50), capabilities: ChannelListSnapshots.capabilities(.dark)) {
             app.body
         }
         #expect(host.screen.contains("Signup works end to end"))
@@ -173,6 +176,7 @@ struct TranscriptTests {
         }
         let opened = Opened()
         transcript.opens = { file, isPicture in opened.files.append((file.lastPathComponent, isPicture)) }
+        host.press(Key(.escape))
         host.press(Key(.escape))
         host.press(Key("k"))
         host.press(Key("k"))

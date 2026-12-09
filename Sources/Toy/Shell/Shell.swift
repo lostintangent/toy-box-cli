@@ -10,6 +10,7 @@ struct Shell: View {
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
     @Environment(\.copy) private var copy
+    @Environment(\.runInTerminal) private var runInTerminal
 
     var body: some View {
         let panes = Panes(columns: size.columns)
@@ -97,9 +98,9 @@ struct Shell: View {
                     .onKeyPress { key in
                         if transcript.press(key, copy: copy) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
+                        // Esc goes back to writing.
                         transcript.stopBrowsing()
-                        app.focus.current = .channelList
-                        app.channelList.isOpenAsDrawer = true
+                        app.focus.current = .composer
                         return .handled
                     }
                 if let field = transcript.findField {
@@ -107,6 +108,22 @@ struct Shell: View {
                               close: { app.stopFinding() })
                 } else {
                     Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)
+                }
+                if let composer = app.composer {
+                    Composer(model: composer, focus: app.focus, accent: accent,
+                             columns: columns - 2 * (columns < 70 ? 1 : 2)) { key in
+                        switch key {
+                        case .escape:
+                            // Esc leaves the composer to browse, on the newest message.
+                            app.focus.current = .transcript
+                            transcript.browse()
+                        case Key("g", .control):
+                            Task { await composer.edit(running: runInTerminal) }
+                        default: return .ignored
+                        }
+                        return .handled
+                    }
+                    .padding(.horizontal, columns < 70 ? 1 : 2)
                 }
             }
         }
