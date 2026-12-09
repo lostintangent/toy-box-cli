@@ -1,5 +1,8 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 import ToyBoxKit
 @testable import Toy
 
@@ -88,8 +91,8 @@ nonisolated enum Studio {
                 "@iris Signup works end to end, confirmation email included. The form posts to `/api/waitlist`:\n\n```ts\nawait fetch(\"/api/waitlist\", { method: \"POST\", body })\n```")),
             ChannelMessage(id: "message-7", sequence: 7, timestamp: "2026-12-08T19:25:00Z", sender: .agent("pixel"),
                            content: .text("@lead Two hero directions. A leads with the headline, B with the app itself. I lean B."),
-                           attachments: [ChannelAttachment(name: "hero-directions.png", url: "/files/hero-directions.png",
-                                                           mimeType: "image/png")],
+                           attachments: [ChannelAttachment(name: "hero-directions.png", mimeType: "image/png",
+                                                           base64: picture(of: [.a, .b]))],
                            reactions: [ChannelReaction(agentId: "kit", reaction: "love"),
                                        ChannelReaction(agentId: "ada", reaction: "agree"),
                                        ChannelReaction(agentId: "launch-site", reaction: "agree")]),
@@ -131,7 +134,8 @@ nonisolated enum Studio {
                 "@iris Here are both signup states, and the checklist for your pass. The empty state leads with the field and a short line about the launch. The done state thanks them and says when we'll write. Both keep the button in reach of a thumb. The checklist covers the copy, the email, the error states, slow networks, and how it reads with the largest text size. I've left notes beside each item where I wasn't sure. Ping me with anything that looks off and I'll fix it before lunch, then we can send it to Lead for a last look.")),
             ChannelMessage(id: "message-31", sequence: 31, timestamp: "2026-12-08T17:41:00Z", sender: .agent("ada"),
                            content: .text("@iris The confirmation email goes out within a minute. If it doesn't, check the queue first."),
-                           attachments: [ChannelAttachment(name: "signup-empty.png", url: "/files/a.png", mimeType: "image/png"),
+                           attachments: [ChannelAttachment(name: "signup-empty.png", mimeType: "image/png", base64: picture(of: [.a])),
+                                         ChannelAttachment(name: "signup-done.png", mimeType: "image/png", base64: picture(of: [.b])),
                                          ChannelAttachment(name: "qa-checklist.pdf", url: "/files/q.pdf", mimeType: "application/pdf")]),
             ChannelMessage(id: "message-32", sequence: 32, timestamp: "2026-12-08T17:45:00Z", sender: .user,
                            content: .text("Ship B, and keep the copy short."),
@@ -142,6 +146,46 @@ nonisolated enum Studio {
             message(34, "2026-12-08T17:50:00Z", .agent(lead.id), .text("Done. The page is live, and the waitlist is open.")),
         ], bookmarks: [31, 32])
     }()
+
+    /// A page the mock's pictures draw: a headline's bars on navy, or the app under a light header.
+    enum Page { case a, b }
+
+    /// A PNG of `pages` side by side on the mock's paper, base64 as a server sends it inline.
+    static func picture(of pages: [Page]) -> String {
+        let width = 180 * pages.count, height = 160
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        func fill(_ hex: UInt32, _ x: Int, _ y: Int, _ w: Int, _ h: Int) {
+            context.setFillColor(red: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255,
+                                 blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+            // Drawn from the top, as the mock measures.
+            context.fill(CGRect(x: x, y: height - y - h, width: w, height: h))
+        }
+        fill(0xede8df, 0, 0, width, height)
+        for (index, page) in pages.enumerated() {
+            let x = index * 180
+            switch page {
+            case .a:
+                fill(0x13254a, x + 14, 16, 156, 128)
+                fill(0xfacc15, x + 28, 44, 110, 12)
+                fill(0xfacc15, x + 28, 66, 74, 8)
+                fill(0xf8fafc, x + 28, 104, 46, 16)
+            case .b:
+                fill(0x1f2937, x + 10, 16, 156, 128)
+                fill(0xf8fafc, x + 10, 16, 156, 34)
+                fill(0x1f2937, x + 46, 28, 84, 10)
+                fill(0x60a5fa, x + 24, 70, 40, 10)
+                fill(0xf97316, x + 72, 70, 60, 10)
+                fill(0x34d399, x + 24, 92, 120, 6)
+            }
+        }
+        let png = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        CGImageDestinationFinalize(destination)
+        return (png as Data).base64EncodedString()
+    }
 
     private static func message(_ sequence: Int, _ time: String, _ sender: ChannelMessageSender,
                                 _ content: ChannelMessageContent, request: Bool? = nil,

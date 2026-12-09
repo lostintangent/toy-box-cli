@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Starling
 import StarlingTesting
 import Testing
@@ -24,7 +25,7 @@ struct TranscriptTests {
 
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
             app.body
         }
         #expect(host.screen.contains("Press 1–3, or type a reply"))
@@ -172,5 +173,29 @@ struct TranscriptTests {
         for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
         #expect(host.screen.contains("! Not sent  r retry"))
         #expect(host.screen.contains("Ping me when it's live."))
+    }
+
+    /// `o` opens the first attachment of the message you're on, a picture in Preview.
+    @Test func oOpensTheMessagesPicture() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        let opened = Opened()
+        transcript.opens = { file, isPicture in opened.files.append((file.lastPathComponent, isPicture)) }
+        host.press(Key(.escape))
+        host.press(Key("k"))
+        host.press(Key("k"))
+        #expect(transcript.selected == "message-7")
+        #expect(host.screen.contains("o open"))
+        host.press(Key("o"))
+        for await count in Observations({ opened.files.count }) where count == 1 { break }
+        #expect(opened.files.first?.0 == "hero-directions.png")
+        #expect(opened.files.first?.1 == true)
+    }
+
+    @Observable final class Opened {
+        var files: [(String, Bool)] = []
     }
 }

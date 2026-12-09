@@ -107,15 +107,67 @@ extension MessageParts {
     /// A message's files: a `▤` and each one's name, cut short in the middle.
     struct Attachments: View {
         let attachments: [ChannelAttachment]
+        /// Whether the message is the one you're on, where a picture's caption says how to open it.
+        let isSelected: Bool
         let context: TranscriptRow.Context
 
+        @Environment(\.capabilities) private var capabilities
+        @Environment(\.cellPixels) private var cellPixels
+
+        /// The cell's size in pixels where the terminal hasn't said, as most terminals draw them.
+        static let usualCell = Size(columns: 8, rows: 17)
+
         var body: some View {
+            // With 16 colors or none, pictures are files.
+            let pictures = capabilities.colorDepth > .ansi ? attachments.filter(\.isImage) : []
+            let files = attachments.filter { attachment in !pictures.contains { $0 == attachment } }
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(attachments.indices, id: \.self) { index in
-                    Text("\(Text("▤").foregroundStyle(context.theme.secondary)) \(attachments[index].displayName)")
-                        .lineLimit(1).truncationMode(.middle)
+                if !pictures.isEmpty { pictureRows(pictures) }
+                ForEach(files.indices, id: \.self) { file(files[$0]) }
+            }
+        }
+
+        /// One picture in a box up to 36 by 8, or several, each up to 24 by 6, two columns apart, wrapping.
+        @ViewBuilder private func pictureRows(_ pictures: [ChannelAttachment]) -> some View {
+            let box = pictures.count == 1 ? Size(columns: 36, rows: 8) : Size(columns: 24, rows: 6)
+            let perRow = max(1, (context.textWidth + 2) / (box.columns + 2))
+            let rows = stride(from: 0, to: pictures.count, by: perRow).map { Array(pictures[$0..<min($0 + perRow, pictures.count)]) }
+            ForEach(rows.indices, id: \.self) { row in
+                HStack(alignment: .top, spacing: 2) {
+                    ForEach(rows[row].indices, id: \.self) { index in
+                        picture(rows[row][index], box: box, isLone: pictures.count == 1)
+                    }
                 }
             }
+        }
+
+        /// A picture over its caption: its name, a lone one's size too, and `o open` while the message is selected.
+        private func picture(_ attachment: ChannelAttachment, box: Size, isLone: Bool) -> some View {
+            let theme = context.theme
+            let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? Self.usualCell)
+            let size = isLone ? loaded?.bytes.map { " · \(ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file))" } : nil
+            let caption = "\(attachment.displayName)\(size ?? "")"
+            let open = isSelected ? Text("  \(Text("o").bold().foregroundStyle(.default)) open") : Text("")
+            // As wide as the picture or its caption, whichever is wider, within the box.
+            let width = min(box.columns, max(loaded?.image.size.columns ?? 0,
+                                             ColumnWidth.of(caption) + (isSelected ? 8 : 0)))
+            return VStack(alignment: .leading, spacing: 0) {
+                if let loaded { Image(loaded.image) }
+                Text("\(caption)\(open)").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            .frame(width: width, alignment: .leading)
+        }
+
+        /// A file as a chip on the raise: `▤`, its name cut short in the middle, and its kind.
+        private func file(_ attachment: ChannelAttachment) -> some View {
+            let theme = context.theme
+            let kind = attachment.contentType?.localizedDescription.map { "  \($0)" } ?? ""
+            return HStack(spacing: 0) {
+                Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
+                Text(attachment.displayName).lineLimit(1).truncationMode(.middle)
+                Text("\(kind) ").foregroundStyle(theme.secondary).lineLimit(1)
+            }
+            .background(theme.raise)
         }
     }
 

@@ -37,6 +37,8 @@ struct TranscriptRow: View, Equatable {
         let today: Date
         /// The days, time zone and locale that times are written in.
         let calendar: Calendar
+        /// The channel's pictures, made for the terminal's cells.
+        let pictures: Pictures
         /// What Find looks for while it's open, the messages it matches, and the one it's on.
         let find: (query: String, matches: Set<Int>, current: Int?)?
 
@@ -49,7 +51,7 @@ struct TranscriptRow: View, Equatable {
         var textWidth: Int { min(TranscriptRow.readingWidth, width - avatarColumn) }
 
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, rows: Int,
-             now: Date, calendar: Calendar, find: TranscriptFind) {
+             now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -61,6 +63,7 @@ struct TranscriptRow: View, Equatable {
             margin = columns < 70 ? 1 : 2
             width = max(1, columns - 2 * margin)
             height = rows
+            self.pictures = pictures
             today = calendar.startOfDay(for: now)
             self.calendar = calendar
             self.find = find.isPresented && find.hasQuery
@@ -73,7 +76,7 @@ struct TranscriptRow: View, Equatable {
                 && lhs.historyError == rhs.historyError && lhs.theme == rhs.theme && lhs.accent == rhs.accent
                 && lhs.margin == rhs.margin && lhs.width == rhs.width && lhs.height == rhs.height
                 && lhs.today == rhs.today
-                && lhs.calendar == rhs.calendar
+                && lhs.calendar == rhs.calendar && lhs.pictures === rhs.pictures
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
                 && lhs.find?.current == rhs.find?.current
         }
@@ -114,9 +117,10 @@ struct TranscriptRow: View, Equatable {
             case .item(let item):
                 switch item.content {
                 case .agent(let agentID, let entry):
-                    AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, context: context)
+                    AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, isSelected: isSelected,
+                               context: context)
                 case .user(let message): YourMessage(text: message.text, time: context.time(of: message), note: nil,
-                                                     message: message, context: context)
+                                                     message: message, isSelected: isSelected, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
                 }
             case .sending(let id):
@@ -165,6 +169,7 @@ private struct AgentEntry: View {
     let agentID: String
     let entry: AgentRunEntry
     let isExpanded: Bool
+    let isSelected: Bool
     let context: TranscriptRow.Context
 
     var body: some View {
@@ -218,7 +223,7 @@ private struct AgentEntry: View {
     @ViewBuilder private var parts: some View {
         let message = entry.message
         if let attachments = message.attachments, !attachments.isEmpty {
-            MessageParts.Attachments(attachments: attachments, context: context)
+            MessageParts.Attachments(attachments: attachments, isSelected: isSelected, context: context)
         }
         let reactions = ChannelReactionGroup.groups(for: message, agents: context.agents,
                                                     statusReactions: context.statusReactions[message.sequence] ?? [])
@@ -261,6 +266,7 @@ private struct YourMessage: View {
     var wash: Color?
     /// The message once the server has it, whose reactions and bookmark sit beside its time.
     var message: ChannelMessage?
+    var isSelected = false
     let context: TranscriptRow.Context
 
     var body: some View {
@@ -275,6 +281,9 @@ private struct YourMessage: View {
                 MessageText.markdown(text, agents: context.agents, theme: theme,
                                      highlight: message.flatMap(context.highlight)).padding(.horizontal, 1)
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
+            }
+            if let attachments = message?.attachments, !attachments.isEmpty {
+                MessageParts.Attachments(attachments: attachments, isSelected: isSelected, context: context)
             }
             // One line ending at the right margin: its reactions, its bookmark, then its time.
             HStack(alignment: .top, spacing: 0) {

@@ -33,6 +33,20 @@ extension ChannelTranscript {
         let interaction = ChannelInteraction(isInspectorPresented: false)
         /// ⌃F's search of the channel, loaded messages first and then its older history.
         let find = TranscriptFind()
+        /// The pictures its messages carry.
+        let pictures: Pictures
+        /// Opens a file `o` loaded, in Preview when it's a picture, which tests watch instead.
+        @ObservationIgnored var opens: @MainActor (URL, _ isPicture: Bool) -> Void = Model.open
+
+        /// Opens a picture in Preview and any other file with Quick Look, as the Mac app does.
+        private static func open(_ file: URL, isPicture: Bool) {
+            let process = Process()
+            process.executableURL = URL(filePath: isPicture ? "/usr/bin/open" : "/usr/bin/qlmanage")
+            process.arguments = isPicture ? ["-a", "Preview", file.path] : ["-p", file.path]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+        }
         /// What you type to find, while Find is open.
         private(set) var findField: EditableText?
         /// Whether Find has searched older history for 300 ms, after which its spinner shows.
@@ -60,6 +74,7 @@ extension ChannelTranscript {
 
         init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar) {
             self.store = store
+            pictures = Pictures(api: store.api)
             self.now = now
             self.calendar = calendar
             place.bottomPadding = 1
@@ -283,6 +298,9 @@ extension ChannelTranscript {
                 actions.append(Action(key: Key("b"), label: "b", title: isBookmarked ? "Remove Bookmark" : "Bookmark",
                                       kind: .bookmark(!isBookmarked, message.sequence)))
             }
+            if let attachment = message.attachments?.first {
+                actions.append(Action(key: Key("o"), label: "o", title: "Open", kind: .open(attachment)))
+            }
             return actions
         }
 
@@ -294,6 +312,11 @@ extension ChannelTranscript {
                 Task { await store.setBookmarked(bookmarked, sequence: sequence) }
             case .sendAgain(let id): store.outbox?.sendAgain(id)
             case .withdraw(let id): store.outbox?.withdraw(id)
+            case .open(let attachment):
+                Task {
+                    guard let file = await pictures.file(attachment) else { return }
+                    opens(file, attachment.isImage)
+                }
             }
             showsActions = false
             changed()

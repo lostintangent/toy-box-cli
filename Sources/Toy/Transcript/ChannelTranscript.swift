@@ -20,7 +20,7 @@ struct ChannelTranscript: View {
         let place = model.place
         let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme, accent: accent,
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
-                                            now: model.now(), calendar: model.calendar,
+                                            now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find)
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
@@ -89,6 +89,8 @@ struct ChannelTranscript: View {
             case sendAgain(UUID)
             /// Deletes a message that didn't send.
             case withdraw(UUID)
+            /// Opens an attachment: a picture in Preview, and any other file with Quick Look.
+            case open(ChannelAttachment)
         }
 
         let key: Key
