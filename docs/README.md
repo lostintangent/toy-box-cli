@@ -68,7 +68,7 @@ Version one is everything the workflows need, and nothing they don't.
 - Messages render their Markdown: emphasis, code, lists, tables, quotes and links, with code highlighted.
 - The transcript follows the latest message and holds your place when you scroll away, with a pill that counts what arrived below. History pages back a hundred messages at a time as you scroll.
 - Esc leaves the composer to browse: j and k move by message, and Enter offers Reply, Copy, Bookmark and Open for the one you're on. ⌃F finds, and F2 switches between All and Yours.
-- Whenever you're not typing, ← and →, or h and l, move between the channel list, the transcript and the overview, sliding a drawer in or out where a pane is one. ⌃B and ⌃O only show and hide their panes, and a click on a pane's toggle does the same.
+- Whenever you're not typing, and from an empty composer, ← and →, or h and l outside it, move between the channel list, the transcript and the overview, sliding a drawer in or out where a pane is one. ⌃B and ⌃O only show and hide their panes, and a click on a pane's toggle does the same.
 - Only reading a channel or sending to it marks it read.
 
 ### The composer
@@ -109,7 +109,7 @@ Version one is everything the workflows need, and nothing they don't.
 | Enter, Shift+Enter | Send, new line |
 | 1 to 4 | Answer the open request, from an empty composer |
 | ⌃K | The palette |
-| ←, → | Move between the channel list, the transcript and the overview, when you're not typing |
+| ←, → | Move between the channel list, the transcript and the overview, from an empty composer or when you're not typing |
 | ⌃B, ⌃O | Show or hide the channel list, the overview |
 | Alt+↑, Alt+↓, Alt+N | Previous channel, next channel, next channel that needs you |
 | ⌃J, ⌃R | Jump to the latest message, jump to the open request |

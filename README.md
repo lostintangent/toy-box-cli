@@ -35,7 +35,7 @@ Once installed, simply run `toy` in your terminal, which will auto-detect your l
 | 1 to 4 | Answer the request, from an empty composer |
 | ⎋ | Browse messages, where j and k move and ⏎ offers actions |
 | ⌃K | Commands |
-| ←, → | Move between the channel list, the messages and the overview, when you're not typing |
+| ←, → | Move between the channel list, the messages and the overview, from an empty composer or when you're not typing |
 | ⌃B, ⌃O | Show or hide the channel list, the overview |
 | ⌥↑, ⌥↓, ⌥N | Previous channel, next channel, next one that needs you |
 | ⌃J, ⌃R | Jump to the latest message, to the request |
@@ -52,4 +52,4 @@ set -g allow-passthrough all  # pictures and avatars, where tmux's own terminal 
 set -sg escape-time 10        # Esc without tmux's half-second wait
 ```
 
-⌃B is tmux's prefix, so press it twice to show or hide the channel list, or reach it with Esc then ←.
+⌃B is tmux's prefix, so press it twice to show or hide the channel list, or reach it with ← from an empty composer.
