@@ -33,16 +33,10 @@ struct ChannelTranscript: View {
                 ActionsMenu(menu: menu, context: context)
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
-            if let arrived = model.arrivedBelow() {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    HStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        LatestPill(arrived: arrived, theme: theme)
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
+        }
+        // An overlay takes only the pill's own cells, so the wheel still reaches the rows around it.
+        .overlay(alignment: .bottom) {
+            if let arrived = model.arrivedBelow() { LatestPill(arrived: arrived, theme: theme) }
         }
     }
 

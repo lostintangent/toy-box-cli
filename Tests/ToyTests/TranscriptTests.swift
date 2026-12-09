@@ -25,6 +25,7 @@ struct TranscriptTests {
 
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
         let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
             app.body
         }
@@ -32,6 +33,10 @@ struct TranscriptTests {
         host.press(Key(.pageUp))
         #expect(!host.screen.contains("Press 1–3, or type a reply"))
         #expect(host.screen.contains("↓ Latest ⌃J"))
+        // The wheel still scrolls with the pill showing, even right beside it.
+        let top = transcript.place.contentOffset.y
+        host.scroll(.down, at: Point(column: 50, row: 37))
+        #expect(transcript.place.contentOffset.y > top)
         host.press(Key("j", .control))
         #expect(host.screen.contains("Press 1–3, or type a reply"))
         #expect(!host.screen.contains("Latest ⌃J"))
