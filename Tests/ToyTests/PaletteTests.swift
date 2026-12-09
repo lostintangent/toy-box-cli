@@ -43,6 +43,17 @@ struct PaletteTests {
         #expect(app.focus.current == .channelList)
     }
 
+    /// The group with the best match leads, so ⌃K, `her` and Enter opens Hero directions, which starts with it, rather
+    /// than Show Overview, which only has its letters in order.
+    @Test func theBestMatchLeads() async throws {
+        let app = try await OverviewTests.app()
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
+        host.press(Key("k", .control))
+        host.type("her")
+        host.press(Key(.enter))
+        #expect(app.reader.session.artifact?.id == "hero")
+    }
+
     /// Typing narrows every group to what matches, and Enter on a task shows it in the overview.
     @Test func aQueryNarrowsToItsMatchesAndATaskOpensInTheOverview() async throws {
         let app = try await OverviewTests.app()

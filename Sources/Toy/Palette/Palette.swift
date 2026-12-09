@@ -75,7 +75,7 @@ struct Palette: View {
                 switch item.icon {
                 case .channel(let channel): Tile(channel)
                 case .agent(let agent): Tile(agent, theme: theme)
-                case .glyph(let glyph): Text(" \(glyph) ").foregroundStyle(theme.secondary)
+                case .glyph(let glyph, let ink): Text(" \(glyph) ").foregroundStyle(ink ?? theme.secondary)
                 }
                 Text(" ")
                 Text(item.title, highlighting: item.match).bold(isEmpty && isSelected).lineLimit(1).truncationMode(.tail)

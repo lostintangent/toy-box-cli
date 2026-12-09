@@ -76,18 +76,24 @@ extension Palette {
         /// the open channel's artifacts, agents and tasks, in that order, each group ranked as the Mac ranks its
         /// channel choices. With nothing typed, the channels that need you lead, then the ones opened recently.
         static func items(_ query: String, app: ToyApp, panes: Panes, theme: Theme, rows: Int) -> [Item] {
-            var items: [Item] = []
+            var groups: [[Item]] = []
             func add(_ group: [Item], limit: Int = .max) {
-                items += group.ranked(matching: query, by: \.title).prefix(limit).map { $0.element.matched($0.match) }
+                groups.append(group.ranked(matching: query, by: \.title).prefix(limit).map { $0.element.matched($0.match) })
             }
             add(channels(query, app: app, theme: theme), limit: query.isEmpty ? 3 : .max)
-            add(actions(app, panes: panes))
+            add(actions(app, panes: panes, theme: theme))
             if let store = app.transcript?.store {
                 add(artifacts(store, theme: theme))
                 add(agents(store, isDocked: panes.isOverviewDocked, theme: theme))
                 add(tasks(store, isDocked: panes.isOverviewDocked, theme: theme))
             }
-            return Array(items.prefix(rows))
+            // With a query, the group with the best match leads, so its best match is the first row.
+            if !query.isEmpty {
+                let best = { (group: [Item]) in group.first?.match?.kind ?? .letters }
+                groups = groups.enumerated().sorted { (best($0.element), $0.offset) < (best($1.element), $1.offset) }
+                    .map(\.element)
+            }
+            return Array(groups.joined().prefix(rows))
         }
 
         private static func channels(_ query: String, app: ToyApp, theme: Theme) -> [Item] {
@@ -116,10 +122,11 @@ extension Palette {
         }
 
         /// Every action that does something here, with its key, in the Mac's words for its commands.
-        private static func actions(_ app: ToyApp, panes: Panes) -> [Item] {
+        private static func actions(_ app: ToyApp, panes: Panes, theme: Theme) -> [Item] {
             var actions: [Item] = []
-            func action(_ glyph: String, _ title: String, key: String, _ perform: @escaping @MainActor (ToyApp) -> Void) {
-                actions.append(Item(id: "action-\(title)", group: .actions, icon: .glyph(glyph), title: title,
+            func action(_ glyph: String, ink: Color? = nil, _ title: String, key: String,
+                        _ perform: @escaping @MainActor (ToyApp) -> Void) {
+                actions.append(Item(id: "action-\(title)", group: .actions, icon: .glyph(glyph, ink: ink), title: title,
                                     detail: Text(key).bold(), perform: perform))
             }
             if let transcript = app.transcript {
@@ -129,9 +136,12 @@ extension Palette {
                 action("/", "Find…", key: "⌃F") { $0.startFinding() }
                 action("↓", "Jump to Latest", key: "⌃J") { $0.transcript?.scrollToEnd() }
             }
-            action("?", "Next Channel Needing Attention", key: "⌥N") { $0.channelList.openNextNeedingYou(app: $0) }
-            action("→", "Next Channel", key: "⌥↓") { $0.channelList.openAdjacent(.next, app: $0) }
-            action("→", "Previous Channel", key: "⌥↑") { $0.channelList.openAdjacent(.previous, app: $0) }
+            // Amber, as a channel that needs you reads in the list.
+            action("?", ink: theme.waiting, "Next Channel Needing Attention", key: "⌥N") {
+                $0.channelList.openNextNeedingYou(app: $0)
+            }
+            action("›", "Next Channel", key: "⌥↓") { $0.channelList.openAdjacent(.next, app: $0) }
+            action("‹", "Previous Channel", key: "⌥↑") { $0.channelList.openAdjacent(.previous, app: $0) }
             let list = app.channelList
             let showsList = panes.isChannelListDocked ? !list.isHiddenWhenDocked : list.isOpenAsDrawer
             action("▸", showsList ? "Hide Channels" : "Show Channels", key: "⌃B") {
@@ -160,7 +170,7 @@ extension Palette {
                     }
                 default: break
                 }
-                return Item(id: "artifact-\(artifact.id)", group: .artifacts, icon: .glyph("▤"), title: artifact.title,
+                return Item(id: "artifact-\(artifact.id)", group: .artifacts, icon: .glyph("▤", ink: nil), title: artifact.title,
                             detail: Text(detail.joined(separator: " · ")).foregroundStyle(theme.secondary),
                             perform: { $0.reader.open(artifact, in: store, app: $0) })
             }
@@ -185,7 +195,7 @@ extension Palette {
         private static func tasks(_ store: ChannelStore, isDocked: Bool, theme: Theme) -> [Item] {
             var items: [Item] = []
             func add(_ task: ChannelTask, key: String, parents: [(task: ChannelTask, key: String)]) {
-                items.append(Item(id: "task-\(key)", group: .tasks, icon: .glyph(Overview.TaskRow.mark(task.status)),
+                items.append(Item(id: "task-\(key)", group: .tasks, icon: .glyph(Overview.TaskRow.mark(task.status), ink: nil),
                                   title: task.title.trimmingCharacters(in: .whitespacesAndNewlines),
                                   detail: Text(verbatim: task.owner(in: store.roster)?.name ?? "")
                                       .foregroundStyle(theme.secondary),
@@ -223,7 +233,8 @@ extension Palette {
         enum Icon {
             case channel(Channel)
             case agent(ChannelAgent)
-            case glyph(String)
+            /// A glyph in its own ink, or the secondary ink without one.
+            case glyph(String, ink: Color?)
         }
 
         let id: String
