@@ -137,10 +137,10 @@ struct TranscriptRow: View, Equatable {
             case .item(let item):
                 switch item.content {
                 case .agent(let agentID, let entry):
-                    AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, isSelected: isSelected,
+                    AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded,
                                context: context, expand: expand)
                 case .user(let message): YourMessage(text: message.text, time: context.time(of: message), note: nil,
-                                                     message: message, isSelected: isSelected, context: context)
+                                                     message: message, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
                 }
             case .sending(let id):
@@ -178,7 +178,6 @@ private struct AgentEntry: View {
     let agentID: String
     let entry: AgentRunEntry
     let isExpanded: Bool
-    let isSelected: Bool
     let context: TranscriptRow.Context
     let expand: () -> Void
 
@@ -234,7 +233,7 @@ private struct AgentEntry: View {
     @ViewBuilder private var parts: some View {
         let message = entry.message
         if let attachments = message.attachments, !attachments.isEmpty {
-            MessageParts.Attachments(attachments: attachments, isSelected: isSelected, context: context)
+            MessageParts.Attachments(attachments: attachments, context: context)
         }
         let reactions = context.reactions(for: message)
         if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
@@ -276,7 +275,6 @@ private struct YourMessage: View {
     var wash: Color?
     /// The message once the server has it, whose reactions and bookmark sit beside its time.
     var message: ChannelMessage?
-    var isSelected = false
     let context: TranscriptRow.Context
 
     var body: some View {
@@ -292,7 +290,7 @@ private struct YourMessage: View {
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
             if let attachments = message?.attachments, !attachments.isEmpty {
-                MessageParts.Attachments(attachments: attachments, isSelected: isSelected, context: context)
+                MessageParts.Attachments(attachments: attachments, context: context)
             }
             // One line ending at the right margin: its reactions, its bookmark, then its time.
             HStack(alignment: .top, spacing: 0) {

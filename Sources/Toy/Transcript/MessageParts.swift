@@ -65,17 +65,14 @@ extension MessageParts {
         }
     }
 
-    /// A message's files: a `▤` and each one's name, cut short in the middle.
+    /// A message's pictures, with nothing under them, and its other files: a `▤` and each one's name, cut short in
+    /// the middle.
     struct Attachments: View {
         let attachments: [ChannelAttachment]
-        /// Whether the message is the one you're on, where a picture's caption says how to open it.
-        let isSelected: Bool
         let context: TranscriptRow.Context
 
         @Environment(\.capabilities) private var capabilities
         @Environment(\.cellPixels) private var cellPixels
-
-        /// The cell's size in pixels where the terminal hasn't said, as most terminals draw them.
 
         var body: some View {
             // With 16 colors or none, pictures are files.
@@ -101,20 +98,14 @@ extension MessageParts {
             }
         }
 
-        /// A picture over its caption: its name, and `o open` while the message is selected.
-        private func picture(_ attachment: ChannelAttachment, box: Size) -> some View {
-            let theme = context.theme
-            let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell)
-            let caption = attachment.displayName
-            let open = isSelected ? Text("  \(Text("o").bold().foregroundStyle(.default)) open") : Text("")
-            // As wide as the picture or its caption, whichever is wider, within the box.
-            let width = min(box.columns, max(loaded?.size.columns ?? 0,
-                                             ColumnWidth.of(caption) + (isSelected ? 8 : 0)))
-            return VStack(alignment: .leading, spacing: 0) {
-                if let loaded { Image(loaded) }
-                Text("\(caption)\(open)").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
+        /// A picture alone, or its name in the secondary ink while it loads.
+        @ViewBuilder private func picture(_ attachment: ChannelAttachment, box: Size) -> some View {
+            if let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell) {
+                Image(loaded)
+            } else {
+                Text(attachment.displayName).foregroundStyle(context.theme.secondary).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: box.columns, alignment: .leading)
             }
-            .frame(width: width, alignment: .leading)
         }
 
         /// A file as a chip on the raise: `▤`, its name cut short in the middle, and its kind.

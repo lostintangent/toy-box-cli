@@ -522,26 +522,26 @@
 <rect x="351.0" y="234.0" width="9.0" height="9.0" fill="#f3eee5"/>
 <rect x="360.0" y="234.0" width="9.0" height="9.0" fill="#eee9e0"/>
 <rect x="369.0" y="234.0" width="9.0" height="9.0" fill="#ede8df"/>
-<text x="54 63 72 81 90 99 108 117 126 135 144 153 162 171 180 189 198 207 216" y="266" fill="#b1b2b5">hero-directions.png</text>
-<rect x="54" y="270" width="36" height="18" fill="#373b42"/>
-<text x="63 63" y="284" fill="#ffffff">❤️</text>
-<rect x="90" y="270" width="9" height="18" fill="#373b42"/>
-<text x="90" y="284" fill="#ea84b1" font-weight="bold">K</text>
-<rect x="99" y="270" width="9" height="18" fill="#373b42"/>
-<rect x="126" y="270" width="36" height="18" fill="#373b42"/>
-<text x="135" y="284" fill="#ffffff">👍</text>
-<rect x="162" y="270" width="9" height="18" fill="#373b42"/>
-<text x="162" y="284" fill="#f08a55" font-weight="bold">A</text>
-<rect x="171" y="270" width="9" height="18" fill="#373b42"/>
-<text x="171" y="284" fill="#b694ec" font-weight="bold">L</text>
-<rect x="180" y="270" width="9" height="18" fill="#373b42"/>
-<rect x="22.5" y="306.0" width="4.5" height="18.0" fill="#ea580c"/>
-<rect x="27" y="306" width="9" height="18" fill="#ea580c"/>
-<text x="27" y="320" fill="#ffffff" font-weight="bold">A</text>
-<rect x="36.0" y="306.0" width="4.5" height="18.0" fill="#ea580c"/>
-<text x="54 63 72" y="320" fill="#ffffff" font-weight="bold">Ada</text>
-<text x="90 108 117 126 144 153 162 171 180 189 198 207" y="320" fill="#b1b2b5">→Kit11:26 AM</text>
-<text x="54 63 72 90 99 108 117 126 135 144 153 162 171 180 189 207 216 225 234 243 261 270 279 288 297 315 324 333 351 360 369 378 387 396 405 423 432 441 459 477 486 495 504 513 531 540 549 558 567 585 594 603 612 630 639 648 657 666 675 684" y="338" fill="#ffffff">theconfirmationemailneedsitssubjectandafirstline.I'vestubbed</text>
+<rect x="54" y="252" width="36" height="18" fill="#373b42"/>
+<text x="63 63" y="266" fill="#ffffff">❤️</text>
+<rect x="90" y="252" width="9" height="18" fill="#373b42"/>
+<text x="90" y="266" fill="#ea84b1" font-weight="bold">K</text>
+<rect x="99" y="252" width="9" height="18" fill="#373b42"/>
+<rect x="126" y="252" width="36" height="18" fill="#373b42"/>
+<text x="135" y="266" fill="#ffffff">👍</text>
+<rect x="162" y="252" width="9" height="18" fill="#373b42"/>
+<text x="162" y="266" fill="#f08a55" font-weight="bold">A</text>
+<rect x="171" y="252" width="9" height="18" fill="#373b42"/>
+<text x="171" y="266" fill="#b694ec" font-weight="bold">L</text>
+<rect x="180" y="252" width="9" height="18" fill="#373b42"/>
+<rect x="22.5" y="288.0" width="4.5" height="18.0" fill="#ea580c"/>
+<rect x="27" y="288" width="9" height="18" fill="#ea580c"/>
+<text x="27" y="302" fill="#ffffff" font-weight="bold">A</text>
+<rect x="36.0" y="288.0" width="4.5" height="18.0" fill="#ea580c"/>
+<text x="54 63 72" y="302" fill="#ffffff" font-weight="bold">Ada</text>
+<text x="90 108 117 126 144 153 162 171 180 189 198 207" y="302" fill="#b1b2b5">→Kit11:26 AM</text>
+<text x="54 63 72 90 99 108 117 126 135 144 153 162 171 180 189 207 216 225 234 243 261 270 279 288 297 315 324 333 351 360 369 378 387 396 405 423 432 441 459 477 486 495 504 513 531 540 549 558 567 585 594 603 612 630 639 648 657 666 675 684" y="320" fill="#ffffff">theconfirmationemailneedsitssubjectandafirstline.I'vestubbed</text>
+<text x="54 63 72 81 99 108 126 135 144 153 162 171 180 198 207 225 234 243 261 270 279 288 297 315 324 333 351 360 369 378 387 396 414 423 432 441 450 468 477 486 495 513 522 531 549 558 567 576 585 594 603 621 630 639" y="338" fill="#ffffff">themas"You'reonthelist"and"We'llwritewhentoyships".The</text>
 <rect x="22.5" y="342.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="27" y="342" width="9" height="18" fill="#ea580c"/>
 <text x="27" y="356" fill="#ffffff" font-weight="bold">A</text>

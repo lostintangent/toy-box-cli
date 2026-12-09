@@ -310,7 +310,6 @@ struct TranscriptTests {
         host.press(Key("k"))
         host.press(Key("k"))
         #expect(transcript.selected == "message-7")
-        #expect(host.screen.contains("o open"))
         host.press(Key("o"))
         for await count in Observations({ opened.files.count }) where count == 1 { break }
         #expect(opened.files.first?.0 == "hero-directions.png")

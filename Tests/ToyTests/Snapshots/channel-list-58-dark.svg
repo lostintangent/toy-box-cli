@@ -273,6 +273,7 @@
 <rect x="0" y="306" width="297" height="18" fill="#31343c"/>
 <rect x="297" y="306" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,306.0 L301.5,315.0 M301.5,315.0 L301.5,324.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<text x="306 315 324 333 342 351 360 378 387 396 414 432 441 450 459 468" y="320" fill="#898b8f">subjectandafirst</text>
 <rect x="0" y="324" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="324" width="9" height="18" fill="#31343c"/>
 <rect x="18" y="324" width="72" height="18" fill="#31343c"/>
@@ -280,7 +281,7 @@
 <rect x="90" y="324" width="207" height="18" fill="#31343c"/>
 <rect x="297" y="324" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,324.0 L301.5,333.0 M301.5,333.0 L301.5,342.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="306 315 324 333 342 351 360 378 387 396 414 432 441 450 459 468" y="338" fill="#898b8f">subjectandafirst</text>
+<text x="306 324 333 351 360 369 387 396 405 414 423 441 450 459" y="338" fill="#898b8f">eonthelist"and</text>
 <rect x="0" y="342" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="342" width="9" height="18" fill="#31343c"/>
 <rect x="18" y="342" width="9" height="18" fill="#31343c"/>
