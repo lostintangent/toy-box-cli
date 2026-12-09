@@ -32,8 +32,8 @@ extension Management {
             }
         }
 
-        /// The fields, with the model's a section of their own. The labels' column fits Reasoning and Context, which
-        /// show only when the chosen model offers them, so the wells hold still when they come.
+        /// The fields, with the model's a line apart and its help under them. The labels' column fits Reasoning and
+        /// Context, which show only when the chosen model offers them, so the wells hold still when they come.
         private func fields(store: ChannelStore?) -> some View {
             let bindable = Bindable(model)
             let servers = app.servers.shown
@@ -42,55 +42,51 @@ extension Management {
             let purposePrompt = model.isMember ? "What this agent owns and how it works, including any persona."
                 : "What should this team work toward? The lead reads this first."
             return Starling.Form(fitting: "Reasoning", "Context") {
-                Section {
-                    if showsServers {
-                        Picker("Server", selection: Binding(get: { flow.server },
-                                                            set: { model.choose(server: $0, app: app) })) {
-                            ForEach(servers.indices, id: \.self) { Text(servers[$0].name).tag(servers[$0].api.baseURL.absoluteString) }
-                        }
-                        .focused(model.field, equals: .server)
+                if showsServers {
+                    Picker("Server", selection: Binding(get: { flow.server },
+                                                        set: { model.choose(server: $0, app: app) })) {
+                        ForEach(servers.indices, id: \.self) { Text(servers[$0].name).tag(servers[$0].api.baseURL.absoluteString) }
                     }
-                    LabeledContent("Name") {
-                        TextField("Name", text: bindable.name, prompt: Text("Required").foregroundStyle(theme.secondary))
-                        if let note = note(.name, store: store) { note.lineLimit(2) }
-                    }
-                    .focused(model.field, equals: .name)
-                    LabeledContent(model.isMember ? "Role" : "Purpose") {
-                        // Three lines, growing with what's typed to six, then scrolling.
-                        TextField("Purpose", text: bindable.purpose, prompt: Text(purposePrompt).foregroundStyle(theme.secondary),
-                                  axis: .vertical)
-                            .lineLimit(3...6)
-                        if let note = note(.purpose, store: store) { note.lineLimit(2) }
-                    }
-                    .focused(model.field, equals: .purpose)
+                    .focused(model.field, equals: .server)
                 }
-                Section {
-                    Picker(model.isMember ? "Model" : "Lead model", selection: bindable.modelKey) {
-                        ForEach(choices.indices, id: \.self) { Text(choices[$0].name).tag("\(choices[$0].provider)/\(choices[$0].id)") }
-                    } currentValueLabel: {
-                        Text(model.modelStatus)
-                    }
-                    .focused(model.field, equals: .model)
-                    if let efforts = selected?.supportedReasoningEfforts, !efforts.isEmpty {
-                        Picker("Reasoning", selection: bindable.reasoning) {
-                            ForEach(efforts, id: \.self) { Text(ModelConfiguration.reasoningLabel($0)).tag($0) }
-                        }
-                        .focused(model.field, equals: .reasoning)
-                    }
-                    if let tiers = selected?.supportedContextTiers, !tiers.isEmpty {
-                        Picker("Context", selection: bindable.context) {
-                            ForEach(tiers.indices, id: \.self) { Text(tiers[$0].label).tag(tiers[$0].name) }
-                        }
-                        .focused(model.field, equals: .context)
-                    }
-                    if case .editChannel = flow {
-                        let directory = model.presenter.channelForm.channel?.directory ?? ""
-                        Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(directory))")
-                            .lineLimit(1).truncationMode(.middle).padding(.horizontal, 1)
-                    }
-                } footer: {
-                    if let help = modelHelp { Text(help).foregroundStyle(theme.secondary) }
+                LabeledContent("Name") {
+                    TextField("Name", text: bindable.name, prompt: Text("Required").foregroundStyle(theme.secondary))
+                    if let note = note(.name, store: store) { note.lineLimit(2) }
                 }
+                .focused(model.field, equals: .name)
+                LabeledContent(model.isMember ? "Role" : "Purpose") {
+                    // Three lines, growing with what's typed to six, then scrolling.
+                    TextField("Purpose", text: bindable.purpose, prompt: Text(purposePrompt).foregroundStyle(theme.secondary),
+                              axis: .vertical)
+                        .lineLimit(3...6)
+                    if let note = note(.purpose, store: store) { note.lineLimit(2) }
+                }
+                .focused(model.field, equals: .purpose)
+                Text(" ")
+                Picker(model.isMember ? "Model" : "Lead model", selection: bindable.modelKey) {
+                    ForEach(choices.indices, id: \.self) { Text(choices[$0].name).tag("\(choices[$0].provider)/\(choices[$0].id)") }
+                } currentValueLabel: {
+                    Text(model.modelStatus)
+                }
+                .focused(model.field, equals: .model)
+                if let efforts = selected?.supportedReasoningEfforts, !efforts.isEmpty {
+                    Picker("Reasoning", selection: bindable.reasoning) {
+                        ForEach(efforts, id: \.self) { Text(ModelConfiguration.reasoningLabel($0)).tag($0) }
+                    }
+                    .focused(model.field, equals: .reasoning)
+                }
+                if let tiers = selected?.supportedContextTiers, !tiers.isEmpty {
+                    Picker("Context", selection: bindable.context) {
+                        ForEach(tiers.indices, id: \.self) { Text(tiers[$0].label).tag(tiers[$0].name) }
+                    }
+                    .focused(model.field, equals: .context)
+                }
+                if case .editChannel = flow {
+                    let directory = model.presenter.channelForm.channel?.directory ?? ""
+                    Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(directory))")
+                        .lineLimit(1).truncationMode(.middle).padding(.horizontal, 1)
+                }
+                if let help = modelHelp { LabeledContent("") { Text(help).foregroundStyle(theme.secondary) } }
             }
         }
 
