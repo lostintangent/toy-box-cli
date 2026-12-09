@@ -167,11 +167,8 @@ These are out of scope: everything outside channels listed above, native Windows
 Sources/
   Main/              The toy executable: its arguments, then the app
   Toy/               The app, in folders named for this spec's nouns
-    ToyApp.swift       The servers, the open channel, what has focus, and the frame loop
-    Commands.swift     Every action, with its keys and its place in the palette
-    Panes.swift        Which panes dock and which become drawers at each width
-    TopBar.swift       The open channel's place and the totals across servers
-    StatusBar.swift    The connection and the keys that matter here
+    ToyApp.swift       The servers, the open channel and what has focus, as Starling's App
+    Shell/             The frame around a channel: which panes dock or become drawers, the top bar and the status bar
     Servers/           The first run, servers and their peers
     ChannelList/       Channels by server and group, with attention and who's working
     Transcript/        Rows, requests, reactions, attachments, find and paging
@@ -181,27 +178,28 @@ Sources/
     Reader/            Artifacts read in toy
     Palette/           One search across everything, and the keys that matter here
     Management/        Creating and editing channels and agents
-    Design/            The theme, glyphs, avatars and motion
+    Design/            The theme, glyphs and avatars
   Starling/          The terminal UI framework, which imports nothing from Toy Box
-    Terminal/          Raw mode, signals, capabilities and the output writer
-    Input/             Keys, the mouse, paste, focus and resizes, decoded from bytes
-    Text/              Widths, wrapping, styled text and Markdown
-    Canvas/            Cells, styles, the buffer and the renderer that diffs it
+    App.swift          The app and its frame loop: events in, one frame out, the terminal given back on exit
+    Terminal/          The device: raw mode, signals, the capability probe and writing bytes
+    Input/             Bytes in: keys, the mouse, paste, focus and resizes
+    Text/              Widths, wrapping, styled text, Markdown and fuzzy matching
+    Rendering/         The buffer of cells, styles and colors, and the renderer that diffs it into bytes
     Images/            kitty and iTerm2 images, and half-block thumbnails
-    Layout/            Stacks, splits, overlays and breakpoints
-    Views/             Views, focus, lists and the text editor
-    Motion/            The frame clock, springs, transitions, shimmer and spinners
-  StarlingTesting/   A test terminal, snapshots, scripted input and a test clock
+    Layout/            Everything that only arranges: stacks, frames, padding, overlays, drawers and popovers
+    Views/             View, the node tree, the environment, focus, and the views that show something
+    Motion/            The frame clock, timelines, springs, fades, shimmer and spinners
+  StarlingTesting/   A test terminal, a test host, a pseudo-terminal, scripted input and a test clock
 Tests/
   StarlingTests/     The framework's logic
-  ToyTests/          The app's logic
+  ToyTests/          The app's logic and its snapshots
   Workflows/         This spec's workflows, driven through a terminal against a demo server
 Benchmarks/
   Starling/          StarlingBench: widths, wrapping, layout, diffing and writing
   Toy/               ToyBench: launch, event to frame, keys to frame, scrolling, idle and memory
 ```
 
-**One frame loop.** An event from the server lands in a store, which changes what the app's views read, and only those views draw again. Starling lays them out in whole cells, draws them into a buffer, diffs it with the last frame, and writes only the cells that changed, in one write inside synchronized output. A key travels the other way: Starling decodes it, focus routes it to a view, and a send goes through the outbox. Nothing draws while nothing changes, and the frame clock runs only while something moves.
+**One frame loop.** An event from the server lands in a store, which changes what the app's views read, and only those views draw again. Starling lays them out in whole cells, draws them into a buffer, diffs it with the last frame, and writes only the cells that changed, scrolling a moved band rather than repainting it, in one write inside synchronized output, at most as often as the display can show. A key travels the other way: Starling decodes it, focus routes it to a view, and a send goes through the outbox. Nothing draws while nothing changes, and the frame clock runs only while something moves.
 
 **Starling.** It's a small framework with SwiftUI's vocabulary where that fits (stacks, text, modifiers and Observation) and none of SwiftUI's machinery. It keeps everything platform-specific in two folders, raw mode and signals in `Terminal` and decoding in `Images`, so Linux later is an addition rather than a rewrite. It keeps its own table of character widths, built to the rules Thrush uses: Unicode 11 widths, with the wide emoji in U+1F000 to U+1FFFF. Its test terminal reads back everything the renderer writes, so a test can render any view at any size and compare its cells.
 
