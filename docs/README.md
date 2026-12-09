@@ -42,7 +42,7 @@ These define what's correct for `toy`.
 4. **Talk to the team.** Write with @mentions, see who the message will wake, attach a screenshot, and send it. A message sent while the server is away delivers when it's back.
 5. **Follow the work.** Open the overview to see the purpose, who's working on what, the tasks with their diffs, the artifacts and the routines, and read an artifact.
 6. **Shape a channel.** Create a channel, edit its purpose or its lead's model, add an agent, and pin or archive it.
-7. **Anywhere.** Do all of it at 58 columns over SSH from a phone into the Mac, in tmux, in a split beside an editor, and in Mutation, with servers on the Mac or across the tailnet on Linux.
+7. **Anywhere.** Do all of it at 58 columns, over SSH into a Mac across the tailnet, in tmux, in a split beside an editor, and in Mutation, with servers on the Mac or across the tailnet on Linux.
 
 ## Version one
 
@@ -206,7 +206,7 @@ Benchmarks/
 
 ## How we know it's right
 
-- **We use it.** The team and the user use `toy` for every channel for two weeks before 1.0, in Ghostty, Terminal.app, iTerm2, Mutation and tmux, and over SSH from a phone, and every annoyance becomes a task.
+- **We use it.** The team and the user use `toy` for every channel for two weeks before 1.0, in Ghostty, Terminal.app, iTerm2, Mutation and tmux, and over SSH across the tailnet, and every annoyance becomes a task.
 - **The workflows pass.** Each workflow runs end to end in a few tests that drive `toy` through a terminal against toy-box-apple's demo server, never a real server, and in a dogfooding pass before each release.
 - **It's fast.** ToyBench and StarlingBench run on release builds from the first milestone, on the reference Mac (an M1 Max), and [Measuring toy](../Benchmarks/README.md) keeps today's numbers. CI runs them on hosted runners to compare a change with main. A change that misses a bar, or slows one, needs the user's approval.
   - The first frame draws within 30 ms of launch, and the channel list is live within 150 ms over loopback.
