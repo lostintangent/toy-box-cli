@@ -715,7 +715,7 @@ function drawTranscript(g, L, T) {
   const x0 = L.main.x, W = L.main.w;
   const fieldLines = Math.max(1, Math.min(L.short ? 3 : 6, draftLines(W - 8, T).length));
   const chipRows = (S.draftAttachments || []).length ? 1 : 0;
-  const composerH = fieldLines + chipRows + 2 + 1, presenceY = L.bottom - composerH - 1;
+  const composerH = fieldLines + chipRows + 2, presenceY = L.bottom - composerH - 1;
   const top = L.top, bottom = presenceY;
   const { lines, px, av, bw, compact } = transcriptLines(W, T, L);
   const viewH = bottom - top - 1;
@@ -1065,7 +1065,7 @@ function drawHelp(g, L, T) {
 function drawFind(g, L, T) {
   const W = L.main.w, x0 = L.main.x, px = L.compact ? 1 : 2;
   const fieldLines = Math.max(1, Math.min(L.short ? 3 : 6, draftLines(W - 8, T).length));
-  const y = L.bottom - (fieldLines + 3) - 1; g.fill(x0, y, W, 1, T.raise);
+  const y = L.bottom - (fieldLines + 2) - 1; g.fill(x0, y, W, 1, T.raise);
   let x = g.text(x0 + px, y, "Find", { fg: T.secondary, bg: T.raise, b: true }) + 1;
   x = g.text(x, y, S.findQuery, { fg: T.fg, bg: T.raise }); const c = g.at(x, y); if (c) c.cursor = true;
   const q = S.findQuery.toLowerCase(); const hits = [];

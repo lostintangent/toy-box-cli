@@ -40,7 +40,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 **Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
 
-**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 17 rows of transcript.
+**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
 
