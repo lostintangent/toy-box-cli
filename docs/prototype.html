@@ -672,8 +672,7 @@ function attachmentLines(m, add, x0, bw, T, fade, sel, rightEdge) {
   const images = m.images || (m.image ? [{ ...m.image, u0: 0, u1: 1 }] : []);
   const files = [...(m.files || [])];
   if (images.length && graphicsOK()) {
-    // One picture up to 56 by 12, or several sharing the row, each up to 36 by 8 and never under 24, as design.md's boxes.
-    const many = images.length > 1, cols = many ? Math.max(24, Math.min(36, Math.floor((bw - 2 * (images.length - 1)) / images.length))) : Math.min(56, bw), rows = many ? 8 : 12;
+    const many = images.length > 1, cols = many ? Math.min(24, Math.floor((bw - 2 * (images.length - 1)) / images.length)) : Math.min(36, bw), rows = many ? 6 : 8;
     const total = images.length * cols + (images.length - 1) * 2, x = rightEdge === undefined ? x0 : rightEdge - total;
     // Only the pictures: no name or size under them. Viewing them is the status bar's v.
     for (let r = 0; r < rows; r++) add({ x, images: images.map((im, i) => ({ dx: i * (cols + 2), row: r, rows, cols, u0: im.u0, u1: im.u1 })), fade, sel });
