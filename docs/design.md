@@ -46,9 +46,9 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 ### The bars
 
-![The top bar at 140 columns, then the status bar three ways: connected, with a green dot and the server's name; reconnecting, with a spinner and "Reconnecting to mac-studio…"; and failed, with a red exclamation mark and "Can't connect to mac-studio".](bars.png)
+![The top bar at 140 columns, then the status bar three ways: connected, with a green dot and the server's name; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio". Last, both bars while Your Messages is on: the top bar reads "⇄ Your Messages" in place of the purpose, and the status bar's keys begin with "F2 all messages".](bars.png)
 
-The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the totals begin. The totals end one column before the right edge. They read `? 2 need you` in amber, or `? 1 needs you`, then a spinner and `4 working` in the secondary ink. A total of zero leaves its part out, so a quiet day shows a bare bar.
+The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the totals begin. While F2 shows only your messages, the purpose gives way to `⇄` in the secondary ink and "Your Messages" in ink, the words the iPhone puts under the channel's name, and the name is cut short before they are. The totals end one column before the right edge. They read `? 2 need you` in amber, or `? 1 needs you`, then a spinner and `4 working` in the secondary ink. A total of zero leaves its part out, so a quiet day shows a bare bar.
 
 The status bar opens with the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
 
@@ -66,6 +66,8 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | The composer | `⏎ send` `⇧⏎ new line` `⌃K commands` `⎋ browse` `? keys` |
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
+
+While Your Messages is on, `F2 all messages` leads the keys in the composer and while browsing, so the way back never drops off a narrow bar.
 
 ## Themes
 
@@ -153,7 +155,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `▌` | The row you're on, and focus | Accent |
 | `▎` | A request's edge | Amber, at 3:1 |
 | `▏▎▍▌▋▊▉█` | Progress, in eighths of a cell | Finished |
-| `⇄` | Switching between All and Yours | Secondary |
+| `⇄` | Your Messages, and switching back to All Messages | Secondary |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
 SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⎋`, which fall back to Menlo. CoreText confirms all of that.
@@ -252,24 +254,26 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 | Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
 | Your message | Right-aligned on the yours wash, at most 80% of the transcript's width. Its attachments sit under it, against the right margin. Under them, one line ends at the right margin with its reactions, `⚑` when it's bookmarked, and the time. A message still sending after 1 s says "Sending" before the time. |
 | Not sent | Your message on the not-sent wash, with `! Not sent` in bold red and `r retry` under it in place of the time. A retry never posts twice. |
-| A system line | Its icon in the avatar column, then its words in the secondary ink, in ToyBoxKit's words. A changed value is in ink, on one line of at most 120 columns or the room left, cut short at its end, or at its start for a path. A link is underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's removals or artifact changes. |
+| A system line | Its icon in the avatar column, then ToyBoxKit's words in the secondary ink, with names and the changed value in ink, as the Mac sets them. A new name, purpose or routine wraps under the words to 3 lines at most, the last cut short with `…`. A folder and a preview's link keep one line, a path cut short at its start. An artifact's title and a preview's link are underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's artifact changes. Consecutive system lines sit together, and a blank row sets them apart from messages. |
 | A day | The day's name in bold secondary ink: "Today", "Yesterday", or the full date. A rule runs from it to the far margin. |
 | New | The rule turns the unread blue, and "New" ends it in bold. When a day and the unread messages begin together, one rule does both. |
 | Older messages | While older messages load, the transcript's first row is centered `⠋ Loading history…` in the secondary ink. If they can't load, it reads `Couldn't load older messages  r retry`. |
 
-![The rows the demo channel doesn't have, at 140 columns in Ghostty, then at 96 in Terminal.app's light theme scrolled to the top. A removed agent's message, attributed to Deleted agent in italic with a crossed-out avatar. System lines for a removal, a rename, a purpose cut short at its end, a working directory, a preview link, a routine and an artifact removed, each with its icon. Ada's message with two pictures side by side and a PDF as a chip. A bookmarked message with its flag. Your message with a picture, reactions and its flag beside the time. All tasks completed with a green check. A message that wasn't sent. At the top of the light one, "Couldn't load older messages" with r retry.](rows.png)
+![The rows the demo channel doesn't have, at 140 columns in Ghostty, then at 96 in Terminal.app's light theme scrolled to the top. A removed agent's message, attributed to Deleted agent in italic with a crossed-out avatar. System lines in a group: an agent leaving, a rename, a purpose wrapped under its words, a working directory, a preview link, a routine and an artifact removed, each with its icon and its names and values in ink. Ada's message with two pictures side by side and a PDF as a chip. A bookmarked message with its flag. Your message with a picture, reactions and its flag beside the time. All tasks completed with a green check. A message that wasn't sent. At the top of the light one, "Couldn't load older messages" with r retry.](rows.png)
+
+The words are ToyBoxKit's, as the Apple apps show them, and what's in bold here is in ink.
 
 | System line | Icon | Words |
 | --- | --- | --- |
-| Joined | `+` | "Ada joined the channel", or "Ada and 3 others joined the channel" |
-| Removed | `−` | "You removed Nova", or "Lead removed Nova and 1 other" |
-| Renamed | `✎` | "Channel renamed: **Launch site**" |
-| Avatar | `✎` | "Avatar updated:" then the new avatar, inline |
-| Purpose | `✎` | "Purpose updated: **…**", or "Purpose cleared" |
-| Folder | `✎` | "Working directory changed: **…/launch**", or "Working directory cleared" |
-| Preview | `✎` | "Preview updated:" and its link, or "Preview cleared" |
-| Artifacts | `▤` | "Kit shared **Launch copy**", "Kit removed **Old copy**", and "Kit shared A, B and C" for several |
-| Routines | `◷` | "New routine scheduled: **Daily standup**", "Routine edited: …", "Routine deleted: …" |
+| Joined | `+` | "**Ada** joined the channel", or "**Ada and 3 others** joined the channel" |
+| Left | `−` | "**Nova** left the channel" |
+| Renamed | `✎` | "Channel renamed **Launch site**" |
+| Avatar | `✎` | "Avatar updated" then the new avatar, inline |
+| Purpose | `✎` | "Purpose updated **…**", or "Purpose cleared" |
+| Folder | `✎` | "Working directory changed **…/launch**", or "Working directory cleared" |
+| Preview | `✎` | "Preview updated" and its link, or "Preview cleared" |
+| Artifacts | `▤` | "**Kit** shared Launch copy", "**Kit** removed Old copy", and "**Kit** shared A, B, and C" for several, each title a link |
+| Routines | `◷` | "New routine scheduled **Daily standup**", "Routine edited …", "Routine deleted …" |
 | Tasks | `✓` in bold finished green | "All tasks completed" |
 
 **An empty channel** reads "Your lead is getting started" in bold over "Send a message or type @ to add a member", the web's words, centered in the transcript under three dots that brighten in turn, one after another, every 1.2 s. With reduced motion the dots hold still.
@@ -290,7 +294,7 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 
 Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message.
 
-Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border, its first row selected, and each action's key on its left, so the key works without the menu too. Esc closes it.
+Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. Esc closes it.
 
 | Message | Actions |
 | --- | --- |
@@ -303,7 +307,7 @@ Reply puts `@ada ` at the start of the draft and gives the composer focus, keepi
 
 ⌃F turns the presence row into a field. Every match in view sits on the selection's fill, and the current match sits on the accent in the canvas's ink. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`.
 
-F2 switches between All and Yours. Yours keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All.
+F2 switches between All Messages and Your Messages, the Apple apps' words. Your Messages keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All Messages. While it's on, the top bar says so in place of the purpose, and `F2 all messages` leads the status bar's keys.
 
 ## The request
 

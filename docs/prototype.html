@@ -204,14 +204,14 @@ const MESSAGES = [];
 let sequence = 0;
 function post(m) { m.seq = ++sequence; m.arrivedAt = m.arrivedAt ?? OLD; MESSAGES.push(m); return m; }
 post({ kind: "user", day: "Yesterday", at: "7:27 PM", text: "Let's get the 1.0 launch page live by Friday. Short, friendly and fast on a phone." });
-post({ kind: "system", day: "Yesterday", icon: "+", parts: [["Ada and 3 others joined the channel", "s"]] });
+post({ kind: "system", day: "Yesterday", icon: "+", parts: [["Ada and 3 others", "n"], [" joined the channel", "s"]] });
 post({ kind: "agent", day: "Yesterday", from: "lead", to: "Everyone", at: "7:31 PM", text: "Here's the plan:\n\n- **Ada** builds the page and the waitlist\n- **Pixel** brings two hero directions tonight\n- **Kit** writes the copy\n\nI'll keep the task list current." });
-post({ kind: "system", day: "Yesterday", icon: "▤", parts: [["Kit shared ", "s"], ["Launch copy", "link"]] });
+post({ kind: "system", day: "Yesterday", icon: "▤", parts: [["Kit", "n"], [" shared ", "s"], ["Launch copy", "link"]] });
 post({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "8:08 PM", text: "Signup works end to end, confirmation email included. @iris it's ready for a look on your phone.", reactions: [["agree", ["iris"]]] });
 post({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "8:09 PM", text: "The form posts to `/api/waitlist`:\n\n```ts\nawait fetch(\"/api/waitlist\", { method: \"POST\", body })\n```" });
 post({ kind: "agent", day: "Today", from: "ada", to: "Kit", at: "8:12 PM", collapsible: true, text: "The confirmation email needs its subject and a first line. I've stubbed them as \"You're on the list\" and \"We'll write when toy ships\". The template lives in `emails/waitlist.tsx`. It renders the name if we have one and falls back to \"there\". The footer has the unsubscribe link Postmark requires. Plain text and HTML both come from the same component. If you want a preheader, it's the `preview` prop. I'd keep it under 90 characters so Gmail doesn't cut it. Ping me when it's in and I'll send a test to Iris's phone." });
 post({ kind: "agent", day: "Today", unread: true, from: "pixel", to: "Lead", at: "8:25 PM", text: "Two hero directions. **A** leads with the headline, **B** with the app itself. I lean B.", image: { name: "hero-directions.png", size: "412 KB" }, reactions: [["love", ["kit"]], ["agree", ["ada", "lead"]]] });
-post({ kind: "system", day: "Today", icon: "▤", parts: [["Pixel shared ", "s"], ["Hero directions", "link"]] });
+post({ kind: "system", day: "Today", icon: "▤", parts: [["Pixel", "n"], [" shared ", "s"], ["Hero directions", "link"]] });
 const REQUEST = post({ kind: "agent", day: "Today", from: "lead", at: "8:30 PM", request: "pending", text: "Which hero should we ship, A or B? Ada can build either one tonight, and Kit's copy fits both.", replies: ["Ship A", "Ship B", "Show me both on a phone"] });
 
 // ─── Cells ───
@@ -400,7 +400,9 @@ function drawTopBar(g, L, T) {
   let x = tile(g, 1, 0, channelAvatar(CHANNELS[0]), T.panel, T) + 1;
   x = g.text(x, 0, "Launch site", { fg: T.fg, bg: T.panel, b: true });
   const room = L.cols - tw - x - 4;
-  if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
+  // While F2 shows only your messages, the purpose gives way to saying so.
+  if (S.view === "yours") { if (room > 2) g.text(x + 2, 0, "⇄", { fg: T.secondary, bg: T.panel }); if (room > 16) g.text(x + 4, 0, "Your Messages", { fg: T.fg, bg: T.panel }); }
+  else if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
   g.segs(L.cols - tw - 1, 0, totals);
 }
 // What needs you and who's working, across every server.
@@ -427,7 +429,10 @@ function drawStatusBar(g, L, T) {
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }
   const totals = L.short ? totalsSegs(T, T.panel, true) : [];
   const right = L.cols - segLen(totals) - 1;
-  let keys = KEYS[S.focus] || KEYS.composer; if (L.compact) keys = keys.slice(0, 3);
+  let keys = KEYS[S.focus] || KEYS.composer;
+  // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
+  if (S.view === "yours" && S.focus !== "list") keys = [["F2", "all messages"], ...keys];
+  if (L.compact) keys = keys.slice(0, 3);
   let kx = x + 3;
   for (const [k, v] of keys) { const w = len(k) + 1 + len(v) + 3; if (kx + w > right - 2) break; kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
   if (totals.length) g.segs(right, y, totals);
@@ -556,13 +561,13 @@ function drawOverview(g, L, T) {
 const NOVA = { name: "Deleted agent", initial: "×", fill: null, removed: true, shape: "circle", mark: "M8 8l8 8M16 8l-8 8" };
 const GALLERY = (() => { const out = []; let n = 900; const g = (m) => { m.seq = ++n; m.arrivedAt = OLD; out.push(m); return m; };
   g({ kind: "agent", day: "Today", from: "nova", deleted: true, to: "Lead", at: "9:02 AM", text: "Handing the API notes over before I go. They're in `notes/api.md`." });
-  g({ kind: "system", day: "Today", icon: "−", parts: [["You removed ", "s"], ["Nova", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Channel renamed: ", "s"], ["Launch site", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Purpose updated: ", "s"], ["Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Working directory changed: ", "s"], ["/Users/ada/Developer/launch", "v"]] });
-  g({ kind: "system", day: "Today", icon: "✎", parts: [["Preview updated: ", "s"], ["localhost:5173", "link"]] });
-  g({ kind: "system", day: "Today", icon: "◷", parts: [["New routine scheduled: ", "s"], ["Daily standup", "v"]] });
-  g({ kind: "system", day: "Today", icon: "▤", parts: [["Kit removed ", "s"], ["Old launch copy", "v"]] });
+  g({ kind: "system", day: "Today", icon: "−", parts: [["Nova", "n"], [" left the channel", "s"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Channel renamed ", "s"], ["Launch site", "v"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Purpose updated ", "s"], ["Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", "v"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Working directory changed ", "s"], ["/Users/ada/Developer/launch", "path"]] });
+  g({ kind: "system", day: "Today", icon: "✎", parts: [["Preview updated ", "s"], ["http://localhost:5173", "link"]] });
+  g({ kind: "system", day: "Today", icon: "◷", parts: [["New routine scheduled ", "s"], ["Daily standup", "v"]] });
+  g({ kind: "system", day: "Today", icon: "▤", parts: [["Kit", "n"], [" removed ", "s"], ["Old launch copy", "link"]] });
   g({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "9:40 AM", text: "Here are both signup states, and the checklist for your pass.", images: [{ name: "signup-empty.png", size: "88 KB", u0: 0, u1: 0.5 }, { name: "signup-done.png", size: "91 KB", u0: 0.5, u1: 1 }], files: [{ name: "qa-checklist.pdf", kind: "PDF document" }] });
   g({ kind: "agent", day: "Today", from: "ada", to: "Iris", at: "9:41 AM", bookmarked: true, text: "The confirmation email goes out within a minute. If it doesn't, check the queue first." });
   g({ kind: "user", day: "Today", at: "9:45 AM", bookmarked: true, text: "Ship B, and keep the copy short.", images: [{ name: "hero-b.png", size: "64 KB", u0: 0.5, u1: 1 }], reactions: [["looking", ["lead"]], ["agree", ["ada", "iris"]]] });
@@ -608,11 +613,18 @@ function transcriptLines(W, T, L) {
     if (day || fresh) { add({ divider: { day: day ? m.day : null, unread: fresh } }); add({}); runFrom = null; }
     const fade = reveal(m), sel = S.focus === "browse" && S.selectedMessage === m.seq;
     if (m.kind === "system") {
-      // A changed value is one line of at most 120 columns, or the room left. A path keeps its end.
-      const room = W - px * 2 - (compact ? 2 : av), fixed = m.parts.filter(([, k]) => k !== "v").reduce((n, [t]) => n + len(t), 0);
-      const fit = (t) => { const w = Math.max(8, Math.min(120, room - fixed)); if (len(t) <= w) return t; return t.startsWith("/") ? "…" + [...t].slice(-(w - 1)).join("") : clip(t, w); };
-      const segs = m.parts.map(([t, k]) => [k === "v" ? fit(t) : t, k === "link" ? { fg: T.link, u: true } : k === "v" ? { fg: T.fg } : { fg: T.secondary }]);
-      add({ x: compact ? 2 : av, segs, icon: m.icon, iconTone: m.tone, fade, sel }); add({}); runFrom = null;
+      // ToyBoxKit's words. Names and values are in ink, and links are underlined in the link blue. A name, purpose
+      // or routine wraps under the words to 3 lines at most. A folder or a link keeps one line, a path keeping its end.
+      const room = Math.min(bw, W - px * 2 - (compact ? 2 : av)), fixed = m.parts.filter(([, k]) => k !== "path" && k !== "link").reduce((n, [t]) => n + len(t), 0);
+      const fit = (t, k) => { const w = Math.max(8, room - fixed); if (len(t) <= w) return t; return k === "path" ? "…" + [...t].slice(-(w - 1)).join("") : clip(t, w); };
+      const style = (k) => k === "link" ? { fg: T.link, u: true } : k === "s" ? { fg: T.secondary } : { fg: T.fg };
+      let wrapped = wrap(m.parts.map(([t, k]) => [k === "path" || k === "link" ? fit(t, k) : t, style(k)]), room);
+      if (wrapped.length > 3) { const third = wrapped[2]; let n = segLen(third); while (n > room - 1 && third.length) { const [t, st] = third.pop(); const keep = take(t, Math.max(0, len(t) - (n - room + 1))); if (keep) { third.push([keep, st]); } n = segLen(third); }
+        while (third.length && /^\s+$/.test(third[third.length - 1][0])) third.pop(); third.push(["…", third.length ? third[third.length - 1][1] : { fg: T.fg }]); wrapped = wrapped.slice(0, 3); }
+      // Consecutive system lines sit together, and a blank row sets them apart from messages.
+      if (prev && prev.kind === "system" && !day) out.pop();
+      wrapped.forEach((segs, k) => add({ x: compact ? 2 : av, segs, icon: k === 0 ? m.icon : null, iconTone: m.tone, fade, sel }));
+      add({}); runFrom = null;
     } else if (m.kind === "user") {
       const maxW = Math.min(bw, Math.floor(inner0 * 0.8));
       const wash = m.state === "notSent" ? T.notSent : T.yours;
@@ -632,7 +644,7 @@ function transcriptLines(W, T, L) {
         if (starts) head.push([a.name, { fg: m.deleted ? T.secondary : T.fg, b: true, i: m.deleted }], [" ", {}]);
         if (m.to) head.push(["→ " + m.to, { fg: T.secondary }], [" ", {}]);
         head.push([m.at, { fg: T.secondary }]);
-        if (m.bookmarked) head.push(["  ⚑", { fg: T.unread }]);
+        if (m.bookmarked) head.push([" ⚑", { fg: T.unread }]);
         if (m.request) head.push(...requestTag(m, T));
         add({ x: av, segs: compact && starts ? [["▐" + a.initial + "▌ ", { avatarInline: a }], ...head] : head, avatar: starts && !compact ? a : null, fade, sel });
       }
@@ -735,7 +747,7 @@ function drawTranscript(g, L, T) {
     if (last >= 0 && m) {
       const items = m.state === "notSent" ? [["r", "Retry"], ["c", "Copy Message"], ["d", "Delete"]]
         : [...(m.collapsible && !m.expanded ? [["⏎", "Show all"]] : []), ...(m.kind === "agent" && !m.deleted ? [["r", "Reply to " + agentOf(m).name]] : []), ["c", "Copy Message"], ["b", m.bookmarked ? "Remove Bookmark" : "Bookmark"], ...((m.image || m.images) ? [["o", "Open " + (m.images ? m.images[0].name : m.image.name)]] : [])];
-      const bw2 = Math.max(...items.map(([k, v]) => len(v))) + 10, bh = items.length + 2;
+      const bw2 = Math.max(...items.map(([k, v]) => len(v))) + 9, bh = items.length + 2;
       const by = top + 1 + last + 1 + bh <= bottom ? top + 1 + last + 1 : top + 1 + last - bh - 2;
       const bx = m.kind === "user" ? x0 + W - px - bw2 : cx + av;
       g.fill(bx, by, bw2, bh, T.raise); g.box(bx, by, bw2, bh, { fg: T.rule, bg: T.raise });
@@ -861,7 +873,7 @@ function paletteItems(T) {
     ["Channels", ["tile", CHANNELS[6]], "Trail Mix", [["•", { fg: T.unread, b: true }], [" mac-mini", { fg: T.secondary }]]],
     ["Channels", ["tile", CHANNELS[1]], "Recipe box", [["mac-studio", { fg: T.secondary }]]],
     ["Actions", ["glyph", "?"], "Jump to the request", [["⌃R", { fg: T.fg, b: true }]]],
-    ["Actions", ["glyph", "⇄"], "Show only yours", [["F2", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "⇄"], S.view === "yours" ? "All Messages" : "Your Messages", [["F2", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "/"], "Find in this channel", [["⌃F", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "+"], "New channel", [["⌃N", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "✎"], "Edit the purpose", []],
@@ -907,7 +919,7 @@ function drawPalette(g, L, T) {
 // ─── Keys ───
 const HELP = [
   ["Writing", [["⏎", "Send"], ["⇧⏎", "New line"], ["1–4", "Answer the request"], ["@", "Mention an agent"], ["⌃G", "Edit in $EDITOR"]]],
-  ["Reading", [["⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or yours"]]],
+  ["Reading", [["⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or your messages"]]],
   ["Moving", [["⌃K", "Commands"], ["⌃B", "Channels"], ["⌃O", "Overview"], ["⌥↑ ⌥↓", "Previous, next channel"], ["⌥N", "Next that needs you"], ["⌃C", "Quit, keeping the draft"]]],
 ];
 function drawHelp(g, L, T) {
