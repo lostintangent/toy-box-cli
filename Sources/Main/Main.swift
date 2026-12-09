@@ -13,7 +13,7 @@ struct Main {
                toy completions zsh|bash|fish
 
           address          A Toy Box server to connect to and save, such as my-mac.tail1234.ts.net or
-                           http://localhost:3100. Without one, toy reopens the server it saved.
+                           http://localhost:3000. Without one, toy reopens the server it saved.
           --once           Print the channel list once it's live, saving nothing.
           --reduce-motion  Hold every motion still.
           --no-color       Draw without color, as NO_COLOR does.

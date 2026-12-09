@@ -15,6 +15,8 @@ import ToyBoxKit
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
+        /// Whether it's some other web app, which answers every request with a page.
+        var isWebApp = false
         var catalog: ChannelCatalog?
         var channels: [String: ChannelState]
         var historyFails = false
@@ -86,6 +88,14 @@ nonisolated final class FakeServer: URLProtocol {
         return "http://\(host)"
     }
 
+    /// A new host's address, where some other web app answers every request with a page, as another development
+    /// server on a port Toy Box might use does.
+    static func webApp() -> String {
+        let host = "\(UUID().uuidString.lowercased()).test"
+        hosts.withLock { $0[host] = Answers(isWebApp: true, channels: [:]) }
+        return "http://\(host)"
+    }
+
     /// How many channels the server at an address has made.
     static func created(on address: String) -> Int {
         hosts.withLock { $0[URL(string: address)!.host!]?.created ?? 0 }
@@ -108,6 +118,9 @@ nonisolated final class FakeServer: URLProtocol {
 
     override func startLoading() {
         let url = request.url!
+        if Self.hosts.withLock({ $0[url.host ?? ""]?.isWebApp }) == true {
+            return respond("text/html", Data("<!doctype html><title>Dev server</title>".utf8), finishes: true)
+        }
         guard let answers = Self.hosts.withLock({ $0[url.host ?? ""] }), let server = answers.server else {
             return client!.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
         }

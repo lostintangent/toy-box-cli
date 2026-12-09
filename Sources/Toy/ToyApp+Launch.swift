@@ -10,7 +10,8 @@ extension ToyApp {
     ///
     /// `toy` saves its server to its own defaults and sends from its own folder, unless `TOY_DATA` names a folder
     /// to keep them in instead, as the benchmarks and workflow tests do so they never touch yours. With no server
-    /// saved and none named, it tries Toy Box on this Mac and saves it if it answers, so the first run asks nothing.
+    /// saved and none named, it tries Toy Box on this Mac and saves the first that answers, so the first run asks
+    /// nothing.
     public static func run(address: String?, reduceMotion: Bool, noColor: Bool) async -> Int32 {
         var environment = ProcessInfo.processInfo.environment
         if noColor { environment["NO_COLOR"] = "1" }
@@ -25,11 +26,20 @@ extension ToyApp {
             // made, and its probe's round trip to the terminal happens behind that work.
             try await ToyApp.run(environment: environment, reduceMotion: reduceMotion,
                                  opensEarly: address == nil && ChannelServers.saved(in: defaults) != nil) {
-                let thisMac = environment["TOY_THIS_MAC"] ?? Self.thisMac
-                let app = try ToyApp(address: address ?? (triesThisMac ? thisMac : nil), defaults: defaults, saves: true,
-                                     outbox: outbox, drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory),
-                                     connectsAfterFirstFrame: true)
-                do { try await app.connect() } catch where triesThisMac { throw NotStarted(errorDescription: noServer) }
+                let make = { (address: String?) in
+                    try ToyApp(address: address, defaults: defaults, saves: true, outbox: outbox,
+                               drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory),
+                               connectsAfterFirstFrame: true)
+                }
+                let app: ToyApp
+                if triesThisMac {
+                    let thisMac = environment["TOY_THIS_MAC"].map { $0.split(separator: " ").map(String.init) } ?? Self.thisMac
+                    guard let found = await first(of: thisMac, make) else { throw NotStarted(errorDescription: noServer) }
+                    app = found
+                } else {
+                    app = try make(address)
+                    try await app.connect()
+                }
                 guard !app.servers.catalogs.isEmpty else { throw NotStarted(errorDescription: noServer) }
                 landing = Task { await app.land() }
                 return app
@@ -90,11 +100,23 @@ extension ToyApp {
         return lines.joined(separator: "\n")
     }
 
-    /// Toy Box on this Mac, which `toy` tries when it has no server saved. `TOY_THIS_MAC` names another address in its
-    /// place, so a test proves the first run against a demo server and never reaches yours.
-    static let thisMac = "http://localhost:3100"
+    /// Toy Box on this Mac, which `toy` tries in turn when it has no server saved: the app's own server, then a
+    /// development build's. `TOY_THIS_MAC` names other addresses in their place, separated by spaces, so a test proves
+    /// the first run against a demo server and never reaches yours.
+    static let thisMac = ["http://localhost:3000", "http://localhost:3100"]
 
-    private static let noServer = "toy has no server yet. Connect to one with toy <address>, such as toy \(thisMac)."
+    /// The app `make` makes on the first of `addresses` that answers as Toy Box, saved there, or nil when none does.
+    /// Anything else on a port, such as another app's development server, falls through to the next, as does a port
+    /// nothing listens on, which refuses at once.
+    static func first(of addresses: [String], _ make: (String) throws -> ToyApp) async -> ToyApp? {
+        for address in addresses {
+            guard let app = try? make(address) else { continue }
+            if (try? await app.connect()) != nil { return app }
+        }
+        return nil
+    }
+
+    private static let noServer = "toy has no server yet. Connect to one with toy <address>, such as toy \(thisMac[0])."
 }
 
 /// Writes a line to standard error, as `toy` says what went wrong in the shell.
