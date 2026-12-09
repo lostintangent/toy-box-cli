@@ -34,7 +34,8 @@ struct StatusBar: View {
     }
 
     /// The keys that matter where you are: each key in bold ink and its word in the secondary ink, three columns
-    /// apart, as many as fit in `columns`.
+    /// apart, as many as fit in `columns`. Esc's key holds its place at the end where it closes something or goes
+    /// back, and the keys before it drop instead.
     private func keys(fitting columns: Int) -> Text {
         var text = Text("")
         var width = 0
@@ -49,11 +50,17 @@ struct StatusBar: View {
                                                          width: panes.overview, accent: theme.accent, theme: theme,
                                                          now: app.now(), copy: copy), app: app)
         } : nil
-        for (key, word) in back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter) {
-            let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
-            guard width + next <= columns else { break }
-            width += next
-            text = Text("\(text)   \(Text(key).bold()) \(Text(word).foregroundStyle(theme.secondary))")
+        var keys = back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter)
+        let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
+        func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
+        let room = columns - (way.map(span) ?? 0)
+        for key in keys {
+            guard width + span(key) <= room else { break }
+            width += span(key)
+            text = Text("\(text)   \(Text(key.key).bold()) \(Text(key.word).foregroundStyle(theme.secondary))")
+        }
+        if let way, room >= 0 {
+            text = Text("\(text)   \(Text(way.key).bold()) \(Text(way.word).foregroundStyle(theme.secondary))")
         }
         return text
     }
