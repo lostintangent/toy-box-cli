@@ -139,11 +139,7 @@ extension Management {
         }
 
         private func editor(_ text: EditableText, prompt: String, isOn: Bool) -> some View {
-            // A field's prompt is one line, so it's cut short with `…` where the well ends: the panel's border and
-            // margin, the bar, the label, and a space each side of the field.
-            let room = max(1, width - 4 - 1 - Self.labelColumn - 2)
-            let prompt = Text(ColumnWidth.of(prompt) > room ? String(prompt.prefix(room - 1)) + "…" : prompt)
-                .foregroundStyle(theme.secondary)
+            let prompt = Text(prompt).foregroundStyle(theme.secondary)
             return HStack(spacing: 0) {
                 Text(" ")
                 if isOn {

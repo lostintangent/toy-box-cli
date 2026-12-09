@@ -4,7 +4,8 @@ import ToyBoxClient
 import ToyBoxKit
 
 /// The channel list: a section for each server, with its pinned and recent channels and a closed
-/// Archived, each row with what needs you and who's working, as the Apple apps' sidebar lists them.
+/// Archived, each row with what needs you and who's working, as the Apple apps' sidebar lists them, and
+/// `+ New channel` at its foot.
 /// It reads the servers' stores as it draws, so it holds nothing of theirs.
 struct ChannelList: View {
     let app: ToyApp
@@ -58,6 +59,15 @@ struct ChannelList: View {
                         List(lines(false)) { $0 }.scrollPosition(model.scroll)
                     }
                 }
+                Text(" ")
+                HStack(spacing: 0) {
+                    Text("  + New channel").foregroundStyle(theme.secondary)
+                    Spacer(minLength: 1)
+                    Text("⌃N").bold().foregroundStyle(theme.secondary)
+                    Text("  ")
+                }
+                .onTapGesture { app.management.newChannel(app: app) }
+                Text(" ")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)

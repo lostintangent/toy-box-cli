@@ -723,7 +723,7 @@
 <rect x="342" y="324" width="63" height="18" fill="#373b42"/>
 <text x="342 351 360 369 378 387 396" y="338" fill="#b1b2b5">Purpose</text>
 <rect x="405" y="324" width="45" height="18" fill="#373b42"/>
-<text x="459 468 477 486 504 513 522 531 540 549 567 576 585 594 612 621 630 639 657 666 675 684 702 711 720 729 738 747 756 774 783 792 810 819 828 837 855 864 873 882 891" y="338" fill="#b1b2b5">Whatshouldthisteamworktoward?Theleadread…</text>
+<text x="459 468 477 486 504 513 522 531 540 549 567 576 585 594 612 621 630 639 657 666 675 684 702 711 720 729 738 747 756 774 783 792 810 819 828 837 855 864 873 882 891" y="338" fill="#b1b2b5">Whatshouldthisteamworktoward?Theleadreads</text>
 <rect x="918" y="324" width="9" height="18" fill="#373b42"/>
 <rect x="927" y="324" width="9" height="18" fill="#373b42"/>
 <path d="M931.5,324.0 L931.5,333.0 M931.5,333.0 L931.5,342.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -737,6 +737,7 @@
 <rect x="324" y="342" width="9" height="18" fill="#373b42"/>
 <path d="M328.5,342.0 L328.5,351.0 M328.5,351.0 L328.5,360.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="333" y="342" width="117" height="18" fill="#373b42"/>
+<text x="459 468 477 486 504 513 522 531 540 549" y="356" fill="#b1b2b5">thisfirst.</text>
 <rect x="918" y="342" width="9" height="18" fill="#373b42"/>
 <rect x="927" y="342" width="9" height="18" fill="#373b42"/>
 <path d="M931.5,342.0 L931.5,351.0 M931.5,351.0 L931.5,360.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -1053,7 +1054,12 @@
 <path d="M1215.0,693.0 L1219.5,693.0 M1219.5,693.0 L1224.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M1224.0,693.0 L1228.5,693.0 M1228.5,693.0 L1233.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M1237.5,702.0 Q1237.5,693.0 1233.0,693.0" stroke="#3b3f46" stroke-width="1" fill="none"/>
-<rect x="0" y="702" width="261" height="18" fill="#2c3038"/>
+<rect x="0" y="702" width="135" height="18" fill="#2c3038"/>
+<text x="18 36 45 54 72 81 90 99 108 117 126" y="716" fill="#66686e">+Newchannel</text>
+<rect x="135" y="702" width="90" height="18" fill="#2c3038"/>
+<rect x="225" y="702" width="18" height="18" fill="#2c3038"/>
+<text x="225 234" y="716" fill="#66686e" font-weight="bold">⌃N</text>
+<rect x="243" y="702" width="18" height="18" fill="#2c3038"/>
 <rect x="261" y="702" width="9" height="18" fill="#2c3038"/>
 <path d="M265.5,702.0 L265.5,711.0 M265.5,711.0 L265.5,720.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M292.5,702.0 L292.5,711.0 M292.5,711.0 L292.5,720.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

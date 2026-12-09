@@ -155,9 +155,7 @@ extension Palette {
                     else { $0.overview.toggle(isDocked: panes.isOverviewDocked, app: $0) }
                 }
             }
-            if let server = app.openChannel?.serverURL ?? app.servers.catalogs.first?.api.baseURL.absoluteString {
-                action("+", "New Channel…", key: "⌃N") { $0.management.present(.newChannel(server: server), app: $0) }
-            }
+            action("+", "New Channel…", key: "⌃N") { $0.management.newChannel(app: $0) }
             if let target = app.openChannel, let catalog = app.servers.catalogs.first(at: target.serverURL),
                let group = catalog.channels.first(where: { $0.id == target.channelID }).map(\.group) {
                 action("✎", "Edit Channel…", key: "") { $0.management.present(.editChannel(target), app: $0) }

@@ -70,10 +70,7 @@ struct Shell: View {
                 list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
             case Key("k", .control): app.palette.toggle(app: app)
-            case Key("n", .control):
-                guard let server = app.openChannel?.serverURL ?? app.servers.catalogs.first?.api.baseURL.absoluteString
-                else { return .ignored }
-                app.management.present(.newChannel(server: server), app: app)
+            case Key("n", .control): app.management.newChannel(app: app)
             case Key("?"): app.palette.showKeys(app: app)
             case Key(.pageUp): app.transcript?.scroll(byPages: -1)
             case Key(.pageDown): app.transcript?.scroll(byPages: 1)

@@ -631,7 +631,7 @@
 <rect x="144" y="324" width="36" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171" y="338" fill="#6a6a6a">Role</text>
 <rect x="180" y="324" width="72" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 423 432 450 459 468 486 495 504 522 531 549 558 567 576 585 594 612 621 630 639 648 657 666 675 684 693" y="338" fill="#6a6a6a">Whatthisagentownsandhowitworks,including…</text>
+<text x="261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 423 432 450 459 468 486 495 504 522 531 549 558 567 576 585 594 612 621 630 639 648 657 666 675 684" y="338" fill="#6a6a6a">Whatthisagentownsandhowitworks,including</text>
 <rect x="720" y="324" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="324" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,324.0 L733.5,333.0 M733.5,333.0 L733.5,342.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
@@ -640,6 +640,7 @@
 <rect x="126" y="342" width="9" height="18" fill="#f4f4f4"/>
 <path d="M130.5,342.0 L130.5,351.0 M130.5,351.0 L130.5,360.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="135" y="342" width="117" height="18" fill="#f4f4f4"/>
+<text x="261 270 279 297 306 315 324 333 342 351 360" y="356" fill="#6a6a6a">anypersona.</text>
 <rect x="720" y="342" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="342" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,342.0 L733.5,351.0 M733.5,351.0 L733.5,360.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>

@@ -55,7 +55,7 @@ struct StatusBar: View {
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?) -> [(key: String, word: String)] {
         switch focused {
         case .channelList?, nil:
-            [("↑↓", "move"), ("⏎", "open"), ("/", "filter")]
+            [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
                 + (panes.isChannelListDocked ? [("⌃B", "hide")] : [("⎋", "close")]) + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "write")]

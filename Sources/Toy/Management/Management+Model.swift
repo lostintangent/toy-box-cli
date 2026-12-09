@@ -65,6 +65,13 @@ extension Management {
             loadModels(app: app)
         }
 
+        /// New Channel, on the open channel's server, or the first one without an open channel.
+        func newChannel(app: ToyApp) {
+            guard let server = app.openChannel?.serverURL ?? app.servers.catalogs.first?.api.baseURL.absoluteString
+            else { return }
+            present(.newChannel(server: server), app: app)
+        }
+
         /// Closes the flow, keeping nothing, and gives the keyboard back.
         func close(app: ToyApp) {
             loading?.cancel()
