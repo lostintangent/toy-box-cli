@@ -67,7 +67,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
 
-While Your Messages is on, `F2 all messages` leads the keys in the composer and while browsing, so the way back never drops off a narrow bar.
+While Your Messages is on, `F2 all messages` leads the keys wherever you are, so the way back never drops off a narrow bar.
 
 ## Themes
 
