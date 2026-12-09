@@ -9,7 +9,6 @@ struct Shell: View {
 
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
-    @Environment(\.copy) private var copy
     @Environment(\.runInTerminal) private var runInTerminal
 
     var body: some View {
@@ -110,7 +109,7 @@ struct Shell: View {
                             app.composer?.reply(to: agent)
                             app.focus.current = .composer
                         }
-                        if transcript.press(key, copy: copy, reply: reply) == .handled { return .handled }
+                        if transcript.press(key, reply: reply) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
                         // Esc goes back to writing.
                         transcript.stopBrowsing()
