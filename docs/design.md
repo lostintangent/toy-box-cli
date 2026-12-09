@@ -151,7 +151,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
 | `▸` | Collapsed | Secondary |
 | `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
-| `⍒` | A pinned channel, as the Apple apps' pin | Secondary |
+| `⍒` | A pinned channel, where avatars aren't images. Where they are, it's [the pin](#the-pin). | Secondary |
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
 | `▎` | A request's edge | Amber, at 3:1 |
@@ -162,6 +162,16 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
+
+### The pin
+
+**Where avatars draw as images, a pinned channel's pin is one too.** It's the Mac's `pin.fill` in one cell, a flat cap, a waist, a domed flange and a needle, filled in the secondary ink and transparent around it, so the row's surface shows through. It's this path on a 20 by 28 grid, drawn 60% of the cell tall and centered in the cell, with its needle at least a pixel wide:
+
+```
+M4 0H16C17.2 0 17.8 1.2 17.1 2.1C15.4 3.6 13.6 4.6 13.6 6.6V10.2C17.6 11.4 20 14 20 16.6C20 17.4 19.4 18 18.6 18H10.8V26.8C10.8 27.5 10.4 28 10 28C9.6 28 9.2 27.5 9.2 26.8V18H1.4C0.6 18 0 17.4 0 16.6C0 14 2.4 11.4 6.4 10.2V6.6C6.4 4.6 4.6 3.6 2.9 2.1C2.2 1.2 2.8 0 4 0Z
+```
+
+Every pinned row shares one image, kept as an avatar's variants are, by the cell size, the appearance and the opacity, so it dims with its row under a drawer. Everywhere else, it's `⍒`.
 
 ## Avatars
 
@@ -231,7 +241,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 | The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
 | The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into `▸ Archived 12` after its channels. |
-| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has `⍒` in the secondary ink a column before its time, as the Apple apps put their pin. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then up to three working spinners in the agents' colors, then the attention mark in the last column. |
+| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then up to three working spinners in the agents' colors, then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
 | The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
@@ -246,7 +256,7 @@ In cells, for a list `w` columns wide whose last column is the edge:
 | 0 | The cursor, `▌` in the accent |
 | 2 to 4 | The tile. A healthy server's name starts at column 2. A failing server's mark sits in column 2, and its name starts at column 4. |
 | 6 | The name and, under it, the purpose |
-| Ending at `w − 3` | The time, in the secondary ink, after `⍒ ` when the channel is pinned. Under it, the attention mark sits in column `w − 3`. |
+| Ending at `w − 3` | The time, in the secondary ink, after the pin and a space when the channel is pinned. Under it, the attention mark sits in column `w − 3`. |
 | `w − 5` and leftward | One spinner a column for each working agent, up to three. The purpose is cut short with `…` a column before the first one. |
 
 From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.

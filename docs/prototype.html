@@ -384,6 +384,15 @@ function stack(g, x, y, whos, surface, T) {
   });
   return x + cols;
 }
+// Where avatars draw as images, a pinned channel's pin is one too: the Mac's pin.fill in the secondary ink, one cell
+// wide. Every pinned row shares the one image. Elsewhere it stays ⍒.
+const PIN = "M4 0H16C17.2 0 17.8 1.2 17.1 2.1C15.4 3.6 13.6 4.6 13.6 6.6V10.2C17.6 11.4 20 14 20 16.6C20 17.4 19.4 18 18.6 18H10.8V26.8C10.8 27.5 10.4 28 10 28C9.6 28 9.2 27.5 9.2 26.8V18H1.4C0.6 18 0 17.4 0 16.6C0 14 2.4 11.4 6.4 10.2V6.6C6.4 4.6 4.6 3.6 2.9 2.1C2.2 1.2 2.8 0 4 0Z";
+function pin(g, x, y, surface, T) {
+  if (!avatarsDrawn()) return;
+  const p = { id: "pin", pin: true, x, y, rows: 1, visible: 1, cols: 1, alpha: 1, surface, ink: T.secondary };
+  g.placements.push(p);
+  const c = g.at(x, y); if (c) { c.ch = " "; c.fg = undefined; c.img = p; c.imgPart = "0,0"; }
+}
 // A channel's avatar is a rounded square of its fill with its mark, as ChannelMark draws it.
 const channelAvatar = (c) => ({ name: c.name, initial: c.name[0], fill: c.fill, ink: "#ffffff", mark: c.mark, shape: "square" });
 // Where a person is a detail rather than a row's head, the initial alone in their color stands in.
@@ -510,6 +519,7 @@ function drawChannelList(g, L, T) {
       const pinned = c.group === "Pinned", stamp = (pinned ? "⍒ " : "") + c.time;
       g.text(x0 + 6, y, clip(c.name, iw - 7 - len(stamp) - 1), { fg: T.fg, bg, b: strong, u: open && (S.depth === "16" || S.depth === "none") });
       g.text(x0 + iw - 1 - len(stamp), y, stamp, { fg: T.secondary, bg });
+      if (pinned) pin(g, x0 + iw - 1 - len(stamp), y, bg, T);
       let ax = x0 + iw - 2;
       const att = attentionGlyph(open ? (c.attention === "waiting" && S.waitingTotal < 2 ? null : c.attention === "waiting" ? "waiting" : null) : c.attention, T);
       if (att) { g.text(ax, y + 1, att[0], { fg: att[1], bg, b: true }); ax -= 2; }
@@ -1261,6 +1271,7 @@ function drawAvatar(p, T, g) {
   ctx.save();
   if (g) { ctx.beginPath(); for (let rr = 0; rr < visible; rr++) for (let k = 0; k < (p.cols ?? 3); k++) { const c = g.at(x + k, y + rr); if (c && c.img === p) ctx.rect((x + k) * cellW, (y + rr) * cellH, cellW, cellH); } ctx.clip(); }
   if (p.stack) { drawStack(p, T); ctx.restore(); return; }
+  if (p.pin) { drawPin(p); ctx.restore(); return; }
   ctx.globalAlpha = p.alpha;
   ctx.beginPath();
   if (p.who.shape === "square") ctx.roundRect(cx - r, cy - r, side, side, side * 0.26); else ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1281,6 +1292,12 @@ function drawAvatar(p, T, g) {
 }
 // The iPhone's stack: faces h − 2 pixels across, each overlapping the one before by a fifth of a face, with a gap
 // 7.5% of a face cut around the one in front so the surface shows through.
+// The pin is 20 by 28 units, drawn 60% of the cell tall and centered in it.
+function drawPin(p) {
+  const hgt = cellH * 0.6, k = hgt / 28, wid = 20 * k;
+  ctx.globalAlpha = p.alpha; ctx.translate(p.x * cellW + (cellW - wid) / 2, p.y * cellH + (cellH - hgt) / 2); ctx.scale(k, k);
+  ctx.fillStyle = p.ink; ctx.fill(new Path2D(PIN));
+}
 function drawStack(p, T) {
   const side = cellH - 2, r = side / 2, step = side * 0.8, gap = side * 0.075, n = p.stack.length;
   const x0 = p.x * cellW + (p.cols * cellW - (side + step * (n - 1))) / 2 + r, cy = p.y * cellH + cellH / 2;
