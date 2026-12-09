@@ -86,6 +86,7 @@ struct InstallTests {
     func updatesToTheNewestReleaseItMayTake(running: String, installs: String?) async throws {
         try ReleasesFeed.serve(Self.releases, withoutAssets: ["v0.9.0"])
         let toy = try Self.installed(running)
+        defer { try? FileManager.default.removeItem(at: toy.deletingLastPathComponent()) }
         let outcome = try await Self.update(toy, running)
         let version = try #require(Update.Version(running))
         if let installs {
@@ -104,6 +105,7 @@ struct InstallTests {
     func aBadDownloadLeavesToyAsItWas(printing: String?, checksum: String?) async throws {
         try ReleasesFeed.serve(Self.releases, printing: printing, checksum: checksum, withoutAssets: ["v0.9.0"])
         let toy = try Self.installed("0.1.0")
+        defer { try? FileManager.default.removeItem(at: toy.deletingLastPathComponent()) }
         await #expect(throws: Update.Failure.self) { try await Self.update(toy, "0.1.0") }
         #expect(try Self.run(toy.path, "--version") == "toy 0.1.0")
         #expect(try FileManager.default.contentsOfDirectory(atPath: toy.deletingLastPathComponent().path) == ["toy"])
@@ -149,7 +151,7 @@ struct InstallTests {
         #expect(try complete("toy update ''") == "")
     }
 
-    /// `toy` at `version`, in a folder of its own.
+    /// `toy` at `version`, in a folder of its own, which the test removes.
     private static func installed(_ version: String) throws -> URL {
         let folder = URL.temporaryDirectory.appending(path: "InstallTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

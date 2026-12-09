@@ -107,7 +107,9 @@ struct Update {
         return data
     }
 
-    /// Runs a program to its end, and returns its status and what it printed.
+    /// Runs a program to its end, and returns its status and what it printed. It waits on the process's termination
+    /// handler, since `waitUntilExit` can park in the run loop for good after the process has exited, and it reads
+    /// the output off the cooperative pool.
     nonisolated private static func run(_ path: String, _ arguments: [String]) async throws -> (status: Int32, output: String) {
         let process = Process()
         process.executableURL = URL(filePath: path)
@@ -115,10 +117,14 @@ struct Update {
         let output = Pipe()
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
-        try process.run()
-        let printed = await Task.detached { output.fileHandleForReading.readDataToEndOfFile() }.value
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: printed, as: UTF8.self))
+        let status = try await withCheckedThrowingContinuation { (exited: CheckedContinuation<Int32, any Error>) in
+            process.terminationHandler = { exited.resume(returning: $0.terminationStatus) }
+            do { try process.run() } catch { exited.resume(throwing: error) }
+        }
+        let printed = await withCheckedContinuation { (read: CheckedContinuation<Data, Never>) in
+            DispatchQueue.global().async { read.resume(returning: output.fileHandleForReading.readDataToEndOfFile()) }
+        }
+        return (status, String(decoding: printed, as: UTF8.self))
     }
 
     /// A release as GitHub's feed lists it.
