@@ -87,7 +87,7 @@ extension Management {
                     Text(isOn ? Glyphs.cursor : " ").foregroundStyle(accent)
                     Text(label(field)).foregroundStyle(isOn ? .default : theme.secondary)
                         .frame(width: Self.labelColumn, alignment: .leading)
-                    well(field, isOn: isOn)
+                    well(field, isOn: isOn, accent: accent)
                     Text(" ")
                 }
                 if let note {
@@ -114,7 +114,7 @@ extension Management {
 
         /// A text field to type in, or a choice with `▾` at its end, on the canvas's color.
         @ViewBuilder
-        private func well(_ field: Model.Field, isOn: Bool) -> some View {
+        private func well(_ field: Model.Field, isOn: Bool, accent: Color) -> some View {
             switch field {
             case .name:
                 editor(Bindable(model).name, prompt: "Required", isOn: isOn)
@@ -123,9 +123,8 @@ extension Management {
                 let prompt = model.isMember ? "What this agent owns and how it works, including any persona."
                     : "What should this team work toward? The lead reads this first."
                 // Three lines, growing with what's typed to six, then scrolling.
-                let lines = model.purpose.wrapped(toWidth: max(1, width - Self.labelColumn - 6)).count
                 editor(Bindable(model).purpose, prompt: prompt, isOn: isOn)
-                    .frame(height: min(6, max(3, lines)), alignment: .topLeading)
+                    .lineLimit(3...6)
                     .background(.default)
             default:
                 HStack(spacing: 0) {
@@ -134,7 +133,7 @@ extension Management {
                     Text("▾ ").foregroundStyle(theme.secondary)
                 }
                 .background(.default)
-                .popover(isPresented: model.menu?.field == field, arrowEdge: .bottom) { menu(field) }
+                .popover(isPresented: model.menu?.field == field, arrowEdge: .bottom) { menu(field, accent: accent) }
             }
         }
 
@@ -164,20 +163,18 @@ extension Management {
         }
 
         /// A choice's menu, under its well, narrowed by what's typed.
-        private func menu(_ field: Model.Field) -> some View {
+        private func menu(_ field: Model.Field, accent: Color) -> some View {
             let choices = model.menuChoices(app: app)
             let selected = model.menu?.selected ?? 0
             return Panel(width: max(24, width - Self.labelColumn - 4)) {
-                if model.menu != nil {
-                    HStack(spacing: 0) {
-                        Text(" ")
-                        TextEditor(text: Bindable(model).menuQuery, prompt: Text("Filter").foregroundStyle(theme.secondary))
-                            .focused(app.focus, equals: .management)
-                    }
+                HStack(spacing: 0) {
+                    Text(" ")
+                    TextEditor(text: Bindable(model).menuQuery, prompt: Text("Filter").foregroundStyle(theme.secondary))
+                        .focused(app.focus, equals: .management)
                 }
                 ForEach(choices.indices, id: \.self) { index in
                     let isSelected = index == selected
-                    Text("\(Text(isSelected ? Glyphs.cursor : " ").foregroundStyle(theme.accent)) \(Text(choices[index].label, highlighting: choices[index].match))")
+                    Text("\(Text(isSelected ? Glyphs.cursor : " ").foregroundStyle(accent)) \(Text(choices[index].label, highlighting: choices[index].match))")
                         .lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(isSelected ? theme.selection : theme.raise)
@@ -190,9 +187,10 @@ extension Management {
         private func note(_ field: Model.Field, store: ChannelStore?) -> Text? {
             let (violation, help): (String?, String?) = switch field {
             case .name where model.isMember:
-                (model.memberForm.nameViolation(in: store?.roster ?? []), model.memberForm.identityHelp)
-            case .name: (model.channelForm.nameViolation, nil)
-            case .purpose: (model.isMember ? model.memberForm.roleViolation : model.channelForm.purposeViolation, nil)
+                (model.presenter.memberForm.nameViolation(in: store?.roster ?? []), model.presenter.memberForm.identityHelp)
+            case .name: (model.presenter.channelForm.nameViolation, nil)
+            case .purpose:
+                (model.isMember ? model.presenter.memberForm.roleViolation : model.presenter.channelForm.purposeViolation, nil)
             default: (nil, nil)
             }
             if let violation { return Text("\(Text("!").bold()) \(Text(violation))").foregroundStyle(theme.error) }

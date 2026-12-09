@@ -13,9 +13,6 @@ extension Management {
         let presenter = ManagementPresenter()
         /// The field you're on.
         var field: Field = .name
-        /// What's typed in the name and in the purpose or role, which the presenter's form takes when it's sent.
-        var name = ""
-        var purpose = ""
         /// The server's models for the form, once they've loaded, or why they couldn't.
         private(set) var models: ModelCatalog?
         private(set) var modelsError: String?
@@ -23,8 +20,6 @@ extension Management {
         private(set) var menu: Menu?
         @ObservationIgnored private var focusBefore: ToyApp.Focused?
         @ObservationIgnored private var loading: Task<Void, Never>?
-        /// The provider an edited channel or agent is held to, since its model changes only within it.
-        @ObservationIgnored private var provider: String?
 
         enum Field: Hashable {
             case server, name, purpose, model, reasoning, context
@@ -53,21 +48,9 @@ extension Management {
             presenter.present(flow)
             field = .name
             menu = nil
-            name = ""
-            purpose = ""
-            if case .addMember(_, let name) = flow { self.name = name }
             app.focus.current = .management
             guard !flow.isDeletion else { return }
-            if let store = store(app) {
-                presenter.load(from: store)
-                name = isMember ? presenter.memberForm.name : presenter.channelForm.name
-                purpose = isMember ? presenter.memberForm.role : presenter.channelForm.purpose
-            }
-            provider = switch flow {
-            case .editChannel: presenter.channelForm.channel?.model.provider
-            case .editMember: presenter.memberForm.member?.model?.provider
-            default: nil
-            }
+            if let store = store(app) { presenter.load(from: store) }
             loadModels(app: app)
         }
 
@@ -89,25 +72,30 @@ extension Management {
             focusBefore = nil
         }
 
-        /// The channel the flow manages. New Channel has none.
+        /// The channel the flow manages, which is open, so its store is there. New Channel has none.
         func store(_ app: ToyApp) -> ChannelStore? {
             guard let target = flow?.target, let catalog = flow?.catalog(in: app.servers.catalogs) else { return nil }
-            return catalog.existingChannel(id: target.channelID) ?? catalog.channel(id: target.channelID)
+            return catalog.existingChannel(id: target.channelID)
         }
 
-        /// The entries as the presenter's forms hold them, with what's typed.
-        var channelForm: ChannelForm {
-            var form = presenter.channelForm
-            form.name = name
-            form.purpose = purpose
-            return form
+        /// What's typed in the name, and in the purpose or the role, kept in the presenter's form alone.
+        var name: String {
+            get { isMember ? presenter.memberForm.name : presenter.channelForm.name }
+            set { if isMember { presenter.memberForm.name = newValue } else { presenter.channelForm.name = newValue } }
         }
 
-        var memberForm: MemberForm {
-            var form = presenter.memberForm
-            form.name = name
-            form.role = purpose
-            return form
+        var purpose: String {
+            get { isMember ? presenter.memberForm.role : presenter.channelForm.purpose }
+            set { if isMember { presenter.memberForm.role = newValue } else { presenter.channelForm.purpose = newValue } }
+        }
+
+        /// The provider an edited channel or agent is held to, since its model changes only within it.
+        private var provider: String? {
+            switch flow {
+            case .editChannel?: presenter.channelForm.channel?.model.provider
+            case .editMember?: presenter.memberForm.member?.model?.provider
+            default: nil
+            }
         }
 
         var isMember: Bool {
@@ -234,7 +222,8 @@ extension Management {
             guard !presenter.isPending, let flow else { return false }
             let store = store(app)
             if flow.target != nil, store?.phase.isConnected != true { return false }
-            return isMember ? memberForm.isSubmittable(in: store?.roster ?? []) : channelForm.isSubmittable
+            return isMember ? presenter.memberForm.isSubmittable(in: store?.roster ?? [])
+                : presenter.channelForm.isSubmittable
         }
 
         /// The form's keys: ⇥ and ⇧⇥ move between fields, ← and → step through a choice, Space opens its menu, Enter
@@ -324,8 +313,6 @@ extension Management {
         /// channel it made. A failure keeps everything typed and says why.
         func send(app: ToyApp) {
             guard canSend(app: app), let catalog = flow?.catalog(in: app.servers.catalogs) else { return }
-            presenter.channelForm = channelForm
-            presenter.memberForm = memberForm
             Task {
                 await presenter.save(on: catalog)
                 guard presenter.flow == nil else { return }
