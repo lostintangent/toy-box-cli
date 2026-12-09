@@ -63,7 +63,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 
 | Focus | Keys |
 | --- | --- |
-| The composer | `⏎ send` `⇧⏎ new line` `⌃K commands` `⎋ browse` `? keys` |
+| The composer | `⏎ send` `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse` |
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
 
@@ -323,7 +323,7 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 
 ## The composer
 
-![The composer three ways at 140 columns. Empty with a request open: the accent border, the tray on its top edge, "To Lead" and "? Input needed" on its bottom edge, and the cursor at the start of the placeholder. Mentioning: "Looks great @i" with the mention menu above it showing Iris's avatar, name and status. In light, with "@zed" in a two-line draft: the bottom edge warns "! No one will be notified" in amber.](composer.png)
+![The composer four ways at 140 columns. Empty with a request open: the accent border, the tray on its top edge, "To Lead" and "? Input needed" on its bottom edge, and the cursor at the start of the placeholder. Mentioning: "Looks great @i" with the mention menu above it showing Iris, Kit and Pixel with their roles, then "Creates and starts a new agent", while the bottom edge warns that no one will be notified yet. In light, with "@zed" in a two-line draft: the bottom edge warns "! No one will be notified" in amber. Last, two pictures attached to an empty draft as chips above it, with "⌫ remove" after them.](composer.png)
 
 | Part | Is |
 | --- | --- |
@@ -331,10 +331,11 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 | The placeholder | "Message #launch-site, or @mention an agent", or "Reply to Lead, or @mention an agent" while a request is open. Both are the web's words, in the secondary ink. |
 | The cursor | The terminal's own cursor, set to a bar with DECSCUSR, so it blinks without `toy` drawing a frame |
 | The tray | On the top edge: the newest artifact with a count of the rest, the tasks done with their diff, and the preview's address. Each one is a link and opens its thing. |
-| The audience | On the bottom edge: "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber. |
-| The request | `? Input needed` at the bottom edge's far end while a request is open |
+| The audience | On the bottom edge: "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber, as the Apple apps do while a mention is still being typed. |
+| Attachments | Pictures attached to the draft sit inside the field above it, side by side as the transcript's file chips, two columns apart and wrapping: `▤`, the name in ink and the size in the secondary ink, on the raise. They don't count toward the field's 6 lines. While the cursor is at the draft's start, `⌫ remove` follows the last chip, and ⌫ removes it. A click on a chip removes that one. One that can't be read is red, led by `!`, as the Mac's "must be reattached". |
+| The request | `? Input needed` in amber at the bottom edge's far end while a request is open |
 
-**The mention menu** opens above the field as you type `@`. It's a raised panel with a rounded rule border. Each row has a tile, the name in bold and the agent's role or status in the secondary ink. The first row is selected and Tab completes it. Everyone comes first, with "Wake everyone in the channel". A name nobody has offers itself, with "Create and onboard through this conversation".
+**The mention menu** opens above the field as you type `@`, with ToyBoxKit's choices and words. It's a raised panel with a rounded rule border. Each row has a tile, the name in bold and the agent's role in the secondary ink, or "Onboarding" before it has one. The first row is selected and Tab completes it. Everyone comes first, with "Notify everyone in the channel". A name nobody has offers itself last, on a `+` tile, with "Creates and starts a new agent".
 
 ## Presence
 

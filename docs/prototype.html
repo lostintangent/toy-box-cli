@@ -415,7 +415,7 @@ function totalsSegs(T, bg, compact) {
 
 // ─── The status bar ───
 const KEYS = {
-  composer: [["⏎", "send"], ["⇧⏎", "new line"], ["⌃K", "commands"], ["⎋", "browse"], ["?", "keys"]],
+  composer: [["⏎", "send"], ["⇧⏎", "new line"], ["⌃K", "commands"], ["⌃G", "editor"], ["⎋", "browse"]],
   browse: [["j k", "move"], ["⏎", "actions"], ["r", "reply"], ["⌃J", "latest"], ["⎋", "write"]],
   list: [["↑↓", "move"], ["⏎", "open"], ["/", "filter"], ["⌃N", "new"], ["⎋", "close"]],
   overview: [["↑↓", "move"], ["⏎", "actions"], ["⌃O", "hide"], ["⎋", "back"]],
@@ -714,7 +714,8 @@ function requestTag(m, T) {
 function drawTranscript(g, L, T) {
   const x0 = L.main.x, W = L.main.w;
   const fieldLines = Math.max(1, Math.min(L.short ? 3 : 6, draftLines(W - 8, T).length));
-  const composerH = fieldLines + 2 + 1, presenceY = L.bottom - composerH - 1;
+  const chipRows = (S.draftAttachments || []).length ? 1 : 0;
+  const composerH = fieldLines + chipRows + 2 + 1, presenceY = L.bottom - composerH - 1;
   const top = L.top, bottom = presenceY;
   const { lines, px, av, bw, compact } = transcriptLines(W, T, L);
   const viewH = bottom - top - 1;
@@ -778,7 +779,7 @@ function drawTranscript(g, L, T) {
   if (off > 0) { const pill = S.newBelow ? [["↓", { fg: T.unread, bg: T.raise, b: true }], [` ${S.newBelow} new `, { fg: T.fg, bg: T.raise, b: true }]] : [["↓", { fg: T.secondary, bg: T.raise }], [" Latest ", { fg: T.fg, bg: T.raise }], ["⌃J ", { fg: T.secondary, bg: T.raise }]];
     const pw = segLen(pill) + 1; const px0 = x0 + Math.floor((W - pw) / 2); g.put(px0, bottom - 1, " ", { bg: T.raise }); g.segs(px0 + 1, bottom - 1, pill); }
   drawPresence(g, L, T, x0 + px, presenceY, W - px * 2, compact);
-  drawComposer(g, L, T, x0 + px, presenceY + 1, W - px * 2, fieldLines);
+  drawComposer(g, L, T, x0 + px, presenceY + 1, W - px * 2, fieldLines + chipRows);
 }
 
 // A half-block thumbnail: each cell shows two pixels, the upper as ▀'s ink and the lower as its background.
@@ -839,28 +840,39 @@ function drawComposer(g, L, T, x, y, w, fieldLines) {
     if (w > 70) item([["localhost:5173", { fg: T.link, u: true }]]);
   }
   const iw = w - 4;
-  const ls = draftLines(iw, T).slice(-fieldLines);
-  if (!S.draft) g.text(x + 2, y + 1, clip(REQUEST.request === "pending" ? "Reply to Lead, or @mention an agent" : "Message #launch-site, or @mention an agent", iw), { fg: T.secondary });
-  else ls.forEach((l, i) => g.segs(x + 2, y + 1 + i, l));
+  // Pictures attached to the draft sit inside the field above it, as the transcript's file chips, side by side.
+  const chips = S.draftAttachments || [];
+  if (chips.length) {
+    let cx = x + 2;
+    chips.forEach(([name, size], i) => { const segs = [[" ▤ ", { fg: T.secondary, bg: T.raise }], [name, { fg: T.fg, bg: T.raise }], ["  " + size + " ", { fg: T.secondary, bg: T.raise }]];
+      cx = g.segs(cx, y + 1, segs) + 2; });
+    if (S.draftAtStart) g.segs(cx, y + 1, [["⌫", { fg: T.fg, b: true }], [" remove", { fg: T.secondary }]]);
+  }
+  const fy = y + (chips.length ? 1 : 0), fl = fieldLines - (chips.length ? 1 : 0);
+  const ls = draftLines(iw, T).slice(-fl);
+  if (!S.draft) g.text(x + 2, fy + 1, clip(REQUEST.request === "pending" ? "Reply to Lead, or @mention an agent" : "Message #launch-site, or @mention an agent", iw), { fg: T.secondary });
+  else ls.forEach((l, i) => g.segs(x + 2, fy + 1 + i, l));
   // The cursor is the terminal's own, a bar, placed where the next character goes.
-  const last = ls[ls.length - 1] || []; const cy = y + Math.max(1, Math.min(fieldLines, ls.length));
+  const last = ls[ls.length - 1] || []; const cy = fy + Math.max(1, Math.min(fl, ls.length));
   const blink = S.reduced || !S.focused || Math.floor(S.t / 530) % 2 === 0;
   if (focused && blink) { const c = g.at(x + 2 + segLen(last), cy); if (c) c.cursor = true; }
   // Who the message goes to rides the bottom edge, as the web's audience pill does.
-  const aud = audience(S.draft.replace(/@[a-z0-9-]*$/i, ""));
+  const aud = audience(S.draft);
   let ax = x + 2; ax = g.text(ax, y + h - 1, " ", {});
   if (aud.label) { ax = g.text(ax, y + h - 1, "To ", { fg: T.secondary }); ax = g.text(ax, y + h - 1, aud.label, { fg: T.fg, b: true }); }
   else { ax = g.text(ax, y + h - 1, "! ", { fg: T.waiting, b: true }); ax = g.text(ax, y + h - 1, "No one will be notified", { fg: T.waiting }); }
   g.text(ax, y + h - 1, " ", {});
-  if (REQUEST.request === "pending") { const s = [[" ", {}], ["?", { fg: T.waiting, b: true }], [" Input needed ", { fg: T.fg }]]; g.segs(x + w - 2 - segLen(s), y + h - 1, s); }
+  if (REQUEST.request === "pending") { const s = [[" ", {}], ["? Input needed", { fg: T.waiting }], [" ", {}]]; g.segs(x + w - 2 - segLen(s), y + h - 1, s); }
   if (focused) drawMentionMenu(g, T, x, y, w);
 }
 function drawMentionMenu(g, T, x, y, w) {
   const m = /@([a-z0-9-]*)$/i.exec(S.draft); if (!m) return;
   const q = m[1].toLowerCase();
-  const items = [{ who: EVERYONE, detail: "Wake everyone in the channel" }, ...Object.values(AGENTS).map((a) => ({ who: a, detail: S.status[a.name.toLowerCase()]?.state === "working" ? S.status[a.name.toLowerCase()].text : a.role }))]
-    .filter((i) => i.who.name.toLowerCase().startsWith(q));
-  if (!items.length) items.push({ who: { name: q[0].toUpperCase() + q.slice(1), initial: "+", fill: null, shape: "circle", mark: "M12 6v12M6 12h12", create: true }, detail: "Create and onboard through this conversation" });
+  // ToyBoxKit's choices and words: Everyone, then each agent whose name holds the query with its role, then a new
+  // agent by that name unless one has that handle already.
+  const items = [{ who: EVERYONE, detail: "Notify everyone in the channel" }, ...Object.values(AGENTS).map((a) => ({ who: a, detail: a.role || "Onboarding" }))]
+    .filter((i) => i.who.name.toLowerCase().includes(q));
+  if (q && !items.some((i) => i.who.name.toLowerCase() === q)) items.push({ who: { name: q[0].toUpperCase() + q.slice(1), initial: "+", fill: null, shape: "circle", mark: "M12 6v12M6 12h12", create: true }, detail: "Creates and starts a new agent" });
   const bw = Math.min(56, w - 2), bh = items.length + 2, by = y - bh;
   g.fill(x + 1, by, bw, bh, T.raise); g.box(x + 1, by, bw, bh, { fg: T.rule, bg: T.raise });
   items.forEach((it, i) => { const bg = i === 0 ? T.selection : T.raise; const ry = by + 1 + i;
@@ -1385,6 +1397,7 @@ function renderControls() {
   button(groups.scenes, "History", !!S.history, () => { S.history = S.history === "loading" ? "failed" : S.history ? null : "loading"; });
   button(groups.scenes, "Stats", S.hud, () => { S.hud = !S.hud; });
   button(groups.scenes, "Agent actions", S.focus === "overview", () => { if (S.focus === "overview") { S.focus = "composer"; S.overMenu = false; } else { S.focus = "overview"; S.overCursor = "ada"; S.overMenu = true; if (!layout().over) toggleDrawer("overview"); } });
+  button(groups.scenes, "Attach", !!S.draftAttachments, () => { S.draftAttachments = S.draftAttachments ? null : [["signup-error.png", "312 KB"], ["iphone-se.png", "1.2 MB"]]; S.draftAtStart = !!S.draftAttachments; S.draft = S.draftAttachments ? "" : S.draft; });
   button(groups.scenes, "Forms", S.layer === "form", () => { const order = ["newChannel", "editChannel", "addAgent", "editAgent"]; const i = S.layer === "form" ? order.indexOf(S.form) + 1 : 0; if (i >= order.length) S.layer = null; else { S.layer = "form"; S.form = order[i]; } });
   button(groups.scenes, "Delete?", S.layer === "confirm", () => { const order = ["removeAgent", "deleteChannel", "deleteRoutine"]; const i = S.layer === "confirm" ? order.indexOf(S.confirm) + 1 : 0; if (i >= order.length) S.layer = null; else { S.layer = "confirm"; S.confirm = order[i]; } });
 }
