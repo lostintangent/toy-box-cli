@@ -1,9 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-import ImageIO
 import Starling
-import UniformTypeIdentifiers
 
 /// An avatar as `toy` rasterizes it with CoreGraphics, as the Apple apps' `AvatarFace` and `ChannelMark` draw them, for
 /// a terminal that draws Unicode placeholders: a circle or a rounded square of its fill, lit softly from the top, with
@@ -85,7 +83,7 @@ struct Avatar: Hashable {
                 context.strokePath()
             }
             context.endTransparencyLayer()
-            return Self.image(of: context, rows: rows)
+            return TerminalImage(context, size: Size(columns: 3, rows: rows))
         }
 
         // The fill, a little lighter at the top, as if lit from above.
@@ -129,22 +127,11 @@ struct Avatar: Hashable {
             CTLineDraw(line, context)
         }
         context.endTransparencyLayer()
-        return Self.image(of: context, rows: rows)
+        return TerminalImage(context, size: Size(columns: 3, rows: rows))
     }
 
-    /// What's drawn in `context`, as a PNG 3 columns wide and `rows` tall.
-    private static func image(of context: CGContext, rows: Int) -> TerminalImage? {
-        guard let image = context.makeImage() else { return nil }
-        let png = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
-        else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return TerminalImage(png: [UInt8](png as Data), size: Size(columns: 3, rows: rows))
-    }
-
+    /// A color's levels from 0 to 1, as CoreGraphics takes them.
     private static func components(_ color: Color) -> [Double]? {
-        guard case .rgb(let red, let green, let blue) = color else { return nil }
-        return [Double(red) / 255, Double(green) / 255, Double(blue) / 255]
+        RGB(color).map { [$0.red / 255, $0.green / 255, $0.blue / 255] }
     }
 }

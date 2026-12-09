@@ -1,3 +1,5 @@
+// This mirrors toy-box-apple's ToyBoxUI `SVGPath`, building a `CGMutablePath` where that builds a SwiftUI `Path`,
+// so a fix in either one belongs in the other too.
 import CoreGraphics
 import Foundation
 

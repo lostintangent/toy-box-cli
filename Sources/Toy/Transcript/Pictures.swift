@@ -95,12 +95,6 @@ final class Pictures {
         context.draw(source, in: CGRect(x: (Double(pixels.width) - drawn.width) / 2,
                                         y: (Double(pixels.height) - drawn.height) / 2,
                                         width: drawn.width, height: drawn.height))
-        guard let image = context.makeImage() else { return nil }
-        let png = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
-        else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return TerminalImage(png: [UInt8](png as Data), size: size)
+        return TerminalImage(context, size: size)
     }
 }

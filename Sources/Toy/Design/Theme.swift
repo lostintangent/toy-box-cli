@@ -53,7 +53,8 @@ struct Theme: Equatable {
     /// The colors at `depth`, from the terminal's own where it answered, and otherwise from macOS's
     /// appearance.
     init(background: Color?, foreground: Color?, colorScheme: ColorScheme?, depth: ColorDepth) {
-        let fallback = colorScheme == .light ? (RGB.white, RGB(0x1A1A1A)) : (RGB.black, RGB(0xE5E5E5))
+        // Starling's paper and ink for the scheme, so a fade blends toward the same colors the theme is built on.
+        let fallback = colorScheme == .light ? (RGB.white, RGB(0x1D1D1F)) : (RGB(0x1E1E1E), RGB(0xF2F2F2))
         let background = RGB(background) ?? fallback.0
         let foreground = RGB(foreground) ?? fallback.1
         isDark = background.luminance < foreground.luminance
@@ -214,4 +215,12 @@ struct RGB: Equatable {
 extension EnvironmentValues {
     /// `toy`'s colors in this terminal, which a view reads with `@Environment(\.theme)`.
     var theme: Theme { Theme.of(self) }
+}
+
+extension Color {
+    /// `#` and six hex digits, as the server writes its colors.
+    init?(hex: String?) {
+        guard let rgb = RGB(hex: hex) else { return nil }
+        self = rgb.color
+    }
 }

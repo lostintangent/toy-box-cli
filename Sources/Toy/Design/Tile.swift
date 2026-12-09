@@ -59,7 +59,7 @@ struct Tile: View, Equatable {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let cell = cellPixels ?? MessageParts.Attachments.usualCell
+        let cell = cellPixels ?? TerminalImage.usualCell
         let loaded = picture.flatMap { ChannelImages.shared.image($0) }
         let avatar = loaded.map {
             Avatar(shape: .roundedSquare, fill: $0.fill, ink: $0.ink, picture: $0.image, outline: theme.outline)
@@ -110,13 +110,5 @@ struct Tile: View, Equatable {
     static func initial(of name: String) -> String {
         guard let first = name.trimmingCharacters(in: .whitespaces).first, ColumnWidth.of(first) == 1 else { return "#" }
         return first.uppercased()
-    }
-}
-
-extension Color {
-    /// `#` and six hex digits, as the server writes its colors.
-    init?(hex: String?) {
-        guard let rgb = RGB(hex: hex) else { return nil }
-        self = rgb.color
     }
 }

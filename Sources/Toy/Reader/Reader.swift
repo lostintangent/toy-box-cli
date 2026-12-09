@@ -70,7 +70,7 @@ struct Reader: View {
         } else if case .image(let decoded)? = content?.payload {
             // Made for the terminal's cells once their size is known.
             let box = Size(columns: width, rows: max(1, size.rows - 6))
-            if let picture = app.reader.picture(decoded, box: box, cell: cellPixels ?? MessageParts.Attachments.usualCell) {
+            if let picture = app.reader.picture(decoded, box: box, cell: cellPixels ?? TerminalImage.usualCell) {
                 Image(picture).padding(.top, 1).frame(maxWidth: .infinity)
             }
         } else {

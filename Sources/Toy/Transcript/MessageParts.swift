@@ -76,7 +76,6 @@ extension MessageParts {
         @Environment(\.cellPixels) private var cellPixels
 
         /// The cell's size in pixels where the terminal hasn't said, as most terminals draw them.
-        static let usualCell = Size(columns: 8, rows: 17)
 
         var body: some View {
             // With 16 colors or none, pictures are files.
@@ -105,7 +104,7 @@ extension MessageParts {
         /// A picture over its caption: its name, a lone one's size too, and `o open` while the message is selected.
         private func picture(_ attachment: ChannelAttachment, box: Size, isLone: Bool) -> some View {
             let theme = context.theme
-            let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? Self.usualCell)
+            let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell)
             let size = isLone ? loaded?.bytes.map { " · \(ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file))" } : nil
             let caption = "\(attachment.displayName)\(size ?? "")"
             let open = isSelected ? Text("  \(Text("o").bold().foregroundStyle(.default)) open") : Text("")
