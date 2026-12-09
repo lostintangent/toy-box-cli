@@ -13,10 +13,11 @@ struct Tab: View {
         let servers = app.servers
         ZStack {
             ForEach(notifications.pending) { notification in
-                EmptyView().terminalNotification(id: notification.id, title: notification.title, body: notification.body)
+                EmptyView()
+                    .terminalNotification(id: notification.id, title: notification.title, body: notification.body)
             }
         }
-        .onChange(of: Notifications.milestones(servers), initial: true) { notifications.note(servers) }
+        .onChange(of: Notifications.sequences(servers), initial: true) { notifications.note(servers) }
         .terminalTitle(Self.title(app))
         .terminalProgress(Self.isWorking(app))
     }
