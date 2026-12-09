@@ -418,6 +418,8 @@ const KEYS = {
   composer: [["⏎", "send"], ["⇧⏎", "new line"], ["⌃K", "commands"], ["⎋", "browse"], ["?", "keys"]],
   browse: [["j k", "move"], ["⏎", "actions"], ["r", "reply"], ["⌃J", "latest"], ["⎋", "write"]],
   list: [["↑↓", "move"], ["⏎", "open"], ["/", "filter"], ["⌃N", "new"], ["⎋", "close"]],
+  overview: [["↑↓", "move"], ["⏎", "actions"], ["⌃O", "hide"], ["⎋", "back"]],
+  overviewDrawer: [["↑↓", "move"], ["⏎", "actions"], ["⎋", "close"]],
 };
 function drawStatusBar(g, L, T) {
   const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
@@ -429,7 +431,7 @@ function drawStatusBar(g, L, T) {
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }
   const totals = L.short ? totalsSegs(T, T.panel, true) : [];
   const right = L.cols - segLen(totals) - 1;
-  let keys = KEYS[S.focus] || KEYS.composer;
+  let keys = KEYS[S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
   if (S.view === "yours") keys = [["F2", "all messages"], ...keys];
   if (L.compact) keys = keys.slice(0, 3);
@@ -494,7 +496,24 @@ function drawChannelList(g, L, T) {
   g.text(x0 + 2, L.bottom - 2, "+ New channel", { fg: T.secondary, bg: T.panel }); g.text(x0 + iw - 3, L.bottom - 2, "⌃N", { fg: T.secondary, bg: T.panel, b: true });
 }
 
+// ─── Menus ───
+// A message's or a row's actions: a raised panel with each action's key, the first one selected.
+// A destructive action is red.
+const menuWidth = (items) => Math.max(...items.map(([, v]) => len(v))) + 9;
+function drawMenu(g, bx, by, items, T) {
+  const w = menuWidth(items), h = items.length + 2;
+  g.fill(bx, by, w, h, T.raise); g.box(bx, by, w, h, { fg: T.rule, bg: T.raise });
+  items.forEach(([k, v, danger], i) => { const ry = by + 1 + i, bg = i === 0 ? T.selection : T.raise; g.fill(bx + 1, ry, w - 2, 1, bg); if (i === 0) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
+    g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + 6, ry, v, { fg: danger ? T.error : T.fg, bg }); });
+}
+
 // ─── The overview ───
+// An agent's actions open under its row. The lead can only be replied to.
+let overMenuAt = null;
+function drawOverviewMenu(g, T) {
+  const m = overMenuAt; if (!m) return;
+  drawMenu(g, m.x, m.y, m.id === "lead" ? [["r", "Reply to Lead"]] : [["r", "Reply to " + m.name], ["e", "Edit Agent…"], ["d", "Remove Agent…", true]], T);
+}
 const TASK_GLYPH = { done: ["✓", "finished"], in_progress: ["◐", "secondary"], blocked: ["!", "error"], pending: ["○", "secondary"] };
 function drawOverview(g, L, T) {
   const o = L.over; if (!o) return;
@@ -510,16 +529,20 @@ function drawOverview(g, L, T) {
     const ex = g.text(x, y, title, { fg: T.fg, bg: P, b: true }); g.text(ex + 2, y, count, { fg: T.secondary, bg: P });
     if (right) g.segs(x + w - segLen(right), y, right); y += 2; };
   section("Team members", "5");
+  overMenuAt = null;
   for (const id of ["lead", "ada", "iris", "kit", "pixel"]) {
     if (y > L.bottom - 3) break;
     const a = AGENTS[id], st = S.status[id];
-    tile(g, x, y, a, P, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg: P, b: true });
-    if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg: P });
+    // The row you're on, while the overview has focus: the selection's fill and the accent bar inside the rule.
+    const sel = S.focus === "overview" && S.overCursor === id, bg = sel ? T.selection : P;
+    if (sel) { g.fill(ox + 1, y, o.w - 1, 2, bg); g.vline(ox + 1, y, 2, { fg: T.accent, bg }, "▌"); if (S.overMenu) overMenuAt = { x, y: y + 2, id, name: a.name }; }
+    tile(g, x, y, a, bg, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg, b: true });
+    if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg });
     const dx = x + 4, dw = w - 4;
-    if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, P), bg: P }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, P); }
-    else if (st.state === "waiting") g.text(dx, y + 1, clip("Waiting for " + st.text, dw), { fg: T.waiting, bg: P });
-    else if (st.state === "error") { g.text(dx, y + 1, "!", { fg: T.error, bg: P, b: true }); g.text(dx + 2, y + 1, clip(st.text, dw - 2), { fg: T.error, bg: P }); }
-    else g.text(dx, y + 1, clip(a.role, dw), { fg: T.secondary, bg: P });
+    if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, bg), bg }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, bg); }
+    else if (st.state === "waiting") g.text(dx, y + 1, clip("Waiting for " + st.text, dw), { fg: T.waiting, bg });
+    else if (st.state === "error") { g.text(dx, y + 1, "!", { fg: T.error, bg, b: true }); g.text(dx + 2, y + 1, clip(st.text, dw - 2), { fg: T.error, bg }); }
+    else g.text(dx, y + 1, clip(a.role, dw), { fg: T.secondary, bg });
     y += 3;
   }
   g.text(x + 1, y, "+", { fg: T.secondary, bg: P }); g.text(x + 4, y, "Add an agent", { fg: T.secondary, bg: P }); y += 2;
@@ -747,12 +770,9 @@ function drawTranscript(g, L, T) {
     if (last >= 0 && m) {
       const items = m.state === "notSent" ? [["r", "Retry"], ["c", "Copy Message"], ["d", "Delete"]]
         : [...(m.collapsible && !m.expanded ? [["⏎", "Show all"]] : []), ...(m.kind === "agent" && !m.deleted ? [["r", "Reply to " + agentOf(m).name]] : []), ["c", "Copy Message"], ["b", m.bookmarked ? "Remove Bookmark" : "Bookmark"], ...((m.image || m.images) ? [["o", "Open " + (m.images ? m.images[0].name : m.image.name)]] : [])];
-      const bw2 = Math.max(...items.map(([k, v]) => len(v))) + 9, bh = items.length + 2;
+      const bw2 = menuWidth(items), bh = items.length + 2;
       const by = top + 1 + last + 1 + bh <= bottom ? top + 1 + last + 1 : top + 1 + last - bh - 2;
-      const bx = m.kind === "user" ? x0 + W - px - bw2 : cx + av;
-      g.fill(bx, by, bw2, bh, T.raise); g.box(bx, by, bw2, bh, { fg: T.rule, bg: T.raise });
-      items.forEach(([k, v], i) => { const ry = by + 1 + i, bg = i === 0 ? T.selection : T.raise; g.fill(bx + 1, ry, bw2 - 2, 1, bg); if (i === 0) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
-        g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + 6, ry, v, { fg: v === "Delete" ? T.error : T.fg, bg }); });
+      drawMenu(g, m.kind === "user" ? x0 + W - px - bw2 : cx + av, by, items.map(([k, v]) => [k, v, v === "Delete"]), T);
     }
   }
   if (off > 0) { const pill = S.newBelow ? [["↓", { fg: T.unread, bg: T.raise, b: true }], [` ${S.newBelow} new `, { fg: T.fg, bg: T.raise, b: true }]] : [["↓", { fg: T.secondary, bg: T.raise }], [" Latest ", { fg: T.fg, bg: T.raise }], ["⌃J ", { fg: T.secondary, bg: T.raise }]];
@@ -872,12 +892,12 @@ function paletteItems(T) {
     ["Channels", ["tile", CHANNELS[2]], "Trip to Lisbon", [["?", { fg: T.waiting, b: true }], [" mac-studio", { fg: T.secondary }]]],
     ["Channels", ["tile", CHANNELS[6]], "Trail Mix", [["•", { fg: T.unread, b: true }], [" mac-mini", { fg: T.secondary }]]],
     ["Channels", ["tile", CHANNELS[1]], "Recipe box", [["mac-studio", { fg: T.secondary }]]],
-    ["Actions", ["glyph", "?"], "Jump to the request", [["⌃R", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "?"], "Jump to Input Needed", [["⌃R", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "⇄"], S.view === "yours" ? "All Messages" : "Your Messages", [["F2", { fg: T.fg, b: true }]]],
-    ["Actions", ["glyph", "/"], "Find in this channel", [["⌃F", { fg: T.fg, b: true }]]],
-    ["Actions", ["glyph", "+"], "New channel", [["⌃N", { fg: T.fg, b: true }]]],
-    ["Actions", ["glyph", "✎"], "Edit the purpose", []],
-    ["Actions", ["glyph", "+"], "Add an agent", []],
+    ["Actions", ["glyph", "/"], "Find…", [["⌃F", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "+"], "New Channel…", [["⌃N", { fg: T.fg, b: true }]]],
+    ["Actions", ["glyph", "✎"], "Edit Channel…", []],
+    ["Actions", ["glyph", "+"], "Add Agent…", []],
     ["Artifacts", ["glyph", "▤"], "Hero directions", [["SVG · Pixel", { fg: T.secondary }]]],
     ["Artifacts", ["glyph", "▤"], "Launch copy", [["Markdown · Kit", { fg: T.secondary }]]],
     ["Agents", ["agent", AGENTS.ada], "Ada", [["Wiring the waitlist form", { fg: T.secondary }]]],
@@ -914,6 +934,99 @@ function drawPalette(g, L, T) {
   });
   const foot = [["↑↓", { fg: T.fg, bg: T.raise, b: true }], [" choose   ", { fg: T.secondary, bg: T.raise }], ["⏎", { fg: T.fg, bg: T.raise, b: true }], [" open   ", { fg: T.secondary, bg: T.raise }], ["⎋", { fg: T.fg, bg: T.raise, b: true }], [" close", { fg: T.secondary, bg: T.raise }]];
   g.segs(x + 2, y + h - 2, foot);
+}
+
+// ─── Managing ───
+// New Channel, Edit Channel, Add Agent and Edit Agent are one form: a centered panel on the raise over a
+// dimmed frame, in the Mac's words. Each field is a well of the canvas's color beside its label.
+const FORMS = {
+  newChannel: { title: "New Channel", sub: "The lead starts right away and adds specialists as needed.", submit: "create", fields: [
+    { label: "Server", kind: "choice", value: "mac-studio" },
+    { label: "Name", kind: "text", value: "Pricing page", focused: true },
+    { label: "Purpose", kind: "long", prompt: "What should this team work toward? The lead reads this first." },
+    { label: "Lead model", kind: "choice", value: "Claude Opus 5.5" },
+    { label: "Reasoning", kind: "choice", value: "High" },
+    { label: "Context", kind: "choice", value: "Default" } ] },
+  editChannel: { title: "Edit Channel", tile: "channel", submit: "save", fields: [
+    { label: "Name", kind: "text", value: "Launch site" },
+    { label: "Purpose", kind: "long", value: "Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", focused: true },
+    { label: "Lead model", kind: "choice", value: "Claude Opus 5.5" },
+    { label: "Reasoning", kind: "choice", value: "High" },
+    { label: "Context", kind: "choice", value: "Default" },
+    { label: "Working directory", kind: "static", value: "/Users/ada/Developer/launch",
+      help: "Only the lead can change the directory. Model changes apply the next time the lead works." } ] },
+  addAgent: { title: "Add Agent", sub: "Joins Launch site and starts onboarding right away.", submit: "add", fields: [
+    { label: "Name", kind: "text", value: "Iris", focused: true, violation: "Another agent is already mentioned as @iris." },
+    { label: "Role", kind: "long", prompt: "What this agent owns and how it works, including any persona." },
+    { label: "Model", kind: "choice", value: "Claude Sonnet 5.5" } ] },
+  editAgent: { title: "Edit Ada", tile: "ada", sub: "Member of Launch site", submit: "save", fields: [
+    { label: "Name", kind: "text", value: "Ada", help: "Mentioned as @ada. Names are unique in this channel." },
+    { label: "Role", kind: "long", value: "Builds the landing page and the waitlist in Svelte, with a test for every state.", focused: true },
+    { label: "Model", kind: "choice", value: "GPT-6.1 Sol", help: "Model changes apply the next time Ada works. Its history is kept." } ] },
+};
+function footKeys(keys, bg, T, off) {
+  const out = []; keys.forEach(([k, v, st], i) => { if (i) out.push(["   ", { bg }]);
+    out.push([k, { fg: off && i === 0 ? T.secondary : T.fg, bg, b: !(off && i === 0) }], [" " + v, { fg: st?.fg || T.secondary, bg, b: !!st?.b }]); });
+  return out;
+}
+function panel(g, L, T, w, rows) {
+  g.dim(0, 0, L.cols, L.rows, T);
+  const h = rows.length + 4, bx = Math.floor((L.cols - w) / 2), by = Math.max(0, Math.floor((L.rows - h) / 2));
+  g.fill(bx, by, w, h, T.raise); g.box(bx, by, w, h, { fg: T.rule, bg: T.raise });
+  rows.forEach((r, i) => r && r(bx, by + 2 + i));
+}
+function drawForm(g, L, T) {
+  const f = FORMS[S.form]; if (!f) return;
+  const R = T.raise, w = Math.min(68, L.cols - 4), iw = w - 6;
+  // A read-only row, such as the working directory, sits outside the labels' column so it doesn't widen it.
+  const lw = Math.max(...f.fields.filter((x) => x.kind !== "static").map((x) => len(x.label))) + 2, vw = iw - lw;
+  const rows = [];
+  rows.push((bx, y) => { let x = bx + 3; if (f.tile) x = tile(g, x, y, f.tile === "channel" ? channelAvatar(CHANNELS[0]) : AGENTS[f.tile], R, T) + 1; g.text(x, y, f.title, { fg: T.fg, bg: R, b: true }); });
+  if (f.sub) for (const l of wrap([[f.sub, { fg: T.secondary, bg: R }]], iw)) rows.push((bx, y) => g.segs(bx + 3, y, l));
+  rows.push(null);
+  const focused = f.fields.find((x) => x.focused);
+  f.fields.forEach((fd) => {
+    const text = fd.value || fd.prompt || "", st = { fg: fd.value ? T.fg : T.secondary };
+    const lines = fd.kind === "long" ? wrap([[text, st]], vw - 2).slice(0, 6) : [[[text, st]]];
+    while (fd.kind === "long" && lines.length < 3) lines.push([]);
+    lines.forEach((l, i) => rows.push((bx, y) => {
+      const vx = bx + 3 + lw;
+      if (i === 0) g.text(bx + 3, y, fd.label, { fg: fd.focused ? T.fg : T.secondary, bg: R });
+      if (fd.focused) g.put(bx + 1, y, "▌", { fg: T.accent, bg: R });
+      if (fd.kind === "static") { const sx = bx + 3 + len(fd.label) + 2; g.text(sx, y, clip(fd.value, bx + 3 + iw - sx), { fg: T.fg, bg: R }); return; }
+      g.fill(vx, y, vw, 1, undefined);
+      const end = g.segs(vx + 1, y, l.map(([t, s]) => [t, { ...s, bg: undefined }]), vw - 3);
+      if (fd.kind === "choice") g.text(vx + vw - 2, y, "▾", { fg: T.secondary });
+      if (fd.focused && i === Math.max(0, lines.findLastIndex((x) => x.length)) && fd.value) { const c = g.at(end, y); if (c) c.cursor = true; }
+      if (fd.focused && !fd.value && i === 0) { const c = g.at(vx + 1, y); if (c) c.cursor = true; }
+    }));
+    const hx = fd.kind === "static" ? 0 : lw, hw = iw - hx;
+    if (fd.violation) for (const l of wrap([["! ", { fg: T.error, bg: R, b: true }], [fd.violation, { fg: T.error, bg: R }]], hw)) rows.push((bx, y) => g.segs(bx + 3 + hx, y, l));
+    else if (fd.help) for (const l of wrap([[fd.help, { fg: T.secondary, bg: R }]], hw)) rows.push((bx, y) => g.segs(bx + 3 + hx, y, l));
+    if (fd.kind === "long" || fd.help || fd.violation) rows.push(null);
+  });
+  if (rows[rows.length - 1] !== null) rows.push(null);
+  const off = f.fields.some((x) => x.violation);
+  const keys = focused?.kind === "choice" ? [["⏎", f.submit], ["←→", "change"], ["space", "list"], ["⎋", "cancel"]]
+    : focused?.kind === "long" ? [["⏎", f.submit], ["⇧⏎", "new line"], ["⇥", "next"], ["⎋", "cancel"]] : [["⏎", f.submit], ["⇥", "next"], ["⎋", "cancel"]];
+  rows.push((bx, y) => g.segs(bx + 3, y, footKeys(keys, R, T, off), iw));
+  panel(g, L, T, w, rows);
+}
+// Removing or deleting asks first, in the Mac's words, with the action in red.
+const CONFIRMS = {
+  removeAgent: { title: "Remove Ada?", verb: "remove", body: "This removes the member from Launch site and deletes its private session. Public messages and reactions remain attributed to Deleted agent. This cannot be undone." },
+  deleteChannel: { title: "Delete Launch site?", verb: "delete", body: "This permanently deletes the channel, its public conversation and artifact index, all its agents and their private sessions. Files in the working directory are not deleted. This cannot be undone." },
+  deleteRoutine: { title: "Delete Daily standup?", verb: "delete", body: "This stops future scheduled runs of this routine in Launch site. It does not stop work that has already started. This cannot be undone." },
+};
+function drawConfirm(g, L, T) {
+  const c = CONFIRMS[S.confirm]; if (!c) return;
+  const R = T.raise, w = Math.min(58, L.cols - 4), iw = w - 6, rows = [];
+  rows.push((bx, y) => g.text(bx + 3, y, c.title, { fg: T.fg, bg: R, b: true }));
+  rows.push(null);
+  for (const l of wrap([[c.body, { fg: T.secondary, bg: R }]], iw)) rows.push((bx, y) => g.segs(bx + 3, y, l));
+  rows.push(null);
+  rows.push((bx, y) => g.segs(bx + 3, y, footKeys([["⏎", c.verb, { fg: T.error, b: true }], ["⎋", "cancel"]], R, T)));
+  panel(g, L, T, w, rows);
 }
 
 // ─── Keys ───
@@ -1011,18 +1124,20 @@ function build(L, T) {
   if (L.list?.docked) drawChannelList(g, L, T);
   if (S.layer === "sheet") { drawSheet(g, L, T); present(g, T); return g; }
   if (S.layer === "reader") drawReader(g, L, T); else drawTranscript(g, L, T);
-  if (L.over?.docked) drawOverview(g, L, T);
+  if (L.over?.docked) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   if (S.layer === "find") drawFind(g, L, T);
   const drawerList = L.list && !L.list.docked, drawerOver = L.over && !L.over.docked;
   if (drawerList || drawerOver) {
     // A drawer dims what it slides over, in step with its slide.
     const d = S.drawer, p = d && !S.reduced ? ease((now() - d.start) / 180) : 1;
     g.dim(0, L.top, L.cols, L.bottom - L.top, T, 1 - 0.55 * p);
-    if (drawerList) drawChannelList(g, L, T); if (drawerOver) drawOverview(g, L, T);
+    if (drawerList) drawChannelList(g, L, T); if (drawerOver) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   }
   drawTopBar(g, L, T); drawStatusBar(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
   if (S.layer === "help") drawHelp(g, L, T);
+  if (S.layer === "form") drawForm(g, L, T);
+  if (S.layer === "confirm") drawConfirm(g, L, T);
   present(g, T);
   return g;
 }
@@ -1186,6 +1301,7 @@ function toggleDrawer(which) {
 function closeTop() {
   if (S.layer) { S.layer = null; return true; }
   if (S.actions) { S.actions = false; return true; }
+  if (S.overMenu) { S.overMenu = false; return true; }
   const L = layout();
   if (S.focus === "list" && L.list?.docked) { S.focus = "composer"; return true; }
   if (L.list && !L.list.docked) { toggleDrawer("list"); return true; }
@@ -1198,6 +1314,7 @@ canvas.addEventListener("keydown", (e) => {
   if (ctrl && k === "k") { S.layer = S.layer === "palette" ? null : "palette"; S.paletteQuery = ""; S.paletteIndex = 0; }
   else if (ctrl && k === "b") toggleDrawer("list");
   else if (ctrl && k === "o") toggleDrawer("overview");
+  else if (ctrl && k === "n") { S.layer = "form"; S.form = "newChannel"; }
   else if (ctrl && k === "j") { S.scrollTarget = 0; S.newBelow = 0; }
   else if (ctrl && k === "f") { S.layer = "find"; S.findQuery = ""; }
   else if (k === "F2") S.view = S.view === "yours" ? "all" : "yours";
@@ -1267,6 +1384,9 @@ function renderControls() {
   button(groups.scenes, "Gallery", !!S.gallery, () => { S.gallery = S.gallery === true ? "empty" : S.gallery ? false : true; S.scroll = S.scrollTarget = 0; });
   button(groups.scenes, "History", !!S.history, () => { S.history = S.history === "loading" ? "failed" : S.history ? null : "loading"; });
   button(groups.scenes, "Stats", S.hud, () => { S.hud = !S.hud; });
+  button(groups.scenes, "Agent actions", S.focus === "overview", () => { if (S.focus === "overview") { S.focus = "composer"; S.overMenu = false; } else { S.focus = "overview"; S.overCursor = "ada"; S.overMenu = true; if (!layout().over) toggleDrawer("overview"); } });
+  button(groups.scenes, "Forms", S.layer === "form", () => { const order = ["newChannel", "editChannel", "addAgent", "editAgent"]; const i = S.layer === "form" ? order.indexOf(S.form) + 1 : 0; if (i >= order.length) S.layer = null; else { S.layer = "form"; S.form = order[i]; } });
+  button(groups.scenes, "Delete?", S.layer === "confirm", () => { const order = ["removeAgent", "deleteChannel", "deleteRoutine"]; const i = S.layer === "confirm" ? order.indexOf(S.confirm) + 1 : 0; if (i >= order.length) S.layer = null; else { S.layer = "confirm"; S.confirm = order[i]; } });
 }
 window.addEventListener("resize", () => fit());
 

@@ -360,7 +360,7 @@ Statuses keep the case the agents wrote them in, and they shimmer. A compact tra
 
 A rule separates the sections. The empty states are the web's: "No tasks yet.", "No artifacts shared yet." and "No routines scheduled yet."
 
-⌃O gives the overview the keyboard, and where it's docked, a second ⌃O hides it, as ⌃B does the list. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Every one of them does something on Enter. An agent starts a message to them, a parent task folds or unfolds, an artifact opens in the reader, and a routine offers Run and Delete. The status bar reads `↑↓ move` `⏎ open` `⌃O hide` `⎋ back` where it's docked, and ends with `⎋ close` in a drawer.
+⌃O gives the overview the keyboard, and where it's docked, a second ⌃O hides it, as ⌃B does the list. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads `↑↓ move`, then `⏎` with what Enter does there, `⌃O hide` and `⎋ back` where it's docked, and ends with `⎋ close` in a drawer.
 
 ## The reader and the keys
 
@@ -378,12 +378,41 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 | --- | --- |
 | The panel | 72 columns, or the width less 4, centered, with its top at 14% of the height. It sits on the raise with a rounded rule border, and everything under it dims to 45%. |
 | The field | `›` in the accent, then the query, or "Channels, actions, artifacts, agents and tasks" in the secondary ink |
-| The list | Groups for Channels, Actions, Artifacts, Agents and Tasks, under headings in bold secondary ink. Each row has its tile or glyph, its title and, at its end, its detail: a channel's attention and server, an action's key, an artifact's kind and author, an agent's status. |
+| The list | Groups for Channels, Actions, Artifacts, Agents and Tasks, under headings in bold secondary ink. Each row has its tile or glyph, its title and, at its end, its detail: a channel's attention and server, an action's key, an artifact's kind and author, an agent's status. Actions use the Mac's command words, as in "New Channel…", "Find…", "Jump to Input Needed" and "Your Messages". |
 | The selection | The selection's fill with the accent bar, starting on the first row |
 | Matching | Letters match in order, and the matched letters draw bold. With no match, a centered "No matches". |
 | The footer | `↑↓ choose`, `⏎ open` and `⎋ close` |
 
 With nothing typed, the palette lists recent channels first, the ones that need you leading, then the actions. So ⌃K then Enter takes you to the channel that needs you most.
+
+## Managing channels
+
+![Managing channels four ways. New Channel over a dimmed 140-column frame in dark: Server, Name with "Pricing page" typed and the accent bar beside it, Purpose showing its prompt in a three-line well, then Lead model, Reasoning and Context with their choices, and "⏎ create ⇥ next ⎋ cancel". Add Agent at 96 columns in Terminal.app's light theme, with "Iris" typed and "Another agent is already mentioned as @iris." in red under it, so "⏎ add" is dimmed. The overview at 140 columns with Ada's row selected and her actions open under it: Reply to Ada, Edit Agent… and Remove Agent… in red. At 58 columns, "Remove Ada?" with the Mac's consequence and "⏎ remove" in red.](manage.png)
+
+**Forms.** New Channel (⌃N, or `+ New channel`), Edit Channel, Add Agent (`+ Add an agent`) and Edit Agent are one form, in the Mac's words. It's a panel 68 columns wide at most, centered on the raise with a rounded rule border over a frame dimmed to 45%, as the palette is. It opens with a bold title, the channel's or agent's tile before it when editing, and the Mac's subtitle in the secondary ink, as in "The lead starts right away and adds specialists as needed." Each field's label sits in the secondary ink in a column as wide as the longest label, and the field beside it is a well of the canvas's color.
+
+| Field | Is |
+| --- | --- |
+| Text | One line, with the Mac's prompt in the secondary ink while it's empty, as "Required" for a name |
+| Long text | Purpose and Role: 3 lines, growing to 6 and then scrolling, with the Mac's prompt. ⇧⏎ adds a line. |
+| Choice | Server, Lead model, Model, Reasoning and Context, with `▾` at the well's end. ← and → step through the choices, and Space opens them in a menu that typing narrows. |
+| Read-only | Working directory, in ink two columns after its label, outside the labels' column |
+
+The field you're on has its label in ink, the accent bar at the panel's edge, and the cursor. ⇥ and ⇧⇥ move between fields. Under a field, ToyBoxKit's violation reads in red after `!`, as in "Another agent is already mentioned as @iris." Otherwise its help reads in the secondary ink, as in "Mentioned as @ada. Names are unique in this channel." and "Model changes apply the next time Ada works. Its history is kept."
+
+The footer holds `⏎ create`, `⏎ add` or `⏎ save`, then the field's own keys, then `⎋ cancel`. Enter sends the form from any field. Its key dims while the form can't be sent: with an empty name, no model, a violation, or an edit that changes nothing. While it sends, the key becomes a spinner and "Creating…", "Adding…" or "Saving…", and the fields hold still. A failure keeps everything you typed, says why in red above the footer, and puts the cursor back where it was. While the channel is disconnected, "Your edits are kept. Save them when the channel connects." sits above the footer in the secondary ink. New Channel shows Server only when there's more than one, and opens the channel it makes.
+
+**Asking first.** Remove Agent…, Delete Channel… and Delete Routine… ask in a panel 58 columns wide at most: the Mac's question in bold, as "Remove Ada?", its consequence in the secondary ink, then `⏎ remove` or `⏎ delete` with the word in bold red, and `⎋ cancel`. While it sends, the key becomes a spinner and "Removing…" or "Deleting…". If it fails, the title becomes "Couldn't Remove Agent", and the footer offers only `⎋ close`. As on the Mac, removing an artifact and pinning or archiving a channel happen without asking.
+
+**Actions.** A row in the overview with one thing to do does it on Enter. The lead starts a reply, a parent task folds or unfolds, the purpose opens Edit Channel, the preview's address opens in the browser, and `+ Add an agent` opens Add Agent. A row with more opens its actions in the transcript's menu, under the row, and each action's key works without the menu too:
+
+| Row | Actions |
+| --- | --- |
+| An agent | Reply to Ada `r`, Edit Agent… `e`, and Remove Agent… `d` in red |
+| An artifact | Open Artifact `o`, Copy Link `c`, and Remove from Channel `d` in red |
+| A routine | Run Now `r`, and Delete Routine… `d` in red |
+
+The channel's own actions are in the palette, in the Mac's words: Edit Channel…, Pin Channel or Unpin Channel, Archive Channel or Unarchive Channel, and Delete Channel…. An action that ends in `…` opens a form or asks first.
 
 ## Motion
 
