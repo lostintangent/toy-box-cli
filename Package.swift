@@ -1,8 +1,8 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-// toy takes the Apple apps' channel core as any client would, through toy-box-apple's library products alone, and
-// follows its main branch.
+// toy takes the Apple apps' channel core as any client would, through toy-box-apple's library products alone, from
+// its main branch at the revision Package.resolved records.
 let package = Package(
     name: "toy",
     platforms: [.macOS("27.0")],

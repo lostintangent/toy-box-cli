@@ -48,6 +48,12 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: command -v tmux || brew install tmux
+      - name: Resolve the toy-box-apple it builds with
+        id: core
+        run: |
+          swift package resolve --force-resolved-versions
+          revision=$(jq -r '.pins[] | select(.identity == "toy-box-apple") | .state.revision' Package.resolved)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
       - name: Build and test
         run: |
           swift build
@@ -124,6 +130,7 @@ jobs:
           if-no-files-found: error
     outputs:
       notarized: ${{ steps.identity.outputs.identity != '-' }}
+      core: ${{ steps.core.outputs.revision }}
 
   publish:
     name: Publish
@@ -137,16 +144,17 @@ jobs:
         with:
           name: toy-${{ github.run_id }}
       # The notes start with how to install toy, then what's new, which is the tag's message after its first line, then
-      # the comparison with the release before it. The install script takes the newest release, so a prerelease's notes
-      # name its tag.
+      # the toy-box-apple revision it's built with, and the comparison with the release before it. The install script
+      # takes the newest release, so a prerelease's notes name its tag, and its toy update waits for the next release.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           NOTARIZED: ${{ needs.binary.outputs.notarized }}
+          CORE: ${{ needs.binary.outputs.core }}
         run: |
-          pinned=""
-          if [[ "$TAG" == *-* ]]; then pinned="TOY_VERSION=$TAG "; fi
+          pinned="" updates="keeps it up to date"
+          if [[ "$TAG" == *-* ]]; then pinned="TOY_VERSION=$TAG " updates="takes it to the next release"; fi
           # An annotated tag's message, which a lightweight tag doesn't have.
           tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" -q 'select(.object.type == "tag") | .object.sha')
           news=""
@@ -159,7 +167,7 @@ jobs:
             echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/install.sh | ${pinned}sh"
             echo '```'
             echo
-            echo "It puts \`toy\` in \`~/.local/bin\`, and \`toy update\` keeps it up to date."
+            echo "It puts \`toy\` in \`~/.local/bin\`, and \`toy update\` $updates."
             if [[ "$NOTARIZED" != true ]]; then
               echo
               echo "This build isn't notarized, so macOS won't open a copy downloaded in a browser. A terminal's download opens."
@@ -169,6 +177,8 @@ jobs:
               echo "## What's new"
               echo "$news"
             fi
+            echo
+            echo "Built with toy-box-apple at [${CORE:0:7}](https://github.com/lostintangent/toy-box-apple/commit/$CORE)."
           } > notes.md
           options=()
           if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi

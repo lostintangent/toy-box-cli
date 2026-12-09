@@ -1,6 +1,7 @@
 name: CI
 
-# toy follows toy-box-apple's main branch, so a daily run also catches a change there that breaks it.
+# toy builds the toy-box-apple revision that Package.resolved records, which a push can't change without changing the
+# file. The daily run builds toy-box-apple's newest main instead, to catch a change there that breaks toy before a bump.
 on:
   push:
     branches: [main]
@@ -39,8 +40,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Show the toy-box-apple it builds with
-        run: swift package resolve && swift package show-dependencies
+      - name: Resolve the toy-box-apple it builds with
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            swift package update
+          else
+            swift package resolve --force-resolved-versions
+          fi
+          swift package show-dependencies
       # The workflow tests run toy against toy-box-apple's demo server, which runs on bun.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

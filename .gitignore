@@ -1,6 +1,4 @@
 .build/
 .swiftpm/
 .DS_Store
-# toy follows toy-box-apple's main branch, so each fresh build resolves it again.
-Package.resolved
 /Packages/

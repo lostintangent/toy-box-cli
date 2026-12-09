@@ -1,0 +1,33 @@
+{
+  "originHash" : "8454e0188725ace0b10585ef96f58d13a0232b876bfe0a28b730bf8dc9d5193a",
+  "pins" : [
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "eef1a539a373c1f1a320624b1130fc5de7b2e100",
+        "version" : "2.10.0"
+      }
+    },
+    {
+      "identity" : "thrush",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/lostintangent/thrush",
+      "state" : {
+        "revision" : "5f3d37e6736b004b0eb40e4e2dd0523341aa9103",
+        "version" : "0.14.1"
+      }
+    },
+    {
+      "identity" : "toy-box-apple",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/lostintangent/toy-box-apple",
+      "state" : {
+        "branch" : "main",
+        "revision" : "60eae5eff9d5ce622aed67d79784e9e8ce106f12"
+      }
+    }
+  ],
+  "version" : 3
+}
