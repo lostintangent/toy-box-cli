@@ -43,7 +43,8 @@ fi
 if $build; then
     scripts/build.sh
     for name in ${benchmarks[@]+"${benchmarks[@]}"}; do
-        swift build -c release --scratch-path "$scratch" --product "$name"
+        # The flags scripts/build.sh builds toy with, so the benchmarks share its build.
+        swift build -c release --scratch-path "$scratch" -Xswiftc -cross-module-optimization --product "$name"
     done
 fi
 $run || exit 0

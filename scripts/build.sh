@@ -85,7 +85,11 @@ fi
 if find "${sources[@]}" -type l -print | grep .; then fail "A file is linked in from outside toy."; fi
 if [[ "${1:-}" == --checks ]]; then echo "Starling and toy reach only what they should."; exit 0; fi
 
-build=(swift build -c release --scratch-path "$scratch" --product toy)
+# Cross-module optimization lets the compiler inline and specialize across modules, toy-box-apple's included. ToyBench
+# measured it as a quarter less CPU to stream a long channel and a fifth less for a key, for a binary 0.5 MB larger.
+# Link-time optimization and unchecked exclusivity measured no better, so they stay off. bench.sh builds the benchmarks
+# with these flags too, so the two share one build.
+build=(swift build -c release --scratch-path "$scratch" -Xswiftc -cross-module-optimization --product toy)
 bin=$("${build[@]}" --show-bin-path)
 # The linker embeds files that SwiftPM doesn't watch, so a binary older than either is linked again.
 if [[ "$info" -nt "$bin/toy" || "$installer" -nt "$bin/toy" ]]; then rm -f "$bin/toy"; fi
