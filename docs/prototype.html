@@ -823,14 +823,11 @@ function drawPresence(g, L, T, x, y, w, compact) {
   for (const [id] of working) x = g.text(x, y, spinner(), { fg: T.mark(AGENTS[id].fill) });
   x += 1;
   x = shimmer(g, x, y, whoIsWorking(working.map(([id]) => AGENTS[id].name)), T.secondary, T.fg, end - x);
-  if (compact) return;
-  for (const [, s] of working) {
-    if (!s.text) continue;
-    if (end - x < 14) break;
-    x = g.text(x, y, " · ", { fg: T.secondary }); x = g.text(x, y, clip(s.text, Math.min(40, end - x)), { fg: T.secondary });
-  }
+  const text = working.length === 1 && working[0][1].text;
+  if (compact || !text || end - x < 14) return;
+  x = g.text(x, y, " · ", { fg: T.secondary }); g.text(x, y, clip(text, end - x), { fg: T.secondary });
 }
-// Who's working, once, in the iPhone app's words. Only statuses an agent wrote follow it.
+// Who's working, once, in the iPhone app's words. One agent's own status follows it.
 function whoIsWorking(names) {
   if (names.length === 1) return `${names[0]} is working`;
   if (names.length === 2) return `${names[0]} and ${names[1]} are working`;

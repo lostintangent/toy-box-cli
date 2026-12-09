@@ -345,9 +345,9 @@ Presence takes the row above the composer:
 
 - First, a spinner for each working agent, in their color, all turning in step.
 - Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the spinners do. This phrase shimmers.
-- Then each status a working agent wrote, after a `·`, in the same order, until the row runs out: `Ada and Iris are working · Wiring the waitlist form · Testing signup on an iPhone`. An agent that hasn't written one adds nothing, so the row never says "Working" again.
+- With one agent working, the status they wrote follows after a `·`: `Ada is working · Wiring the waitlist form`. With more, or with no status of their own, the phrase stands alone, so the row never says "Working" twice. The overview says what each one is doing.
 
-Statuses keep the case the agents wrote them in, and stay still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
+A status keeps the case its agent wrote it in, and stays still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
 
 ## The overview
 
