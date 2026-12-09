@@ -458,7 +458,7 @@ const KEYS = {
   list: [["↑↓", "move"], ["⏎", "open"], ["/", "filter"], ["⌃N", "new"], ["⎋", "close"]],
   overview: [["↑↓", "move"], ["⏎", "actions"], ["⌃O", "hide"], ["⎋", "back"]],
   overviewDrawer: [["↑↓", "move"], ["⏎", "actions"], ["⎋", "close"]],
-  viewer: [["←→", "pictures"], ["o", "open"], ["⎋", "back"]],
+  viewer: [["←→", "pictures"], ["o", "open"], ["⎋", "close"]],
 };
 function drawStatusBar(g, L, T) {
   const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
@@ -984,29 +984,29 @@ function drawReader(g, L, T) {
 }
 
 // ─── The viewer ───
-// A picture takes the transcript's place, as the Mac's viewer takes its detail column: the Mac's header, then the
-// picture as large as fits, never past its own pixels where it draws as an image, centered, with its caption.
+// A picture opens over everything above the status bar, which dims as under the palette. It sits on a raised panel
+// with the Mac's header, as large as fits, never past its own pixels where it draws as an image, centered, over its name.
 const VIEWED = {
-  one: { from: "pixel", at: "Today at 8:25 PM", pictures: [{ name: "hero-directions.png", size: "412 KB", px: [1440, 640], u0: 0, u1: 1 }] },
-  several: { from: "ada", at: "Today at 9:40 AM", pictures: [{ name: "signup-empty.png", size: "88 KB", px: [720, 640], u0: 0, u1: 0.5 }, { name: "signup-done.png", size: "91 KB", px: [720, 640], u0: 0.5, u1: 1 }] },
+  one: { from: "pixel", at: "Today at 8:25 PM", pictures: [{ name: "hero-directions.png", px: [1440, 640], u0: 0, u1: 1 }] },
+  several: { from: "ada", at: "Today at 9:40 AM", pictures: [{ name: "signup-empty.png", px: [720, 640], u0: 0, u1: 0.5 }, { name: "signup-done.png", px: [720, 640], u0: 0.5, u1: 1 }] },
 };
 function drawViewer(g, L, T) {
-  const x0 = L.main.x, W = L.main.w, top = L.top, bottom = L.bottom;
-  for (let y = top; y < bottom; y++) for (let x = x0; x < x0 + W; x++) { const c = g.at(x, y); if (c) { c.bg = undefined; c.ch = " "; c.fg = undefined; } }
+  g.dim(0, 0, L.cols, L.rows - 1, T);
+  const R = T.raise, x = 2, y = 1, w = L.cols - 4, h = L.rows - 3;
+  g.fill(x, y, w, h, R); g.box(x, y, w, h, { fg: T.rule, bg: R });
   const v = VIEWED[S.viewed || "one"], i = Math.min(S.viewerIndex || 0, v.pictures.length - 1), pic = v.pictures[i];
-  const px = L.compact ? 1 : 2, y = top + 1;
-  let x = g.text(x0 + px, y, AGENTS[v.from].name, { fg: T.fg, b: true }) + 2;
-  g.text(x, y, v.at + (v.pictures.length > 1 ? ` · ${i + 1} of ${v.pictures.length}` : ""), { fg: T.secondary });
-  const back = [["⎋", { fg: T.fg, b: true }], [" back", { fg: T.secondary }]]; g.segs(x0 + W - px - segLen(back), y, back);
-  g.hline(x0, y + 1, W, { fg: T.rule });
+  let hx = g.text(x + 2, y + 1, AGENTS[v.from].name, { fg: T.fg, bg: R, b: true }) + 2;
+  g.text(hx, y + 1, v.at + (v.pictures.length > 1 ? ` · ${i + 1} of ${v.pictures.length}` : ""), { fg: T.secondary, bg: R });
+  const close = [["⎋", { fg: T.fg, bg: R, b: true }], [" close", { fg: T.secondary, bg: R }]]; g.segs(x + w - 2 - segLen(close), y + 1, close);
+  g.hline(x + 1, y + 2, w - 2, { fg: T.rule, bg: R });
   // The space under the rule, less two columns a side, a row above, and the caption's row and one more below.
-  const ax = x0 + px, aw = W - px * 2, ay = y + 3, ah = bottom - 2 - ay;
+  const ax = x + 3, aw = w - 6, ay = y + 4, ah = y + h - 3 - ay;
   const own = [pic.px[0] / (cellW * dpr), pic.px[1] / (cellH * dpr)];
   let k = Math.min(aw / own[0], ah / own[1]); if (graphicsProtocol()) k = Math.min(k, 1);
   const cols = Math.max(1, Math.floor(own[0] * k)), rows = Math.max(1, Math.floor(own[1] * k));
   const cx = ax + Math.floor((aw - cols) / 2), cy = ay + Math.floor((ah - rows) / 2);
   for (let r = 0; r < rows; r++) drawImage(g, cx, cy + r, { row: r, rows, cols, u0: pic.u0, u1: pic.u1 }, T);
-  g.text(cx, cy + rows, clip(pic.name, aw), { fg: T.secondary });
+  g.text(cx, cy + rows, clip(pic.name, aw), { fg: T.secondary, bg: R });
 }
 
 // ─── The palette ───
@@ -1246,7 +1246,7 @@ function build(L, T) {
   const g = new Grid(L.cols, L.rows);
   if (L.list?.docked) drawChannelList(g, L, T);
   if (S.layer === "sheet") { drawSheet(g, L, T); present(g, T); return g; }
-  if (S.layer === "reader") drawReader(g, L, T); else if (S.layer === "viewer") drawViewer(g, L, T); else drawTranscript(g, L, T);
+  if (S.layer === "reader") drawReader(g, L, T); else drawTranscript(g, L, T);
   if (L.over?.docked) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   if (S.layer === "find") drawFind(g, L, T);
   const drawerList = L.list && !L.list.docked, drawerOver = L.over && !L.over.docked;
@@ -1257,6 +1257,7 @@ function build(L, T) {
     if (drawerList) drawChannelList(g, L, T); if (drawerOver) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   }
   drawTopBar(g, L, T); drawStatusBar(g, L, T);
+  if (S.layer === "viewer") drawViewer(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
   if (S.layer === "help") drawHelp(g, L, T);
   if (S.layer === "form") drawForm(g, L, T);

@@ -409,17 +409,19 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 
 ### The viewer
 
-![The viewer at 140 columns. In Ghostty's dark theme, Pixel's hero-directions.png large in the transcript's place, under a header reading "Pixel", "Today at 8:25 PM" and "⎋ back", with its name under it and "o open" and "⎋ back" in the status bar. In Terminal.app's light theme, the second of Ada's two pictures as half blocks filling the space, its header ending "2 of 2", and "←→ pictures" leading the status bar's keys.](viewer.png)
+![The viewer at 140 columns. In Ghostty's dark theme, Pixel's hero-directions.png large on a raised panel over the dimmed frame, under a header reading "Pixel", "Today at 8:25 PM" and "⎋ close", with its name under it and "o open" and "⎋ close" in the status bar. In Terminal.app's light theme, the second of Ada's two pictures as half blocks filling the panel, its header ending "2 of 2", and "←→ pictures" leading the status bar's keys.](viewer.png)
 
-**The viewer** takes the transcript's place to show a picture large, as the Mac's viewer takes its detail column. A click on a picture opens it, and so does `v` on a message with pictures.
+**The viewer** shows a picture as large as the terminal allows, over everything above the status bar, which dims as it does under the palette. A click on a picture opens it, and so does `v` on a message with pictures.
 
 | Part | Is |
 | --- | --- |
-| The header | The Mac's toolbar in a row: the sender's name in bold, then when it was sent and, with several pictures, which one, in the secondary ink, as in "Today at 9:40 AM · 2 of 2". `⎋ back` sits at its end, and a rule runs under it, as under the reader's. |
+| The panel | On the raise with a rounded rule border, two columns in from each side, a row below the top and a row above the status bar, so the dimmed frame rings it. A click outside it closes it. |
+| The header | The Mac's toolbar in a row: the sender's name in bold, then when it was sent and, with several pictures, which one, in the secondary ink, as in "Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. |
 | The picture | Centered in the space under the rule, less two columns a side, a row above and two below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
 | The caption | Its name under it in the secondary ink, as its caption reads in the transcript |
 | Moving | ← and → move between the message's pictures, stopping at the first and the last |
-| Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, returns to the same place in the transcript. The status bar reads `←→ pictures` when there are several, then `o open` and `⎋ back`. |
+| Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, closes it, back where you were. The status bar stays bright and reads `←→ pictures` when there are several, then `o open` and `⎋ close`. |
+| Motion | The frame dims over 120 ms, as under the palette, and the panel appears at once. With reduced motion, both at once. |
 | Loading | A picture that takes longer than 300 ms shows a spinner and its name where it will go |
 
 With 16 colors or none there are no pictures to view, so `v` isn't offered, and a click on a picture's caption opens it in Preview, as `o` does.
@@ -479,7 +481,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel�
 | **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
 | **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
-| **The palette, a menu, the keys** | Everything under it dims | 120 ms | At once |
+| **The palette, a menu, the keys, the viewer** | Everything under it dims | 120 ms | At once |
 | **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
 | **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
 | **Answering a request** | The chosen chip takes the selection's fill. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The top bar's count ticks down. | 120 ms, then 300 ms | All at once |
