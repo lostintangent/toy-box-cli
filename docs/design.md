@@ -182,7 +182,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `✓` `◐` `!` `○` | A task that's done, in progress, blocked or pending | Finished, secondary, error, secondary |
 | `▤` | An artifact or a file | Link, or secondary |
 | `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
-| `▸` | Collapsed | Secondary |
+| `▸` `▾` | Collapsed, or open | Secondary |
 | `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
 | `⍒` | A pinned channel, where avatars aren't images. Where they are, it's [the pin](#the-pin). | Secondary |
 | `→` | Who a message is to | Secondary |
@@ -433,7 +433,7 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 
 **Team members, the Task list, Artifacts and Routines collapse to their headings,** as the Mac's sections do.
 
-- **The heading's mark** sits at its end, after the count and the Task list's diff, as the Mac puts its chevron there, so the title never moves. While a section is collapsed it's `▸` in the secondary ink. While it's open, `▾` shows only while the cursor is on the heading, as the Mac's chevron shows on hover, so an open overview stays as quiet as it is today.
+- **The heading's mark** sits at its end, after the count and the Task list's diff, as the Mac puts its chevron there, so the title never moves. It's `▾` in the secondary ink while the section is open and `▸` while it's collapsed, and it's always there, as the web's chevron is, since a terminal has no hover to reveal it and a mouse user needs to see that a heading collapses.
 - **A collapsed section** keeps its heading line whole: its title, its count, as `5` or `1/5`, and the Task list's diff. Everything under it goes, and the next section's rule follows after the usual blank row.
 - **Each heading is a row that does something,** so `j` and `k` stop on it, Enter collapses or opens it, and the status bar reads `⏎ hide` or `⏎ show` there, the Mac's Hide and Show. A click anywhere on its line does the same and leaves the cursor on it, as a click on any row does.
 - **The rows inside a collapsed section** aren't stops, so `j` and `k` pass over them. Whatever shows you a row inside one opens its section first: choosing an agent or a task in the palette, and the tray's Tasks.

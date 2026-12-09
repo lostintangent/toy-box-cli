@@ -584,15 +584,14 @@ function drawOverview(g, L, T) {
   for (const l of purpose.slice(0, 3)) g.segs(x, y++, l);
   y++; g.text(x, y++, "/Users/ada/Developer/launch", { fg: T.secondary, bg: P });
   g.text(x, y, "localhost:5173", { fg: T.link, bg: P, u: true }); g.text(x + 15, y, "preview", { fg: T.secondary, bg: P }); y += 2;
-  // A section's heading collapses it, with ▸ at its end while it's collapsed, and ▾ while the cursor is on an open one.
+  // A section's heading collapses it, with ▾ at its end while it's open and ▸ while it's collapsed.
   const collapsed = S.collapsed || [];
   const section = (title, count, right) => { g.hline(ox + 1, y, o.w - 1, { fg: T.rule, bg: P }); y += 2;
     const closed = collapsed.includes(title), sel = S.focus === "overview" && S.overCursor === title, bg = sel ? T.selection : P;
     if (sel) { g.fill(ox + 1, y, o.w - 1, 1, bg); g.put(ox + 1, y, "▌", { fg: T.accent, bg }); }
     const ex = g.text(x, y, title, { fg: T.fg, bg, b: true }); g.text(ex + 2, y, count, { fg: T.secondary, bg });
-    const mark = closed ? "▸" : sel ? "▾" : null;
-    if (mark) g.text(x + w - 1, y, mark, { fg: T.secondary, bg });
-    if (right) g.segs(x + w - segLen(right) - (mark ? 2 : 0), y, right.map(([t, st]) => [t, { ...st, bg }]));
+    g.text(x + w - 1, y, closed ? "▸" : "▾", { fg: T.secondary, bg });
+    if (right) g.segs(x + w - segLen(right) - 2, y, right.map(([t, st]) => [t, { ...st, bg }]));
     y += 2; return !closed; };
   const teamOpen = section("Team members", "5");
   overMenuAt = null;
