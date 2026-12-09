@@ -4,8 +4,8 @@ import ToyBoxClient
 import ToyBoxKit
 import TranscriptKit
 
-/// A message's Markdown, parsed into blocks by TranscriptKit as the Apple apps parse it and drawn by Starling: bold,
-/// italic, code on the raise, links underlined in the link blue, and an @mention bold in its agent's color.
+/// A message's Markdown, parsed into blocks by TranscriptKit as the Apple apps parse it: bold, italic, code on the
+/// raise, links underlined in the link blue, and an @mention bold in its agent's color.
 enum MessageText {
     /// How Find marks what it looks for in a message.
     struct Highlight: Equatable {
@@ -16,20 +16,7 @@ enum MessageText {
     }
 
     static func markdown(_ source: String, agents: [ChannelAgent], theme: Theme, highlight: Highlight? = nil) -> Markdown {
-        let blocks = MarkdownBlock.parse(source).map { block -> Markdown.Block in
-            let inline = { (text: String) in Self.inline(text, agents: agents, theme: theme, highlight: highlight) }
-            return switch block.kind {
-            case .paragraph(let text): .paragraph(inline(text))
-            case .heading(let level, let text): .heading(level: level, inline(text))
-            case .listItem(let marker, let text, let depth): .listItem(marker: marker, inline(text), depth: depth)
-            case .quote(let text): .quote(inline(text))
-            case .code(let language, let code): .code(language: language, code)
-            case .table(let rows): .table(rows.map { $0.map(inline) })
-            case .rule: .rule
-            }
-        }
-        return Markdown(blocks, style: MarkdownStyle(secondary: theme.secondary, rule: theme.rule, raise: theme.raise,
-                                                     string: theme.finished))
+        Markdown(blocks: MarkdownBlock.parse(source), agents: agents, theme: theme, highlight: highlight)
     }
 
     /// One block's text with its inline styles, and Find's matches in it marked.

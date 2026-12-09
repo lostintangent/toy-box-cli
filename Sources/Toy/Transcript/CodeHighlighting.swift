@@ -1,23 +1,18 @@
+import Starling
+
 /// Light highlighting for code blocks, as the design asks: keywords in bold, strings in the string color, and comments
 /// in the secondary ink. It reads one character at a time with the keywords and comment marks of the language a block
 /// names, or of the common languages when it names none it knows.
-@MainActor
 enum CodeHighlighting {
-    static func text(_ code: String, language: String, style: MarkdownStyle) -> Text {
+    static func text(_ code: String, language: String, theme: Theme) -> Text {
         let grammar = Grammar(language)
-        var runs: [Text.Run] = []
-        func add(_ text: Substring, _ emphasis: Emphasis = Emphasis()) {
-            guard !text.isEmpty else { return }
-            if let last = runs.last, last.emphasis == emphasis {
-                runs[runs.count - 1].string += text
-            } else {
-                runs.append(Text.Run(string: String(text), emphasis: emphasis))
-            }
+        var text = Text("")
+        func add(_ piece: Substring, _ style: (Text) -> Text = { $0 }) {
+            guard !piece.isEmpty else { return }
+            text = text + style(Text(piece))
         }
-        let comment = Emphasis(foreground: style.secondary)
-        let string = Emphasis(foreground: style.string)
-        var keyword = Emphasis()
-        keyword.fill(.bold, true)
+        let comment = { (text: Text) in text.foregroundStyle(theme.secondary) }
+        let string = { (text: Text) in text.foregroundStyle(theme.finished) }
         var index = code.startIndex
         while index < code.endIndex {
             let rest = code[index...]
@@ -44,7 +39,7 @@ enum CodeHighlighting {
             } else if let first = rest.first, first.isLetter || first == "_" {
                 let end = rest.firstIndex { !($0.isLetter || $0.isNumber || $0 == "_") } ?? code.endIndex
                 let word = code[index..<end]
-                add(word, grammar.keywords.contains(String(word)) ? keyword : Emphasis())
+                add(word) { grammar.keywords.contains(grammar.ignoresCase ? word.lowercased() : String(word)) ? $0.bold() : $0 }
                 index = end
             } else {
                 let end = rest.dropFirst().firstIndex { $0.isLetter || $0 == "_" || grammar.quotes.contains($0)
@@ -53,8 +48,6 @@ enum CodeHighlighting {
                 index = end
             }
         }
-        var text = Text("")
-        text.runs = runs.isEmpty ? [Text.Run(string: "")] : runs
         return text
     }
 
@@ -64,6 +57,8 @@ enum CodeHighlighting {
         var lineComments: [String]
         var blockComments: Bool
         var quotes: Set<Character>
+        /// Whether a keyword counts in any case, as SQL's do.
+        var ignoresCase = false
 
         init(_ language: String) {
             switch language.lowercased() {
@@ -85,9 +80,9 @@ enum CodeHighlighting {
                 self.init(["true", "false", "null"], lineComments: ["#"], blockComments: false, quotes: ["\"", "'"])
             case "sql":
                 self.init(Self.sql, lineComments: ["--"], blockComments: true, quotes: ["'"])
+                ignoresCase = true
             default:
-                self.init(Self.swift.union(Self.javascript).union(Self.python), lineComments: ["//"],
-                          blockComments: true, quotes: ["\"", "'"])
+                self.init(Self.common, lineComments: ["//"], blockComments: true, quotes: ["\"", "'"])
             }
         }
 
@@ -98,6 +93,8 @@ enum CodeHighlighting {
             self.quotes = quotes
         }
 
+        /// The common languages' keywords, for a block that names no language highlighting knows.
+        static let common = swift.union(javascript).union(python)
         static let swift: Set<String> = [
             "actor", "as", "async", "await", "break", "case", "catch", "class", "continue", "default", "defer", "do",
             "else", "enum", "extension", "false", "for", "func", "guard", "if", "import", "in", "init", "inout", "is",
@@ -132,8 +129,6 @@ enum CodeHighlighting {
         static let sql: Set<String> = [
             "select", "from", "where", "insert", "into", "values", "update", "set", "delete", "create", "table",
             "join", "left", "right", "inner", "on", "group", "by", "order", "limit", "and", "or", "not", "null",
-            "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE", "CREATE", "TABLE",
-            "JOIN", "LEFT", "RIGHT", "INNER", "ON", "GROUP", "BY", "ORDER", "LIMIT", "AND", "OR", "NOT", "NULL",
         ]
     }
 }
