@@ -25,6 +25,7 @@ extension ToyApp {
             // made, and its probe's round trip to the terminal happens behind that work.
             try await ToyApp.run(environment: environment, reduceMotion: reduceMotion,
                                  opensEarly: address == nil && ChannelServers.saved(in: defaults) != nil) {
+                let thisMac = environment["TOY_THIS_MAC"] ?? Self.thisMac
                 let app = try ToyApp(address: address ?? (triesThisMac ? thisMac : nil), defaults: defaults, saves: true,
                                      outbox: outbox, drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory))
                 do { try await app.connect() } catch where triesThisMac { throw NotStarted(errorDescription: noServer) }
@@ -89,7 +90,8 @@ extension ToyApp {
         return lines.joined(separator: "\n")
     }
 
-    /// Toy Box on this Mac, which `toy` tries when it has no server saved.
+    /// Toy Box on this Mac, which `toy` tries when it has no server saved. `TOY_THIS_MAC` names another address in its
+    /// place, so a test proves the first run against a demo server and never reaches yours.
     static let thisMac = "http://localhost:3100"
 
     private static let noServer = "toy has no server yet. Connect to one with toy <address>, such as toy \(thisMac)."
