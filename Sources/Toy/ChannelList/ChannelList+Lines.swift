@@ -121,30 +121,35 @@ extension ChannelList {
         var body: some View {
             let bar = Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)
             let surface = isOpen ? theme.selection : theme.panel
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
+            // The channel's avatar heads both lines, its name's and its detail's.
+            HStack(alignment: .top, spacing: 0) {
+                VStack(spacing: 0) {
                     Text("\(bar) ")
-                    Tile(row.channel)
-                    Text(" ")
-                    Text(row.channel.name).bold([.waiting, .unread].contains(row.attention)).lineLimit(1)
-                        .truncationMode(.tail)
-                    Spacer(minLength: 1)
-                    Text(time).foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
-                    Text(" ")
+                    Text("\(bar) ")
                 }
-                HStack(spacing: 0) {
-                    Text("\(bar)     ")
-                    Text(row.detail ?? "").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 1)
+                Tile(row.channel, rows: 2)
+                Text(" ")
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
-                        ForEach(row.working.prefix(3)) { agent in
-                            ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill, on: surface))
-                        }
+                        Text(row.channel.name).bold([.waiting, .unread].contains(row.attention)).lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 1)
+                        Text(time).foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
+                        Text(" ")
                     }
-                    .layoutPriority(1)
-                    Text(" ")
-                    row.attention.map { Glyphs.attention($0, theme: theme) } ?? Text(" ")
-                    Text(" ")
+                    HStack(spacing: 0) {
+                        Text(row.detail ?? "").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+                        Spacer(minLength: 1)
+                        HStack(spacing: 0) {
+                            ForEach(row.working.prefix(3)) { agent in
+                                ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill, on: surface))
+                            }
+                        }
+                        .layoutPriority(1)
+                        Text(" ")
+                        row.attention.map { Glyphs.attention($0, theme: theme) } ?? Text(" ")
+                        Text(" ")
+                    }
                 }
             }
             .background(surface)

@@ -61,5 +61,21 @@ struct ChannelListSnapshots {
         return Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground), background: Color(hex: background),
                             colorScheme: colorScheme)
     }
+}
 
+extension ChannelListSnapshots {
+    /// Where the terminal draws Unicode placeholders, channels and agents show their real avatars, as images in the
+    /// tiles' columns.
+    @Test func avatarsDrawAsImagesWherePlaceholdersDo() async throws {
+        let app = try await Studio.app()
+        let capabilities = Capabilities(kittyGraphics: true, colorDepth: .truecolor, foreground: Color(hex: 0xFFFFFF),
+                                        background: Color(hex: 0x282C34), colorScheme: .dark,
+                                        cellPixels: Size(columns: 8, rows: 17))
+        let images = TestHost(size: Size(columns: 140, rows: 30), capabilities: capabilities) { app.body }
+        let tiles = TestHost(size: Size(columns: 140, rows: 30), capabilities: Self.capabilities(.dark)) { app.body }
+        // A placeholder cell is U+10EEEE with diacritics after it, which a character holds as one.
+        #expect(images.screen.unicodeScalars.contains("\u{10EEEE}"))
+        #expect(!tiles.screen.unicodeScalars.contains("\u{10EEEE}"))
+        #expect(!images.screen.contains("▐L▌"))
+    }
 }

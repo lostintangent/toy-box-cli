@@ -179,7 +179,9 @@ private struct AgentEntry: View {
             HStack(alignment: .top, spacing: 0) {
                 if !context.isCompact {
                     if entry.startsRun {
-                        Tile(agent, theme: context.theme).frame(width: context.avatarColumn, alignment: .leading)
+                        // A request's wash starts on the row under its header, so its avatar heads one row.
+                        Tile(agent, theme: context.theme, rows: isWaiting ? 1 : 2)
+                            .frame(width: context.avatarColumn, alignment: .leading)
                     }
                     else { Text(" ").frame(width: context.avatarColumn) }
                 }
@@ -440,14 +442,23 @@ private struct EmptyChannel: View {
 
 extension Tile {
     /// An agent's tile: their initial on their avatar's fill, or on the Apple apps' cyan without one. A removed
-    /// agent's is `×` on the raise in the secondary ink.
-    init(_ agent: ChannelAgent, theme: Theme) {
+    /// agent's is `×` on the raise in the secondary ink. Their avatar is their mark in a circle of their fill, or
+    /// without one their initial in cyan on a circle of it at 15%, as the web draws it.
+    init(_ agent: ChannelAgent, theme: Theme, rows: Int = 1) {
+        let initial = Self.initial(of: agent.name)
         if agent.deleted == true {
-            self.init(initial: "×", fill: theme.raise, ink: theme.secondary)
+            self.init(initial: "×", fill: theme.raise, ink: theme.secondary,
+                      avatar: Avatar(shape: .circle, fill: theme.raise, letter: "×", ink: theme.secondary), rows: rows)
+        } else if let avatar = agent.avatar, let fill = Color(hex: avatar.color) {
+            let ink = Color(hex: avatar.resolvedInk) ?? .rgb(255, 255, 255)
+            self.init(initial: initial, fill: fill, ink: ink,
+                      avatar: Avatar(shape: .circle, fill: fill, mark: avatar.mark, ink: ink), rows: rows)
         } else {
-            self.init(initial: Self.initial(of: agent.name),
-                      fill: Color(hex: agent.avatar?.color) ?? Color(hex: Self.channelFill)!,
-                      ink: Color(hex: agent.avatar?.resolvedInk) ?? .rgb(255, 255, 255))
+            let cyan = Color(hex: Self.channelFill)!
+            let letter = Color(hex: theme.isDark ? "#67E8F9" : "#0E7490")!
+            self.init(initial: initial, fill: cyan, ink: .rgb(255, 255, 255),
+                      avatar: Avatar(shape: .circle, fill: cyan, fillOpacity: 0.15, letter: initial, ink: letter),
+                      rows: rows)
         }
     }
 }
