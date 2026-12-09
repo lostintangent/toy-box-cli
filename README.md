@@ -2,7 +2,7 @@
 
 # Toy Box CLI (`toy`)
 
-`toy` is a super fast TUI client for [Toy Box](https://github.com/lostintangent/toy-box) channels. It let’s you navigate all of your channels, read and respond to messages, view attachments and artifacts, and follow along with team progress. It’s meant to act a companion to the web and the [macOS and iOS apps](https://github.com/lostintangent/toy-box-apple), so you can enjoy the goodness of Toy Box from the comfort of your [favorite terminal](https://github.com/lostintangent/mutation) 🖥️
+`toy` is a super fast TUI client for [Toy Box](https://github.com/lostintangent/toy-box) channels. It lets you navigate all of your channels, read and respond to messages, view attachments and artifacts, and follow along with team progress. It’s meant to act as a companion to the web and the [macOS and iOS apps](https://github.com/lostintangent/toy-box-apple), so you can enjoy the goodness of Toy Box from the comfort of your [favorite terminal](https://github.com/lostintangent/mutation) 🖥️
 
 <p>
 <picture>
@@ -17,7 +17,7 @@
 
 > ℹ️ Currently, the `toy` CLI only works on macOS 27+, but I intend to port/migrate it to Linux/WSL2 once there’s enough interest in doing that.
 
-Simply run the following script in your terminal, which will install the latest release into ~/.local/bun`. 
+Simply run the following script in your terminal, which will install the latest release into `~/.local/bin`. 
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/lostintangent/toy-box-cli/main/scripts/install.sh | sh
