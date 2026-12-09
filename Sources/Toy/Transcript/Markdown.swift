@@ -53,12 +53,13 @@ struct Markdown: View, Equatable {
     static func inline(_ source: String, agents: [ChannelAgent], theme: Theme, highlight: Highlight?) -> Text {
         let parsed = MarkdownBlock.parsedInlineMarkdown(source)
         let handles = Dictionary(agents.map { ($0.handle, $0) }, uniquingKeysWith: { first, _ in first })
+        let mentions = parsed.mentions.compactMap { mention in handles[mention.handle].map { (mention.range, $0) } }
         let found = highlight.map { TranscriptFindPattern($0.query).ranges(in: String(parsed.characters)) } ?? []
         var text = Text("")
         var offset = 0
         for run in parsed.runs {
             let intent = run.inlinePresentationIntent ?? []
-            for piece in Self.mentions(in: String(parsed[run.range].characters), handles: handles) {
+            for piece in Self.pieces(of: run.range, in: parsed, mentions: mentions) {
                 for (segment, isFound) in Self.split(piece.text, at: offset, by: found) {
                     var part = Text(segment)
                     if intent.contains(.stronglyEmphasized) || piece.agent != nil { part = part.bold() }
@@ -67,7 +68,7 @@ struct Markdown: View, Equatable {
                     if intent.contains(.code) { part = part.background(theme.raise) }
                     if let url = run.link {
                         part = part.underline().foregroundStyle(theme.link).link(url.absoluteString)
-                    } else if let agent = piece.agent, !intent.contains(.code) {
+                    } else if let agent = piece.agent {
                         part = part.foregroundStyle(theme.text(agent.avatar?.color ?? Tile.channelFill))
                     }
                     if isFound, let highlight {
@@ -103,27 +104,21 @@ struct Markdown: View, Equatable {
         return segments.filter { !$0.0.isEmpty }
     }
 
-    /// A run's text in pieces, each @mention of an agent apart, as the Apple apps mark one.
-    private static func mentions(in text: String, handles: [String: ChannelAgent]) -> [(text: String, agent: ChannelAgent?)] {
-        guard text.contains("@") else { return [(text, nil)] }
+    /// A run's text in pieces, each of TranscriptKit's mentions of an agent apart, which leave out code and links.
+    private static func pieces(of run: Range<AttributedString.Index>, in parsed: AttributedString,
+                               mentions: [(range: Range<AttributedString.Index>, agent: ChannelAgent)])
+        -> [(text: String, agent: ChannelAgent?)] {
         var pieces: [(text: String, agent: ChannelAgent?)] = []
-        var rest = text[...]
-        while let match = rest.firstMatch(of: mention) {
-            guard let agent = handles[String(match.1).lowercased()] else {
-                pieces.append((String(rest[..<match.range.upperBound]), nil))
-                rest = rest[match.range.upperBound...]
-                continue
-            }
-            let at = rest.index(before: match.1.startIndex)
-            pieces.append((String(rest[..<at]), nil))
-            pieces.append((String(rest[at..<match.1.endIndex]), agent))
-            rest = rest[match.1.endIndex...]
+        var start = run.lowerBound
+        for mention in mentions where mention.range.lowerBound < run.upperBound && mention.range.upperBound > start {
+            let lower = max(mention.range.lowerBound, start), upper = min(mention.range.upperBound, run.upperBound)
+            if start < lower { pieces.append((String(parsed[start..<lower].characters), nil)) }
+            pieces.append((String(parsed[lower..<upper].characters), mention.agent))
+            start = upper
         }
-        if !rest.isEmpty { pieces.append((String(rest), nil)) }
+        if start < run.upperBound { pieces.append((String(parsed[start..<run.upperBound].characters), nil)) }
         return pieces
     }
-
-    nonisolated(unsafe) private static let mention = /(?:^|[^a-zA-Z0-9-])@([a-zA-Z0-9][a-zA-Z0-9-]*)/
 
     private struct Block: View, Equatable {
         let kind: MarkdownBlock.Kind
