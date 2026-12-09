@@ -1,19 +1,28 @@
 import Foundation
 import StarlingTesting
 
-/// A fresh copy of toy-box-apple's demo server for one test, so no test shares another's channels or reaches a real
-/// server. It runs from the toy-box-apple checkout `toy` built against, on a free port, and stops when the test lets
-/// it go. It takes bun.
+/// A fresh copy of one of toy-box-apple's demo servers for one test, so no test shares another's channels or reaches a
+/// real server. It runs from the toy-box-apple checkout `toy` built against, on a free port, and stops when the test
+/// lets it go. It takes bun.
 final class DemoServer {
+    /// The demo servers toy-box-apple keeps.
+    enum Fixture: String {
+        /// `bun run demo`: the studio demo, whose Studio demo channel waits on you.
+        case demo = "index.ts"
+        /// `bun run demo:history`: History demo, with 480 messages in pages of 100, seen through 450, and the newest
+        /// a request.
+        case history = "history.ts"
+    }
+
     let address: String
     private let process: Process
 
-    init() throws {
+    init(_ fixture: Fixture = .demo) throws {
         let checkout = try Self.checkout()
         let port = try Self.freePort()
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["bun", checkout.appending(path: "scripts/demo-server/index.ts").path]
+        process.arguments = ["bun", checkout.appending(path: "scripts/demo-server/\(fixture.rawValue)").path]
         process.environment = ProcessInfo.processInfo.environment.merging(["TOY_BOX_DEMO_PORT": "\(port)"]) { $1 }
         let output = Pipe()
         process.standardOutput = output
