@@ -461,6 +461,7 @@ function drawStatusBar(g, L, T) {
   const totals = totalsSegs(T, T.panel, L.cols < 100);
   const overX = L.cols - 1 - segLen(overToggle), right = overX - (totals.length ? 3 + segLen(totals) : 0);
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
+  if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
   if (S.view === "yours") keys = [["F2", "all messages"], ...keys];

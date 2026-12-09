@@ -66,7 +66,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | --- | --- |
 | The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. |
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
-| The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
+| The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
 
 While the message you're on has pictures, `v view` follows `⏎ actions`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
 
