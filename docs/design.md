@@ -40,7 +40,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 **Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
 
-**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
+**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The channel comes with it: while every server is connected, the status bar's `●` is followed by the open channel's tile and its name in bold where the server's name was. A server that's connecting, reconnecting or can't connect still names itself, since that's the fact that matters then. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
 
@@ -285,6 +285,8 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 **Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
 **Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
+
+**Landing.** A channel opens where ToyBoxClient's `TranscriptLanding` says: at the New line when more than eight messages are unread, otherwise at the end. While a request waits on you and is the newest message, it opens at the end instead, so the request and its numbered replies are on screen and `1` means what it says. The New line stays where it is, above. Otherwise ⌃R, or a click on the composer's `? Input needed`, brings the request into view, as the Mac's Input Needed capsule does.
 
 **Following.** The transcript follows the newest message. Scrolled away, a pill on the raise at the far end of the presence row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`. The Mac puts its Jump to Latest beside who's working in the same way, so the pill never covers a message, and presence is cut short two columns before it. A click or ⌃J goes to the newest message. A transcript shorter than the screen starts at the top, under the top bar, as the Apple apps and the web lay one out.
 
