@@ -90,6 +90,18 @@ struct ChannelListTests {
         #expect(narrow.rows[narrow.index + 1].contains("▐L▌ +5"))
     }
 
+    /// The list with the keyboard comes along as a drawer when the terminal narrows past where it docks, so the keys
+    /// never go to a list you can't see.
+    @Test func theListWithTheKeyboardBecomesADrawerAsTheTerminalNarrows() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        #expect(app.focus.current == .channelList)
+        host.resize(to: Size(columns: 58, rows: 40))
+        #expect(host.screen.contains("Toy Box"))
+        #expect(app.drawer == .channelList)
+        #expect(host.press(Key(.down)))
+    }
+
     @Test func theTotalLeavesArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,

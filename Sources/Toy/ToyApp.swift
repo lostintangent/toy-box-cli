@@ -176,6 +176,15 @@ public final class ToyApp: App {
         return before
     }
 
+    /// Brings the pane with the keyboard out as a drawer once it no longer docks, as `list` and `overview` say.
+    func undock(list: Bool, overview: Bool) {
+        switch focus.current {
+        case .channelList?, .channelListFilter?: if !list { drawer = .channelList }
+        case .overview?: if !overview, transcript != nil { drawer = .overview }
+        default: break
+        }
+    }
+
     /// Slides the drawer that's out back in, giving back the keyboard it had, as Find, the reader and the palette
     /// do before they take over.
     func closeDrawer() {

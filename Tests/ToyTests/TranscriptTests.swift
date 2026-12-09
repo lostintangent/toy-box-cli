@@ -16,7 +16,8 @@ struct TranscriptTests {
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
-        app.drawer = nil
+        // The composer has the keyboard, as it does once toy lands.
+        app.focus.current = .composer
         // A second after the outbox's clock, so the message still sending says so.
         let host = TestHost(size: size, playing: .dark, wallClock: Studio.now.addingTimeInterval(1)) { app.body }
         let store = transcript.store

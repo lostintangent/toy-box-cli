@@ -50,6 +50,11 @@ struct Shell: View {
             }
             StatusBar(app: app)
         }
+        // A pane with the keyboard that stops docking as the terminal narrows comes along as a drawer, so the keyboard
+        // never stays with a pane you can't see.
+        .onChange(of: [panes.isChannelListDocked, panes.isOverviewDocked]) {
+            app.undock(list: panes.isChannelListDocked, overview: panes.isOverviewDocked)
+        }
         // The tab's title and progress, and the notifications, which take no cells of their own.
         .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
