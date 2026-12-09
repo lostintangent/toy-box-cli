@@ -44,13 +44,14 @@ struct ChannelTranscript: View {
         let model: Model
 
         @Environment(\.theme) private var theme
+        @Environment(\.capabilities) private var capabilities
 
         var body: some View {
             let _ = model.version
             if let arrived = model.arrivedBelow() {
                 let words = arrived > 0
                     ? Text(" \(Text("↓").foregroundStyle(theme.unread)) \(arrived) new ").bold()
-                    : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text("⌃J").foregroundStyle(theme.secondary)) ")
+                    : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text(Glyphs.key("⌃J", tmux: capabilities.tmux)).foregroundStyle(theme.secondary)) ")
                 HStack(spacing: 0) {
                     Text("  ")
                     words.background(theme.raise).onTapGesture { model.scrollToEnd() }

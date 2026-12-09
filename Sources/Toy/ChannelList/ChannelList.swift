@@ -65,7 +65,7 @@ struct ChannelList: View {
                 HStack(spacing: 0) {
                     Text("  + New channel").foregroundStyle(theme.secondary)
                     Spacer(minLength: 1)
-                    Text("⌃N").bold().foregroundStyle(theme.secondary)
+                    Text(Glyphs.key("⌃N", tmux: capabilities.tmux)).bold().foregroundStyle(theme.secondary)
                     Text("  ")
                 }
                 .onTapGesture { app.management.newChannel(app: app) }

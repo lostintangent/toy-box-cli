@@ -24,4 +24,12 @@ enum Glyphs {
 
     /// Where you are, in the accent: the row the list's cursor is on.
     static let cursor = "▌"
+
+    /// A key as you press it. Inside tmux, a control key that's tmux's prefix reaches `toy` only pressed twice, so
+    /// it's written twice, as `⌃B⌃B`.
+    static func key(_ label: String, tmux: TmuxClient?) -> String {
+        guard let prefixes = tmux?.prefixes, label.count == 2, label.first == "⌃",
+              let letter = label.last?.lowercased().first, prefixes.contains(Key(letter, .control)) else { return label }
+        return label + label
+    }
 }

@@ -11,6 +11,7 @@ struct Palette: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.capabilities) private var capabilities
 
     var body: some View {
         let width = min(72, size.columns - 4)
@@ -50,7 +51,8 @@ struct Palette: View {
     /// the field, its rule, the headings, the footer and the borders.
     private func items(top: Int) -> [Item] {
         let rows = max(4, min(12, size.rows - top - 8))
-        var items = Model.items(app.palette.query ?? "", app: app, panes: Panes(columns: size.columns), theme: theme, rows: rows)
+        var items = Model.items(app.palette.query ?? "", app: app, panes: Panes(columns: size.columns), theme: theme,
+                                tmux: capabilities.tmux, rows: rows)
         // A heading takes a row too.
         while items.count + Set(items.map(\.group)).count > rows + 2, !items.isEmpty { items.removeLast() }
         return items

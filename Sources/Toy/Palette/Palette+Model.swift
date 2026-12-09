@@ -71,13 +71,13 @@ extension Palette {
         /// What the palette offers for `query`, at most `rows` of it: the channels on every server, the actions, and
         /// the open channel's artifacts, agents and tasks, in that order, each group ranked as the Mac ranks its
         /// channel choices. With nothing typed, the channels that need you lead, then the ones opened recently.
-        static func items(_ query: String, app: ToyApp, panes: Panes, theme: Theme, rows: Int) -> [Item] {
+        static func items(_ query: String, app: ToyApp, panes: Panes, theme: Theme, tmux: TmuxClient?, rows: Int) -> [Item] {
             var groups: [[Item]] = []
             func add(_ group: [Item], limit: Int = .max) {
                 groups.append(group.ranked(matching: query, by: \.title).prefix(limit).map { $0.element.matched($0.match) })
             }
             add(channels(query, app: app, theme: theme), limit: query.isEmpty ? 3 : .max)
-            add(actions(app, panes: panes, theme: theme))
+            add(actions(app, panes: panes, theme: theme, tmux: tmux))
             if let store = app.transcript?.store {
                 add(artifacts(store, theme: theme))
                 add(agents(store, isDocked: panes.isOverviewDocked, theme: theme))
@@ -118,12 +118,12 @@ extension Palette {
         }
 
         /// Every action that does something here, with its key, in the Mac's words for its commands.
-        private static func actions(_ app: ToyApp, panes: Panes, theme: Theme) -> [Item] {
+        private static func actions(_ app: ToyApp, panes: Panes, theme: Theme, tmux: TmuxClient?) -> [Item] {
             var actions: [Item] = []
             func action(_ glyph: String, ink: Color? = nil, _ title: String, key: String,
                         _ perform: @escaping @MainActor (ToyApp) -> Void) {
                 actions.append(Item(group: .actions, icon: .glyph(glyph, ink: ink), title: title,
-                                    detail: Text(key).bold(), perform: perform))
+                                    detail: Text(Glyphs.key(key, tmux: tmux)).bold(), perform: perform))
             }
             if let transcript = app.transcript {
                 action("⇄", transcript.filter == .yours ? "All Messages" : "Your Messages", key: "F2") {

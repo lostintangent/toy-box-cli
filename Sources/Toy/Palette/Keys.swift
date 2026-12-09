@@ -8,6 +8,7 @@ struct Keys: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.capabilities) private var capabilities
 
     static let sections: [(title: String, keys: [(key: String, does: String)])] = [
         ("Writing", [("⏎", "Send"), ("⇧⏎", "New line"), ("1–4", "Answer the request"), ("@", "Mention an agent"),
@@ -34,8 +35,9 @@ struct Keys: View {
                             Text(section.title).bold().foregroundStyle(theme.secondary)
                             ForEach(section.keys.indices, id: \.self) { row in
                                 let key = section.keys[row]
-                                let pad = String(repeating: " ", count: max(0, 8 - ColumnWidth.of(key.key)))
-                                Text("\(pad)\(Text(key.key).bold())  \(key.does)").lineLimit(1).truncationMode(.tail)
+                                let label = Glyphs.key(key.key, tmux: capabilities.tmux)
+                                let pad = String(repeating: " ", count: max(0, 8 - ColumnWidth.of(label)))
+                                Text("\(pad)\(Text(label).bold())  \(key.does)").lineLimit(1).truncationMode(.tail)
                             }
                         }
                     }

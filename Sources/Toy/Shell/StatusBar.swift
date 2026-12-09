@@ -9,6 +9,7 @@ struct StatusBar: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.capabilities) private var capabilities
 
     var body: some View {
         let summary = Summary(app.servers)
@@ -54,7 +55,8 @@ struct StatusBar: View {
         let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
         // In the overview, Enter's word says what it does on the row you're on.
         let enter = app.focus.current == .overview ? app.overview.enterWord(app: app) : nil
-        var keys = back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter)
+        var keys = (back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter))
+            .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
         let room = columns - (way.map(span) ?? 0)
