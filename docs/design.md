@@ -394,13 +394,13 @@ With nothing typed, the palette lists recent channels first, the ones that need 
 | Field | Is |
 | --- | --- |
 | Text | One line, with the Mac's prompt in the secondary ink while it's empty, as "Required" for a name |
-| Long text | Purpose and Role: 3 lines, growing to 6 and then scrolling, with the Mac's prompt. ⇧⏎ adds a line. |
+| Long text | Purpose and Role: 3 lines, growing to 6 and then scrolling, with the Mac's prompt wrapping as text does. ⇧⏎ adds a line. |
 | Choice | Server, Lead model, Model, Reasoning and Context, with `▾` at the well's end. ← and → step through the choices, and Space opens them in a menu that typing narrows. |
 | Read-only | Working directory, in ink two columns after its label, outside the labels' column |
 
 The field you're on has its label in ink, the accent bar at the panel's edge, and the cursor. ⇥ and ⇧⇥ move between fields. Under a field, ToyBoxKit's violation reads in red after `!`, as in "Another agent is already mentioned as @iris." Otherwise its help reads in the secondary ink, as in "Mentioned as @ada. Names are unique in this channel." and "Model changes apply the next time Ada works. Its history is kept."
 
-The footer holds `⏎ create`, `⏎ add` or `⏎ save`, then the field's own keys, then `⎋ cancel`. Enter sends the form from any field. Its key dims while the form can't be sent: with an empty name, no model, a violation, or an edit that changes nothing. While it sends, the key becomes a spinner and "Creating…", "Adding…" or "Saving…", and the fields hold still. A failure keeps everything you typed, says why in red above the footer, and puts the cursor back where it was. While the channel is disconnected, "Your edits are kept. Save them when the channel connects." sits above the footer in the secondary ink. New Channel shows Server only when there's more than one, and opens the channel it makes.
+The footer holds `⏎ create`, `⏎ add` or `⏎ save`, then the field's own keys, then `⎋ cancel`. Enter sends the form from any field. Its word is in ink while the form can be sent, and its key and word dim to the secondary ink while it can't: with an empty name, no model, a violation, or an edit that changes nothing. While it sends, the key becomes a spinner and "Creating…", "Adding…" or "Saving…", and the fields hold still. A failure keeps everything you typed, says why in red above the footer, and puts the cursor back where it was. While the channel is disconnected, "Your edits are kept. Save them when the channel connects." sits above the footer in the secondary ink. New Channel shows Server only when there's more than one, and opens the channel it makes.
 
 **Asking first.** Remove Agent…, Delete Channel… and Delete Routine… ask in a panel 58 columns wide at most: the Mac's question in bold, as "Remove Ada?", its consequence in the secondary ink, then `⏎ remove` or `⏎ delete` with the word in bold red, and `⎋ cancel`. While it sends, the key becomes a spinner and "Removing…" or "Deleting…". If it fails, the title becomes "Couldn't Remove Agent", and the footer offers only `⎋ close`. As on the Mac, removing an artifact and pinning or archiving a channel happen without asking.
 
