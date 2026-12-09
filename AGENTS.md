@@ -4,7 +4,7 @@
 
 ## Layout
 
-- [`Sources/Toy`](Sources/Toy) is the app, in folders that follow the spec's nouns: `Shell`, `ChannelList`, `Transcript`, `Composer`, `Presence`, `Overview`, `Reader`, `Palette`, `Management`, `Tab`, `Install` and `Design`.
+- [`Sources/Toy`](Sources/Toy) is the app, in folders that follow the spec's nouns: `Shell`, `ChannelList`, `Transcript`, `Composer`, `Presence`, `Overview`, `Reader`, `Viewer`, `Palette`, `Management`, `Tab`, `Install` and `Design`.
 - [`Sources/Starling`](Sources/Starling) is the framework, in folders for its parts: `Terminal`, `Input`, `Text`, `Rendering`, `Images`, `Layout`, `Views` and `Motion`. `Sources/StarlingTesting` is its test kit.
 - [`Sources/Main`](Sources/Main) is the `toy` executable.
 - `Tests` holds `StarlingTests`, `ToyTests`, and `Workflows`, which drives `toy` through a terminal against a demo server as a person would.

@@ -176,6 +176,7 @@ Sources/
     Presence/          Who's working, and on what
     Overview/          Purpose, team, tasks, artifacts and routines
     Reader/            Artifacts read in toy
+    Viewer/            A message's pictures, large over everything
     Palette/           One search across everything, and the keys that matter here
     Management/        Creating and editing channels and agents
     Tab/               The terminal's tab: its title, progress and notifications
