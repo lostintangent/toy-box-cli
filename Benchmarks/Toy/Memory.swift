@@ -14,36 +14,42 @@ extension ToyBench {
         let terminal = try PseudoTerminal(toy, arguments: [hub.address], environment: ["TOY_DATA": data])
         // The fixture's channels that need you count in the status bar once it's in, and the fixture and the other
         // server are the hub's peers together, so the dot that says every server is connected means all three are.
-        try await terminal.wait(for: "three servers live") { screen in
+        // The composer's keys say toy has landed, so ⌥N can't race the channel it lands on.
+        let landed = try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need")
+            return bar.contains("●") && bar.contains("need") && bar.contains("new line")
         }
+        // The longest name the status bar holds, since one channel's name can hold another's.
+        @Sendable func named(_ screen: String) -> Channel? {
+            channels.filter { statusBar(ofText: screen).contains($0.name) }.max { $0.name.count < $1.name.count }
+        }
+        let landedOn = named(landed)?.id
 
         // ⌥N opens the next channel that needs you, which only the fixture's are.
         try await terminal.press(Key("n", .alt))
-        let first = try await terminal.wait(for: "a fixture's channel that needs you") { screen in
-            channels.contains { statusBar(of: screen).contains($0.name) }
+        let first = try await terminal.wait(for: "the fixture's channel ⌥N opened") { screen in
+            named(screen.text(ofRow: screen.size.rows - 1)).map { $0.id != landedOn } ?? false
         }
-        // The longest name the status bar holds, since one channel's name can hold another's.
-        let channel = channels.filter { statusBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
+        let channel = named(first)!
 
-        var streamed = 0
+        // The fixture numbers what it streams into a channel on from what it streamed there before, as an earlier
+        // scenario may have, so the last message's number is its sequence past the channel's own.
+        var streamed = 0, last = channel.latestSequence
         while streamed < 5_000 {
             let count = min(500, 5_000 - streamed)
-            try await post(server, "/perf/messages?channel=\(channel.id)&count=\(count)")
+            last = try await post(server, "/perf/messages?channel=\(channel.id)&count=\(count)") ?? last
             streamed += count
         }
+        let number = last - channel.latestSequence
         // The channel opens at its first unread message, so what streams in arrives below it, where the pill offers
         // ⌃J to go to the latest, which then follows the newest message.
-        let arriving = try await terminal.wait(for: "message \(streamed), or the way to it", timeout: .seconds(600)) {
-            [streamed] screen in
-            shows(streamed, in: screen.screen) || screen.screen.contains(try! Regex("↓ (Latest|\\d+ new)"))
+        let arriving = try await terminal.wait(for: "message \(number), or the way to it", timeout: .seconds(600)) {
+            screen in
+            shows(number, in: screen.screen) || screen.screen.contains(try! Regex("↓ (Latest|\\d+ new)"))
         }
-        if !shows(streamed, in: arriving) {
+        if !shows(number, in: arriving) {
             try await terminal.press(Key("j", .control))
-            try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] in
-                shows(streamed, in: $0.screen)
-            }
+            try await terminal.wait(for: "message \(number)", timeout: .seconds(600)) { shows(number, in: $0.screen) }
         }
         // Long enough for what the burst left behind to be let go.
         try await Task.sleep(for: .seconds(2))

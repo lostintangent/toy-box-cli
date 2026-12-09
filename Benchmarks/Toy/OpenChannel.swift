@@ -152,6 +152,8 @@ extension ToyBench {
     struct Channel: Decodable, Sendable {
         let id: String
         let name: String
+        /// The newest sequence the fixture's own copy holds, which what it streams numbers on from.
+        let latestSequence: Int
     }
 
     /// The server's channels.
@@ -161,13 +163,17 @@ extension ToyBench {
         return try JSONDecoder().decode(Catalog.self, from: body).channels
     }
 
-    static func post(_ server: String, _ path: String) async throws {
+    /// Asks the fixture for a change, and returns the sequence of the last message it streams, when it streams any.
+    @discardableResult
+    static func post(_ server: String, _ path: String) async throws -> Int? {
+        struct Streaming: Decodable { let last: Int }
         var request = URLRequest(url: URL(string: server + path)!)
         request.httpMethod = "POST"
         let (body, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             fail("The fixture refused \(path): \(String(decoding: body, as: UTF8.self))")
         }
+        return try? JSONDecoder().decode(Streaming.self, from: body).last
     }
 }
 
