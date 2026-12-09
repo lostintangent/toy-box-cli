@@ -7,17 +7,23 @@ import TranscriptKit
 extension ChannelTranscript {
     /// The open channel's transcript: its rows as the Apple apps build them, and where the reader is in them,
     /// kept by TranscriptKit's `Transcript` with the apps' rules for landing, following and holding a place.
+    ///
+    /// The rows are built again at most once a frame, however many events a burst brings: a change to the store
+    /// only marks them stale and moves `version`, and the view builds them as it draws, through `prepare()`.
     @Observable
     final class Model {
         let store: ChannelStore
+        /// Moves with every change to what the transcript draws, which is all a view observes of it.
+        private(set) var version = 0
         /// The list's rows: dividers, messages, system lines, messages on their way and the paging row.
-        private(set) var rows: [TranscriptListRow] = []
+        @ObservationIgnored private(set) var rows: [TranscriptListRow] = []
         /// Each row by its ID, for the views and for find.
-        private(set) var rowsByID: [String: TranscriptListRow] = [:]
+        @ObservationIgnored private(set) var rowsByID: [String: TranscriptListRow] = [:]
         /// Where each row sits and where the reader is, in rows of the terminal.
-        private(set) var place = Transcript<String>()
+        @ObservationIgnored private(set) var place = Transcript<String>()
         /// Whether the transcript has landed where the channel opens, which it shows nothing before.
-        private(set) var hasLanded = false
+        @ObservationIgnored private(set) var hasLanded = false
+        @ObservationIgnored private var isStale = true
         /// The time that times on screen are told from, which tests set.
         @ObservationIgnored let now: () -> Date
         @ObservationIgnored private let builder = TranscriptRowBuilder()
@@ -33,9 +39,8 @@ extension ChannelTranscript {
 
         isolated deinit { observing?.cancel() }
 
-        /// Follows the store: its rows as they change, the landing once it connects, the page before the oldest
-        /// while the reader is near the top, and reading through the newest message while it shows. It writes to
-        /// `place` only when something changes, since every write is a change its readers see.
+        /// Follows the store: its rows as they change, the landing once it connects, and reading through the newest
+        /// message while it shows.
         private func observe() async {
             let store = store
             let changes = Observations {
@@ -45,11 +50,19 @@ extension ChannelTranscript {
             }
             for await _ in changes {
                 guard !Task.isCancelled else { return }
-                rebuild()
+                isStale = true
                 land()
-                loadOlderIfWanted()
                 read()
+                version += 1
             }
+        }
+
+        /// Brings the rows and their places up to date before a frame draws them.
+        func prepare() {
+            guard isStale else { return }
+            isStale = false
+            rebuild()
+            loadOlderIfWanted()
         }
 
         private func rebuild() {
@@ -69,6 +82,9 @@ extension ChannelTranscript {
                                                    holdsPlace: $0.holdsPlace) })
             settle()
         }
+
+        /// The model changed what the transcript draws.
+        private func changed() { version += 1 }
 
         /// Lands a waiting jump once its row is in and the size is known.
         private func settle() {
@@ -90,14 +106,19 @@ extension ChannelTranscript {
             let divider = opening.flatMap { opening in TranscriptItem.items(built).first { $0.id == opening.rowID } }
             landing = .some(divider.map { "divider-\($0.id)" })
             place.open(at: landing ?? nil)
-            settle()
+            isStale = true
         }
 
         func loadOlderIfWanted() {
             guard hasLanded, place.wantsEarlierItems, !store.isLoadingOlder, store.hasOlderMessages,
                   store.historyError == nil else { return }
             let first = rows.first { $0.holdsPlace }?.id
-            Task { _ = await store.loadOlder(until: { [weak self] in self?.rows.first { $0.holdsPlace }?.id != first }) }
+            Task {
+                _ = await store.loadOlder(until: { [weak self] in
+                    self?.prepare()
+                    return self?.rows.first { $0.holdsPlace }?.id != first
+                })
+            }
         }
 
         /// Reading the open channel through its newest message, as the Apple apps do while it's on screen.
@@ -116,6 +137,7 @@ extension ChannelTranscript {
             guard visible != place.visibleSize else { return }
             place.visibleSize = visible
             settle()
+            changed()
         }
 
         func measure(_ id: String, height: Int) {
@@ -124,6 +146,7 @@ extension ChannelTranscript {
             place.updateHeight(CGFloat(height), forItem: id)
             settle()
             loadOlderIfWanted()
+            changed()
         }
 
         /// Scrolls by `lines`, down for a positive number, no further than either end.
@@ -133,6 +156,7 @@ extension ChannelTranscript {
             guard top != place.contentOffset.y else { return }
             place.didScroll(to: CGPoint(x: 0, y: top), isScrolling: false)
             loadOlderIfWanted()
+            changed()
         }
 
         /// Scrolls a screen at a time, keeping two rows of the last screen in view.
@@ -143,6 +167,7 @@ extension ChannelTranscript {
         func scrollToEnd() {
             place.scrollToEnd()
             settle()
+            changed()
         }
 
         /// What a row is guessed to take before it's measured.

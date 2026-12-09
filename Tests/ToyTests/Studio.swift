@@ -79,6 +79,50 @@ nonisolated enum Studio {
         ], request: request)
     }()
 
+    /// Every row the demo channel doesn't have, as the mock's Gallery draws them: a removed agent, each kind of system
+    /// line, a coordination message long enough to collapse, files and pictures, your messages with reactions, and
+    /// finished tasks, across yesterday and today.
+    static let gallery: ChannelState = {
+        let channel = Channel(id: "gallery", name: "Gallery", purpose: "Every row", model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
+                              latestSequence: 16, seenThrough: 16, updatedAt: "2026-12-08T19:00:00Z")
+        let lead = ChannelAgent.lead(id: channel.id, profile: FakeServer.lead)
+        let members = [agent("Ada", "#ea580c", in: channel.id), agent("Iris", "#0d9488", in: channel.id),
+                       agent("Kit", "#db2777", in: channel.id)]
+        let nova = ChannelAgent(id: "nova", name: "Nova", channelId: channel.id)
+        func system(_ sequence: Int, _ content: ChannelSystemContent) -> ChannelMessage {
+            message(sequence, "2026-12-08T17:0\(sequence % 10):00Z", .system, .system(content))
+        }
+        let artifact = ChannelArtifact(file: WorkspaceFile(kind: "machine", path: "/Users/demo/launch/copy.md"),
+                                       title: "Launch copy")
+        return ChannelState(revision: 16, channel: channel, lead: lead, members: members, messages: [
+            message(1, "2026-12-07T23:10:00Z", .user, .text("Let's tidy the channel before the launch.")),
+            message(2, "2026-12-08T17:02:00Z", .agent("nova"), .text(
+                "@lead Handing the API notes over before I go. They're in `notes/api.md`.")),
+            system(3, ChannelSystemContent(type: "member_left", actor: .user, member: nova)),
+            system(4, ChannelSystemContent(type: "channel_renamed", actor: .user, name: "Launch site")),
+            system(5, ChannelSystemContent(type: "channel_purpose_changed", actor: .user,
+                                          purpose: "Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.")),
+            system(6, ChannelSystemContent(type: "channel_directory_changed", actor: .user, directory: "/Users/ada/Developer/launch")),
+            system(7, ChannelSystemContent(type: "preview_changed", actor: .user, preview: ChannelPreview(kind: "url", url: "http://localhost:5173"))),
+            system(8, ChannelSystemContent(type: "routine_scheduled", actor: .user,
+                                          routine: ChannelRoutine(id: "standup", title: "Daily standup", schedule: "0 9 * * *", prompt: "Standup"))),
+            system(9, ChannelSystemContent(type: "artifact_shared", actor: .agent("kit"), artifact: artifact)),
+            message(10, "2026-12-08T17:40:00Z", .agent("ada"), .text(
+                "@iris Here are both signup states, and the checklist for your pass. The empty state leads with the field and a short line about the launch. The done state thanks them and says when we'll write. Both keep the button in reach of a thumb. The checklist covers the copy, the email, the error states, slow networks, and how it reads with the largest text size. I've left notes beside each item where I wasn't sure. Ping me with anything that looks off and I'll fix it before lunch, then we can send it to Lead for a last look.")),
+            ChannelMessage(id: "message-11", sequence: 11, timestamp: "2026-12-08T17:41:00Z", sender: .agent("ada"),
+                           content: .text("@iris The confirmation email goes out within a minute. If it doesn't, check the queue first."),
+                           attachments: [ChannelAttachment(name: "signup-empty.png", url: "/files/a.png", mimeType: "image/png"),
+                                         ChannelAttachment(name: "qa-checklist.pdf", url: "/files/q.pdf", mimeType: "application/pdf")]),
+            ChannelMessage(id: "message-12", sequence: 12, timestamp: "2026-12-08T17:45:00Z", sender: .user,
+                           content: .text("Ship B, and keep the copy short."),
+                           reactions: [ChannelReaction(agentId: lead.id, reaction: "looking"),
+                                       ChannelReaction(agentId: "ada", reaction: "agree"),
+                                       ChannelReaction(agentId: "iris", reaction: "agree")]),
+            system(13, ChannelSystemContent(type: "tasks_completed", actor: .user)),
+            message(14, "2026-12-08T17:50:00Z", .agent(lead.id), .text("Done. The page is live, and the waitlist is open.")),
+        ], bookmarks: [11, 12])
+    }()
+
     private static func message(_ sequence: Int, _ time: String, _ sender: ChannelMessageSender,
                                 _ content: ChannelMessageContent, request: Bool? = nil,
                                 replies: [String]? = nil) -> ChannelMessage {
@@ -109,7 +153,7 @@ extension Studio {
         NSTimeZone.default = Studio.timeZone
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
-                                     channels: [Studio.launchSite])
+                                     channels: [Studio.launchSite, Studio.gallery])
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
         for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
@@ -117,8 +161,20 @@ extension Studio {
         let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
         app.open(launchSite)
         let transcript = try #require(app.transcript)
-        for await isBuilt in Observations({ transcript.store.phase.isConnected && !transcript.rows.isEmpty }) where isBuilt { break }
+        for await isBuilt in Observations({ transcript.store.phase.isConnected && transcript.store.isLoaded }) where isBuilt { break }
         app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
         return app
     }
+}
+
+/// Checks an SVG of the cells against its recorded snapshot in `Snapshots`, or records it with `TOY_RECORD_SNAPSHOTS` set.
+func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Snapshots/\(name).svg")
+    if ProcessInfo.processInfo.environment["TOY_RECORD_SNAPSHOTS"] != nil {
+        try svg.write(to: file, atomically: true, encoding: .utf8)
+        return
+    }
+    let recorded = try String(contentsOf: file, encoding: .utf8)
+    #expect(svg == recorded, "\(name) differs from its snapshot. Record it again with TOY_RECORD_SNAPSHOTS=1.",
+            sourceLocation: sourceLocation)
 }

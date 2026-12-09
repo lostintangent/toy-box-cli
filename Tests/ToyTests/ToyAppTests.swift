@@ -4,6 +4,7 @@ import ToyBoxClient
 @testable import Toy
 
 /// Which server `toy` opens and saves.
+@Suite(.timeLimit(.minutes(1)))
 final class ToyAppTests {
     /// A suite named by a path keeps its plist there, out of the user's preferences.
     private let suite = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)")

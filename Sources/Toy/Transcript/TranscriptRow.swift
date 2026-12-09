@@ -24,6 +24,12 @@ struct TranscriptRow: View, Equatable {
         /// The start of today, which day dividers are named from.
         let today: Date
 
+        /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
+        /// header and a system line's icon to the edge.
+        var isCompact: Bool { width + 2 < 70 }
+        /// The avatar column's width, which a run's tile and a system line's icon sit in.
+        var avatarColumn: Int { isCompact ? 0 : 4 }
+
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, width: Int, now: Date) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -38,8 +44,6 @@ struct TranscriptRow: View, Equatable {
 
     /// The widest a message's text runs, so a line stays readable at 200 columns.
     static let readingWidth = 100
-    /// The avatar column, which a run's tile and a system line's icon sit in.
-    static let avatarColumn = 4
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -112,8 +116,10 @@ private struct AgentEntry: View {
         let isWaiting = entry.request == .pending
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
-                if entry.startsRun { Tile(agent).frame(width: TranscriptRow.avatarColumn, alignment: .leading) }
-                else { Text(" ").frame(width: TranscriptRow.avatarColumn) }
+                if !context.isCompact {
+                    if entry.startsRun { Tile(agent).frame(width: context.avatarColumn, alignment: .leading) }
+                    else { Text(" ").frame(width: context.avatarColumn) }
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     if entry.showHeader { header(agent) }
                     if !isWaiting {
@@ -125,12 +131,12 @@ private struct AgentEntry: View {
             // A request's wash starts a column early, so its edge stands just left of the words above it.
             if isWaiting {
                 HStack(alignment: .top, spacing: 0) {
-                    Text("   ")
+                    if !context.isCompact { Text("   ") }
                     MessageParts.Request(message: entry.message, text: entry.body, context: context)
                         .frame(maxWidth: TranscriptRow.readingWidth + 1, alignment: .leading)
                 }
                 HStack(alignment: .top, spacing: 0) {
-                    Text(" ").frame(width: TranscriptRow.avatarColumn)
+                    if !context.isCompact { Text(" ").frame(width: context.avatarColumn) }
                     parts
                 }
             }
@@ -139,7 +145,7 @@ private struct AgentEntry: View {
 
     /// The words, collapsed to five lines when it's coordination that runs past six.
     @ViewBuilder private var content: some View {
-        let width = min(TranscriptRow.readingWidth, context.width - TranscriptRow.avatarColumn)
+        let width = min(TranscriptRow.readingWidth, context.width - context.avatarColumn)
         if entry.collapsible, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
             MessageParts.Collapsed(lines: lines, context: context)
         } else {
@@ -162,6 +168,10 @@ private struct AgentEntry: View {
     private func header(_ agent: ChannelAgent) -> some View {
         let theme = context.theme
         return HStack(spacing: 0) {
+            if entry.startsRun, context.isCompact {
+                Tile(agent)
+                Text(" ")
+            }
             if entry.startsRun {
                 // A removed agent is named as ToyBoxKit names it, in italic.
                 if agent.deleted == true { Text(agent.name).italic().foregroundStyle(theme.secondary).lineLimit(1) }
@@ -172,9 +182,9 @@ private struct AgentEntry: View {
             }
             Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
             if entry.request == .pending {
-                Text("  \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
+                Text("   \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
             } else if entry.request == .acknowledged {
-                Text("  ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
+                Text("   ✓ Replied").foregroundStyle(theme.secondary).lineLimit(1)
             }
         }
     }
@@ -230,20 +240,38 @@ private struct SystemLine: View {
         let theme = context.theme
         let type = messages.first?.system?.type
         HStack(alignment: .top, spacing: 0) {
-            Text(" \(Self.icon(for: type))").foregroundStyle(type == "tasks_completed" ? theme.finished : theme.secondary)
-                .frame(width: TranscriptRow.avatarColumn, alignment: .leading)
-            Text(verbatim: sentence).foregroundStyle(theme.secondary).frame(maxWidth: TranscriptRow.readingWidth,
-                                                                         alignment: .leading)
+            Text(context.isCompact ? "\(Self.icon(for: type)) " : " \(Self.icon(for: type))")
+                .foregroundStyle(type == "tasks_completed" ? theme.finished : theme.secondary)
+                .frame(width: max(2, context.avatarColumn), alignment: .leading)
+            sentence.foregroundStyle(theme.secondary).frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
         }
     }
 
-    private var sentence: String {
+    /// ToyBoxKit's words for the group, with a changed value in ink and an artifact's title underlined in ink.
+    private var sentence: Text {
+        let ink = Color.default
         let contents = messages.compactMap(\.system)
         if contents.count > 1, let membership = ChannelSystemContent.membership(contents) {
-            return "\(membership.names) \(membership.action)"
+            return Text(verbatim: "\(membership.names) \(membership.action)")
         }
-        if let group = ChannelArtifactGroup(messages, agents: context.agents) { return group.sentence }
-        return contents.first.map { $0.rendered(agents: context.agents) } ?? ""
+        if let group = ChannelArtifactGroup(messages, agents: context.agents) {
+            var text = Text("")
+            var rest = group.sentence.utf16[...]
+            for (index, entry) in group.entries.enumerated() {
+                let start = group.sentence.utf16.index(group.sentence.utf16.startIndex, offsetBy: group.titleOffset(at: index))
+                let end = group.sentence.utf16.index(start, offsetBy: entry.artifact.title.utf16.count)
+                let title = Text(verbatim: entry.artifact.title).underline().foregroundStyle(ink)
+                text = Text("\(text)\(String(rest[..<start]) ?? "")\(title)")
+                rest = group.sentence.utf16[end...]
+            }
+            return Text("\(text)\(String(rest) ?? "")")
+        }
+        guard let content = contents.first else { return Text("") }
+        let sentence = content.rendered(agents: context.agents)
+        let phrase = ChannelSystemContent.phrase(for: content)
+        guard sentence.hasPrefix(phrase), sentence.count > phrase.count else { return Text(verbatim: sentence) }
+        let value = sentence.dropFirst(phrase.count)
+        return Text("\(phrase)\(Text(verbatim: String(value)).foregroundStyle(ink))")
     }
 
     static func icon(for type: String?) -> String {

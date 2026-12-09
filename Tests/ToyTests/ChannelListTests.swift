@@ -3,6 +3,7 @@ import Testing
 import ToyBoxKit
 @testable import Toy
 
+@Suite(.timeLimit(.minutes(1)))
 struct ChannelListTests {
     private func channel(_ name: String, group: Channel.Group? = nil, waiting: Bool = false) -> Channel {
         Channel(id: name.lowercased(), name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),

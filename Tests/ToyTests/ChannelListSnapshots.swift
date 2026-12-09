@@ -8,6 +8,7 @@ import ToyBoxClient
 /// The channel list in its frame, at the four widths, in dark and light, against design.md's pictures. Each
 /// snapshot is an SVG of the cells in their colors, which a person can open to sign it off. With
 /// `TOY_RECORD_SNAPSHOTS` set, the tests write the snapshots instead of checking them.
+@Suite(.timeLimit(.minutes(1)))
 struct ChannelListSnapshots {
     nonisolated static let sizes = [Size(columns: 200, rows: 30), Size(columns: 140, rows: 30), Size(columns: 96, rows: 30),
                         Size(columns: 58, rows: 24)]
@@ -62,14 +63,4 @@ struct ChannelListSnapshots {
                             colorScheme: colorScheme)
     }
 
-    private func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
-        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Snapshots/\(name).svg")
-        if ProcessInfo.processInfo.environment["TOY_RECORD_SNAPSHOTS"] != nil {
-            try svg.write(to: file, atomically: true, encoding: .utf8)
-            return
-        }
-        let recorded = try String(contentsOf: file, encoding: .utf8)
-        #expect(svg == recorded, "\(name) differs from its snapshot. Record it again with TOY_RECORD_SNAPSHOTS=1.",
-                sourceLocation: sourceLocation)
-    }
 }

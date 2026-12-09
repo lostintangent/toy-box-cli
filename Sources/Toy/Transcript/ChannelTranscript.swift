@@ -12,6 +12,8 @@ struct ChannelTranscript: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
+        let _ = model.version
+        let _ = model.prepare()
         let place = model.place
         let band = CGRect(x: 0, y: place.contentOffset.y, width: place.visibleSize.width, height: place.visibleSize.height)
         let shown = model.hasLanded ? place.items(in: band).compactMap { item in
