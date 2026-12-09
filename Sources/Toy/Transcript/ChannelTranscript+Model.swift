@@ -283,6 +283,8 @@ extension ChannelTranscript {
         /// Switches between All and Yours.
         func switchFilter() {
             interaction.messageView = filter == .all ? .yours : .all
+            isStale = true
+            changed()
         }
 
         // MARK: Find
@@ -295,6 +297,7 @@ extension ChannelTranscript {
             showsActions = false
             findField = EditableText(find.query)
             find.present()
+            interaction.isFinding = true
             prepareFind()
             finding = followFind()
             changed()
@@ -305,6 +308,7 @@ extension ChannelTranscript {
         func stopFinding() -> Bool {
             let current = find.hasQuery ? find.selectedSequence : nil
             find.close()
+            interaction.isFinding = false
             for task in finding { task.cancel() }
             finding = []
             findField = nil

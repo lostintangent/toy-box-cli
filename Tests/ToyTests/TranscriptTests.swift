@@ -80,6 +80,9 @@ struct TranscriptTests {
         #expect(host.screen.contains("1 of 3"))
         host.press(Key(.down))
         #expect(find.selectedSequence == 7)
+        let interaction = transcript.interaction
+        for await progress in Observations({ interaction.revealProgress })
+        where progress?.sequence == 7 && progress?.outcome == .revealed { break }
         host.advance(by: .seconds(1))
         try expectSnapshot(host.svg(), named: "transcript-find-\(size.columns)")
         host.press(Key(.up))
@@ -88,5 +91,26 @@ struct TranscriptTests {
         #expect(app.focus.current == .transcript)
         #expect(transcript.selected == "message-5")
         #expect(!host.screen.contains("1 of 3"))
+    }
+
+    /// F2 shows only your messages, the agents' to you and your bookmarks, says so in the top bar, and leads the status
+    /// bar with the way back.
+    @Test func yourMessagesLeaveOutCoordinationAndSaySo() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        #expect(host.screen.contains("Signup works end to end"))
+        #expect(!host.screen.contains("F2"))
+        host.press(Key(.function(2)))
+        for await isYours in Observations({ transcript.filter == .yours }) where isYours { break }
+        #expect(!host.screen.contains("Signup works end to end"))
+        #expect(host.screen.contains("⇄ Your Messages"))
+        #expect(host.screen.contains("F2 all messages"))
+        try expectSnapshot(host.svg(), named: "transcript-yours-140")
+        host.press(Key(.function(2)))
+        for await isAll in Observations({ transcript.filter == .all }) where isAll { break }
+        #expect(!host.screen.contains("Your Messages"))
     }
 }
