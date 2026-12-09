@@ -67,7 +67,7 @@ A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets 
 | From | ← | → |
 | --- | --- | --- |
 | The channel list | Nothing, at the left edge | The messages, browsing the message you were last on, or the newest |
-| The messages, browsing | The list, its cursor on the open channel | The overview, on the row you were last on, or its first row that does something |
+| The messages, browsing | The list, its cursor on the open channel, or on the folded server or closed Archived row that holds it | The overview, on the row you were last on, or its first row that does something |
 | The overview | The messages, as from the list | Nothing, at the right edge |
 
 - **A drawer.** Where a pane is a drawer, the arrow toward it slides it in with the keyboard, and the arrow back slides it out, so ← and → feel the same at 96 columns as at 200. Esc still closes a drawer and returns to the composer.
@@ -281,7 +281,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 | A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then who's working as [a stack](#the-stack), then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
-| The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
+| The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel, or, when that channel is folded away, on the server heading or the Archived row that holds it, so the cursor always shows. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
 | A server's first load | Nothing for 300 ms, then three placeholder channels, spaced as channels are: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
 | A server that isn't connected | Its channels stay, with their names, times and attention, but no one working, since presence is unavailable until it's back |
 | New channel | `+ New channel` at the foot, with `⌃N` |
@@ -461,7 +461,7 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 | Part | Is |
 | --- | --- |
 | The panel | On the raise with a rounded rule border, two columns in from each side, a row below the top and a row above the status bar, so the dimmed frame rings it. A click outside it closes it. |
-| The header | The Mac's toolbar in a row: the sender's name in bold, then the picture's name, when it was sent and, with several, which one, in the secondary ink, as in "signup-done.png · Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. |
+| The header | The Mac's toolbar in a row: the sender's name in bold, then the picture's name, when it was sent and, with several, which one, in the secondary ink, as in "signup-done.png · Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. Where the row runs short, the time goes first, then the picture's name is cut short at its end, so the sender, "2 of 2" and `⎋ close` always show. At 58 columns the status bar has no room for `←→ pictures`, so the count is what says there are more. |
 | The picture | Centered in the space under the rule, less two columns a side and a row above and below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
 | Moving | ← and → move between the message's pictures, stopping at the first and the last. In the viewer they never move between panes. |
 | Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, closes it, back where you were. The status bar stays bright and reads `←→ pictures` when there are several, then `o open` and `⎋ close`. |
