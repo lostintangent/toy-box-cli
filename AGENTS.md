@@ -16,8 +16,7 @@
 - **The user** sets direction, picks between designs and approves every release.
 - **Lead** frames each change, reviews what lands and keeps the spec, this file and the README current. Lead writes no product code, and only Lead asks the user for decisions or talks to other channels.
 - **Framework** owns `Sources/Starling`, `Sources/StarlingTesting`, `Tests/StarlingTests` and `Benchmarks/Starling`.
-- **App** owns `Sources/Main`, `Benchmarks/Toy` and `Sources/Toy` apart from Overview's folders, with their tests in `Tests/ToyTests`.
-- **Overview** owns `Sources/Toy/Overview`, `Reader`, `Palette` and `Management`, with their tests in `Tests/ToyTests`.
+- **App** owns `Sources/Main`, `Sources/Toy` and `Benchmarks/Toy`, with their tests in `Tests/ToyTests`.
 - **Designer** owns `docs/design.md`, its pictures and `docs/prototype.html`, and signs off every surface. `Sources/Toy/Design` is App's, built to the design.
 - **Quality** owns `Package.swift`'s platforms, dependencies and products, `scripts`, `.github`, `Tests/Workflows` and `Benchmarks/README.md`. Each owner adds their own targets to `Package.swift`.
 
