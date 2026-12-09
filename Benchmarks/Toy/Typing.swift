@@ -3,20 +3,19 @@ import Starling
 import StarlingTesting
 
 extension ToyBench {
-    /// Typing. `toy` runs full screen with the channel list's filter open, and the bench types a letter into it and
+    /// Typing. `toy` runs full screen with the composer taking the keyboard, and the bench types a letter into it and
     /// deletes it, again and again, each key timed on the wall clock from the moment `toy` could read it to the first
     /// whole frame that shows it. The bar judges the median and the slowest in a hundred. Beside them is the CPU time
-    /// `toy` spends on a key, which the Mac's load doesn't stretch. The filter is a text field as the composer is, and
-    /// the composer takes its place here once it lands.
+    /// `toy` spends on a key, which the Mac's load doesn't stretch.
     static func typing(_ toy: String, server: String, data: String, keys: Int) async throws -> [Measurement] {
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data])
-        // The filter takes the place of the list's heading.
-        let list = try await terminal.wait(for: "the channel list") { $0.screen.contains("Channels") }
-        let row = list.split(separator: "\n", omittingEmptySubsequences: false).firstIndex { $0.contains("Channels") }!
-        try await terminal.press(Key("/"))
-        try await terminal.wait(for: "the filter") { filter(of: $0, row: row) == "Filter channels" }
+        // Once the channel toy lands on shows its composer, Esc gives the composer the keyboard from the channel list.
+        // A key straight after Esc would read as Alt.
+        try await terminal.wait(for: "the open channel's composer") { draft(on: $0) != nil }
+        try await terminal.press(.escape)
+        try await terminal.wait(for: "the composer's keys") { $0.text(ofRow: $0.size.rows - 1).contains("⏎ send") }
         try await terminal.type("s")
-        try await terminal.wait(for: "the filter holding “s”") { filter(of: $0, row: row) == "s" }
+        try await terminal.wait(for: "the draft “s”") { draft(on: $0) == "s" }
 
         var walls: [Double] = [], cpus: [Double] = []
         for key in 0..<(keys + warmUp) {
@@ -24,8 +23,8 @@ extension ToyBench {
             let shown = Moment()
             let cpu = cpuTime(of: terminal.processIdentifier)
             let start = key % 2 == 0 ? try await terminal.type("t") : try await terminal.press(.backspace)
-            try await terminal.wait(for: "the filter holding “\(text)”") { screen in
-                guard filter(of: screen, row: row) == text else { return false }
+            try await terminal.wait(for: "the draft “\(text)”") { screen in
+                guard draft(on: screen) == text else { return false }
                 shown.mark()
                 return true
             }
@@ -44,8 +43,10 @@ extension ToyBench {
         ]
     }
 
-    /// The filter's text, in its row up to the channel list's edge.
-    private static func filter(of screen: TestTerminal, row: Int) -> String {
-        String(screen.text(ofRow: row).prefix { $0 != "│" }).trimmingCharacters(in: .whitespaces)
+    /// The composer's one line of draft: the row above its bottom border, inside its rounded field.
+    private static func draft(on screen: TestTerminal) -> String? {
+        guard let border = (0..<screen.size.rows).last(where: { screen.text(ofRow: $0).contains("╰") }) else { return nil }
+        let cells = screen.text(ofRow: border - 1).split(separator: "│", omittingEmptySubsequences: false)
+        return cells.count >= 3 ? cells[cells.count - 2].trimmingCharacters(in: .whitespaces) : nil
     }
 }

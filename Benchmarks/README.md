@@ -26,7 +26,7 @@ scripts/bench.sh --no-build      # play what the last build left
 **The benchmarks.** StarlingBench, in `Starling`, measures the framework alone: widths, wrapping, layout, diffing and writing a frame. ToyBench, in `Toy`, measures the app as a person meets it. It runs the release `toy` full screen in StarlingTesting's pseudo-terminal, which reads every frame into a test terminal, and times:
 - **Launch:** to `toy`'s first output, to its first frame, and to a live channel list with `toy --once`. These judge the CPU time `toy` spent, since the shared Mac's load counts against the wall clock.
 - **The open channel:** the fixture changes who's working in it, timed to the frame whose top bar shows it, then streams an agent's message, timed to the frame that shows its text. These judge the wall clock a person waits, from the moment the bench asks the fixture for the event.
-- **Typing:** with the channel list's filter open, the bench types a letter and deletes it, a hundred times or more, each key timed on the wall clock from the moment `toy` could read it to the first frame that shows it. The bar judges the median and the slowest in a hundred, and the CPU time a key costs sits beside them. The filter is a text field as the composer is, and the composer takes its place once it lands.
+- **Typing:** with the composer taking the keyboard, the bench types a letter and deletes it, a hundred times or more, each key timed on the wall clock from the moment `toy` could read it to the first frame that shows it. The bar judges the median and the slowest in a hundred, and the CPU time a key costs sits beside them.
 - **A long channel:** 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends until the frame that shows the last, since the bench's terminal reads more slowly than a real one and holds up `toy`'s writes. Then a message streams in again, now in 5,000, and the wheel scrolls up a notch every 60th of a second, each timed to its frame. The scrolling bar judges the slowest notch.
 
 Each is an executable target in this folder, which `bench.sh` finds in the package, so a new one needs no change to the script.
@@ -51,38 +51,36 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-One run at 0958efe on the reference Mac with macOS 27.2.1, shared with the team's builds at a one-minute load average near 760. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys, with the slowest beside each.
+One run at 704a6b0 on the reference Mac with macOS 27.2.1, while the team's builds were quiet, at a one-minute load average near 20. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys in the composer.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
-| The first frame | 30 ms of CPU | 30 ms |
-| A live channel list | 42 ms of CPU | 150 ms |
-| A status to its frame | 9.2 ms | 16 ms |
-| A message to its frame | 7.6 ms | 16 ms |
-| A message to its frame in 5,000 messages | **28 ms**, tracked by toy-box-apple's t1509 | 16 ms |
-| A wheel notch to its frame in 5,000 messages, the slowest | 6.3 ms | 16.7 ms |
-| A key to its frame while typing | 1.5 ms | 2 ms |
-| A key to its frame, the slowest in a hundred | 5.6 ms | 8 ms |
-| Build and diff a full 200 by 60 frame | 0.74 ms | 4 ms |
-| Scroll a 5,000-message transcript by a line | 2.2 ms | 4 ms |
-| The binary | 5.27 MB | 15 MB |
+| The first frame | 24 ms of CPU | 30 ms |
+| A live channel list | 30 ms of CPU | 150 ms |
+| A status to its frame | 8.4 ms | 16 ms |
+| A message to its frame | 7.8 ms | 16 ms |
+| A message to its frame in 5,000 messages | **20 ms**, tracked by toy-box-apple's t1509 | 16 ms |
+| A wheel notch to its frame in 5,000 messages, the slowest | 3.5 ms | 16.7 ms |
+| A key to its frame while typing | 0.76 ms | 2 ms |
+| A key to its frame, the slowest in a hundred | 1.5 ms | 8 ms |
+| Build and diff a full 200 by 60 frame | 0.52 ms | 4 ms |
+| Scroll a 5,000-message transcript by a line | 1.6 ms | 4 ms |
+| The binary | 5.63 MB | 15 MB |
 
-**Everything meets its bar but a long channel's message, even at this load.** The first frame sits on its bar here, and runs at loads near 185 measured 25 ms of CPU.
+**Everything meets its bar but a long channel's message.** A key costs 1.5 ms of `toy`'s CPU.
 
-**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **40 s** of `toy`'s CPU time, and a message arriving among them takes 28 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
-
-**Typing costs 1.35 ms of CPU a key** at this load, measured in the channel list's filter.
+**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **31 s** of `toy`'s CPU time, and a message arriving among them takes 20 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
 
 StarlingBench measured these besides, which no bar judges:
 
 | Measurement | p99 |
 | --- | ---: |
-| Measure 1,000 characters' widths | 23 µs |
-| Wrap 1,000 characters at 80 columns | 57 µs |
-| Build and diff a 200 by 60 frame that scrolls a band | 0.6 ms |
-| Draw a 200 by 60 frame whole, as after a resize | 0.21 ms |
-| Lay out and draw a 200 by 60 screen of views whole | 1.5 ms |
-| Evaluate every view on a 200 by 60 screen again | 6.9 ms |
-| Diff a frame where a shimmer moves | 35 µs |
-| Turn a screen of views' spinners | 0.32 ms |
+| Measure 1,000 characters' widths | 12 µs |
+| Wrap 1,000 characters at 80 columns | 36 µs |
+| Build and diff a 200 by 60 frame that scrolls a band | 0.54 ms |
+| Draw a 200 by 60 frame whole, as after a resize | 0.10 ms |
+| Lay out and draw a 200 by 60 screen of views whole | 0.80 ms |
+| Evaluate every view on a 200 by 60 screen again | 4.4 ms |
+| Diff a frame where a shimmer moves | 12 µs |
+| Turn a screen of views' spinners | 0.26 ms |
 | Diff a frame where nothing changed | 0.5 µs |
