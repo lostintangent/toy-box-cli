@@ -63,6 +63,7 @@ extension Composer {
         /// Enter sends, or completes the mention the menu is on, as Tab does, and ↑ and ↓ move in the menu. With
         /// nothing written, 1 to 4 answer the waiting request with that quick reply.
         func press(_ key: Key) -> KeyPress.Result {
+            settle()
             if let mention {
                 switch key {
                 case .tab, .enter:
@@ -101,7 +102,15 @@ extension Composer {
         }
 
         func send() {
+            settle()
             Task { await session.send() }
+        }
+
+        /// Brings the draft up to the field. The field's words reach the draft a turn after they're typed, so a key
+        /// that follows them in the same read, as Enter after a fast typist's last word, settles it first, or it
+        /// would send the draft without its last characters, or read a digit in a sentence as a quick reply.
+        private func settle() {
+            if draft.text != field.text { draft.text = field.text }
         }
 
         /// Sends a quick reply as the answer to the waiting request.
@@ -113,6 +122,7 @@ extension Composer {
 
         /// Starts the draft with `@name `, as Reply does in the Apple apps.
         func reply(to agent: ChannelAgent) {
+            settle()
             session.reply(to: agent)
             field.text = draft.text
             field.cursor = field.text.count

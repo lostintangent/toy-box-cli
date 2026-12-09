@@ -51,6 +51,25 @@ struct ComposerTests {
         #expect(composer.field.text.isEmpty)
     }
 
+    /// Keys that arrive together, as a fast typist's last word and Enter do, send the whole draft, and a digit inside
+    /// it is part of the sentence rather than a quick reply.
+    @Test func enterRightAfterTypingSendsEveryWord() async throws {
+        let app = try await Studio.app()
+        let composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(.escape)
+        composer.field.text = ""
+        host.type("Take 2 of the hero")
+        host.press(.enter)
+        let store = composer.store
+        for await sent in Observations({ store.sending.map(\.text) }) where !sent.isEmpty {
+            #expect(sent == ["Take 2 of the hero"])
+            break
+        }
+    }
+
     /// `r` on an agent's message while browsing starts a reply to them, and gives the composer the keyboard.
     @Test func replyStartsTheDraftWithTheirMention() async throws {
         let app = try await Studio.app()
