@@ -25,7 +25,7 @@ struct Tab: View {
     /// The channels waiting on you, counted as the top bar counts them, then the open channel's name, or `toy` with
     /// none open.
     static func title(_ app: ToyApp) -> String {
-        let waiting = TopBar.Totals(app.servers, open: app.openChannel).waiting
+        let waiting = TopBar.Total(app.servers, open: app.openChannel).waiting
         let name = app.openListedChannel?.name
         let title = name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "toy"
         return waiting > 0 ? "? \(waiting) · \(title)" : title

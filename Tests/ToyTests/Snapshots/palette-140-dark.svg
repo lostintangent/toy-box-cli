@@ -14,14 +14,11 @@
 <rect x="144" y="0" width="18" height="18" fill="#2c3038"/>
 <rect x="162" y="0" width="801" height="18" fill="#2c3038"/>
 <text x="162 171 180 189 207 216 225 243 252 261 270 279 288 297 315 324 333 342 360 369 378 396 405 414 432 441 450 468 477 486 495 504 513 522 540 549 558 567 585 603 612 621 630 639 648 657 666 684 693 702 711 720 729 747 756 765 774 792 801 810 819 828 846 855 873 882 891 909 918 927 936 945 954" y="14" fill="#66686e">Shipthelandingpageforthe1.0launch,withawaitlistsignupthatworksonanyphone.</text>
-<rect x="963" y="0" width="63" height="18" fill="#2c3038"/>
-<rect x="1026" y="0" width="27" height="18" fill="#2c3038"/>
-<text x="1026 1044" y="14" fill="#876e2d" font-weight="bold">?2</text>
-<rect x="1053" y="0" width="81" height="18" fill="#2c3038"/>
-<text x="1062 1071 1080 1089 1107 1116 1125" y="14" fill="#876e2d">needyou</text>
-<rect x="1134" y="0" width="18" height="18" fill="#2c3038"/>
-<rect x="1152" y="0" width="99" height="18" fill="#2c3038"/>
-<text x="1152 1170 1188 1197 1206 1215 1224 1233 1242" y="14" fill="#66686e">⠋2working</text>
+<rect x="963" y="0" width="180" height="18" fill="#2c3038"/>
+<rect x="1143" y="0" width="27" height="18" fill="#2c3038"/>
+<text x="1143 1161" y="14" fill="#876e2d" font-weight="bold">?2</text>
+<rect x="1170" y="0" width="81" height="18" fill="#2c3038"/>
+<text x="1179 1188 1197 1206 1224 1233 1242" y="14" fill="#876e2d">needyou</text>
 <rect x="1251" y="0" width="9" height="18" fill="#2c3038"/>
 <rect x="0" y="18" width="261" height="18" fill="#2c3038"/>
 <rect x="261" y="18" width="9" height="18" fill="#2c3038"/>

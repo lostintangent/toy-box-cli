@@ -116,6 +116,15 @@ struct OverviewTests {
         #expect(!host.screen.contains("Copy Message"))
     }
 
+    /// A click on the channel in the top bar opens the overview, as ⌃O does.
+    @Test func aClickOnTheChannelOpensTheOverview() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        host.click(at: Point(column: 6, row: 0))
+        #expect(app.drawer == .overview)
+        #expect(app.focus.current == .overview)
+    }
+
     @Test func onlyOneDrawerIsOutAtATime() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }

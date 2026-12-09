@@ -729,12 +729,9 @@
 <rect x="540" y="414" width="9" height="18" fill="#31343c"/>
 <rect x="549" y="414" width="54" height="18" fill="#31343c"/>
 <text x="549 558 567 576 585 594" y="428" fill="#b1b2b5">editor</text>
-<rect x="603" y="414" width="36" height="18" fill="#31343c"/>
-<rect x="639" y="414" width="27" height="18" fill="#31343c"/>
-<text x="639 657" y="428" fill="#fbbf24" font-weight="bold">?2</text>
-<rect x="666" y="414" width="18" height="18" fill="#31343c"/>
+<rect x="603" y="414" width="81" height="18" fill="#31343c"/>
 <rect x="684" y="414" width="27" height="18" fill="#31343c"/>
-<text x="684 702" y="428" fill="#b1b2b5">⠋2</text>
+<text x="684 702" y="428" fill="#fbbf24" font-weight="bold">?2</text>
 <rect x="711" y="414" width="9" height="18" fill="#31343c"/>
 </g>
 </svg>

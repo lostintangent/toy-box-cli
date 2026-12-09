@@ -62,16 +62,11 @@ struct ChannelListTests {
         #expect(ChannelList.sections(waiting.servers, open: nil).first?.waits == true)
     }
 
-    @Test func theTopBarsTotalsLeaveArchivedChannelsOut() async throws {
+    @Test func theTopBarsTotalLeavesArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,
-            channels: [channel("Plans", waiting: true), channel("Lisbon", group: .archived, waiting: true)],
-            members: [ChannelAgent(id: "ada", name: "Ada", channelId: "plans"),
-                      ChannelAgent(id: "bo", name: "Bo", channelId: "lisbon")],
-            working: ["plans", "ada", "bo"]
+            channels: [channel("Plans", waiting: true), channel("Lisbon", group: .archived, waiting: true)]
         ))
-        let totals = TopBar.Totals(app.servers, open: nil)
-        #expect(totals.waiting == 1)
-        #expect(totals.working == 2)
+        #expect(TopBar.Total(app.servers, open: nil).waiting == 1)
     }
 }

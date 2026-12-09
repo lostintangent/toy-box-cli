@@ -2,9 +2,10 @@ import Starling
 import ToyBoxClient
 import ToyBoxKit
 
-/// The top bar: the open channel's tile, name and purpose, then what needs you and who's working across every
-/// server. While the transcript shows only your messages, "⇄ Your Messages" takes the purpose's place. Under 70
-/// columns the purpose goes and the totals keep only their numbers. Under 25 rows the status bar takes the totals.
+/// The top bar: the open channel's tile, name and purpose, then what needs you across every server. While the
+/// transcript shows only your messages, "⇄ Your Messages" takes the purpose's place. Under 70 columns the purpose goes
+/// and the total keeps only its number. Under 25 rows the status bar takes the total. A click on the channel's tile or
+/// name opens the overview, as ⌃O does.
 struct TopBar: View {
     let app: ToyApp
 
@@ -17,9 +18,13 @@ struct TopBar: View {
         HStack(spacing: 0) {
             Text(" ")
             if let channel {
-                Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
-                Text(" ")
-                Text(channel.name).bold().lineLimit(1).truncationMode(.tail).layoutPriority(1)
+                HStack(spacing: 0) {
+                    Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
+                    Text(" ")
+                    Text(channel.name).bold().lineLimit(1).truncationMode(.tail)
+                }
+                .layoutPriority(1)
+                .onTapGesture { app.overview.toggle(isDocked: Panes(columns: size.columns).isOverviewDocked, app: app) }
                 if app.transcript?.filter == .yours {
                     Text("  \(Text("⇄").foregroundStyle(theme.secondary)) Your Messages").lineLimit(1).truncationMode(.tail)
                 } else if !isCompact, let purpose = channel.purposePreview {
@@ -28,7 +33,7 @@ struct TopBar: View {
                 }
             }
             Spacer(minLength: 2)
-            Totals(app.servers, open: app.openChannel).drawn(isCompact: isCompact).layoutPriority(2)
+            Total(app.servers, open: app.openChannel).drawn(isCompact: isCompact).layoutPriority(2)
             Text(" ")
         }
         .background(theme.panel)
@@ -36,64 +41,41 @@ struct TopBar: View {
 }
 
 extension TopBar {
-    /// What needs you and who's working, across every server. Archived channels keep working and asking, but the
-    /// totals leave them out, as every summary of the list does.
-    struct Totals: Equatable {
+    /// What needs you across every server: the channels waiting for your reply. Archived channels keep asking, but the
+    /// total leaves them out, as every summary of the list does. Who's working is presence's to say.
+    struct Total: Equatable {
         /// The channels waiting for your reply. One whose reply is on its way no longer counts.
         let waiting: Int
-        /// The agents working now.
-        let working: Int
 
         init(_ servers: ChannelServers, open: ChannelTarget?) {
-            var waiting = 0
-            var working = 0
-            for catalog in servers.shown {
-                let openChannelIDs = catalog.openChannelIDs(open)
-                waiting += catalog.waitingRequests(openChannelIDs: openChannelIDs).count { $0.channel.group != .archived }
-                guard !catalog.working.isEmpty else { continue }
-                let listing = ChannelListing(catalog: catalog, openChannelIDs: openChannelIDs)
-                for channel in catalog.channels where channel.group != .archived {
-                    working += listing.working(channel, agents: listing.agents(channel)).count
-                }
+            waiting = servers.shown.reduce(0) { total, catalog in
+                total + catalog.waitingRequests(openChannelIDs: catalog.openChannelIDs(open))
+                    .count { $0.channel.group != .archived }
             }
-            self.waiting = waiting
-            self.working = working
         }
 
-        /// The columns the totals take as `drawn(isCompact:)` draws them.
+        /// The columns the total takes as `drawn(isCompact:)` draws it.
         func columns(isCompact: Bool) -> Int {
-            let parts = parts(isCompact: isCompact)
-            let waiting = parts.waiting.map { ColumnWidth.of($0.number + $0.words) } ?? 0
-            return waiting + (parts.working.map { (parts.waiting == nil ? 0 : 2) + 1 + ColumnWidth.of($0) } ?? 0)
+            waiting > 0 ? ColumnWidth.of("? \(waiting)\(words(isCompact: isCompact))") : 0
         }
 
-        /// The totals in a bar: `? 2 need you` in amber with its number in bold, then a spinner and `4 working` in the
-        /// secondary ink two columns after it, or only their numbers when compact, as under 70 columns and in the
-        /// status bar. A total of zero leaves its part out, so a quiet day shows nothing.
-        func drawn(isCompact: Bool) -> some View { Drawn(parts: parts(isCompact: isCompact)) }
+        /// The total in a bar: `? 2 need you` in amber with its number in bold, or only `? 2` when compact, as under 70
+        /// columns and in the status bar. With nothing waiting it shows nothing.
+        func drawn(isCompact: Bool) -> some View { Drawn(waiting: waiting, words: words(isCompact: isCompact)) }
 
-        private func parts(isCompact: Bool) -> Parts {
-            (waiting > 0 ? ("? \(waiting)", isCompact ? "" : waiting == 1 ? " needs you" : " need you") : nil,
-             working > 0 ? " \(working)" + (isCompact ? "" : " working") : nil)
+        private func words(isCompact: Bool) -> String {
+            isCompact ? "" : waiting == 1 ? " needs you" : " need you"
         }
-
-        private typealias Parts = (waiting: (number: String, words: String)?, working: String?)
 
         private struct Drawn: View {
-            let parts: Parts
+            let waiting: Int
+            let words: String
 
             @Environment(\.theme) private var theme
 
             var body: some View {
-                HStack(spacing: 0) {
-                    if let waiting = parts.waiting {
-                        Text("\(Text(waiting.number).bold())\(waiting.words)").foregroundStyle(theme.waiting).lineLimit(1)
-                    }
-                    if let working = parts.working {
-                        Text(parts.waiting == nil ? "" : "  ")
-                        ProgressView().foregroundStyle(theme.secondary)
-                        Text(working).foregroundStyle(theme.secondary).lineLimit(1)
-                    }
+                if waiting > 0 {
+                    Text("\(Text("? \(waiting)").bold())\(words)").foregroundStyle(theme.waiting).lineLimit(1)
                 }
             }
         }

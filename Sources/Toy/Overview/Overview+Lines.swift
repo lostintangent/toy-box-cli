@@ -129,9 +129,9 @@ extension Overview {
                                              accent: accent, theme: theme)))
         }
         lines.append(.gap(.preview))
-        func heading(_ section: Section, count: String, diff: DiffStats? = nil, bar: ProgressBar? = nil) {
+        func heading(_ section: Section, count: String, diff: DiffStats? = nil) {
             lines.append(.heading(Heading(section: section, count: count,
-                                          diff: diff.map { Diff($0, locale: context.locale) }, bar: bar, theme: theme)))
+                                          diff: diff.map { Diff($0, locale: context.locale) }, theme: theme)))
         }
         func hasCursor(_ id: Line.ID) -> Bool { context.cursor == id }
         func menu(_ id: Line.ID) -> ActionMenu? { context.menu?.row == id ? context.menu?.view : nil }
@@ -155,8 +155,7 @@ extension Overview {
 
         let tasks = store.tasks
         let progress = tasks.progress
-        heading(.tasks, count: progress.total == 0 ? "0" : "\(progress.done)/\(progress.total)", diff: tasks.diff,
-                bar: progress.total == 0 ? nil : ProgressBar(progress, columns: context.columns, theme: theme))
+        heading(.tasks, count: progress.total == 0 ? "0" : "\(progress.done)/\(progress.total)", diff: tasks.diff)
         if tasks.isEmpty { lines.append(.empty(EmptyRow(section: .tasks, theme: theme))) }
         func add(_ task: ChannelTask, key: String, depth: Int) {
             let isExpanded = context.disclosure.isExpanded(task, key: key)
@@ -273,12 +272,11 @@ extension Overview {
     }
 
     /// A section's heading under a rule across the pane: its title in bold and its count in the secondary ink, with
-    /// the tasks' diff at its end and their progress bar under it.
+    /// the tasks' diff at its end.
     struct Heading: View, Equatable {
         let section: Section
         let count: String
         let diff: Diff?
-        let bar: ProgressBar?
         let theme: Theme
 
         var body: some View {
@@ -291,7 +289,6 @@ extension Overview {
                     if let diff { diff.text(theme).lineLimit(1).layoutPriority(1) }
                 }
                 .padding(.horizontal, 2)
-                if let bar { bar.padding(.horizontal, 2) }
                 Text(" ")
             }
         }
@@ -310,26 +307,6 @@ extension Overview {
 
         func text(_ theme: Theme) -> Text {
             Text("\(Text(added).foregroundStyle(theme.added)) \(Text(removed).foregroundStyle(theme.removed))")
-        }
-    }
-
-    /// How many top-level tasks are done, across the columns between the margins in eighths of a cell, in the finished
-    /// green on the raise.
-    struct ProgressBar: View, Equatable {
-        let eighths: Int
-        let columns: Int
-        let theme: Theme
-
-        init(_ progress: ChannelTask.Progress, columns: Int, theme: Theme) {
-            eighths = columns * 8 * progress.done / max(1, progress.total)
-            self.columns = columns
-            self.theme = theme
-        }
-
-        var body: some View {
-            let filled = String(repeating: "█", count: eighths / 8) + ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"][eighths % 8]
-            let rest = String(repeating: " ", count: max(0, columns - ColumnWidth.of(filled)))
-            Text("\(Text(filled).foregroundStyle(theme.finished))\(rest)").background(theme.raise)
         }
     }
 
@@ -408,7 +385,7 @@ extension Overview {
     }
 
     /// A task in the tree, indented two columns a level: its mark, its title, in the secondary ink once it's done, and
-    /// its owner's initial at the row's end. Under it, when it has any: how many of its children are done, led by `▸`
+    /// its owner's avatar at the row's end, inline, as the Apple apps show it. Under it, when it has any: how many of its children are done, led by `▸`
     /// while they're folded away, how long it's run with its check-in, its diff, and its artifact as a link.
     struct TaskRow: View, Equatable {
         let task: ChannelTask
@@ -436,7 +413,7 @@ extension Overview {
                     Text(task.title.trimmingCharacters(in: .whitespacesAndNewlines))
                         .foregroundStyle(task.status == "done" ? theme.secondary : .default).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 1)
-                    owner.map(initial) ?? Text(" ")
+                    if let owner { avatar(owner) } else { Text(" ") }
                 }
                 if let detail {
                     Text("\(indent)  \(detail)").lineLimit(1).truncationMode(.tail)
@@ -486,14 +463,14 @@ extension Overview {
             return line
         }
 
-        /// A detail's person: their initial alone, bold, in their color at 4.5:1, or in ink for you.
-        private func initial(_ owner: ChannelTask.Owner) -> Text {
+        /// The owner's inline avatar: an agent's, or for you the Apple apps' `person.crop.circle.fill` in the
+        /// secondary ink, which as a tile is `Y` on the raise.
+        private func avatar(_ owner: ChannelTask.Owner) -> Tile {
             switch owner {
-            case .you: return Text("Y").bold()
-            case .agent(let agent) where agent.deleted == true: return Text("×").foregroundStyle(theme.secondary)
-            case .agent(let agent):
-                let color = theme.text(agent.avatar?.color ?? Tile.channelFill, on: hasCursor ? theme.selection : theme.panel)
-                return Text(Tile.initial(of: agent.name)).bold().foregroundStyle(color)
+            case .you:
+                Tile(initial: "Y", fill: theme.raise, ink: theme.secondary,
+                     avatar: Avatar(shape: .circle, fill: theme.secondary, ink: theme.secondary, isYou: true))
+            case .agent(let agent): Tile(agent, theme: theme)
             }
         }
     }

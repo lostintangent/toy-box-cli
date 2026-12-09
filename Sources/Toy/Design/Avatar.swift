@@ -28,6 +28,8 @@ struct Avatar: Hashable {
     var picture: CGImage?
     /// The terminal's foreground, which outlines a picture in a hairline at 10%.
     var outline: Color?
+    /// You, as the Apple apps' `person.crop.circle.fill` draws you: a person cut out of the fill.
+    var isYou = false
 
     /// The avatar centered in 3 columns by `rows` rows of `cell` pixels: a square `min(3w, 2h) − w/2` on a side
     /// heading two rows, or `h − 2` inline on one, at `opacity`. Each is made once and kept.
@@ -110,7 +112,18 @@ struct Avatar: Hashable {
         context.restoreGState()
 
         let inkColor = CGColor(srgbRed: ink[0], green: ink[1], blue: ink[2], alpha: 1)
-        if let mark, let path = try? SVGPath.parse(mark) {
+        if isYou {
+            // A head and shoulders, cleared from the fill within its circle.
+            context.saveGState()
+            context.addPath(outline)
+            context.clip()
+            context.setBlendMode(.clear)
+            context.fillEllipse(in: CGRect(x: rect.midX - side * 0.17, y: rect.maxY - side * 0.55, width: side * 0.34,
+                                           height: side * 0.34))
+            context.fillEllipse(in: CGRect(x: rect.midX - side * 0.36, y: rect.minY - side * 0.28, width: side * 0.72,
+                                           height: side * 0.6))
+            context.restoreGState()
+        } else if let mark, let path = try? SVGPath.parse(mark) {
             let scale = side * 0.64 / 24
             context.saveGState()
             // SVG runs down the page, and CoreGraphics up it.

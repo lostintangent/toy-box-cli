@@ -7,7 +7,7 @@ extension ToyBench {
     /// `toy` full screen on the channel it opens, as the benchmark fixture changes it, timed on the wall clock a
     /// person waits:
     /// - A status: the fixture changes how many agents work in the channel, timed from asking for the change to the
-    ///   first whole frame whose top bar shows it.
+    ///   first whole frame whose presence row shows it.
     /// - A message: the fixture streams an agent's message, timed to the first frame that shows its text.
     /// - A burst: 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends
     ///   until the frame that shows the last, and then a message again, now in 5,000.
@@ -20,27 +20,27 @@ extension ToyBench {
         let channels = try await catalog(server)
         let size = Size(columns: 140, rows: 40)
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data], size: size)
-        let first = try await terminal.wait(for: "the open channel and who's working in the top bar") { screen in
+        let first = try await terminal.wait(for: "the open channel and who's working in it") { screen in
             let topBar = topBar(of: screen)
-            return topBar.contains("working") && channels.contains { topBar.contains($0.name) }
+            return presence(of: screen) != nil && channels.contains { topBar.contains($0.name) }
         }
         // The longest name the top bar holds, since one channel's name can hold another's.
         let named = channels.filter { topBar(ofText: first).contains($0.name) }
         let channel = named.max { $0.name.count < $1.name.count }!.id
 
         // Each change alternates the count, so every run's frame differs from the one before it.
-        var previous = topBar(ofText: first)
+        var previous = presence(ofText: first)
         var statuses: [Double] = []
         for run in 0..<(runs + warmUp) {
             let shown = Moment()
             let start = ContinuousClock.now
             try await post(server, "/perf/working?channel=\(channel)&count=\(run % 2 == 0 ? 1 : 5)")
             let screen = try await terminal.wait(for: "the new working count") { [previous] screen in
-                guard topBar(of: screen) != previous else { return false }
+                guard presence(of: screen) != previous else { return false }
                 shown.mark()
                 return true
             }
-            previous = topBar(ofText: screen)
+            previous = presence(ofText: screen)
             if run >= warmUp { statuses.append(start.duration(to: shown.instant) / .milliseconds(1)) }
         }
 
@@ -120,6 +120,13 @@ extension ToyBench {
     /// Whether the screen shows the text of the fixture's message `number`, which reads "update N:" or "pass N".
     private static func showsMessage(_ number: Int, on screen: TestTerminal) -> Bool {
         screen.screen.contains(try! Regex("\\b(update|pass) \(number)\\b"))
+    }
+
+    /// The presence row's words, which say who's working, or nil while nobody is.
+    static func presence(of screen: TestTerminal) -> String? { presence(ofText: screen.screen) }
+
+    static func presence(ofText screen: String) -> String? {
+        screen.split(separator: "\n").first { $0.contains(" is working") || $0.contains(" are working") }.map(String.init)
     }
 
     /// The top bar's text without its spinners, which turn on their own.

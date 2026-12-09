@@ -3,7 +3,8 @@ import ToyBoxClient
 
 /// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are,
 /// which drop from the end as the bar narrows. Under 25 rows it takes the top bar's place: while every server is
-/// connected, the open channel's tile and name follow the `●`, and its far end takes the totals.
+/// connected, the open channel's tile and name follow the `●`, a click on them opens the overview, and its far end
+/// takes the top bar's total.
 struct StatusBar: View {
     let app: ToyApp
 
@@ -15,8 +16,8 @@ struct StatusBar: View {
         let summary = Summary(app.servers)
         let isShort = Panes.isShort(rows: size.rows)
         let channel = isShort && summary.connection == .connected ? app.openListedChannel : nil
-        let totals = isShort ? TopBar.Totals(app.servers, open: app.openChannel) : nil
-        let totalsColumns = totals.map { $0.columns(isCompact: true) > 0 ? $0.columns(isCompact: true) + 2 : 0 } ?? 0
+        let total = isShort ? TopBar.Total(app.servers, open: app.openChannel) : nil
+        let totalColumns = total.map { $0.columns(isCompact: true) > 0 ? $0.columns(isCompact: true) + 2 : 0 } ?? 0
         HStack(spacing: 0) {
             Text(" ")
             switch summary.connection {
@@ -25,17 +26,21 @@ struct StatusBar: View {
             case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
             }
             if let channel {
-                Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
-                Text(" \(Text(channel.name).bold())").lineLimit(1).truncationMode(.tail)
+                // As in the top bar it stands in for, a click opens the overview.
+                HStack(spacing: 0) {
+                    Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
+                    Text(" \(Text(channel.name).bold())").lineLimit(1).truncationMode(.tail)
+                }
+                .onTapGesture { app.overview.toggle(isDocked: Panes(columns: size.columns).isOverviewDocked, app: app) }
             } else {
                 Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                     .lineLimit(1).truncationMode(.tail)
             }
             let named = channel.map { 4 + ColumnWidth.of($0.name) } ?? ColumnWidth.of(summary.words)
-            keys(fitting: size.columns - 4 - named - totalsColumns)
+            keys(fitting: size.columns - 4 - named - totalColumns)
             Spacer(minLength: 0)
-            if let totals, totalsColumns > 0 {
-                totals.drawn(isCompact: true)
+            if let total, totalColumns > 0 {
+                total.drawn(isCompact: true)
                 Text(" ")
             }
         }

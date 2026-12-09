@@ -8,7 +8,7 @@ extension ToyBench {
     /// few seconds once it has settled:
     /// - At rest: nobody works in any channel, so nothing on screen moves. `toy` should draw no frames and do no work
     ///   beyond reading the server's keepalives, so the bar judges the frames and the CPU sits beside them.
-    /// - One agent working: its spinners turn in the top bar, the list and presence, and presence's words shimmer.
+    /// - One agent working: its spinner turns in the list, and presence's words shimmer.
     ///   The bar judges the share of a core `toy` spends on it, and the bytes it writes a frame.
     static func atRest(_ toy: String, server: String, data: String) async throws -> [Measurement] {
         let channels = try await catalog(server)
@@ -22,11 +22,11 @@ extension ToyBench {
 
         // The fixture's channels share their members, so nobody working in this one leaves nobody working anywhere.
         try await post(server, "/perf/working?channel=\(channel.id)&count=0")
-        try await terminal.wait(for: "nobody working") { !topBar(of: $0).contains("working") }
+        try await terminal.wait(for: "nobody working") { presence(of: $0) == nil }
         let rest = try await sample(terminal, for: duration)
 
         try await post(server, "/perf/working?channel=\(channel.id)&count=1")
-        try await terminal.wait(for: "an agent working") { topBar(of: $0).contains("working") }
+        try await terminal.wait(for: "an agent working") { presence(of: $0) != nil }
         let working = try await sample(terminal, for: duration)
         _ = try await terminal.quit()
 
