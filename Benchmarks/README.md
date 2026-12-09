@@ -51,37 +51,38 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-One run at 61c731f on the reference Mac with macOS 27.2.1, shared with the team's builds at a one-minute load average near 460, with StarlingBench's from 892d745 at loads between 250 and 400. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, and event times the median of 30 events on the wall clock, with the slowest beside each.
+One run at 0958efe on the reference Mac with macOS 27.2.1, shared with the team's builds at a one-minute load average near 760. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys, with the slowest beside each.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
-| The first frame | **31 ms** of CPU, slowest 95 ms on the wall clock | 30 ms |
-| A live channel list | 40 ms of CPU | 150 ms |
-| A status to its frame | 9.4 ms, slowest 26 ms | 16 ms |
-| A message to its frame | 7.7 ms, slowest 16 ms | 16 ms |
-| A message to its frame in 5,000 messages | **36 ms**, slowest 51 ms, tracked by toy-box-apple's t1509 | 16 ms |
-| A wheel notch to its frame in 5,000 messages | 3.7 ms median, **42 ms** slowest | 16.7 ms |
-| A key to its frame while typing | 0.95 ms, at a load near 200 | 2 ms |
-| A key to its frame, the slowest in a hundred | 4.9 ms, at a load near 200 | 8 ms |
-| Build and diff a full 200 by 60 frame | 1.0 ms | 4 ms |
-| Scroll a 5,000-message transcript by a line | 3.0 ms | 4 ms |
-| The binary | 4.79 MB | 15 MB |
+| The first frame | 30 ms of CPU | 30 ms |
+| A live channel list | 42 ms of CPU | 150 ms |
+| A status to its frame | 9.2 ms | 16 ms |
+| A message to its frame | 7.6 ms | 16 ms |
+| A message to its frame in 5,000 messages | **28 ms**, tracked by toy-box-apple's t1509 | 16 ms |
+| A wheel notch to its frame in 5,000 messages, the slowest | 6.3 ms | 16.7 ms |
+| A key to its frame while typing | 1.5 ms | 2 ms |
+| A key to its frame, the slowest in a hundred | 5.6 ms | 8 ms |
+| Build and diff a full 200 by 60 frame | 0.74 ms | 4 ms |
+| Scroll a 5,000-message transcript by a line | 2.2 ms | 4 ms |
+| The binary | 5.27 MB | 15 MB |
 
-**The first frame misses only at this load.** Runs at loads near 185 measured 25 ms of CPU, and the CPU time stretches too when every core is busy.
+**Everything meets its bar but a long channel's message, even at this load.** The first frame sits on its bar here, and runs at loads near 185 measured 25 ms of CPU.
 
-**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **43 s** of `toy`'s CPU time, and a message arriving among them takes 36 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
+**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **40 s** of `toy`'s CPU time, and a message arriving among them takes 28 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
 
-**Typing costs 0.76 ms of CPU a key.** The typing rows come from a later run at f5b3567, at a load near 200, in the channel list's filter.
+**Typing costs 1.35 ms of CPU a key** at this load, measured in the channel list's filter.
 
 StarlingBench measured these besides, which no bar judges:
 
 | Measurement | p99 |
 | --- | ---: |
-| Measure 1,000 characters' widths | 27 µs |
-| Wrap 1,000 characters at 80 columns | 71 µs |
-| Draw a 200 by 60 frame whole, as after a resize | 0.23 ms |
-| Lay out and draw a 200 by 60 screen of views whole | 1.7 ms |
-| Evaluate every view on a 200 by 60 screen again | 8.9 ms |
-| Diff a frame where a shimmer moves | 36 µs |
-| Turn a screen of views' spinners | 0.44 ms |
-| Diff a frame where nothing changed | 0.6 µs |
+| Measure 1,000 characters' widths | 23 µs |
+| Wrap 1,000 characters at 80 columns | 57 µs |
+| Build and diff a 200 by 60 frame that scrolls a band | 0.6 ms |
+| Draw a 200 by 60 frame whole, as after a resize | 0.21 ms |
+| Lay out and draw a 200 by 60 screen of views whole | 1.5 ms |
+| Evaluate every view on a 200 by 60 screen again | 6.9 ms |
+| Diff a frame where a shimmer moves | 35 µs |
+| Turn a screen of views' spinners | 0.32 ms |
+| Diff a frame where nothing changed | 0.5 µs |
