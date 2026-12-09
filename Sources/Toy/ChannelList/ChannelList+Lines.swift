@@ -8,7 +8,6 @@ extension ChannelList {
     /// between servers. Each is a value, so a line whose value hasn't changed doesn't draw again.
     enum Line: View, Identifiable, Equatable {
         case server(ServerHeading)
-        case group(GroupHeading)
         case channel(ChannelRow)
         case archived(ArchivedHeading)
         case placeholder(Placeholder)
@@ -16,7 +15,6 @@ extension ChannelList {
 
         enum ID: Hashable {
             case server(URL)
-            case group(URL, Group.Kind)
             case channel(ChannelTarget)
             case archived(URL)
             case placeholder(URL, Int)
@@ -26,7 +24,6 @@ extension ChannelList {
         var id: ID {
             switch self {
             case .server(let heading): .server(heading.server)
-            case .group(let heading): .group(heading.server, heading.kind)
             case .channel(let row): .channel(row.row.target)
             case .archived(let heading): .archived(heading.server)
             case .placeholder(let placeholder): .placeholder(placeholder.server, placeholder.index)
@@ -38,14 +35,13 @@ extension ChannelList {
         var isStop: Bool {
             switch self {
             case .server, .channel, .archived: true
-            case .group, .placeholder, .gap: false
+            case .placeholder, .gap: false
             }
         }
 
         var body: some View {
             switch self {
             case .server(let heading): heading
-            case .group(let heading): heading
             case .channel(let row): row
             case .archived(let heading): heading
             case .placeholder(let placeholder): placeholder
@@ -77,23 +73,18 @@ extension ChannelList {
             if server.isLoading, showsPlaceholders {
                 lines += (0..<3).map { .placeholder(Placeholder(server: server.id, index: $0, theme: theme)) }
             }
-            let groups = server.groups ?? []
-            // A server with pinned channels heads them, and Recent under them, even when every channel is pinned, as the
-            // web groups them. One with nothing pinned heads nothing.
-            let headsGroups = groups.contains { $0.kind == .pinned }
-            for group in groups {
+            // Pinned channels come first, each with its pin, then the rest, with no heading over either.
+            for group in server.groups ?? [] {
                 if group.kind == .archived {
                     lines.append(.archived(ArchivedHeading(server: server.id, count: group.count, isOpen: group.isOpen,
                                                            hasCursor: cursor == .archived(server.id), accent: accent,
                                                            theme: theme)))
-                } else if headsGroups {
-                    lines.append(.group(GroupHeading(server: server.id, kind: group.kind, theme: theme)))
                 }
                 for row in group.rows {
                     let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now, calendar: calendar) } ?? ""
-                    lines.append(.channel(ChannelRow(row: row, time: time, isOpen: row.target == open,
-                                                     hasCursor: cursor == .channel(row.target), accent: accent,
-                                                     theme: theme)))
+                    lines.append(.channel(ChannelRow(row: row, time: time, isPinned: group.kind == .pinned,
+                                                     isOpen: row.target == open, hasCursor: cursor == .channel(row.target),
+                                                     accent: accent, theme: theme)))
                 }
             }
         }
@@ -101,11 +92,12 @@ extension ChannelList {
     }
 
     /// A channel's two lines. The first has its tile, its name, bold while it waits on you or is unread, and
-    /// its time. The second has its folder or purpose, a spinner for each of up to three working agents, and
+    /// its time, with a pin before it while it's pinned. The second has its folder or purpose, a spinner for each of up to three working agents, and
     /// its attention. The open channel wears the selection's fill, and the cursor the accent's bar.
     struct ChannelRow: View, Equatable {
         let row: Row
         let time: String
+        let isPinned: Bool
         let isOpen: Bool
         let hasCursor: Bool
         let accent: Color
@@ -127,7 +119,8 @@ extension ChannelList {
                         Text(row.channel.name).bold([.waiting, .unread].contains(row.attention)).lineLimit(1)
                             .truncationMode(.tail)
                         Spacer(minLength: 1)
-                        Text(time).foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
+                        Text("\(isPinned ? "\(Glyphs.pin) " : "")\(time)").foregroundStyle(theme.secondary).lineLimit(1)
+                            .layoutPriority(1)
                         Text(" ")
                     }
                     HStack(spacing: 0) {
@@ -202,17 +195,6 @@ extension ChannelList {
                 }
                 Text("      \(bar(8 + index * 2))")
             }
-        }
-    }
-
-    /// Pinned or Recent, in the secondary ink.
-    struct GroupHeading: View, Equatable {
-        let server: URL
-        let kind: Group.Kind
-        let theme: Theme
-
-        var body: some View {
-            Text("  \(kind.rawValue)").foregroundStyle(theme.secondary)
         }
     }
 

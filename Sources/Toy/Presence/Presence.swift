@@ -2,8 +2,8 @@ import Starling
 import ToyBoxClient
 import ToyBoxKit
 
-/// Who's working in the open channel on the row above the composer: a spinner in each working agent's color, then
-/// who's working, shimmering, and when one agent is, what it wrote it's doing after a `·`. Compact, it says only
+/// Who's working in the open channel on the row above the composer: the stack of their avatars, then who's working,
+/// shimmering, and when one agent is, what it wrote it's doing after a `·`. Compact, it says only
 /// who's working. It holds what it last knew through a quick reconnect, as the channel's store does, and says so while
 /// the channel is unavailable.
 struct Presence: View {
@@ -18,9 +18,7 @@ struct Presence: View {
             if store.phase.isUnavailable {
                 Text("Status unavailable while disconnected").foregroundStyle(theme.secondary).lineLimit(1)
             } else if !working.isEmpty {
-                ForEach(working) { agent in
-                    ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill))
-                }
+                Stack(working.map { Tile($0, theme: theme) })
                 Text(" ")
                 Text(Self.who(working)).foregroundStyle(theme.secondary).lineLimit(1).shimmer().layoutPriority(1)
                 // One agent's status follows, if it wrote one, never the bare "Working" it reads as without.

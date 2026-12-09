@@ -51,17 +51,28 @@ struct Avatar: Hashable {
     private func draw(rows: Int, cell: Size, opacity: Double) -> TerminalImage? {
         let (width, height) = (3 * cell.columns, rows * cell.rows)
         let side = Double(rows >= 2 ? min(3 * cell.columns, 2 * cell.rows) - cell.columns / 2 : cell.rows - 2)
-        guard side > 2, let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-              let fill = Self.components(fill), let ink = Self.components(ink) else { return nil }
-        let rect = CGRect(x: (Double(width) - side) / 2, y: (Double(height) - side) / 2, width: side, height: side)
+        guard side > 2, let context = Self.context(width: width, height: height) else { return nil }
+        context.setAlpha(opacity)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        draw(in: context, rect: CGRect(x: (Double(width) - side) / 2, y: (Double(height) - side) / 2, width: side, height: side))
+        context.endTransparencyLayer()
+        return TerminalImage(context, size: Size(columns: 3, rows: rows))
+    }
+
+    /// A transparent sRGB canvas `width` by `height` pixels.
+    static func context(width: Int, height: Int) -> CGContext? {
+        CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    }
+
+    /// Draws the avatar in `rect`, a square.
+    func draw(in context: CGContext, rect: CGRect) {
+        guard let fill = Self.components(fill), let ink = Self.components(ink) else { return }
+        let side = rect.width
         let outline = switch shape {
         case .circle: CGPath(ellipseIn: rect, transform: nil)
         case .roundedSquare: CGPath(roundedRect: rect, cornerWidth: side * 0.26, cornerHeight: side * 0.26, transform: nil)
         }
-        context.setAlpha(opacity)
-        context.beginTransparencyLayer(auxiliaryInfo: nil)
 
         if let picture {
             // The image scaled to fill the shape, cut at its longer side, as the Apple apps fill theirs.
@@ -82,8 +93,7 @@ struct Avatar: Hashable {
                 context.setLineWidth(1)
                 context.strokePath()
             }
-            context.endTransparencyLayer()
-            return TerminalImage(context, size: Size(columns: 3, rows: rows))
+            return
         }
 
         // The fill, a little lighter at the top, as if lit from above.
@@ -126,8 +136,6 @@ struct Avatar: Hashable {
             context.textPosition = CGPoint(x: rect.midX - bounds.midX, y: rect.midY - bounds.midY)
             CTLineDraw(line, context)
         }
-        context.endTransparencyLayer()
-        return TerminalImage(context, size: Size(columns: 3, rows: rows))
     }
 
     /// A color's levels from 0 to 1, as CoreGraphics takes them.

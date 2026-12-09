@@ -22,6 +22,9 @@ enum Glyphs {
         }
     }
 
+    /// A pinned channel, before its time in the list.
+    static let pin = "⍒"
+
     /// Where you are, in the accent: the row the list's cursor is on.
     static let cursor = "▌"
 

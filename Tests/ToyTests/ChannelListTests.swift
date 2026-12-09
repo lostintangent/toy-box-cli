@@ -36,13 +36,17 @@ struct ChannelListTests {
         #expect(filtered?.first?.rows.map(\.channel.name) == ["Lisbon"])
     }
 
-    /// Pinned keeps its heading even when every channel is pinned, so a pin that took is plain to see, and a server
-    /// with nothing pinned heads nothing.
-    @Test func pinnedIsHeadedWheneverAServerHasPinnedChannels() async throws {
-        let pinned = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", group: .pinned)]))
-        #expect(TestHost(size: Size(columns: 200, rows: 20)) { pinned.body }.screen.contains("Pinned"))
-        let recent = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans")]))
-        #expect(!TestHost(size: Size(columns: 200, rows: 20)) { recent.body }.screen.contains("Recent"))
+    /// A pinned channel leads the list with a pin before its time, and no heading names Pinned or Recent.
+    @Test func aPinnedChannelLeadsWithAPin() async throws {
+        let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Recipes"),
+                                                                                   channel("Plans", group: .pinned)]))
+        let screen = TestHost(size: Size(columns: 200, rows: 20)) { app.body }.screen
+        let plans = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Plans") })
+        let recipes = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Recipes") })
+        #expect(plans < recipes)
+        #expect(screen.split(separator: "\n")[plans].contains(Glyphs.pin))
+        #expect(!screen.split(separator: "\n")[recipes].contains(Glyphs.pin))
+        #expect(!screen.contains("Pinned") && !screen.contains("Recent"))
     }
 
     @Test func aFoldedServerShowsOnlyThatAChannelOutsideArchivedWaits() async throws {

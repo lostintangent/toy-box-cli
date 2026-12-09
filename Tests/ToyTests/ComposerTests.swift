@@ -171,4 +171,23 @@ struct ComposerTests {
         #expect(composer.draft.text == "@ada ")
         #expect(host.screen.contains("To Ada"))
     }
+
+    /// The tray never shows a stub. As the edge narrows it gives up the tasks' diff, the preview, the end of the
+    /// artifact's title down to 16 columns, the artifact, and the tasks last.
+    @Test func theTrayGivesThingsUpInOrder() {
+        let tray = Composer.Tray(artifact: ("Waitlist signup review notes", 1), preview: "localhost:5173",
+                                 tasks: "Tasks 1/5", diff: 8)
+        func shows(_ columns: Int) -> String {
+            let fit = tray.fitted(within: columns)
+            return [fit.artifact.map { "title \($0)" }, fit.preview ? "preview" : nil, fit.tasks ? "tasks" : nil,
+                    fit.diff ? "diff" : nil].compactMap(\.self).joined(separator: ", ")
+        }
+        #expect(shows(75) == "title 28, preview, tasks, diff")
+        #expect(shows(74) == "title 28, preview, tasks")
+        #expect(shows(65) == "title 28, tasks")
+        #expect(shows(48) == "title 27, tasks")
+        #expect(shows(37) == "title 16, tasks")
+        #expect(shows(36) == "tasks")
+        #expect(shows(13) == "")
+    }
 }

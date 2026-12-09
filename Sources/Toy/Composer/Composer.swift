@@ -116,33 +116,44 @@ struct Composer: View {
         return "Message #\(model.store.state?.channel.name.lowercased().replacing(" ", with: "-") ?? model.store.id), or @mention an agent"
     }
 
+    /// The tray, one space in from the corners: the newest artifact and the preview from the left, and the tasks in
+    /// the far corner, as `? Input needed` holds the bottom's. What doesn't fit gives way as `Tray` says.
     private func topEdge(border: Color) -> some View {
         let store = model.store
         let artifacts = store.artifacts.newestFirst
         let progress = store.tasks.progress
+        let diff = store.tasks.diff.map { Overview.Diff($0, locale: locale) }
         let preview = Preview(store.details, api: store.api)
-        let showsTray = !Panes.isShort(rows: size.rows)
+        let tray = Panes.isShort(rows: size.rows) ? Tray() : Tray(
+            artifact: artifacts.first.map { ($0.title, artifacts.count - 1) }, preview: preview?.title,
+            tasks: progress.total > 0 ? "Tasks \(progress.done)/\(progress.total)" : nil,
+            diff: diff.map { ColumnWidth.of("\($0.added) \($0.removed)") })
+        let fit = tray.fitted(within: columns)
+        // What fits takes its whole width, the left first, and the rule takes the rest.
         return HStack(spacing: 0) {
-            Text("╭─").foregroundStyle(border)
-            if showsTray, let newest = artifacts.first {
-                Text(" \(Text("▤").foregroundStyle(theme.secondary)) \(newest.title)\(artifacts.count > 1 ? Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) : Text("")) ")
-                    .lineLimit(1).truncationMode(.tail)
-                    .onTapGesture { openArtifact(newest) }
-                Text("─").foregroundStyle(border)
+            Text("╭").foregroundStyle(border)
+            HStack(spacing: 0) {
+                if let newest = artifacts.first, let title = fit.artifact {
+                    Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
+                    Text(newest.title).lineLimit(1).truncationMode(.tail).frame(width: title)
+                        .onTapGesture { openArtifact(newest) }
+                    if artifacts.count > 1 { Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) }
+                    Text(" ")
+                }
+                if fit.preview, let preview {
+                    Text(fit.artifact == nil ? " " : "\(Text("─").foregroundStyle(border)) ")
+                    Text(preview.title).underline().foregroundStyle(theme.link).link(preview.url.absoluteString).lineLimit(1)
+                    Text(" ")
+                }
             }
-            if showsTray, progress.total > 0 {
-                let diff = store.tasks.diff.map { Text(" \(Overview.Diff($0, locale: locale).text(theme))") } ?? Text("")
-                Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(diff) ")
-                    .lineLimit(1)
-                    .onTapGesture { showTasks() }
-                Text("─").foregroundStyle(border)
-            }
-            if showsTray, let preview {
-                Text(" \(Text(preview.title).underline().foregroundStyle(theme.link).link(preview.url.absoluteString)) ")
-                    .lineLimit(1).truncationMode(.tail)
-                Text("─").foregroundStyle(border)
-            }
+            .layoutPriority(2)
             Rule().foregroundStyle(border)
+            if fit.tasks, progress.total > 0 {
+                let words = fit.diff ? diff.map { Text(" \($0.text(theme))") } ?? Text("") : Text("")
+                Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(words) ")
+                    .lineLimit(1).layoutPriority(1)
+                    .onTapGesture { showTasks() }
+            }
             Text("╮").foregroundStyle(border)
         }
     }
@@ -208,5 +219,56 @@ private struct MentionMenu: View {
     private func tile(_ choice: AgentMentions.Choice) -> Tile {
         if let agent = choice.agent { return Tile(agent, theme: theme) }
         return Tile(initial: choice.isCreate ? "+" : "@", fill: Color(hex: Tile.channelFill)!, ink: .rgb(255, 255, 255))
+    }
+}
+
+extension Composer {
+    /// What the tray holds, and what of it fits on the top edge. It never shows a stub: when it doesn't all fit it gives
+    /// up the tasks' diff, then the preview, then the end of the artifact's title down to 16 columns, then the artifact,
+    /// and the tasks last.
+    struct Tray {
+        /// The newest artifact's title, and how many more there are.
+        var artifact: (title: String, more: Int)?
+        var preview: String?
+        /// `Tasks 1/5`.
+        var tasks: String?
+        /// The tasks' diff's columns.
+        var diff: Int?
+
+        /// What shows on an edge `columns` wide, corners included: the artifact's title's columns, and whether the
+        /// preview, the tasks and their diff do.
+        func fitted(within columns: Int) -> (artifact: Int?, preview: Bool, tasks: Bool, diff: Bool) {
+            let title = artifact.map { ColumnWidth.of($0.title) }
+            let cut = min(title ?? 0, 16)
+            let tries: [(artifact: Int?, preview: Bool, tasks: Bool, diff: Bool)] = [
+                (title, preview != nil, tasks != nil, diff != nil),
+                (title, preview != nil, tasks != nil, false),
+                (title, false, tasks != nil, false),
+                (title.map { _ in cut }, false, tasks != nil, false),
+                (nil, false, tasks != nil, false),
+            ]
+            for fit in tries where width(fit) <= columns {
+                // A title cut short takes whatever room is left above its least.
+                if fit.artifact == cut, let title, cut < title {
+                    return (min(title, cut + columns - width(fit)), false, fit.tasks, false)
+                }
+                return fit
+            }
+            return (nil, false, false, false)
+        }
+
+        /// The columns an edge takes with `fit`: its corners, its words a space in from them and apart, and a rule's
+        /// cell at least between the two ends.
+        private func width(_ fit: (artifact: Int?, preview: Bool, tasks: Bool, diff: Bool)) -> Int {
+            var left: [Int] = []
+            if let title = fit.artifact, let artifact {
+                left.append(2 + title + (artifact.more > 0 ? 2 + String(artifact.more).count : 0))
+            }
+            if fit.preview, let preview { left.append(ColumnWidth.of(preview)) }
+            var columns = 3
+            if !left.isEmpty { columns += 2 + left.reduce(0, +) + 3 * (left.count - 1) }
+            if fit.tasks, let tasks { columns += 2 + ColumnWidth.of(tasks) + (fit.diff ? 1 + (diff ?? 0) : 0) }
+            return columns
+        }
     }
 }

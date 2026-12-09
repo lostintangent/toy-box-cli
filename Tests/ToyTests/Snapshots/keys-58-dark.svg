@@ -450,10 +450,15 @@
 <path d="M436.5,504.0 L436.5,513.0 M436.5,513.0 L436.5,522.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="441" y="504" width="63" height="18" fill="#313132"/>
 <text x="441 450" y="518" fill="#898b8f">ld</text>
-<text x="9" y="536" fill="#7f4022">⠋</text>
-<text x="18" y="536" fill="#1c5b5a">⠋</text>
-<text x="36" y="536" fill="#717479">A</text>
-<text x="45 54 72" y="536" fill="#66686e">daa</text>
+<rect x="13.5" y="522.0" width="4.5" height="18.0" fill="#7f4022"/>
+<rect x="18" y="522" width="9" height="18" fill="#7f4022"/>
+<text x="18" y="536" fill="#898b8f" font-weight="bold">A</text>
+<rect x="27.0" y="522.0" width="4.5" height="18.0" fill="#7f4022"/>
+<rect x="36" y="522" width="9" height="18" fill="#1c5b5a"/>
+<text x="36" y="536" fill="#898b8f" font-weight="bold">I</text>
+<rect x="45.0" y="522.0" width="4.5" height="18.0" fill="#1c5b5a"/>
+<text x="63" y="536" fill="#717479">A</text>
+<text x="72" y="536" fill="#66686e">d</text>
 <rect x="81" y="522" width="360" height="18" fill="#373b42"/>
 <path d="M85.5,522.0 Q85.5,531.0 90.0,531.0" stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M90.0,531.0 L94.5,531.0 M94.5,531.0 L99.0,531.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -501,29 +506,17 @@
 <text x="486 495" y="536" fill="#66686e">⌃J</text>
 <rect x="504" y="522" width="9" height="18" fill="#2f333a"/>
 <path d="M13.5,558.0 Q13.5,549.0 18.0,549.0" stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M18.0,549.0 L22.5,549.0 M22.5,549.0 L27.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="36" y="554" fill="#66686e">▤</text>
-<text x="54 63 72 81 99 108 117 126 135" y="554" fill="#898b8f">Herodire…</text>
-<path d="M144.0,549.0 L148.5,549.0 M148.5,549.0 L153.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="162 171 180 189 198" y="554" fill="#66686e">Tasks</text>
-<text x="216 225 234 252" y="554" fill="#898b8f">1/5…</text>
-<path d="M261.0,549.0 L265.5,549.0 M265.5,549.0 L270.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="279 288 297 306 315 324 333 342 351 360" y="554" fill="#4e6a8e" text-decoration="underline">localhost:</text>
-<text x="369" y="554" fill="#898b8f">…</text>
+<text x="27" y="554" fill="#66686e">▤</text>
+<text x="45 54 63 72 90 99 108 117 126 135 144 153 162 171" y="554" fill="#898b8f">Herodirections</text>
+<text x="189 198" y="554" fill="#66686e">+1</text>
+<path d="M216.0,549.0 L220.5,549.0 M220.5,549.0 L225.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
+<text x="234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="554" fill="#4e6a8e" text-decoration="underline">localhost:5173</text>
+<path d="M369.0,549.0 L373.5,549.0 M373.5,549.0 L378.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M378.0,549.0 L382.5,549.0 M382.5,549.0 L387.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M387.0,549.0 L391.5,549.0 M391.5,549.0 L396.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M396.0,549.0 L400.5,549.0 M400.5,549.0 L405.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M405.0,549.0 L409.5,549.0 M409.5,549.0 L414.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M414.0,549.0 L418.5,549.0 M418.5,549.0 L423.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M423.0,549.0 L427.5,549.0 M427.5,549.0 L432.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M432.0,549.0 L436.5,549.0 M436.5,549.0 L441.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M441.0,549.0 L445.5,549.0 M445.5,549.0 L450.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M450.0,549.0 L454.5,549.0 M454.5,549.0 L459.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M459.0,549.0 L463.5,549.0 M463.5,549.0 L468.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M468.0,549.0 L472.5,549.0 M472.5,549.0 L477.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M477.0,549.0 L481.5,549.0 M481.5,549.0 L486.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M486.0,549.0 L490.5,549.0 M490.5,549.0 L495.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M495.0,549.0 L499.5,549.0 M499.5,549.0 L504.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
+<text x="414 423 432 441 450" y="554" fill="#66686e">Tasks</text>
+<text x="468 477 486" y="554" fill="#898b8f">1/5</text>
 <path d="M508.5,558.0 Q508.5,549.0 504.0,549.0" stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M13.5,558.0 L13.5,567.0 M13.5,567.0 L13.5,576.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <text x="27 36 45 54 63 81 90 108 117 126 135 144 162 171 189 198 207 216 225 234 243 252 270 279 297 306 315 324 333" y="572" fill="#66686e">ReplytoLead,or@mentionanagent</text>
