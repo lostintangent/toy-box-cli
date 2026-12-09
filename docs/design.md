@@ -305,7 +305,7 @@ Enter opens the message's actions in a menu under it, or above it when there's n
 
 Reply puts `@ada ` at the start of the draft and gives the composer focus, keeping whatever was written.
 
-⌃F turns the presence row into a field. Every match in view sits on the selection's fill, and the current match sits on the accent in the canvas's ink. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`.
+⌃F turns the presence row into a field, closing a drawer first so nothing covers it. While it's open no message is selected, so every match in view can sit on the selection's fill. The current match sits on the accent in bold, in whichever of the canvas's color and the foreground contrasts more with it: the canvas's on a dark theme, and the foreground on a light one, where the accent deepens. If neither keeps 4.5:1, the accent moves away from that ink until it does. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`. Esc closes it and leaves you browsing on the current match's message.
 
 F2 switches between All Messages and Your Messages, the Apple apps' words. Your Messages keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All Messages. While it's on, the top bar says so in place of the purpose, and `F2 all messages` leads the status bar's keys.
 
