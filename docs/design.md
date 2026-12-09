@@ -246,7 +246,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
 | The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
-| A server's first load | Nothing for 300 ms, then three placeholder rows: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
+| A server's first load | Nothing for 300 ms, then three placeholder channels, spaced as channels are: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
 | A server that isn't connected | Its channels stay, with their names, times and attention, but no one working, since presence is unavailable until it's back |
 | New channel | `+ New channel` at the foot, with `⌃N` |
 
@@ -260,7 +260,7 @@ In cells, for a list `w` columns wide whose last column is the edge:
 | Ending at `w − 3` | The time, in the secondary ink, after the pin and a space when the channel is pinned. Under it, the attention mark sits in column `w − 3`. |
 | Ending at `w − 5` | Who's working: a stack of up to three faces, with `+N` in the secondary ink a column after it for the rest. The purpose keeps at least 10 columns. Before it gives up more, the stack gives up faces as the Apple apps' `AgentAvatarStack.faceLimits` allows, one at a time and only while `+N` then counts at least two, since `+1` is no narrower than the face it replaces. The purpose is cut short with `…` a column before the stack. |
 
-From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.
+From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A blank row follows each channel's two lines, as one follows each team member in the overview, and one blank row separates servers. Under 25 rows, where every row counts, both the list and the overview's team drop the blank rows between entries, and a channel's lines sit directly under the last. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.
 
 Attention follows the Apple apps' rules exactly. In particular, the channel you're in shows only `?`, since reading it is what clears the others. `/` turns the heading into a field that matches names and keeps pinned channels. With no match it reads "No channels match your filter", and with no channels at all it reads "Channels keep a team of agents working together."
 
@@ -305,7 +305,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Blocks get a blank line between them,** as the Mac puts the same space between each of its blocks: paragraphs, headings, quotes, code, tables and rules, and a list before and after it. A list's items sit line under line while each fits on one, and when any of them wraps, every item in that list gets a blank line before it, so a long item never runs into the next. A nested list counts as part of its parent's list.
 
-**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. A caption under each gives its name, and a lone image its size too. While the message is selected the caption adds `o open`, which opens the original in Preview. With 16 colors or none, images are files.
+**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. A caption under each gives its name, without its size. While the message is selected the caption adds `v view` and `o open`: `v` shows its pictures large in [the viewer](#the-viewer), and `o` opens the original in Preview. A click on a picture shows it in the viewer too. With 16 colors or none, images are files.
 
 **Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
@@ -325,8 +325,8 @@ Enter opens the message's actions in a menu under it, or above it when there's n
 
 | Message | Actions |
 | --- | --- |
-| An agent's | Show all `⏎` when it's collapsed, Reply to Ada `r`, Copy Message `c`, Bookmark `b` or Remove Bookmark, and Open `o` for its first attachment |
-| Yours | Copy Message `c`, Bookmark `b`, and Open `o` |
+| An agent's | Show all `⏎` when it's collapsed, Reply to Ada `r`, Copy Message `c`, Bookmark `b` or Remove Bookmark, View Picture `v` or View Pictures when it has any, and Open `o` for its first attachment |
+| Yours | Copy Message `c`, Bookmark `b`, View Picture `v` or View Pictures, and Open `o` |
 | Not sent | Retry `r`, Copy Message `c`, and Delete `d` in red |
 | A removed agent's | Copy Message `c` and Bookmark `b`, since nobody's there to reply to |
 
@@ -406,6 +406,23 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 **The reader** takes the transcript's place. Its header has `▤`, the title in bold, the kind, author and age in the secondary ink, and `⎋ back` at its end. The artifact is laid out at 80 columns at most, centered. Its Markdown draws as the transcript's does, and its images draw as images. An artifact it can't draw shows the Mac's words, centered, as an OSC 8 link in the link blue: "Open in Browser" for SVG and HTML, and "Open in Default Application" for anything else, with the address under it in the secondary ink. A click opens it, which Mutation does in a tab beside `toy`, and so does `o`, which joins the status bar's keys. Esc returns to the same place in the transcript.
 
 **The keys** panel opens with `?` from an empty composer, or from anywhere but a field. It lists the keys that matter where you are, grouped under Writing, Reading and Moving, in two columns from 90 columns and in one below that. Each key is in bold, right-aligned to its description.
+
+### The viewer
+
+![The viewer at 140 columns. In Ghostty's dark theme, Pixel's hero-directions.png large in the transcript's place, under a header reading "Pixel", "Today at 8:25 PM" and "⎋ back", with its name under it and "o open" and "⎋ back" in the status bar. In Terminal.app's light theme, the second of Ada's two pictures as half blocks filling the space, its header ending "2 of 2", and "←→ pictures" leading the status bar's keys.](viewer.png)
+
+**The viewer** takes the transcript's place to show a picture large, as the Mac's viewer takes its detail column. A click on a picture opens it, and so does `v` on a message with pictures.
+
+| Part | Is |
+| --- | --- |
+| The header | The Mac's toolbar in a row: the sender's name in bold, then when it was sent and, with several pictures, which one, in the secondary ink, as in "Today at 9:40 AM · 2 of 2". `⎋ back` sits at its end, and a rule runs under it, as under the reader's. |
+| The picture | Centered in the space under the rule, less two columns a side, a row above and two below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
+| The caption | Its name under it in the secondary ink, as its caption reads in the transcript |
+| Moving | ← and → move between the message's pictures, stopping at the first and the last |
+| Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, returns to the same place in the transcript. The status bar reads `←→ pictures` when there are several, then `o open` and `⎋ back`. |
+| Loading | A picture that takes longer than 300 ms shows a spinner and its name where it will go |
+
+With 16 colors or none there are no pictures to view, so `v` isn't offered, and a click on a picture's caption opens it in Preview, as `o` does.
 
 ## The palette
 
