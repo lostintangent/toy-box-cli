@@ -72,6 +72,9 @@ extension Toy {
 }
 
 extension TestTerminal {
+    /// The status bar: the last row, which names the open channel and holds the keys.
+    var statusBar: String { text(ofRow: size.rows - 1) }
+
     /// The first line of the composer's draft: the row above its bottom border, inside its rounded field. An empty
     /// draft shows the composer's prompt.
     var draft: String? {

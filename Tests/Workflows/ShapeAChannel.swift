@@ -17,7 +17,7 @@ import Testing
         try await toy.terminal.press(.tab)
         try await toy.terminal.type("Grow a shared garden.")
         try await toy.terminal.press(.enter)
-        try await toy.terminal.wait(for: "Garden open") { $0.text(ofRow: $0.size.rows - 1).contains("Garden") }
+        try await toy.terminal.wait(for: "Garden open") { $0.statusBar.contains("Garden") }
         try await server.waitForCatalog("Garden, with its purpose") {
             $0.channel(named: "Garden")?.purpose == "Grow a shared garden."
         }
@@ -40,8 +40,9 @@ import Testing
         try await toy.terminal.press(Key("u", .control))
         try await toy.terminal.type("Grow a garden the whole team shares.")
         try await toy.terminal.press(.enter)
+        // The form holds what was typed until it closes, so the purpose counts only once it has.
         try await toy.terminal.wait(for: "the new purpose leading the overview") {
-            $0.screen.contains("Grow a garden the whole team shares.")
+            $0.screen.contains("Grow a garden the whole team shares.") && !$0.screen.contains("Edit Channel")
         }
         try await server.waitForCatalog("Garden's new purpose") {
             $0.channel(named: "Garden")?.purpose == "Grow a garden the whole team shares."

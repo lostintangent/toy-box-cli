@@ -29,7 +29,7 @@ import Testing
         try await toy.terminal.wait(for: "the list as a drawer") { $0.screen.contains("Toy Box") }
         try await toy.terminal.press(.up, .enter)
         try await toy.terminal.wait(for: "Release checklist open") {
-            $0.text(ofRow: $0.size.rows - 1).contains("Release checklist")
+            $0.statusBar.contains("Release checklist")
         }
         #expect(try await toy.terminal.quit() == 0)
     }
