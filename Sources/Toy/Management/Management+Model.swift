@@ -198,10 +198,8 @@ extension Management {
             }
         }
 
-        /// A reasoning effort as Edit Agent words it, such as "Extra High", which ToyBoxKit gives a model's own effort.
-        private static func label(_ effort: String) -> String {
-            ModelConfiguration(provider: "", name: "", options: ["reasoningEffort": .string(effort)]).reasoningLabel ?? effort
-        }
+        /// A reasoning effort as Edit Agent words it, such as "Extra High".
+        private static func label(_ effort: String) -> String { ModelConfiguration.reasoningLabel(effort) }
 
         // MARK: Keys
 

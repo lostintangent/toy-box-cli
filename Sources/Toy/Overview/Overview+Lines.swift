@@ -207,18 +207,8 @@ extension Overview {
         let content: Content
 
         var body: some View {
-            let row = content.padding(.horizontal, 2).frame(maxWidth: .infinity, alignment: .leading)
-            if hasCursor {
-                row.background(theme.selection).overlay(alignment: .leading) {
-                    Canvas { region in
-                        for line in 0..<region.size.rows { region.draw(Glyphs.cursor, at: Point(column: 0, row: line)) }
-                    }
-                    .foregroundStyle(accent)
-                    .frame(width: 1)
-                }
-            } else {
-                row
-            }
+            Selected(isSelected: hasCursor, accent: accent, theme: theme,
+                     content: content.padding(.horizontal, 2).frame(maxWidth: .infinity, alignment: .leading))
         }
     }
 
