@@ -178,6 +178,7 @@ Sources/
     Reader/            Artifacts read in toy
     Palette/           One search across everything, and the keys that matter here
     Management/        Creating and editing channels and agents
+    Tab/               The terminal's tab: its title, progress and notifications
     Design/            The theme, glyphs and avatars
   Starling/          The terminal UI framework, which imports nothing from Toy Box
     App.swift          The app and its frame loop: events in, one frame out, the terminal given back on exit
