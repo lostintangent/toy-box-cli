@@ -49,7 +49,7 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-One run at the commit that added ToyBench's open-channel measures, on the reference Mac with macOS 27.2.1, shared with the team's builds at one-minute load averages between 250 and 400. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, and event times the median of 30 events on the wall clock, with the slowest beside each.
+One run at 892d745 on the reference Mac with macOS 27.2.1, shared with the team's builds at one-minute load averages between 250 and 400. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, and event times the median of 30 events on the wall clock, with the slowest beside each.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
