@@ -59,6 +59,12 @@ struct Composer: View {
                 }
             bottomEdge(border: border)
         }
+        // A click on the border, or anywhere else the field and the edges' own links aren't, gives the composer the
+        // keyboard with the cursor at the draft's end.
+        .onTapGesture {
+            model.cursor = model.draft.text.count
+            focus.current = .composer
+        }
         .popover(isPresented: mention != nil, arrowEdge: .top) {
             if let mention { MentionMenu(choices: mention.choices, selected: model.mentionIndex, columns: columns) }
         }

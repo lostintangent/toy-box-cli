@@ -55,6 +55,8 @@ struct Shell: View {
         .onChange(of: [panes.isChannelListDocked, panes.isOverviewDocked]) {
             app.undock(list: panes.isChannelListDocked, overview: panes.isOverviewDocked)
         }
+        // Once the composer has the keyboard, however it got it, nothing is browsed.
+        .onChange(of: app.focus.current) { if app.focus.current == .composer { app.transcript?.stopBrowsing() } }
         // The tab's title and progress, and the notifications, which take no cells of their own.
         .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A

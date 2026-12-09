@@ -174,6 +174,51 @@ struct ComposerTests {
 
     /// The tray never shows a stub. As the edge narrows it gives up the tasks' diff, the preview, the end of the
     /// artifact's title down to 16 columns, the artifact, and the tasks last.
+    /// A click in the field gives the composer the keyboard from the docked list and overview, from browsing, which
+    /// lets go of the message, and through either drawer's dim, which closes. A click on the border puts the cursor at
+    /// the draft's end.
+    @Test func aClickInTheComposerTakesTheKeyboardFromAnywhere() async throws {
+        let app = try await Studio.busyApp()
+        let transcript = try #require(app.transcript), composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        func point(of words: String) throws -> Point {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.lastIndex { $0.contains(words) })
+            return Point(column: rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: words)!.lowerBound),
+                         row: row)
+        }
+        app.focus.current = .channelList
+        host.click(at: try point(of: "@mention an agent"))
+        #expect(app.focus.current == .composer)
+        host.press(Key("o", .control))
+        #expect(app.focus.current == .overview)
+        host.click(at: try point(of: "@mention an agent"))
+        #expect(app.focus.current == .composer)
+        host.press(.escape)
+        #expect(transcript.selected != nil)
+        host.click(at: try point(of: "@mention an agent"))
+        #expect(app.focus.current == .composer)
+        #expect(transcript.selected == nil)
+
+        // Each drawer covers one end of the field, so the click lands on the other.
+        host.resize(to: Size(columns: 96, rows: 40))
+        let field = try point(of: "@mention an agent").row
+        for (key, column) in [(Key("b", .control), 70), (Key("o", .control), 6)] {
+            host.press(key)
+            #expect(app.drawer != nil)
+            host.click(at: Point(column: column, row: field))
+            #expect(app.drawer == nil)
+            #expect(app.focus.current == .composer)
+        }
+
+        composer.draft.text = "Ship B"
+        composer.cursor = 0
+        app.focus.current = .channelList
+        host.click(at: try point(of: "╰"))
+        #expect(app.focus.current == .composer)
+        #expect(composer.cursor == 6)
+    }
+
     @Test func theTrayGivesThingsUpInOrder() {
         let tray = Composer.Tray(artifact: ("Waitlist signup review notes", 1), preview: "localhost:5173",
                                  tasks: "Tasks 1/5", diff: 8)
