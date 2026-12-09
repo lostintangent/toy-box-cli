@@ -1,6 +1,6 @@
 import Foundation
 import Synchronization
-@testable import ToyBoxClient
+import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
@@ -147,9 +147,7 @@ extension ToyApp {
     static func scratch(_ address: String?, defaults: UserDefaults = UserDefaults(suiteName: "/dev/null")!,
                         saves: Bool = false, now: Date = .now, calendar: Calendar = Studio.calendar) throws -> ToyApp {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        // The outbox dates what it sends by the test's time too.
-        let outbox = ChannelOutbox(folder: folder, retryWindow: 120, now: { now })
-        return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: outbox,
+        return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder),
                           session: FakeServer.session, now: { now }, calendar: calendar)
     }
 }

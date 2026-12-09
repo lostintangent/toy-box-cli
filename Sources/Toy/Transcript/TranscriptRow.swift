@@ -101,8 +101,9 @@ struct TranscriptRow: View, Equatable {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Selected(isSelected: isSelected, context: context, content: content.padding(.horizontal, context.margin))
-            // The gap below, a blank row between messages and none between stacked system lines.
-            if row.gapBelow >= TranscriptSpacing.entry { Text(" ") }
+            // The gap below, a blank row between messages and none between stacked system lines. The paging row
+            // always keeps one off what follows.
+            if row.gapBelow >= TranscriptSpacing.entry || row.id == TranscriptListRow.olderHistoryID { Text(" ") }
         }
     }
 
