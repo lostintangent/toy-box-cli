@@ -218,7 +218,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 | --- | --- |
 | The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
-| A group | "Pinned" and "Recent" in the secondary ink, shown when a server has both. A server's archived channels fold into `▸ Archived 12` after its channels. |
+| A group | "Pinned" in the secondary ink whenever a server has pinned channels, even when every channel is, then "Recent" over the rest, as the web groups them. A server with nothing pinned shows no heading. A server's archived channels fold into `▸ Archived 12` after its channels. |
 | A channel | Two lines. The first has the tile, the name and, at its end, the time. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then up to three working spinners in the agents' colors, then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
@@ -286,11 +286,11 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
 
-**Following.** The transcript follows the newest message. Scrolled away, a pill centered on the transcript's last row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`.
+**Following.** The transcript follows the newest message. Scrolled away, a pill on the raise at the far end of the presence row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`. The Mac puts its Jump to Latest beside who's working in the same way, so the pill never covers a message, and presence is cut short two columns before it. A click or ⌃J goes to the newest message. A transcript shorter than the screen starts at the top, under the top bar, as the Apple apps and the web lay one out.
 
 ### Browsing and finding
 
-![Browsing at 96 columns, with Ada's bookmarked message selected: the selection's fill and the accent bar run beside it, and its actions are open under it, Reply to Ada, Copy Message and Remove Bookmark, each with its key. Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "3 of 3".](browse-find.png)
+![Browsing at 96 columns, with Ada's bookmarked message selected: the selection's fill and the accent bar run beside it, and its actions are open under it, Reply to Ada, Copy Message and Remove Bookmark, each with its key, and scrolled away, `↓ Latest ⌃J` sits at the presence row's far end. Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "1 of 4", the first match in view being the current one.](browse-find.png)
 
 Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message.
 
@@ -305,7 +305,7 @@ Enter opens the message's actions in a menu under it, or above it when there's n
 
 Reply puts `@ada ` at the start of the draft and gives the composer focus, keeping whatever was written.
 
-⌃F turns the presence row into a field, closing a drawer first so nothing covers it. While it's open no message is selected, so every match in view can sit on the selection's fill. The current match sits on the accent in bold, in whichever of the canvas's color and the foreground contrasts more with it: the canvas's on a dark theme, and the foreground on a light one, where the accent deepens. If neither keeps 4.5:1, the accent moves away from that ink until it does. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`. Esc closes it and leaves you browsing on the current match's message.
+⌃F turns the presence row into a field, closing a drawer first so nothing covers it. As you type, it lands on the first loaded match, as the Mac does, and counts it among every match in time order. A match that turns up in older history comes before it, so the count can read `2 of 11`. While it's open no message is selected, so every match in view can sit on the selection's fill. The current match sits on the accent in bold, in whichever of the canvas's color and the foreground contrasts more with it: the canvas's on a dark theme, and the foreground on a light one, where the accent deepens. If neither keeps 4.5:1, the accent moves away from that ink until it does. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`. Esc closes it and leaves you browsing on the current match's message.
 
 F2 switches between All Messages and Your Messages, the Apple apps' words. Your Messages keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All Messages. While it's on, the top bar says so in place of the purpose, and `F2 all messages` leads the status bar's keys.
 
