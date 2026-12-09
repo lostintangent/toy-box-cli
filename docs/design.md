@@ -27,7 +27,7 @@ Four rules shape the rest.
 | The overview | The right edge | Docked at 46 columns from 180 columns. Below that it's a drawer, 48 columns wide or the width less 6. |
 | The status bar | The last row, on the panel | The connection, then the keys that matter where you are |
 
-A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane. ⌃B moves focus into a docked channel list, and Esc gives it back to the composer. Hide Channels and Hide Overview in the palette hide a docked pane until you show it again or the terminal crosses a breakpoint.
+A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane: the list from 24 to 48 columns and the overview from 36 to 64, never leaving the transcript under 80. While you drag, the rule takes the accent, and the pane follows the pointer on every frame. The width you leave is remembered across launches. A narrower terminal holds the pane to what it leaves the transcript without forgetting it, so widening the terminal brings it back. ⌃B moves focus into a docked channel list, and Esc gives it back to the composer. Hide Channels and Hide Overview in the palette hide a docked pane until you show it again or the terminal crosses a breakpoint.
 
 | Width | Channel list | Overview | Transcript |
 | --- | --- | --- | --- |
