@@ -434,9 +434,16 @@ function drawStatusBar(g, L, T) {
   let keys = KEYS[S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
   if (S.view === "yours") keys = [["F2", "all messages"], ...keys];
-  if (L.compact) keys = keys.slice(0, 3);
+  // Narrow bars lose keys from the end as they run out of room, but Esc's way back holds its place at the end
+  // and the keys before it drop instead.
+  const last = keys[keys.length - 1], back = ["close", "back", "clear", "write"].includes(last[1]) ? last : null;
+  const width = ([k, v]) => len(k) + 1 + len(v) + 3;
+  const room = right - 2 - (x + 3) - (back ? width(back) : 0);
+  const shown = []; let used = 0;
+  for (const kv of back ? keys.slice(0, -1) : keys) { if (used + width(kv) > room) break; shown.push(kv); used += width(kv); }
+  if (back) shown.push(back);
   let kx = x + 3;
-  for (const [k, v] of keys) { const w = len(k) + 1 + len(v) + 3; if (kx + w > right - 2) break; kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
+  for (const [k, v] of shown) { kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
   if (totals.length) g.segs(right, y, totals);
 }
 
