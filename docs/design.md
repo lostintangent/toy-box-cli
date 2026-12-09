@@ -222,7 +222,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 
 ### The stack
 
-**Who's working stacks up to three avatars, as the iPhone's `AgentAvatarStack` does, the first in front.** The rest are counted in the words beside it, so there's no `+N`. A stack of `n` takes `2n + 1` columns in both forms, so text never moves when one stands in for the other.
+**Who's working stacks up to three avatars, as the iPhone's `AgentAvatarStack` does, the first in front.** Above the composer the rest are counted in the words beside it, so there's no `+N`. In the channel list, `+N` follows in the secondary ink. A stack of `n` takes `2n + 1` columns in both forms, so text never moves when one stands in for the other.
 
 | Form | The stack |
 | --- | --- |
@@ -235,19 +235,19 @@ The stack changes at once when someone starts or stops working, and dims under a
 
 ## The channel list
 
-![The channel list three ways. Docked at 140 columns in dark, at rest: Launch site is pinned, with a pin before its time, and open on the selection's fill, with two working spinners and an amber question mark, Trip to Lisbon waits on you, Bug bash has finished, Weekly digest is unread, and mac-studio's Archived row holds 12. mac-mini has its own section, with Trail Mix unread while Lead works. In light, the list has focus with its accent bar on Trip to Lisbon while Launch site stays open, and mac-mini can't connect: its name is led by a red exclamation mark and its rows show no one working. As a drawer at 58 columns, mac-mini's first load is running, so a spinner leads its name over three placeholder rows.](channel-list.png)
+![The channel list three ways. Docked at 140 columns in dark, at rest: Launch site is pinned, with a pin before its time, and open on the selection's fill, with Ada's and Iris's faces stacked and an amber question mark, Recipe box has three faces and `+2`, Trip to Lisbon waits on you, Bug bash has finished, Weekly digest is unread, and mac-studio's Archived row holds 12. mac-mini has its own section, with Trail Mix unread while Lead works. In light, the list has focus with its accent bar on Trip to Lisbon while Launch site stays open, and mac-mini can't connect: its name is led by a red exclamation mark and its rows show no one working. As a drawer at 58 columns, mac-mini's first load is running, so a spinner leads its name over three placeholder rows.](channel-list.png)
 
 | Part | Is |
 | --- | --- |
 | The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
 | The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into `▸ Archived 12` after its channels. |
-| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then up to three working spinners in the agents' colors, then the attention mark in the last column. |
+| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then who's working as [a stack](#the-stack), then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
 | The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
 | A server's first load | Nothing for 300 ms, then three placeholder rows: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
-| A server that isn't connected | Its channels stay, with their names, times and attention, but no working spinners, since presence is unavailable until it's back |
+| A server that isn't connected | Its channels stay, with their names, times and attention, but no one working, since presence is unavailable until it's back |
 | New channel | `+ New channel` at the foot, with `⌃N` |
 
 In cells, for a list `w` columns wide whose last column is the edge:
@@ -258,7 +258,7 @@ In cells, for a list `w` columns wide whose last column is the edge:
 | 2 to 4 | The tile. A healthy server's name starts at column 2. A failing server's mark sits in column 2, and its name starts at column 4. |
 | 6 | The name and, under it, the purpose |
 | Ending at `w − 3` | The time, in the secondary ink, after the pin and a space when the channel is pinned. Under it, the attention mark sits in column `w − 3`. |
-| `w − 5` and leftward | One spinner a column for each working agent, up to three. The purpose is cut short with `…` a column before the first one. |
+| Ending at `w − 5` | Who's working: a stack of up to three faces, with `+N` in the secondary ink a column after it for the rest. The purpose keeps at least 10 columns. Before it gives up more, the stack gives up faces as the Apple apps' `AgentAvatarStack.faceLimits` allows, one at a time and only while `+N` then counts at least two, since `+1` is no narrower than the face it replaces. The purpose is cut short with `…` a column before the stack. |
 
 From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A channel's two lines sit directly under the last, with no gap, and a blank row separates servers. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.
 
@@ -274,7 +274,7 @@ The transcript draws ToyBoxKit's rows: an agent's run, your own message, and sys
 | --- | --- |
 | An agent's run | The avatar in a 4-column avatar column. The header has the name in bold, `→ Iris` in the secondary ink when the message is for someone, whose mentions at the start of the message the body then leaves out, as `TranscriptRowBuilder` does, the time, then `⚑` when it's bookmarked and the request's tag. The body wraps at 100 columns at most. A run's later messages are one blank row apart and get a header only when the addressee changes, the message is bookmarked, or it's a request. A run's messages, attachments and reactions all sit in the body's column. |
 | A removed agent's run | Named "Deleted agent", as ToyBoxKit names it, in italic secondary ink, with the removed avatar |
-| Coordination | An agent's message to another agent that's longer than 6 lines shows 5, then `… 9 more lines` in italic. |
+| Coordination | An agent's message to another agent that's longer than 6 lines shows its first 5, drawn as it would be in full, with its Markdown and its blank lines, then `… 9 more lines` in italic, counting the lines it hides, blank ones included. It never stops on a blank line, so it shows 4 when the fifth is blank. As on the Mac, the fold clips the message rather than flattening it. |
 | Your message | Right-aligned on the yours wash, at most 80% of the transcript's width. Its attachments sit under it, against the right margin. Under them, one line ends at the right margin with its reactions, `⚑` when it's bookmarked, and the time. A message still sending after 1 s says "Sending" before the time. |
 | Not sent | Your message on the not-sent wash, with `! Not sent` in bold red and `r retry` under it in place of the time. A retry never posts twice. |
 | A system line | Its icon in the avatar column, then the web's words, from ToyBoxKit, in the secondary ink, with names and the changed value in ink. A new name, purpose or routine wraps under the words to 3 lines at most, the last cut short with `…`. A folder and a preview's link keep one line, a path cut short at its start. An artifact's title and a preview's link are underlined in the link blue. Joins merge, as in "Ada and 3 others joined the channel", and so do one person's removals or artifact changes. Consecutive system lines sit together, and a blank row sets them apart from messages. |
@@ -302,6 +302,8 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 **An empty channel** reads "Your lead is getting started" in bold over "Send a message or type @ to add a member", the web's words, centered in the transcript under three dots that brighten in turn, one after another, every 1.2 s. With reduced motion the dots hold still.
 
 **Markdown** draws as text can: bold is bold and italic is italic, and code sits on the raise. A code block is a raised block with its language in the secondary ink, keywords in bold and strings in the finished green. Lists use `•` or their numbers in the secondary ink. A quote gets a `▎` in the rule's color and italic text. A table is drawn in light box-drawing characters in the rule's color. A link is underlined in the link blue and is an OSC 8 hyperlink. A heading is bold, and the first level is underlined too. An @mention is bold in the agent's own color.
+
+**Blocks get a blank line between them,** as the Mac puts the same space between each of its blocks: paragraphs, headings, quotes, code, tables and rules, and a list before and after it. A list's items sit line under line while each fits on one, and when any of them wraps, every item in that list gets a blank line before it, so a long item never runs into the next. A nested list counts as part of its parent's list.
 
 **Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. A caption under each gives its name, and a lone image its size too. While the message is selected the caption adds `o open`, which opens the original in Preview. With 16 colors or none, images are files.
 
@@ -376,7 +378,7 @@ The tasks go last. The preview and the tasks show whole or not at all. At 50 col
 Presence takes the row above the composer:
 
 - First, [the stack](#the-stack) of who's working, up to three, in roster order, where the iPhone puts it, and a space.
-- Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the stack does. This phrase shimmers, and it's the row's only motion. Spinners stay in the channel list.
+- Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the stack does. This phrase shimmers, and it's the row's only motion.
 - With one agent working, the status they wrote follows after a `·`: `Ada is working · Wiring the waitlist form`. With more, or with no status of their own, the phrase stands alone, so the row never says "Working" twice. The overview says what each one is doing.
 
 A status keeps the case its agent wrote it in, and stays still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
@@ -455,7 +457,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel�
 
 | Moment | What moves | Timing | Reduced motion |
 | --- | --- | --- | --- |
-| **Working** | The spinner steps through ten braille frames | One turn every 1.5 s, 150 ms a frame | `⋯`, held still |
+| **Working**, beside an agent in the overview | The spinner steps through ten braille frames | One turn every 1.5 s, 150 ms a frame | `⋯`, held still |
 | **Working shimmers** | A highlight five cells wide sweeps from the secondary ink to ink and back, along who's working above the composer and along a working agent's status in the overview | A cell every 50 ms, resting 18 cells' worth between sweeps | None: the text stays in the secondary ink |
 | **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
