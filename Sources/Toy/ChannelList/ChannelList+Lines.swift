@@ -119,8 +119,14 @@ extension ChannelList {
                         Text(row.channel.name).bold([.waiting, .unread].contains(row.attention)).lineLimit(1)
                             .truncationMode(.tail)
                         Spacer(minLength: 1)
-                        Text("\(isPinned ? "\(Glyphs.pin) " : "")\(time)").foregroundStyle(theme.secondary).lineLimit(1)
-                            .layoutPriority(1)
+                        HStack(spacing: 0) {
+                            if isPinned {
+                                Pin(ink: theme.secondary)
+                                Text(" ")
+                            }
+                            Text(time).foregroundStyle(theme.secondary).lineLimit(1)
+                        }
+                        .layoutPriority(1)
                         Text(" ")
                     }
                     HStack(spacing: 0) {

@@ -160,8 +160,11 @@
 <rect x="54" y="90" width="99" height="18" fill="#f6f6f6"/>
 <text x="54 63 72 81 90 99 117 126 135 144" y="104" fill="#8c8c8c" font-weight="bold">Launchsite</text>
 <rect x="153" y="90" width="9" height="18" fill="#f6f6f6"/>
-<rect x="162" y="90" width="90" height="18" fill="#f6f6f6"/>
-<text x="162 180 189 198 207 216 225 234 243" y="104" fill="#bcbcbc">⍒11:30 AM</text>
+<rect x="162" y="90" width="9" height="18" fill="#f6f6f6"/>
+<text x="162" y="104" fill="#bcbcbc">⍒</text>
+<rect x="171" y="90" width="9" height="18" fill="#f6f6f6"/>
+<rect x="180" y="90" width="72" height="18" fill="#f6f6f6"/>
+<text x="180 189 198 207 216 225 234 243" y="104" fill="#bcbcbc">11:30 AM</text>
 <rect x="252" y="90" width="9" height="18" fill="#f6f6f6"/>
 <rect x="261" y="90" width="9" height="18" fill="#fbfbfb"/>
 <path d="M265.5,90.0 L265.5,99.0 M265.5,99.0 L265.5,108.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>

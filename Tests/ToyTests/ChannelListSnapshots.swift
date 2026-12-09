@@ -104,6 +104,9 @@ extension ChannelListSnapshots {
         #expect(images.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!tiles.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!images.screen.contains("▐L▌"))
+        // Launch site's pin is an image too.
+        #expect(!images.screen.contains(Glyphs.pin))
+        #expect(tiles.screen.contains(Glyphs.pin))
     }
 
     /// A channel whose avatar is an uploaded image draws the image where placeholders draw. Everywhere else its tile
