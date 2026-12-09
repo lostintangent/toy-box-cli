@@ -32,8 +32,38 @@ import Testing
         let run = try await home.install(from: [broken])
         #expect(run.status == 1)
         #expect(run.output.hasPrefix("Downloading toy 0.2.0…\ntoy wasn't installed: toy 0.2.0's download didn't"))
+        let update = try await home.install(from: [broken], updating: "0.1.0")
+        #expect(update.output.hasPrefix("Downloading toy 0.2.0…\ntoy wasn't updated: toy 0.2.0's download didn't"))
         #expect(try await home.installed() == "toy 0.1.0")
         #expect(try FileManager.default.contentsOfDirectory(atPath: home.toy.deletingLastPathComponent().path) == ["toy"])
+    }
+
+    /// As `toy update` runs it, in the running toy's folder.
+    @Test func updatesARunningToyToTheNewestReleaseThenSaysItsUpToDate() async throws {
+        let home = try Home()
+        let releases = [Release("v0.1.0"), Release("v0.2.0"), Release("v0.3.0-beta.1", prerelease: true)]
+        #expect(try await home.install(from: [Release("v0.1.0")]).status == 0)
+        let update = try await home.install(from: releases, updating: "0.1.0")
+        #expect(update.status == 0)
+        #expect(update.output == """
+            Downloading toy 0.2.0…
+            Updated toy from 0.1.0 to 0.2.0.
+            What's new: https://github.com/lostintangent/toy-box-cli/releases/tag/v0.2.0
+
+            """)
+        #expect(try await home.installed() == "toy 0.2.0")
+        let again = try await home.install(from: releases, updating: "0.2.0")
+        #expect(again.status == 0)
+        #expect(again.output == "toy 0.2.0 is up to date.\n")
+    }
+
+    @Test func updatesARunningPrereleaseToTheNewestPrerelease() async throws {
+        let home = try Home()
+        let releases = [Release("v0.1.0"), Release("v0.2.0-beta.2", prerelease: true),
+                        Release("v0.2.0-beta.10", prerelease: true)]
+        #expect(try await home.install(from: releases, pinning: "v0.2.0-beta.2").status == 0)
+        #expect(try await home.install(from: releases, updating: "0.2.0-beta.2").status == 0)
+        #expect(try await home.installed() == "toy 0.2.0-beta.10")
     }
 
     @Test func leavesAToyThatHomebrewInstalledToHomebrew() async throws {
@@ -46,6 +76,11 @@ import Testing
         #expect(run.status == 1)
         #expect(run.output.contains("so it updates it too: brew upgrade toy"))
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: home.toy.path) == cellar.path)
+        // toy update names the folder its binary is in, with links resolved, which is inside the Cellar.
+        let update = try await home.install(from: [Release("v0.2.0")], updating: "0.1.0",
+                                            into: cellar.deletingLastPathComponent())
+        #expect(update.status == 1)
+        #expect(try await home.installed() == "toy 0.1.0")
     }
 }
 
@@ -92,13 +127,17 @@ private final class Home {
         try await run(toy.path, ["--version"]).output.trimmingCharacters(in: .newlines)
     }
 
-    /// Pipes the script to sh against a feed of these releases, with a PATH that doesn't hold where it installs.
-    func install(from releases: [Release], pinning tag: String? = nil) async throws -> (status: Int32, output: String) {
+    /// Pipes the script to sh against a feed of these releases, with a PATH that doesn't hold where it installs. Given
+    /// the version it's `updating`, it updates the toy in `place`, or in the home's, as `toy update` does.
+    func install(from releases: [Release], pinning tag: String? = nil, updating current: String? = nil,
+                 into place: URL? = nil) async throws -> (status: Int32, output: String) {
         let script = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../scripts/install.sh")
-        var environment = ["HOME": folder.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/zsh",
+        var environment = ["HOME": folder.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/zsh", "LANG": "en_US.UTF-8",
                            "TMPDIR": FileManager.default.temporaryDirectory.path,
                            "TOY_RELEASES_URL": try await feed(releases).absoluteString]
         environment["TOY_VERSION"] = tag
+        environment["TOY_CURRENT"] = current
+        if current != nil { environment["TOY_INSTALL_DIR"] = (place ?? toy.deletingLastPathComponent()).path }
         return try await run("/bin/sh", ["-s"], input: script.standardized, environment: environment)
     }
 
@@ -118,6 +157,7 @@ private final class Home {
             var assets = [["name": "toy-macos.zip.sha256", "browser_download_url": checksum.absoluteString]]
             if release.zip { assets.append(["name": "toy-macos.zip", "browser_download_url": zip.absoluteString]) }
             entries.append(["tag_name": release.tag, "draft": release.draft, "prerelease": release.prerelease,
+                            "html_url": "https://github.com/lostintangent/toy-box-cli/releases/tag/\(release.tag)",
                             "assets": assets])
         }
         let feed = feeds.appending(path: "releases.json")

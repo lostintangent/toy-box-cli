@@ -36,6 +36,9 @@ let package = Package(
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
                 "-Xlinker", "\(Context.packageDirectory)/Sources/Main/Info.plist",
+                // The install script, which `toy update` runs to update itself.
+                "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__install_sh",
+                "-Xlinker", "\(Context.packageDirectory)/scripts/install.sh",
             ])]
         ),
         // The app's own logic and its surfaces' snapshots, against servers that answer in-process.

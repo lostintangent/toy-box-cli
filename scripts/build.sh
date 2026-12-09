@@ -13,6 +13,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scratch=${SCRATCH_PATH:-.build}
 info=Sources/Main/Info.plist
+# The install script, which toy holds for toy update to run.
+installer=scripts/install.sh
 # The apps' channel core, which toy reaches only through these products, as any client would.
 core=toy-box-apple
 products='["ToyBoxKit", "TranscriptKit", "ToyBoxClient"]'
@@ -84,8 +86,10 @@ if find "${sources[@]}" -type l -print | grep .; then fail "A file is linked in 
 if [[ "${1:-}" == --checks ]]; then echo "Starling and toy reach only what they should."; exit 0; fi
 
 build=(swift build -c release --scratch-path "$scratch" --product toy)
-"${build[@]}"
 bin=$("${build[@]}" --show-bin-path)
+# The linker embeds files that SwiftPM doesn't watch, so a binary older than either is linked again.
+if [[ "$info" -nt "$bin/toy" || "$installer" -nt "$bin/toy" ]]; then rm -f "$bin/toy"; fi
+"${build[@]}"
 
 # The shipped binary keeps no symbols but the ones it exports, and the dSYM keeps the rest.
 out="$scratch/dist"
@@ -97,7 +101,8 @@ cp "$bin/toy" "$stage/toy"
 strip -Sx "$stage/toy"
 
 # What a Mac running toy needs of the binary: Apple silicon alone, macOS 27, nothing to load but the system's
-# libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, and the spec's size.
+# libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, the install script toy update
+# runs, and the spec's size.
 archs=$(lipo -archs "$stage/toy")
 [[ "$archs" == arm64 ]] || fail "toy is for $archs rather than Apple silicon alone."
 minimum=$(vtool -show-build "$stage/toy" | awk '$1 == "minos" { print $2 }')
@@ -108,6 +113,10 @@ fi
 if ! segedit "$stage/toy" -extract __TEXT __info_plist "$stage/Info.plist" 2>/dev/null ||
         ! cmp -s "$stage/Info.plist" "$info"; then
     fail "toy doesn't hold $info."
+fi
+if ! segedit "$stage/toy" -extract __TEXT __install_sh "$stage/install.sh" 2>/dev/null ||
+        ! cmp -s "$stage/install.sh" "$installer"; then
+    fail "toy doesn't hold $installer."
 fi
 bytes=$(stat -f %z "$stage/toy")
 (( bytes < megabytes * 1000 * 1000 )) || fail "toy is $bytes bytes, over the spec's $megabytes MB."
