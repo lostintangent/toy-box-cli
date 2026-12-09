@@ -3,7 +3,7 @@ import MachO
 
 extension ToyApp {
     /// `toy update`, which runs the install script that the build puts in this binary as an update of the binary: it
-    /// puts the newest release, or the newest prerelease while this build is one, in this binary's place and says
+    /// puts the newest release in this binary's place when that's newer, or the tag `TOY_VERSION` names, and says
     /// what it did. It returns the script's exit status.
     public static func update() async -> Int32 {
         var size: UInt = 0
