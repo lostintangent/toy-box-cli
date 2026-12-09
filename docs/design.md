@@ -52,8 +52,9 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | The composer's field | Gives it the keyboard from anywhere: the docked list or overview, browsing, or find. The caret goes to the cell clicked, or to the end of that line when the click is past it, or to the end of the draft below its last line or on its border. The list's `▌` and the overview's selection go, since they only show where the keyboard is. |
 | The composer's edges | The tray's items, `? Input needed` and an attachment's chip do their own thing and leave the keyboard where it was. The rest of the edge counts as the field. |
 | The dim under a drawer, the palette, the keys or a menu | Closes it. When the click lands on the composer's field, the same click gives it the keyboard too, with the caret where it landed. |
+| The list's `/ filter` | Starts filtering, as `/` does, with the keyboard in the field the heading becomes. In a drawer the list is already showing, so the click only starts the filter. |
 | A pane's toggle at the status bar's end | Shows or hides the pane, as [the bars](#the-bars) say, without giving a docked pane the keyboard |
-| A row in the channel list or overview | Gives that pane the keyboard with the cursor on that row, and does what ⏎ does there. A channel that opens hands the keyboard to the composer, as ⏎ does. |
+| A row in the channel list or overview | Gives that pane the keyboard with the cursor on that row, and does what ⏎ does there, so a click on an overview section's heading collapses or opens it. A channel that opens hands the keyboard to the composer, as ⏎ does. |
 | The transcript | A link, a picture, a folded message or the pill does its thing. Anywhere else, the keyboard stays where it was. |
 
 A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
@@ -429,6 +430,15 @@ A status keeps the case its agent wrote it in, and stays still in the secondary 
 | Routines | `◷` and the title, then the schedule in words, as in "Weekdays at 9:00 AM", then the cron line. Like the other clients, it doesn't show the next run. |
 
 A rule separates the sections. The empty states are the web's: "No tasks yet.", "No artifacts shared yet." and "No routines scheduled yet."
+
+**Team members, the Task list, Artifacts and Routines collapse to their headings,** as the Mac's sections do.
+
+- **The heading's mark** sits at its end, after the count and the Task list's diff, as the Mac puts its chevron there, so the title never moves. While a section is collapsed it's `▸` in the secondary ink. While it's open, `▾` shows only while the cursor is on the heading, as the Mac's chevron shows on hover, so an open overview stays as quiet as it is today.
+- **A collapsed section** keeps its heading line whole: its title, its count, as `5` or `1/5`, and the Task list's diff. Everything under it goes, and the next section's rule follows after the usual blank row.
+- **Each heading is a row that does something,** so `j` and `k` stop on it, Enter collapses or opens it, and the status bar reads `⏎ hide` or `⏎ show` there, the Mac's Hide and Show. A click anywhere on its line does the same and leaves the cursor on it, as a click on any row does.
+- **The rows inside a collapsed section** aren't stops, so `j` and `k` pass over them. Whatever shows you a row inside one opens its section first: choosing an agent or a task in the palette, and the tray's Tasks.
+- **The collapsed set** holds while `toy` runs, across channels, servers and the drawer, as the Mac keeps one set for its window. Nothing is saved, so every launch starts with all four open. In a drawer and under 25 rows the sections collapse the same way, and a collapsed one is how to fit the Task list under a long team.
+- **Collapsing and opening happen at once,** as a parent task's fold does, and the sections below move up or down in the same frame.
 
 → from browsing gives the overview the keyboard, and ← gives it back. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads as [the bars](#the-bars) say.
 
