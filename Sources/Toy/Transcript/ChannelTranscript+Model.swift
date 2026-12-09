@@ -83,6 +83,7 @@ extension ChannelTranscript {
 
         isolated deinit {
             observing?.cancel()
+            revealingRequest?.cancel()
             for task in finding { task.cancel() }
         }
 
@@ -312,8 +313,7 @@ extension ChannelTranscript {
             }
             guard case .item(let item) = row.content, let message = item.messages.last else { return [] }
             var actions: [Action] = []
-            let columns = Int(place.visibleSize.width)
-            let width = min(TranscriptRow.readingWidth, columns - (Panes.isCompact(columns: columns) ? 2 : 8))
+            let width = TranscriptRow.textWidth(columns: Int(place.visibleSize.width))
             if case .agent(_, let entry) = item.content, entry.collapsible, !expanded.contains(row.id),
                MessageParts.Collapsed.lines(of: entry.body, width: width) != nil {
                 actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))
@@ -395,13 +395,7 @@ extension ChannelTranscript {
             interaction.isFinding = false
             for task in finding { task.cancel() }
             finding = []
-            let row = current.flatMap { sequence in
-                rows.first { row in
-                    guard case .item(let item) = row.content else { return false }
-                    return item.messages.contains { $0.sequence == sequence }
-                }
-            }
-            guard let row else {
+            guard let row = current.flatMap({ sequence in row(showing: { $0.sequence == sequence }) }) else {
                 changed()
                 return false
             }
@@ -487,10 +481,15 @@ extension ChannelTranscript {
         private func rowID(of message: ChannelMessage) -> String? {
             isStale = true
             prepare()
-            return rows.first { row in
+            return row(showing: { $0.id == message.id })?.id
+        }
+
+        /// The row that shows the message `matches` picks out.
+        private func row(showing matches: (ChannelMessage) -> Bool) -> TranscriptListRow? {
+            rows.first { row in
                 guard case .item(let item) = row.content else { return false }
-                return item.messages.contains { $0.id == message.id }
-            }?.id
+                return item.messages.contains(where: matches)
+            }
         }
 
         /// The model changed what the transcript draws.

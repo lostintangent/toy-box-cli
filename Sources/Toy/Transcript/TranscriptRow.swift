@@ -48,7 +48,7 @@ struct TranscriptRow: View, Equatable {
         /// The avatar column's width, which a run's tile and a system line's icon sit in.
         var avatarColumn: Int { isCompact ? 0 : 4 }
         /// The widest a message's words run.
-        var textWidth: Int { min(TranscriptRow.readingWidth, width - avatarColumn) }
+        var textWidth: Int { TranscriptRow.textWidth(columns: width + 2 * margin) }
 
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, rows: Int,
              now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind) {
@@ -105,6 +105,13 @@ struct TranscriptRow: View, Equatable {
 
     /// The widest a message's text runs, so a line stays readable at 200 columns.
     static let readingWidth = 100
+
+    /// The widest a message's words run in a transcript `columns` wide: inside its margins and its avatar column,
+    /// and never past the reading width.
+    static func textWidth(columns: Int) -> Int {
+        let avatarColumn = Panes.isCompact(columns: columns) ? 0 : 4
+        return min(readingWidth, columns - 2 * Panes.margin(columns: columns) - avatarColumn)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
