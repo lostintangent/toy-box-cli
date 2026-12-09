@@ -44,10 +44,12 @@ public final class ToyApp: App {
     /// saves it, in `connect()`. Without `saves`, the address opens at once for this run alone and
     /// nothing is saved. An address that can't be a server throws, in the Apple apps' words for what
     /// to fix. `toy` saves to its standard defaults, which its Info.plist's identifier keeps apart from
-    /// the Mac app's.
+    /// the Mac app's. With `connectsAfterFirstFrame`, its servers stream once the first frame is out, when `body`'s
+    /// task makes them active, so the network takes nothing from that frame.
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
          session: URLSession = .shared, now: @escaping () -> Date = { .now },
-         calendar: Calendar = .autoupdatingCurrent, drafts draftsFolder: URL? = nil) throws {
+         calendar: Calendar = .autoupdatingCurrent, drafts draftsFolder: URL? = nil,
+         connectsAfterFirstFrame: Bool = false) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
         let saved = ChannelServers.saved(in: defaults)
         let checks = saves && address != nil
@@ -59,9 +61,10 @@ public final class ToyApp: App {
         self.now = now
         self.calendar = calendar
         self.draftsFolder = draftsFolder
+        // `toy` is active from its first frame on, whether or not its terminal is in front, so it always streams.
         servers = ChannelServers(checks ? nil : saves ? saved : address ?? saved, savingTo: saves ? defaults : nil,
                                  session: session, outbox: outbox, connections: connections,
-                                 isActive: true, streamsInBackground: true)
+                                 isActive: !connectsAfterFirstFrame, streamsInBackground: !connectsAfterFirstFrame)
         unchecked = checks ? address : nil
         settings = saves ? defaults : nil
         widths = (defaults.dictionary(forKey: Self.widthsKey) as? [String: Int] ?? [:])
@@ -182,7 +185,9 @@ public final class ToyApp: App {
         drawer = nil
     }
 
-    public var body: some View { Shell(app: self) }
+    public var body: some View {
+        Shell(app: self).task { self.servers.isActive = true }
+    }
 
     /// Shows a channel, holding its store connected while it's on screen, as a window does in the Apple apps.
     /// Its transcript reads it through its newest message while it shows, as the Apple apps' window does.

@@ -27,7 +27,8 @@ extension ToyApp {
                                  opensEarly: address == nil && ChannelServers.saved(in: defaults) != nil) {
                 let thisMac = environment["TOY_THIS_MAC"] ?? Self.thisMac
                 let app = try ToyApp(address: address ?? (triesThisMac ? thisMac : nil), defaults: defaults, saves: true,
-                                     outbox: outbox, drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory))
+                                     outbox: outbox, drafts: data?.appending(path: "Drafts", directoryHint: .isDirectory),
+                                     connectsAfterFirstFrame: true)
                 do { try await app.connect() } catch where triesThisMac { throw NotStarted(errorDescription: noServer) }
                 guard !app.servers.catalogs.isEmpty else { throw NotStarted(errorDescription: noServer) }
                 landing = Task { await app.land() }
