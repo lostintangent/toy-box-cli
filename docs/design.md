@@ -528,7 +528,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel�
 | **The palette, a menu, the keys, the viewer** | Everything under it dims | 120 ms | At once |
 | **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
 | **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
-| **Answering a request** | The chosen chip takes the selection's fill. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The status bar's count ticks down. | 120 ms, then 300 ms | All at once |
+| **Answering a request** | The chosen chip takes the selection's fill at once, as a pressed button does, and holds it while your reply goes. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The status bar's count ticks down. | At once, then 300 ms | All at once |
 | **The cursor** | The terminal blinks its own bar | The terminal's own rate | A steady bar |
 
 The spinner and the shimmer are the only motions that last. A shimmer frame changes about a dozen cells, which comes to a few hundred bytes. A spinner's frame changes one cell per agent, about seven times a second. Nothing else draws until something changes.

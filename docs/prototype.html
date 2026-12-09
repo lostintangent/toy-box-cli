@@ -761,7 +761,7 @@ function transcriptLines(W, T, L) {
         wl([]);
         let row = [];
         m.replies.forEach((r, i) => {
-          const flash = S.flash && S.flash.index === i && now() - S.flash.at < 120;
+          const flash = S.flash && S.flash.index === i;
           const chip = [[" " + (i + 1), { fg: T.waiting, bg: flash ? T.selection : T.raise, b: true }], [" " + r + " ", { fg: T.fg, bg: flash ? T.selection : T.raise }], ["  ", {}]];
           if (segLen(row) + segLen(chip) > inner && row.length) { wl(row); row = []; }
           row.push(...chip);
@@ -1428,8 +1428,9 @@ function THEME() { const k = S.terminal + S.appearance; if (!themes.has(k)) them
 // ─── The scenario ───
 function arrive(m) { m.arrivedAt = now(); const x = post(m); if (S.scrollTarget > 0) S.newBelow++; return x; }
 function send(text, replyIndex) {
+  // The chosen chip takes the selection's fill at once and holds it until the request's fade closes the replies.
   if (replyIndex !== undefined) { S.flash = { index: replyIndex, at: now() }; }
-  later(replyIndex !== undefined ? 120 : 0, () => {
+  later(0, () => {
     const mine = arrive({ kind: "user", day: "Today", at: "8:41 PM", text, state: "sending" }); S.draft = ""; S.scrollTarget = 0; S.newBelow = 0;
     later(450, () => { mine.state = null; });
     if (REQUEST.request === "pending") { REQUEST.request = "answered"; REQUEST.answeredAt = now(); S.waitingTotal--; S.status.lead = { state: "idle" }; }
