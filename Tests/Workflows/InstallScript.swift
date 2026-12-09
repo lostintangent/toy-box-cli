@@ -66,6 +66,26 @@ import Testing
         #expect(try await home.installed() == "toy 0.2.0-beta.10")
     }
 
+    /// The built toy updates itself with the copy of this script it holds.
+    @Test func toyUpdateRunsTheScriptItHolds() async throws {
+        let home = try Home()
+        let toy = Bundle(for: Home.self).bundleURL.deletingLastPathComponent().appending(path: "toy")
+        #expect(try await home.held(by: toy) == Data(contentsOf: Home.script),
+                "toy holds an older install.sh than the tree's, so link it again")
+        try FileManager.default.createDirectory(at: home.toy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: toy, to: home.toy)
+        let current = try await home.installed().replacing("toy ", with: "")
+        let run = try await home.update(from: [Release("v99.0.0")])
+        #expect(run.status == 0)
+        #expect(run.output == """
+            Downloading toy 99.0.0…
+            Updated toy from \(current) to 99.0.0.
+            What's new: https://github.com/lostintangent/toy-box-cli/releases/tag/v99.0.0
+
+            """)
+        #expect(try await home.installed() == "toy 99.0.0")
+    }
+
     @Test func leavesAToyThatHomebrewInstalledToHomebrew() async throws {
         let home = try Home()
         let cellar = home.folder.appending(path: "Cellar/toy/0.1.0/bin/toy")
@@ -127,18 +147,38 @@ private final class Home {
         try await run(toy.path, ["--version"]).output.trimmingCharacters(in: .newlines)
     }
 
+    /// The script in the tree.
+    static let script = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../scripts/install.sh")
+        .standardized
+
+    /// The install script a toy binary holds.
+    func held(by toy: URL) async throws -> Data {
+        let extracted = folder.appending(path: "held-install.sh")
+        _ = try await run("/usr/bin/segedit", [toy.path, "-extract", "__TEXT", "__install_sh", extracted.path])
+        return try Data(contentsOf: extracted)
+    }
+
+    /// Runs `toy update` from the home's toy, against a feed of these releases.
+    func update(from releases: [Release]) async throws -> (status: Int32, output: String) {
+        try await run(toy.path, ["update"], environment: try await environment(releases))
+    }
+
     /// Pipes the script to sh against a feed of these releases, with a PATH that doesn't hold where it installs. Given
     /// the version it's `updating`, it updates the toy in `place`, or in the home's, as `toy update` does.
     func install(from releases: [Release], pinning tag: String? = nil, updating current: String? = nil,
                  into place: URL? = nil) async throws -> (status: Int32, output: String) {
-        let script = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../scripts/install.sh")
-        var environment = ["HOME": folder.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/zsh", "LANG": "en_US.UTF-8",
-                           "TMPDIR": FileManager.default.temporaryDirectory.path,
-                           "TOY_RELEASES_URL": try await feed(releases).absoluteString]
+        var environment = try await environment(releases)
         environment["TOY_VERSION"] = tag
         environment["TOY_CURRENT"] = current
         if current != nil { environment["TOY_INSTALL_DIR"] = (place ?? toy.deletingLastPathComponent()).path }
-        return try await run("/bin/sh", ["-s"], input: script.standardized, environment: environment)
+        return try await run("/bin/sh", ["-s"], input: Self.script, environment: environment)
+    }
+
+    /// A person's terminal in this home, under a UTF-8 locale, with a PATH that doesn't hold where toy goes.
+    private func environment(_ releases: [Release]) async throws -> [String: String] {
+        ["HOME": folder.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/zsh", "LANG": "en_US.UTF-8",
+         "TMPDIR": FileManager.default.temporaryDirectory.path,
+         "TOY_RELEASES_URL": try await feed(releases).absoluteString]
     }
 
     /// The releases as GitHub's API lists them, with each download a file beside the feed.
