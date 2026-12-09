@@ -11,7 +11,7 @@ extension ChannelList {
         /// The line the cursor is on, which starts on the open channel.
         var cursor: Line.ID?
         /// The filter being typed, from `/` until Esc or opening a channel.
-        var filter: EditableText?
+        var filter: String?
         /// Whether ⌃B hid the list where it docks, and whether it's out where it's a drawer. Each holds for its
         /// own widths.
         var isHiddenWhenDocked = false
@@ -30,7 +30,7 @@ extension ChannelList {
             case Key(.up), Key("k"): move(by: -1, in: lines)
             case Key(.enter): activate(app: app)
             case Key("/") where filter == nil:
-                filter = EditableText()
+                filter = ""
                 app.focus.current = .channelListFilter
             case Key(.escape) where filter != nil: endFilter(app: app)
             case Key(.escape) where app.composer != nil:

@@ -8,7 +8,6 @@ import ToyBoxKit
 /// bar.
 struct Palette: View {
     let app: ToyApp
-    let query: EditableText
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
@@ -18,11 +17,13 @@ struct Palette: View {
         let top = max(1, size.rows * 14 / 100)
         let items = items(top: top)
         let model = app.palette
+        let query = model.query ?? ""
         let accent = theme.accent(app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL)?.accentColor })
         Panel(width: width) {
             HStack(spacing: 0) {
                 Text(" \(Text("›").bold().foregroundStyle(accent)) ")
-                TextEditor(query, prompt: Text("Channels, actions, artifacts, agents and tasks").foregroundStyle(theme.secondary))
+                TextEditor(text: Binding(get: { model.query ?? "" }, set: { model.query = $0 }),
+                           prompt: Text("Channels, actions, artifacts, agents and tasks").foregroundStyle(theme.secondary))
                     .focused(app.focus, equals: .palette)
             }
             Divider().foregroundStyle(theme.rule)
@@ -34,7 +35,7 @@ struct Palette: View {
                 if index == 0 || items[index - 1].group != item.group {
                     Text(" \(item.group.title)").bold().foregroundStyle(theme.secondary)
                 }
-                Row(item: item, isSelected: index == model.selected, isEmpty: query.text.isEmpty, accent: accent,
+                Row(item: item, isSelected: index == model.selected, isEmpty: query.isEmpty, accent: accent,
                     theme: theme)
                     .onTapGesture { model.perform(item, app: app) }
             }
@@ -49,7 +50,7 @@ struct Palette: View {
     /// the field, its rule, the headings, the footer and the borders.
     private func items(top: Int) -> [Item] {
         let rows = max(4, min(12, size.rows - top - 8))
-        var items = Model.items(query.text, app: app, panes: Panes(columns: size.columns), theme: theme, rows: rows)
+        var items = Model.items(app.palette.query ?? "", app: app, panes: Panes(columns: size.columns), theme: theme, rows: rows)
         // A heading takes a row too.
         while items.count + Set(items.map(\.group)).count > rows + 2, !items.isEmpty { items.removeLast() }
         return items

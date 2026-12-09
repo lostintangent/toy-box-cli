@@ -46,10 +46,10 @@ struct Shell: View {
         // click outside closes the palette or the keys.
         .opacity(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil ? 0.45 : 1)
         .overlay(alignment: .top) {
-            if let query = app.palette.query {
+            if app.palette.isOpen {
                 ZStack(alignment: .top) {
                     dismissal
-                    Palette(app: app, query: query)
+                    Palette(app: app)
                 }
             } else if app.palette.showsKeys {
                 ZStack {
@@ -119,8 +119,8 @@ struct Shell: View {
                         app.focus.current = .composer
                         return .handled
                     }
-                if let field = transcript.findField {
-                    FindField(model: transcript, field: field, focus: app.focus, isCompact: columns < 70,
+                if transcript.find.isPresented {
+                    FindField(model: transcript, focus: app.focus, isCompact: columns < 70,
                               close: { app.stopFinding() })
                 } else {
                     Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)

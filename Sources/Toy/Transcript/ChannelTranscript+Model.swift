@@ -47,8 +47,6 @@ extension ChannelTranscript {
             process.standardError = FileHandle.nullDevice
             try? process.run()
         }
-        /// What you type to find, while Find is open.
-        private(set) var findField: EditableText?
         /// Whether Find has searched older history for 300 ms, after which its spinner shows.
         private(set) var showsSearching = false
         /// The filter the rows were last built with, so switching keeps the reader's place as the apps do.
@@ -69,7 +67,7 @@ extension ChannelTranscript {
         @ObservationIgnored private var visit = TranscriptVisit()
         @ObservationIgnored private var observing: Task<Void, Never>?
         @ObservationIgnored private let revealer = TranscriptReveal()
-        /// Following the field, older history and each match to reveal, while Find is open.
+        /// Following older history and each match to reveal, while Find is open.
         @ObservationIgnored private var finding: [Task<Void, Never>] = []
         /// Paging back to the open request, until it's in view.
         @ObservationIgnored private var revealingRequest: Task<Void, Never>?
@@ -369,13 +367,12 @@ extension ChannelTranscript {
 
         // MARK: Find
 
-        /// Opens Find on what it last looked for, and follows what you type into it. No message is selected while it's
-        /// open, so every match in view can show.
+        /// Opens Find on what it last looked for, which its field edits. No message is selected while it's open, so
+        /// every match in view can show.
         func startFinding() {
             guard !find.isPresented else { return }
             selected = nil
             showsActions = false
-            findField = EditableText(find.query)
             find.present()
             interaction.isFinding = true
             prepareFind()
@@ -391,7 +388,6 @@ extension ChannelTranscript {
             interaction.isFinding = false
             for task in finding { task.cancel() }
             finding = []
-            findField = nil
             let row = current.flatMap { sequence in
                 rows.first { row in
                     guard case .item(let item) = row.content else { return false }
@@ -416,15 +412,11 @@ extension ChannelTranscript {
             return .handled
         }
 
-        /// The field's text as Find's query, each query's search through older history, the spinner once a search
-        /// has run for 300 ms, and each match Find asks to reveal, until Find closes.
+        /// Each query's search through older history, the spinner once a search has run for 300 ms, and each match
+        /// Find asks to reveal, until Find closes.
         private func followFind() -> [Task<Void, Never>] {
-            guard let field = findField else { return [] }
             let find = find
             return [
-                Task {
-                    for await text in Observations({ field.text }) { find.query = text }
-                },
                 Task { [weak self] in
                     var searching: Task<Void, Never>?
                     // Find's work, as the Apple apps key their search's task on it.

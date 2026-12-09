@@ -6,7 +6,6 @@ import ToyBoxClient
 /// has run for 300 ms.
 struct FindField: View {
     let model: ChannelTranscript.Model
-    let field: EditableText
     let focus: Focus<ToyApp.Focused>
     let isCompact: Bool
     /// Esc, which closes Find and gives the keyboard back.
@@ -17,7 +16,7 @@ struct FindField: View {
     var body: some View {
         HStack(spacing: 0) {
             Text("Find ").bold()
-            TextEditor(field, prompt: Text("Search this channel").foregroundStyle(theme.secondary))
+            TextEditor(text: Bindable(model.find).query, prompt: Text("Search this channel").foregroundStyle(theme.secondary))
                 .focused(focus, equals: .find)
                 .onKeyPress { key in
                     guard key == Key(.escape) else { return model.press(inFind: key) }

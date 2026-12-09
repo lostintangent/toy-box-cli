@@ -10,7 +10,7 @@ extension Palette {
     @Observable
     final class Model {
         /// The query being typed, from ⌃K until the palette closes.
-        private(set) var query: EditableText?
+        var query: String?
         /// The row the selection is on, counted among the rows that show.
         var selected = 0
         private(set) var showsKeys = false
@@ -33,7 +33,7 @@ extension Palette {
             showsKeys = false
             app.overview.closeDrawer(app: app)
             if app.focus.current != .palette { focusBefore = app.focus.current }
-            query = EditableText()
+            query = ""
             selected = 0
             app.focus.current = .palette
         }

@@ -20,7 +20,7 @@ struct ChannelList: View {
 
     var body: some View {
         let model = app.channelList
-        let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter?.text ?? "",
+        let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
         let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
         let lines = { (showsPlaceholders: Bool) in
@@ -34,8 +34,9 @@ struct ChannelList: View {
                 Text(" ")
                 HStack(spacing: 0) {
                     Text("  ")
-                    if let filter = model.filter {
-                        TextEditor(filter, prompt: Text("Filter channels").foregroundStyle(theme.secondary))
+                    if model.filter != nil {
+                        TextEditor(text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
+                                   prompt: Text("Filter channels").foregroundStyle(theme.secondary))
                             .focused(app.focus, equals: .channelListFilter)
                     } else {
                         Text("Channels").bold()

@@ -37,7 +37,8 @@ struct Composer: View {
                 if let error = model.draft.error {
                     Text("\(Text("!").bold()) \(error)").foregroundStyle(theme.error).lineLimit(2)
                 }
-                TextEditor(model.field, prompt: Text(placeholder).foregroundStyle(theme.secondary))
+                TextEditor(text: Bindable(model.draft).text, cursor: Bindable(model).cursor,
+                           prompt: Text(placeholder).foregroundStyle(theme.secondary))
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .focused(focus, equals: .composer)
                 .frame(height: lines)
@@ -58,7 +59,7 @@ struct Composer: View {
         let attachments = model.draft.attachments
         if !attachments.isEmpty {
             let width = max(1, columns - 4)
-            let removes = focus.current == .composer && model.field.cursor == 0
+            let removes = focus.current == .composer && model.cursor == 0
             let chips = attachments.map { (attachment: $0, width: min(width, Self.chipWidth($0))) }
             let rows = Self.wrapped(chips.map(\.width) + (removes ? [Self.removeWidth] : []), within: width)
             ForEach(rows.indices, id: \.self) { row in
@@ -118,7 +119,7 @@ struct Composer: View {
     /// rows. A longer draft scrolls inside the field.
     private var lines: Int {
         let width = max(1, columns - 4)
-        let text = model.field.text.isEmpty ? placeholder : model.field.text
+        let text = model.draft.text.isEmpty ? placeholder : model.draft.text
         let wrapped = text.split(separator: "\n", omittingEmptySubsequences: false)
             .reduce(0) { $0 + max(1, (ColumnWidth.of($1) + width - 1) / width) }
         return min(Panes.isShort(rows: size.rows) ? 3 : 6, max(1, wrapped))

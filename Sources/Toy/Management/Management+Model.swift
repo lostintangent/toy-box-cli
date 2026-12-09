@@ -14,8 +14,8 @@ extension Management {
         /// The field you're on.
         var field: Field = .name
         /// What's typed in the name and in the purpose or role, which the presenter's form takes when it's sent.
-        let name = EditableText()
-        let purpose = EditableText()
+        var name = ""
+        var purpose = ""
         /// The server's models for the form, once they've loaded, or why they couldn't.
         private(set) var models: ModelCatalog?
         private(set) var modelsError: String?
@@ -34,11 +34,17 @@ extension Management {
 
         struct Menu {
             let field: Field
-            let query = EditableText()
+            var query = ""
             var selected: Int
         }
 
         var flow: ManagementFlow? { presenter.flow }
+
+        /// What's typed in the open menu, which narrows its choices.
+        var menuQuery: String {
+            get { menu?.query ?? "" }
+            set { menu?.query = newValue }
+        }
 
         /// Opens a form or a question over the frame, with the keyboard, which closing gives back to what asked.
         func present(_ flow: ManagementFlow, app: ToyApp) {
@@ -47,15 +53,15 @@ extension Management {
             presenter.present(flow)
             field = .name
             menu = nil
-            name.text = ""
-            purpose.text = ""
-            if case .addMember(_, let name) = flow { self.name.text = name }
+            name = ""
+            purpose = ""
+            if case .addMember(_, let name) = flow { self.name = name }
             app.focus.current = .management
             guard !flow.isDeletion else { return }
             if let store = store(app) {
                 presenter.load(from: store)
-                name.text = isMember ? presenter.memberForm.name : presenter.channelForm.name
-                purpose.text = isMember ? presenter.memberForm.role : presenter.channelForm.purpose
+                name = isMember ? presenter.memberForm.name : presenter.channelForm.name
+                purpose = isMember ? presenter.memberForm.role : presenter.channelForm.purpose
             }
             provider = switch flow {
             case .editChannel: presenter.channelForm.channel?.model.provider
@@ -92,15 +98,15 @@ extension Management {
         /// The entries as the presenter's forms hold them, with what's typed.
         var channelForm: ChannelForm {
             var form = presenter.channelForm
-            form.name = name.text
-            form.purpose = purpose.text
+            form.name = name
+            form.purpose = purpose
             return form
         }
 
         var memberForm: MemberForm {
             var form = presenter.memberForm
-            form.name = name.text
-            form.role = purpose.text
+            form.name = name
+            form.role = purpose
             return form
         }
 
@@ -278,7 +284,7 @@ extension Management {
         func menuChoices(app: ToyApp) -> [(index: Int, label: String, match: TextMatch)] {
             guard let menu else { return [] }
             return Array(choices(menu.field, app: app).labels.enumerated())
-                .ranked(matching: menu.query.text, by: \.element)
+                .ranked(matching: menu.query, by: \.element)
                 .map { ($0.element.offset, $0.element.element, $0.match) }
         }
 

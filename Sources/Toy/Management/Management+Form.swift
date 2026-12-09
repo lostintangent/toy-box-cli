@@ -117,14 +117,14 @@ extension Management {
         private func well(_ field: Model.Field, isOn: Bool) -> some View {
             switch field {
             case .name:
-                editor(model.name, prompt: "Required", isOn: isOn)
+                editor(Bindable(model).name, prompt: "Required", isOn: isOn)
                     .background(.default)
             case .purpose:
                 let prompt = model.isMember ? "What this agent owns and how it works, including any persona."
                     : "What should this team work toward? The lead reads this first."
                 // Three lines, growing with what's typed to six, then scrolling.
-                let lines = model.purpose.text.wrapped(toWidth: max(1, width - Self.labelColumn - 6)).count
-                editor(model.purpose, prompt: prompt, isOn: isOn)
+                let lines = model.purpose.wrapped(toWidth: max(1, width - Self.labelColumn - 6)).count
+                editor(Bindable(model).purpose, prompt: prompt, isOn: isOn)
                     .frame(height: min(6, max(3, lines)), alignment: .topLeading)
                     .background(.default)
             default:
@@ -138,14 +138,14 @@ extension Management {
             }
         }
 
-        private func editor(_ text: EditableText, prompt: String, isOn: Bool) -> some View {
+        private func editor(_ text: Binding<String>, prompt: String, isOn: Bool) -> some View {
             let prompt = Text(prompt).foregroundStyle(theme.secondary)
             return HStack(spacing: 0) {
                 Text(" ")
                 if isOn {
-                    TextEditor(text, prompt: prompt).focused(app.focus, equals: .management)
+                    TextEditor(text: text, prompt: prompt).focused(app.focus, equals: .management)
                 } else {
-                    TextEditor(text, prompt: prompt)
+                    TextEditor(text: text, prompt: prompt)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -168,10 +168,10 @@ extension Management {
             let choices = model.menuChoices(app: app)
             let selected = model.menu?.selected ?? 0
             return Panel(width: max(24, width - Self.labelColumn - 4)) {
-                if let query = model.menu?.query {
+                if model.menu != nil {
                     HStack(spacing: 0) {
                         Text(" ")
-                        TextEditor(query, prompt: Text("Filter").foregroundStyle(theme.secondary))
+                        TextEditor(text: Bindable(model).menuQuery, prompt: Text("Filter").foregroundStyle(theme.secondary))
                             .focused(app.focus, equals: .management)
                     }
                 }

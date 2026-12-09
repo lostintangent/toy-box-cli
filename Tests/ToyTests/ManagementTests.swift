@@ -52,7 +52,7 @@ struct ManagementTests {
         host.press(Key("e"))
         try await models(app)
         #expect(host.screen.contains("Edit Ada"))
-        #expect(app.management.name.text == "Ada")
+        #expect(app.management.name == "Ada")
         host.press(Key(.escape))
         #expect(app.management.flow == nil)
         #expect(app.focus.current == .overview)

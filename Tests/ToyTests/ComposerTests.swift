@@ -24,16 +24,16 @@ struct ComposerTests {
         #expect(host.screen.contains("Iris"))
         try expectSnapshot(host.svg(), named: "composer-mention-140")
         host.press(.tab)
-        #expect(composer.field.text == "Looks great @iris ")
+        #expect(composer.draft.text == "Looks great @iris ")
         #expect(host.screen.contains("To Iris"))
         let store = composer.store
-        composer.field.text = "Ship it with @nobody"
+        composer.draft.text = "Ship it with @nobody"
         host.update()
         #expect(host.screen.contains("! No one will be notified"))
-        composer.field.text = "Ship it."
+        composer.draft.text = "Ship it."
         host.press(.enter)
         for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship it."] { break }
-        for await cleared in Observations({ composer.field.text.isEmpty }) where cleared { break }
+        for await cleared in Observations({ composer.draft.text.isEmpty }) where cleared { break }
     }
 
     /// With nothing written, a digit answers the waiting request with that quick reply.
@@ -44,11 +44,11 @@ struct ComposerTests {
             app.body
         }
         host.press(.escape)
-        composer.field.text = ""
+        composer.draft.text = ""
         host.press(Key("2"))
         let store = composer.store
         for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
-        #expect(composer.field.text.isEmpty)
+        #expect(composer.draft.text.isEmpty)
     }
 
     /// Keys that arrive together, as a fast typist's last word and Enter do, send the whole draft, and a digit inside
@@ -60,7 +60,7 @@ struct ComposerTests {
             app.body
         }
         host.press(.escape)
-        composer.field.text = ""
+        composer.draft.text = ""
         host.type("Take 2 of the hero")
         host.press(.enter)
         let store = composer.store
@@ -85,14 +85,14 @@ struct ComposerTests {
             app.body
         }
         host.press(.escape)
-        composer.field.text = ""
+        composer.draft.text = ""
         host.type("/attach \(hero.path.replacing(" ", with: "\\ ")) '\(pricing.path)'")
         host.press(.enter)
         let draft = composer.draft
         for await names in Observations({ draft.attachments.map(\.name) })
         where names == ["Hero shot.png", "pricing-table.png"] { break }
         host.update()
-        #expect(composer.field.text.isEmpty)
+        #expect(composer.draft.text.isEmpty)
         try expectSnapshot(host.svg(), named: "composer-attachments-140")
         host.press(.backspace)
         #expect(draft.attachments.map(\.name) == ["Hero shot.png"])
@@ -119,7 +119,7 @@ struct ComposerTests {
         #expect(rows[23].contains("? 2"))
         #expect(!host.screen.contains("Tasks"))
         try expectSnapshot(host.svg(), named: "composer-80x24-dark")
-        composer.field.text = "One\nTwo\nThree\nFour\nFive"
+        composer.draft.text = "One\nTwo\nThree\nFour\nFive"
         #expect(host.screen.contains("Three"))
         #expect(!host.screen.contains("Four"))
     }
@@ -131,13 +131,13 @@ struct ComposerTests {
         let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
             app.body
         }
-        composer.field.text = ""
+        composer.draft.text = ""
         host.press(.escape)
         host.press(.escape)
         host.press(Key("k"))
         host.press(Key("r"))
         #expect(app.focus.current == .composer)
-        #expect(composer.field.text == "@ada ")
+        #expect(composer.draft.text == "@ada ")
         #expect(host.screen.contains("To Ada"))
     }
 }
