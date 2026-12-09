@@ -18,6 +18,8 @@ struct ManagementTests {
         host.press(Key("n", .control))
         try await models(app)
         host.type("Pricing page")
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "manage-new-channel-140-dark")
     }
 
@@ -33,6 +35,8 @@ struct ManagementTests {
         host.type("Iris")
         #expect(host.screen.contains("Another agent is already mentioned as @iris."))
         #expect(!app.management.canSend(app: app))
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "manage-add-agent-96-light")
     }
 
@@ -68,6 +72,8 @@ struct ManagementTests {
         host.press(Key("j"))
         host.press(Key("d"))
         #expect(host.screen.contains("Remove Ada?"))
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "manage-remove-58-dark")
         host.press(Key(.escape))
         #expect(app.management.flow == nil)

@@ -23,6 +23,8 @@ struct ViewerTests {
         #expect(host.screen.contains("hero-directions.png · "))
         #expect(host.statusBar.contains("o open"))
         #expect(!host.statusBar.contains("pictures"))
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "viewer-\(size.columns)-\(scheme)")
         host.press(Key(.escape))
         #expect(app.viewer.shown == nil)

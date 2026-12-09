@@ -455,9 +455,8 @@
 <rect x="36" y="522" width="9" height="18" fill="#234145"/>
 <text x="36" y="536" fill="#54575d" font-weight="bold">I</text>
 <rect x="45.0" y="522.0" width="4.5" height="18.0" fill="#234145"/>
-<text x="63" y="536" fill="#494c53">A</text>
-<text x="72" y="536" fill="#4e5158">d</text>
-<text x="81" y="536" fill="#54575d">a</text>
+<text x="63 72" y="536" fill="#44474e">Ad</text>
+<text x="81" y="536" fill="#494c53">a</text>
 <rect x="90" y="522" width="432" height="18" fill="#2c3038"/>
 <path d="M94.5,522.0 L94.5,531.0 M94.5,531.0 L94.5,540.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M99.0,531.0 L103.5,531.0 M103.5,531.0 L108.0,531.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

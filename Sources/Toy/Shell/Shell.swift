@@ -41,12 +41,10 @@ struct Shell: View {
                 if let store { Overview(app: app, store: store, width: panes.overview) }
             }
             // The viewer floats over everything above the status bar, which dims under it, and the status bar stays
-            // bright with the viewer's keys. A click outside it closes it.
-            .opacity(app.viewer.shown != nil ? 0.45 : 1)
+            // bright with the viewer's keys. A click outside it closes it, and lands in the composer's field too.
+            .dimmed(app.viewer.shown != nil, onTap: { app.viewer.close(app: app) })
             .overlay {
-                if let shown = app.viewer.shown {
-                    floating(onOutside: { app.viewer.close(app: app) }) { Viewer(app: app, shown: shown) }
-                }
+                if let shown = app.viewer.shown { floating { Viewer(app: app, shown: shown) } }
             }
             StatusBar(app: app)
         }
@@ -60,16 +58,16 @@ struct Shell: View {
         // The tab's title and progress, and the notifications, which take no cells of their own.
         .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
-        // click outside closes the palette or the keys.
-        .opacity(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil ? 0.45 : 1)
+        // click outside closes the palette or the keys, and lands in the composer's field too. A form keeps what's
+        // typed, so a click outside it does nothing.
+        .dimmed(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil, onTap: closesPanel)
         .overlay(alignment: .top) {
             if app.palette.isOpen {
-                floating(alignment: .top, onOutside: { app.palette.close(app: app) }) { Palette(app: app) }
+                floating(alignment: .top) { Palette(app: app) }
             } else if app.palette.showsKeys {
-                floating(onOutside: { app.palette.close(app: app) }) { Keys(app: app) }
+                floating { Keys(app: app) }
             } else if let flow = app.management.flow {
-                // A form keeps what's typed, so a click outside it does nothing.
-                floating(onOutside: {}) { Management(app: app, flow: flow) }
+                floating { Management(app: app, flow: flow) }
             }
         }
         .onKeyPress { key in
@@ -94,12 +92,17 @@ struct Shell: View {
         }
     }
 
-    /// The dimmed frame under the palette or the keys, which closes them when it's clicked.
-    /// A panel over the dimmed frame, where a click outside it does `onOutside`.
-    private func floating(alignment: Alignment = .center, onOutside: @escaping @MainActor () -> Void,
-                          @ViewBuilder _ panel: () -> some View) -> some View {
+    /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,
+    /// which keeps what's typed.
+    private var closesPanel: (@MainActor () -> Void)? {
+        guard app.management.flow == nil else { return nil }
+        return { [app] in app.palette.close(app: app) }
+    }
+
+    /// A panel over the dimmed frame, where a click outside it goes through to the dim.
+    private func floating(alignment: Alignment = .center, @ViewBuilder _ panel: () -> some View) -> some View {
         ZStack(alignment: alignment) {
-            Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture(perform: onOutside)
+            Spacer().frame(maxWidth: .infinity, maxHeight: .infinity)
             panel()
         }
     }

@@ -16,6 +16,8 @@ struct PaletteTests {
         let host = TestHost(size: size, playing: colorScheme) { app.body }
         host.press(Key("k", .control))
         host.type(query)
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "palette-\(size.columns)-\(colorScheme)\(query.isEmpty ? "" : "-\(query)")")
     }
 
@@ -24,6 +26,8 @@ struct PaletteTests {
         let app = try await Studio.busyApp()
         let host = TestHost(size: size, playing: .dark) { app.body }
         host.press(Key("?"))
+        // Once the frame under the panel has dimmed.
+        host.advance(by: .milliseconds(120))
         try expectSnapshot(host.svg(), named: "keys-\(size.columns)-dark")
         // Any key closes them, and does nothing else.
         host.press(Key("j"))
@@ -31,7 +35,39 @@ struct PaletteTests {
         #expect(app.focus.current == .channelList)
     }
 
-    /// ⌃K then Enter takes you to the channel that needs you most.
+    /// A click on the frame under the palette only closes it, giving the keyboard back, so the list under it doesn't
+    /// take it, while one that lands on the composer's field gives the composer the keyboard too. A form keeps what's typed, so a click under it
+    /// does nothing at all.
+    @Test func aClickUnderThePaletteOnlyClosesItOrLandsInTheComposer() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        func point(of words: String) throws -> Point {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.lastIndex { $0.contains(words) })
+            return Point(column: rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: words)!.lowerBound),
+                         row: row)
+        }
+        let recipes = try point(of: "Recipe box"), composer = try point(of: "@mention an agent")
+        let open = app.openChannel
+        app.focus.current = .transcript
+        host.press(Key("k", .control))
+        host.click(at: recipes)
+        #expect(!app.palette.isOpen)
+        #expect(app.focus.current == .transcript)
+        #expect(app.openChannel == open)
+        host.press(Key("k", .control))
+        host.click(at: composer)
+        #expect(!app.palette.isOpen)
+        #expect(app.focus.current == .composer)
+
+        host.press(Key("n", .control))
+        host.click(at: recipes)
+        host.click(at: composer)
+        #expect(app.management.flow != nil)
+        #expect(app.focus.current == .management)
+        #expect(app.openChannel == open)
+    }
+
     @Test func controlKThenEnterOpensTheChannelThatNeedsYouMost() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }

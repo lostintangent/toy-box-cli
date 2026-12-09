@@ -503,8 +503,10 @@
 <rect x="36" y="522" width="9" height="18" fill="#1c5b5a"/>
 <text x="36" y="536" fill="#898b8f" font-weight="bold">I</text>
 <rect x="45.0" y="522.0" width="4.5" height="18.0" fill="#1c5b5a"/>
-<text x="63" y="536" fill="#717479">A</text>
-<text x="72 81 99 108 117 135 144 153 162 180 189 198 216 225 234 243 252 261 270" y="536" fill="#66686e">daandIrisareworking</text>
+<text x="63" y="536" fill="#898b8f">A</text>
+<text x="72" y="536" fill="#7d7f84">d</text>
+<text x="81" y="536" fill="#717479">a</text>
+<text x="99 108 117 135 144 153 162 180 189 198 216 225 234 243 252 261 270" y="536" fill="#66686e">andIrisareworking</text>
 <rect x="396" y="522" width="9" height="18" fill="#2f333a"/>
 <rect x="405" y="522" width="9" height="18" fill="#2f333a"/>
 <text x="405" y="536" fill="#66686e">↓</text>
