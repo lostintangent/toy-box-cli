@@ -50,7 +50,7 @@ final class Pictures {
             let api = api
             Task { [weak self] in
                 guard let file = try? await ChannelAttachmentCache.shared.file(for: attachment, api: api),
-                      let image = await Self.image(file, box: box, cell: cell, fills: fills) else { return }
+                      let image = await Decoder.shared.image(file, box: box, cell: cell, fills: fills) else { return }
                 self?.made[key] = image
                 self?.arrivals += 1
             }
@@ -64,14 +64,21 @@ final class Pictures {
         return (try? ChannelAttachmentCache.export(file, named: attachment.displayName)) ?? file
     }
 
-    private nonisolated static func longest(_ box: Size, _ cell: Size) -> Int {
+    fileprivate nonisolated static func longest(_ box: Size, _ cell: Size) -> Int {
         max(box.columns * cell.columns, box.rows * cell.rows)
     }
 
-    @concurrent
-    private static func image(_ file: URL, box: Size, cell: Size, fills: Bool) async -> TerminalImage? {
-        image(ChannelImageDecoder.thumbnail(file: file, maxPixelSize: longest(box, cell))?.image, box: box, cell: cell,
-              fills: fills)
+    /// Decodes pictures one at a time, for every channel, off the main actor. A channel opened on many pictures would
+    /// otherwise decode them all at once, each on a thread of its own with buffers of its own, which the allocator
+    /// keeps once they're freed.
+    actor Decoder {
+        static let shared = Decoder()
+
+        /// The picture in `file` fitted to `box` cells of `cell` pixels, as `Pictures.image` fits it.
+        func image(_ file: URL, box: Size, cell: Size, fills: Bool) -> TerminalImage? {
+            Pictures.image(ChannelImageDecoder.thumbnail(file: file, maxPixelSize: Pictures.longest(box, cell))?.image,
+                           box: box, cell: cell, fills: fills)
+        }
     }
 
     /// The picture scaled to keep its shape inside `box`, never past its own size unless it `fills` the box, centered
@@ -94,5 +101,30 @@ final class Pictures {
                                         y: (Double(pixels.height) - drawn.height) / 2,
                                         width: drawn.width, height: drawn.height))
         return TerminalImage(context, size: size)
+    }
+}
+
+extension ChannelAttachment {
+    /// Whether it's a picture, as `isImage` says, worked out once for each kind of file, since its content type is
+    /// looked up in LaunchServices, which copies its database each time.
+    var isPicture: Bool { Kind.of(self).isImage }
+
+    /// Its kind in words, as "PDF document", worked out once for each kind of file.
+    var kindDescription: String? { Kind.of(self).description }
+
+    /// What a kind of file is, by its MIME type and its name's extension, which are all its content type is made from.
+    private struct Kind {
+        let isImage: Bool
+        let description: String?
+
+        private static var known: [String: Kind] = [:]
+
+        static func of(_ attachment: ChannelAttachment) -> Kind {
+            let key = (attachment.mimeType ?? "") + "|" + (attachment.displayName as NSString).pathExtension
+            if let kind = known[key] { return kind }
+            let kind = Kind(isImage: attachment.isImage, description: attachment.contentType?.localizedDescription)
+            known[key] = kind
+            return kind
+        }
     }
 }

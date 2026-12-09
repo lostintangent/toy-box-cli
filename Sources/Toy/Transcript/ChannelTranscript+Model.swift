@@ -392,7 +392,7 @@ extension ChannelTranscript {
 
         /// The pictures a message carries, which the viewer pages through.
         static func pictures(of message: ChannelMessage) -> [ChannelAttachment] {
-            message.attachments?.filter(\.isImage) ?? []
+            message.attachments?.filter(\.isPicture) ?? []
         }
 
         /// Whether the actions of the message you're on are open in a menu, which the status bar follows.
@@ -417,7 +417,7 @@ extension ChannelTranscript {
         func open(_ attachment: ChannelAttachment) {
             Task {
                 guard let file = await pictures.file(attachment) else { return }
-                opens(file, attachment.isImage)
+                opens(file, attachment.isPicture)
             }
         }
 

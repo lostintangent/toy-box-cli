@@ -100,7 +100,7 @@ extension MessageParts {
 
         var body: some View {
             // With 16 colors or none, pictures are files.
-            let pictures = capabilities.colorDepth > .ansi ? attachments.filter(\.isImage) : []
+            let pictures = capabilities.colorDepth > .ansi ? attachments.filter(\.isPicture) : []
             let files = attachments.filter { attachment in !pictures.contains { $0 == attachment } }
             VStack(alignment: .leading, spacing: 0) {
                 if !pictures.isEmpty { pictureRows(pictures) }
@@ -137,14 +137,14 @@ extension MessageParts {
         /// Preview with a click, since with no pictures to view that's the way to see it.
         @ViewBuilder private func file(_ attachment: ChannelAttachment) -> some View {
             let theme = context.theme
-            let kind = attachment.contentType?.localizedDescription.map { "  \($0)" } ?? ""
+            let kind = attachment.kindDescription.map { "  \($0)" } ?? ""
             let chip = HStack(spacing: 0) {
                 Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
                 Text(attachment.displayName).lineLimit(1).truncationMode(.middle)
                 Text("\(kind) ").foregroundStyle(theme.secondary).lineLimit(1)
             }
             .background(theme.raise)
-            if attachment.isImage {
+            if attachment.isPicture {
                 chip.onTapGesture { context.open(attachment) }
             } else {
                 chip
