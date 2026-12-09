@@ -19,7 +19,7 @@ struct ReaderTests {
         try expectSnapshot(host.svg(), named: "reader-\(size.columns)-\(colorScheme)")
     }
 
-    @Test func enterOnAnArtifactOpensItAndEscPutsTheTranscriptBack() async throws {
+    @Test func anArtifactOpensFromTheOverviewAndEscPutsTheTranscriptBack() async throws {
         let app = try await OverviewTests.app()
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         try await read("copy", in: app, host: host)
@@ -47,12 +47,12 @@ struct ReaderTests {
         #expect(opened == [address])
     }
 
-    /// Opens the overview's drawer and an artifact from its row, then waits for the artifact to load.
+    /// Opens the overview's drawer and an artifact from its row with Open Artifact's key, then waits for it to load.
     private func read(_ id: String, in app: ToyApp, host: TestHost) async throws {
         host.press(Key("o", .control))
         host.advance(by: .milliseconds(200))
         app.overview.cursor = .artifact(id)
-        host.press(Key(.enter))
+        host.press(Key("o"))
         let session = app.reader.session
         for await settled in Observations({ !session.isLoading }) where settled { break }
         host.advance(by: .milliseconds(200))

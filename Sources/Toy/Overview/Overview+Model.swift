@@ -23,6 +23,7 @@ extension Overview {
         /// Starts the overview over for a channel just opened.
         func visit(_ target: ChannelTarget) {
             cursor = nil
+            menu = nil
             disclosure = ChannelTask.Disclosure()
             scroll.scrollTo(edge: .top)
         }
@@ -32,6 +33,7 @@ extension Overview {
         func toggle(isDocked: Bool, app: ToyApp) {
             guard app.transcript != nil else { return }
             if app.focus.current == .overview {
+                menu = nil
                 if isDocked { isHiddenWhenDocked = true }
                 leave(app: app)
                 return
@@ -59,6 +61,7 @@ extension Overview {
         /// overview's closed, comes back out if the list had the keyboard.
         func leave(app: ToyApp) {
             isOpenAsDrawer = false
+            menu = nil
             let previous = focusBefore ?? .transcript
             focusBefore = nil
             if previous == .channelList || previous == .channelListFilter { app.channelList.isOpenAsDrawer = true }
@@ -77,27 +80,69 @@ extension Overview {
             }
         }
 
-        /// ↑↓ or j and k move the cursor through the rows that do something, Enter does what its row does, and Esc
-        /// gives the keyboard back.
-        func press(_ key: Key, lines: [Line], app: ToyApp) -> KeyPress.Result {
+        /// The row whose actions are open in a menu under it, and the one Enter does.
+        private(set) var menu: (row: Line.ID, selected: Int)?
+
+        /// ↑↓ or j and k move the cursor through the rows that do something. Enter does what its row does, or opens
+        /// its actions when it has more than one, and each action's key does it from the row too. Esc closes the
+        /// menu, or gives the keyboard back.
+        func press(_ key: Key, lines: [Line], app: ToyApp, copy: CopyAction) -> KeyPress.Result {
+            let line = lines.first { $0.id == cursor } ?? lines.first(where: \.holdsCursor)
+            let actions = line.map { Overview.actions(for: $0, app: app, copy: copy) } ?? []
+            if let menu {
+                switch key {
+                case Key(.down), Key("j"): self.menu?.selected = min(menu.selected + 1, actions.count - 1)
+                case Key(.up), Key("k"): self.menu?.selected = max(menu.selected - 1, 0)
+                case Key(.enter) where actions.indices.contains(menu.selected): perform(actions[menu.selected], app: app)
+                case Key(.escape): self.menu = nil
+                default: return perform(key, of: actions, app: app)
+                }
+                return .handled
+            }
             switch key {
             case Key(.down), Key("j"): move(by: 1, in: lines)
             case Key(.up), Key("k"): move(by: -1, in: lines)
-            case Key(.enter): activate(lines.first { $0.id == cursor } ?? lines.first(where: \.holdsCursor), app: app)
+            case Key(.enter): open(actions, of: line, app: app)
             case Key(.escape): leave(app: app)
-            default: return .ignored
+            default: return perform(key, of: actions, app: app)
             }
             return .handled
         }
 
-        /// Puts the cursor on a row and does what it does, as a click does.
-        func click(_ line: Line, app: ToyApp) {
+        /// Puts the cursor on a row and does what Enter does there, as a click does.
+        func click(_ line: Line, app: ToyApp, copy: CopyAction) {
             if app.focus.current != .overview {
                 focusBefore = app.focus.current
                 app.focus.current = .overview
             }
             cursor = line.id
-            activate(line, app: app)
+            menu = nil
+            open(Overview.actions(for: line, app: app, copy: copy), of: line, app: app)
+        }
+
+        /// What Enter does on the cursor's row, as the status bar names it: the row's only action, or its actions.
+        func enterWord(lines: [Line], app: ToyApp) -> String? {
+            guard let line = lines.first(where: { $0.id == cursor }) else { return nil }
+            let actions = Overview.actions(for: line, app: app, copy: CopyAction { _ in })
+            return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
+        }
+
+        private func open(_ actions: [Action], of line: Line?, app: ToyApp) {
+            if actions.count == 1 { perform(actions[0], app: app) }
+            else if let line, actions.count > 1 { menu = (line.id, 0) }
+        }
+
+        private func perform(_ key: Key, of actions: [Action], app: ToyApp) -> KeyPress.Result {
+            guard let action = actions.first(where: { $0.key.count == 1 && Key(Character($0.key)) == key }) else {
+                return .ignored
+            }
+            perform(action, app: app)
+            return .handled
+        }
+
+        private func perform(_ action: Action, app: ToyApp) {
+            menu = nil
+            action.perform(app)
         }
 
         private func move(by step: Int, in lines: [Line]) {
@@ -109,24 +154,8 @@ extension Overview {
             scroll.scrollTo(id: next)
         }
 
-        /// A parent task folds its children away or brings them back, and an artifact, or a task's, opens in the
-        /// reader.
-        private func activate(_ line: Line?, app: ToyApp) {
-            switch line {
-            case .task(let row)? where row.isParent:
-                cursor = row.id
-                disclosure.set(!row.isExpanded, row.task, key: row.key)
-            case .task(let row)?:
-                guard let id = row.task.artifactId,
-                      let artifact = app.transcript?.store.artifacts.first(where: { $0.id == id }) else { return }
-                read(artifact, app: app)
-            case .artifact(let row)?: read(row.artifact, app: app)
-            default: break
-            }
-        }
-
         /// Opens an artifact in the transcript's place, closing the drawer that would cover it.
-        private func read(_ artifact: ChannelArtifact, app: ToyApp) {
+        func read(_ artifact: ChannelArtifact, app: ToyApp) {
             guard let store = app.transcript?.store else { return }
             closeDrawer(app: app)
             app.reader.open(artifact, in: store, app: app)

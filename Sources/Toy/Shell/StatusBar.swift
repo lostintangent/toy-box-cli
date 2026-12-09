@@ -8,6 +8,7 @@ struct StatusBar: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.copy) private var copy
 
     var body: some View {
         let summary = Summary(app.servers)
@@ -36,7 +37,13 @@ struct StatusBar: View {
         let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
         // The reader's link opens with `o` too, since a click needs a modifier in some terminals.
         let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
-        for (key, word) in back + open + Self.keys(for: app.focus.current, panes: panes) {
+        // In the overview, Enter's word says what it does on the row you're on.
+        let enter = app.focus.current == .overview ? app.transcript.flatMap { transcript in
+            app.overview.enterWord(lines: Overview.lines(model: app.overview, app: app, store: transcript.store,
+                                                         width: panes.overview, accent: theme.accent, theme: theme,
+                                                         now: app.now(), copy: copy), app: app)
+        } : nil
+        for (key, word) in back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter) {
             let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
             guard width + next <= columns else { break }
             width += next
@@ -45,7 +52,7 @@ struct StatusBar: View {
         return text
     }
 
-    private static func keys(for focused: ToyApp.Focused?, panes: Panes) -> [(key: String, word: String)] {
+    private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?) -> [(key: String, word: String)] {
         switch focused {
         case .channelList?, nil:
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter")]
@@ -57,8 +64,10 @@ struct StatusBar: View {
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
         case .palette?: [("⎋", "close")]
+        case .management?: [("⎋", "cancel")]
         case .overview?:
-            [("↑↓", "move"), ("⏎", "open")] + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
+            [("↑↓", "move")] + (enter.map { [("⏎", $0)] } ?? [])
+                + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
         }
     }
 }

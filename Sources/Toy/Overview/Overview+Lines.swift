@@ -31,7 +31,9 @@ extension Overview {
     /// artifact, a routine, a section's empty state, or a blank between rows. Each is a value, so a row whose value
     /// hasn't changed doesn't draw again.
     enum Line: View, Identifiable, Equatable {
-        case about(About)
+        case purpose(PurposeRow)
+        case folder(FolderRow)
+        case preview(PreviewRow)
         case heading(Heading)
         case agent(AgentRow)
         case addAgent(AddAgentRow)
@@ -42,7 +44,9 @@ extension Overview {
         case gap(ID)
 
         indirect enum ID: Hashable {
-            case about
+            /// Where the overview starts, which only its first blank names.
+            case top
+            case purpose, folder, preview
             case heading(Section)
             case agent(String)
             case addAgent
@@ -57,7 +61,9 @@ extension Overview {
 
         var id: ID {
             switch self {
-            case .about: .about
+            case .purpose: .purpose
+            case .folder: .folder
+            case .preview: .preview
             case .heading(let heading): .heading(heading.section)
             case .agent(let row): .agent(row.agent.id)
             case .addAgent: .addAgent
@@ -72,14 +78,16 @@ extension Overview {
         /// Whether the overview's cursor can rest on it: every row that does something.
         var holdsCursor: Bool {
             switch self {
-            case .agent, .addAgent, .task, .artifact, .routine: true
-            case .about, .heading, .empty, .gap: false
+            case .purpose, .preview, .agent, .addAgent, .task, .artifact, .routine: true
+            case .folder, .heading, .empty, .gap: false
             }
         }
 
         var body: some View {
             switch self {
-            case .about(let about): about
+            case .purpose(let row): row
+            case .folder(let row): row
+            case .preview(let row): row
             case .heading(let heading): heading
             case .agent(let row): row
             case .addAgent(let row): row
@@ -99,6 +107,8 @@ extension Overview {
         let disclosure: ChannelTask.Disclosure
         /// The row the cursor is on, while the overview has the keyboard.
         let cursor: Line.ID?
+        /// The actions open under a row.
+        var menu: (row: Line.ID, view: ActionMenu)?
         /// The pane's width, whose first column is its edge's rule.
         let width: Int
         let accent: Color
@@ -115,12 +125,22 @@ extension Overview {
         let store = context.store
         let theme = context.theme
         let accent = context.accent
-        var lines: [Line] = [.about(About(store.details, api: store.api, theme: theme))]
+        var lines: [Line] = [.gap(.top)]
+        let about = About(store.details, api: store.api)
+        lines.append(.purpose(PurposeRow(purpose: about.purpose, hasCursor: hasCursor(.purpose), accent: accent, theme: theme)))
+        if about.folder != nil || about.preview != nil { lines.append(.gap(.purpose)) }
+        if let folder = about.folder { lines.append(.folder(FolderRow(folder: folder, theme: theme))) }
+        if let preview = about.preview {
+            lines.append(.preview(PreviewRow(title: preview.title, url: preview.url, hasCursor: hasCursor(.preview),
+                                             accent: accent, theme: theme)))
+        }
+        lines.append(.gap(.preview))
         func heading(_ section: Section, count: String, diff: DiffStats? = nil, bar: ProgressBar? = nil) {
             lines.append(.heading(Heading(section: section, count: count,
                                           diff: diff.map { Diff($0, locale: context.locale) }, bar: bar, theme: theme)))
         }
         func hasCursor(_ id: Line.ID) -> Bool { context.cursor == id }
+        func menu(_ id: Line.ID) -> ActionMenu? { context.menu?.row == id ? context.menu?.view : nil }
 
         let roster = store.roster
         heading(.team, count: "\(roster.count)")
@@ -132,7 +152,8 @@ extension Overview {
             }
             lines.append(.agent(AgentRow(agent: agent, status: ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable),
                                          isIdle: isAvailable && presence != nil, countdown: countdown,
-                                         hasCursor: hasCursor(.agent(agent.id)), accent: accent, theme: theme)))
+                                         hasCursor: hasCursor(.agent(agent.id)), menu: menu(.agent(agent.id)),
+                                         accent: accent, theme: theme)))
             lines.append(.gap(.agent(agent.id)))
         }
         lines.append(.addAgent(AddAgentRow(hasCursor: hasCursor(.addAgent), accent: accent, theme: theme)))
@@ -163,7 +184,8 @@ extension Overview {
             let detail = ArtifactRow.detail(artifact, share: store.artifactShares[artifact.file.id], agents: roster,
                                             now: context.now, locale: context.locale)
             lines.append(.artifact(ArtifactRow(artifact: artifact, detail: detail,
-                                               hasCursor: hasCursor(.artifact(artifact.id)), accent: accent, theme: theme)))
+                                               hasCursor: hasCursor(.artifact(artifact.id)),
+                                               menu: menu(.artifact(artifact.id)), accent: accent, theme: theme)))
             lines.append(.gap(.artifact(artifact.id)))
         }
 
@@ -173,7 +195,8 @@ extension Overview {
         for routine in routines {
             let schedule = RoutineSchedule(routine.schedule).summary(locale: context.locale)
             lines.append(.routine(RoutineRow(routine: routine, schedule: schedule,
-                                             hasCursor: hasCursor(.routine(routine.id)), accent: accent, theme: theme)))
+                                             hasCursor: hasCursor(.routine(routine.id)), menu: menu(.routine(routine.id)),
+                                             accent: accent, theme: theme)))
             lines.append(.gap(.routine(routine.id)))
         }
         return lines
@@ -205,53 +228,71 @@ extension Overview {
         }
     }
 
-    /// The top: the purpose, clamped to three lines, then the folder in full, cut short in the middle, and the
-    /// preview's address as a link. A server's home isn't this Mac's, so the folder is never shortened to `~`.
-    struct About: View, Equatable {
+    /// What the top says, from the channel's details: its purpose, its folder in full, and its preview's address as
+    /// the Mac names it, by its host, port and path. A server's home isn't this Mac's, so the folder is never
+    /// shortened to `~`.
+    struct About {
         let purpose: String?
         let folder: String?
-        /// The preview's address as the Mac names it, by its host, port and path.
-        let preview: String?
-        /// Where the preview opens.
-        let previewURL: String?
-        let theme: Theme
+        let preview: (title: String, url: URL)?
 
-        init(_ details: ChannelDetails?, api: ChannelAPI, theme: Theme) {
+        init(_ details: ChannelDetails?, api: ChannelAPI) {
             let purpose = details?.purpose?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             self.purpose = purpose.isEmpty ? nil : purpose
             folder = details?.directory.flatMap { $0.isEmpty ? nil : $0 }
-            let url = details?.preview.flatMap { $0.kind == "url" ? $0.url.flatMap(api.resourceURL) : nil }
-            if let url, let host = url.host() {
+            if let url = details?.preview.flatMap({ $0.kind == "url" ? $0.url.flatMap(api.resourceURL) : nil }),
+               let host = url.host() {
                 let port = url.port.map { ":\($0)" } ?? ""
                 let path = url.path() == "/" ? "" : url.path()
-                preview = host + port + path
-                previewURL = url.absoluteString
+                preview = (host + port + path, url)
             } else {
                 preview = nil
-                previewURL = nil
             }
-            self.theme = theme
         }
+    }
+
+    /// The purpose, clamped to three lines, which Enter edits.
+    struct PurposeRow: View, Equatable {
+        let purpose: String?
+        let hasCursor: Bool
+        let accent: Color
+        let theme: Theme
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(" ")
+            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
                 if let purpose {
                     Text(verbatim: purpose).lineLimit(3)
                 } else {
                     Text("No purpose defined yet.").foregroundStyle(theme.secondary)
                 }
-                if folder != nil || preview != nil { Text(" ") }
-                if let folder {
-                    Text(verbatim: folder).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
-                }
-                if let preview, let previewURL {
-                    let link = Text(verbatim: preview).underline().foregroundStyle(theme.link).link(previewURL)
-                    Text("\(link) \(Text("preview").foregroundStyle(theme.secondary))").lineLimit(1).truncationMode(.tail)
-                }
-                Text(" ")
-            }
-            .padding(.horizontal, 2)
+            })
+        }
+    }
+
+    /// The working directory, cut short in the middle when it's too long.
+    struct FolderRow: View, Equatable {
+        let folder: String
+        let theme: Theme
+
+        var body: some View {
+            Text(verbatim: folder).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
+                .padding(.horizontal, 2)
+        }
+    }
+
+    /// The preview's address as a link, which Enter opens too.
+    struct PreviewRow: View, Equatable {
+        let title: String
+        let url: URL?
+        let hasCursor: Bool
+        let accent: Color
+        let theme: Theme
+
+        var body: some View {
+            let link = Text(verbatim: title).underline().foregroundStyle(theme.link).link(url?.absoluteString ?? "")
+            Margins(hasCursor: hasCursor, accent: accent, theme: theme,
+                    content: Text("\(link) \(Text("preview").foregroundStyle(theme.secondary))").lineLimit(1)
+                        .truncationMode(.tail))
         }
     }
 
@@ -327,6 +368,7 @@ extension Overview {
         let isIdle: Bool
         let countdown: String?
         let hasCursor: Bool
+        let menu: ActionMenu?
         let accent: Color
         let theme: Theme
 
@@ -348,6 +390,7 @@ extension Overview {
                     }
                 }
             })
+            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 6) }
         }
 
         @ViewBuilder
@@ -479,6 +522,7 @@ extension Overview {
         let artifact: ChannelArtifact
         let detail: String
         let hasCursor: Bool
+        let menu: ActionMenu?
         let accent: Color
         let theme: Theme
 
@@ -488,6 +532,7 @@ extension Overview {
                     .truncationMode(.tail)
                 Text(verbatim: "  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
+            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
         }
 
         /// Its kind, who shared it in the latest share the channel has loaded, and how long ago, as the Mac says them.
@@ -517,6 +562,7 @@ extension Overview {
         let routine: ChannelRoutine
         let schedule: String
         let hasCursor: Bool
+        let menu: ActionMenu?
         let accent: Color
         let theme: Theme
 
@@ -529,6 +575,7 @@ extension Overview {
                 }
                 Text(verbatim: "  " + routine.schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
+            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
         }
     }
 

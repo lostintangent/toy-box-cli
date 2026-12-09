@@ -6,8 +6,9 @@ import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
-/// Launch site's artifacts' files, answered in-process ahead of `FakeServer`, which answers everything else.
-nonisolated final class ArtifactFiles: URLProtocol {
+/// What `FakeServer` doesn't answer, answered in-process ahead of it: Launch site's artifacts' files, the server's
+/// models, and creating a channel, which it counts.
+nonisolated final class LaunchSiteAnswers: URLProtocol {
     static let files = [
         "/artifacts/copy.md": """
             # Launch copy
@@ -35,20 +36,47 @@ nonisolated final class ArtifactFiles: URLProtocol {
         "/artifacts/hero.svg": #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>"#,
     ]
 
+    /// Two models, the first the default, each with its reasoning and context.
+    static let models = #"""
+        {"models":[
+          {"id":"claude-opus-5.5","name":"Claude Opus 5.5","provider":"copilot","providerName":"GitHub Copilot",
+           "supportedReasoningEfforts":["low","medium","high","xhigh"],"defaultReasoningEffort":"high",
+           "supportedContextTiers":[{"name":"default"},{"name":"long_context","tokenWindow":1000000}]},
+          {"id":"claude-sonnet-5.5","name":"Claude Sonnet 5.5","provider":"copilot","providerName":"GitHub Copilot",
+           "supportedReasoningEfforts":["low","medium","high"],"defaultReasoningEffort":"medium"}],
+         "defaultModel":{"provider":"copilot","name":"claude-opus-5.5"}}
+        """#
+
+    /// How many channels have been created.
+    nonisolated(unsafe) static var created = 0
+
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [ArtifactFiles.self, FakeServer.self]
+        configuration.protocolClasses = [LaunchSiteAnswers.self, FakeServer.self]
         return URLSession(configuration: configuration)
     }()
 
-    override class func canInit(with request: URLRequest) -> Bool { files[request.url?.path ?? ""] != nil }
+    private static func answer(_ request: URLRequest) -> Data? {
+        let path = request.url?.path ?? ""
+        if let file = files[path] { return Data(file.utf8) }
+        if path == "/api/v1/models" || path.hasSuffix("/models") && path.contains("/members/") { return Data(models.utf8) }
+        if path == "/api/v1/channels", request.httpMethod == "POST" {
+            let channel = Channel(id: "pricing-page", name: "Pricing page",
+                                  model: ModelConfiguration(provider: "copilot", name: "claude-opus-5.5"),
+                                  updatedAt: "2026-12-08T20:00:00Z")
+            return try? JSONEncoder().encode(channel)
+        }
+        return nil
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { answer(request) != nil }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        let body = Data(Self.files[request.url!.path]!.utf8)
+        if request.httpMethod == "POST" { Self.created += 1 }
         client!.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
                                                               headerFields: nil)!, cacheStoragePolicy: .notAllowed)
-        client!.urlProtocol(self, didLoad: body)
+        client!.urlProtocol(self, didLoad: Self.answer(request) ?? Data())
         client!.urlProtocolDidFinishLoading(self)
     }
 
@@ -141,7 +169,7 @@ struct OverviewTests {
 extension OverviewTests {
     /// mac-studio with Launch site open and its overview filled in: Lead waiting on your pick, Ada and Iris working,
     /// Kit idle with his role, Pixel stopped by an error, five tasks with a parent, two artifacts and a routine. The
-    /// artifacts' files answer through `ArtifactFiles`.
+    /// artifacts' files and the server's models answer through `LaunchSiteAnswers`.
     static func app() async throws -> ToyApp {
         var catalog = Studio.studio
         catalog.working = ["ada", "iris"]
@@ -150,10 +178,13 @@ extension OverviewTests {
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: catalog, channels: [launchSite])
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let app = try ToyApp(address: studio, defaults: UserDefaults(suiteName: "/dev/null")!, saves: false,
-                             outbox: ChannelOutbox(folder: folder), session: ArtifactFiles.session, now: { Studio.now },
-                             calendar: Studio.calendar)
+                             outbox: ChannelOutbox(folder: folder, now: { Studio.now }), session: LaunchSiteAnswers.session,
+                             now: { Studio.now }, calendar: Studio.calendar,
+                             drafts: folder.appending(path: "Drafts", directoryHint: .isDirectory))
         let servers = app.servers
-        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        // Live, and named, so the bars never show the server's address in its name's place.
+        for await isLive in Observations({ servers.shown.first?.connection == .connected && servers.shown.first?.name == "mac-studio" })
+        where isLive { break }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }

@@ -40,8 +40,9 @@ struct Shell: View {
             }
             StatusBar(app: app)
         }
-        // The palette and the keys float over everything, which dims under them, and a click outside closes them.
-        .opacity(app.palette.isOpen || app.palette.showsKeys ? 0.45 : 1)
+        // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
+        // click outside closes the palette or the keys.
+        .opacity(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil ? 0.45 : 1)
         .overlay(alignment: .top) {
             if let query = app.palette.query {
                 ZStack(alignment: .top) {
@@ -53,6 +54,12 @@ struct Shell: View {
                     dismissal
                     Keys(app: app)
                 }
+            } else if let flow = app.management.flow {
+                ZStack {
+                    // A form keeps what's typed, so a click outside it does nothing.
+                    Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture {}
+                    Management(app: app, flow: flow)
+                }
             }
         }
         .onKeyPress { key in
@@ -63,6 +70,10 @@ struct Shell: View {
                 list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
             case Key("k", .control): app.palette.toggle(app: app)
+            case Key("n", .control):
+                guard let server = app.openChannel?.serverURL ?? app.servers.catalogs.first?.api.baseURL.absoluteString
+                else { return .ignored }
+                app.management.present(.newChannel(server: server), app: app)
             case Key("?"): app.palette.showKeys(app: app)
             case Key(.pageUp): app.transcript?.scroll(byPages: -1)
             case Key(.pageDown): app.transcript?.scroll(byPages: 1)

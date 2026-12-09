@@ -160,9 +160,9 @@
 <text x="1413 1422 1431 1440 1458 1476 1485 1494 1503 1512 1521 1530 1539 1557 1566 1575 1584 1593 1602 1620 1629 1638 1647 1665 1674 1683 1692 1701 1719 1728 1746 1755 1764" y="68" fill="#ffffff">withawaitlistsignupthatworksonany</text>
 <rect x="0" y="72" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="72" width="9" height="18" fill="#31343c"/>
-<rect x="18" y="72" width="234" height="18" fill="#31343c"/>
-<text x="18 27 36 45 54 63 72 81 90 99 108 117 126 135 144 153 162 171 180 189 198 207 216 225 234 243" y="86" fill="#b1b2b5" font-weight="bold">3147bac2-3bf1-4798-aea1-2…</text>
-<rect x="252" y="72" width="27" height="18" fill="#31343c"/>
+<rect x="18" y="72" width="90" height="18" fill="#31343c"/>
+<text x="18 27 36 45 54 63 72 81 90 99" y="86" fill="#b1b2b5" font-weight="bold">mac-studio</text>
+<rect x="108" y="72" width="171" height="18" fill="#31343c"/>
 <rect x="279" y="72" width="9" height="18" fill="#31343c"/>
 <path d="M283.5,72.0 L283.5,81.0 M283.5,81.0 L283.5,90.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="612" y="72" width="756" height="18" fill="#3e4148"/>
@@ -2126,37 +2126,37 @@
 <rect x="0" y="1206" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="1206" width="9" height="18" fill="#31343c"/>
 <text x="9" y="1220" fill="#34d399">●</text>
-<rect x="18" y="1206" width="405" height="18" fill="#31343c"/>
-<text x="27 36 45 54 63 72 81 90 99 108 117 126 135 144 153 162 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387" y="1220" fill="#ffffff">3147bac2-3bf1-4798-aea1-29564ae6e83d.test</text>
-<rect x="423" y="1206" width="18" height="18" fill="#31343c"/>
-<text x="423 432" y="1220" fill="#ffffff" font-weight="bold">↑↓</text>
-<rect x="441" y="1206" width="9" height="18" fill="#31343c"/>
-<rect x="450" y="1206" width="36" height="18" fill="#31343c"/>
-<text x="450 459 468 477" y="1220" fill="#b1b2b5">move</text>
-<rect x="486" y="1206" width="27" height="18" fill="#31343c"/>
-<rect x="513" y="1206" width="9" height="18" fill="#31343c"/>
-<text x="513" y="1220" fill="#ffffff" font-weight="bold">⏎</text>
+<rect x="18" y="1206" width="126" height="18" fill="#31343c"/>
+<text x="27 36 45 54 63 72 81 90 99 108" y="1220" fill="#ffffff">mac-studio</text>
+<rect x="144" y="1206" width="18" height="18" fill="#31343c"/>
+<text x="144 153" y="1220" fill="#ffffff" font-weight="bold">↑↓</text>
+<rect x="162" y="1206" width="9" height="18" fill="#31343c"/>
+<rect x="171" y="1206" width="36" height="18" fill="#31343c"/>
+<text x="171 180 189 198" y="1220" fill="#b1b2b5">move</text>
+<rect x="207" y="1206" width="27" height="18" fill="#31343c"/>
+<rect x="234" y="1206" width="9" height="18" fill="#31343c"/>
+<text x="234" y="1220" fill="#ffffff" font-weight="bold">⏎</text>
+<rect x="243" y="1206" width="9" height="18" fill="#31343c"/>
+<rect x="252" y="1206" width="36" height="18" fill="#31343c"/>
+<text x="252 261 270 279" y="1220" fill="#b1b2b5">open</text>
+<rect x="288" y="1206" width="27" height="18" fill="#31343c"/>
+<rect x="315" y="1206" width="9" height="18" fill="#31343c"/>
+<text x="315" y="1220" fill="#ffffff" font-weight="bold">/</text>
+<rect x="324" y="1206" width="9" height="18" fill="#31343c"/>
+<rect x="333" y="1206" width="54" height="18" fill="#31343c"/>
+<text x="333 342 351 360 369 378" y="1220" fill="#b1b2b5">filter</text>
+<rect x="387" y="1206" width="27" height="18" fill="#31343c"/>
+<rect x="414" y="1206" width="18" height="18" fill="#31343c"/>
+<text x="414 423" y="1220" fill="#ffffff" font-weight="bold">⌃B</text>
+<rect x="432" y="1206" width="9" height="18" fill="#31343c"/>
+<rect x="441" y="1206" width="36" height="18" fill="#31343c"/>
+<text x="441 450 459 468" y="1220" fill="#b1b2b5">hide</text>
+<rect x="477" y="1206" width="27" height="18" fill="#31343c"/>
+<rect x="504" y="1206" width="18" height="18" fill="#31343c"/>
+<text x="504 513" y="1220" fill="#ffffff" font-weight="bold">⌃C</text>
 <rect x="522" y="1206" width="9" height="18" fill="#31343c"/>
 <rect x="531" y="1206" width="36" height="18" fill="#31343c"/>
-<text x="531 540 549 558" y="1220" fill="#b1b2b5">open</text>
-<rect x="567" y="1206" width="27" height="18" fill="#31343c"/>
-<rect x="594" y="1206" width="9" height="18" fill="#31343c"/>
-<text x="594" y="1220" fill="#ffffff" font-weight="bold">/</text>
-<rect x="603" y="1206" width="9" height="18" fill="#31343c"/>
-<rect x="612" y="1206" width="54" height="18" fill="#31343c"/>
-<text x="612 621 630 639 648 657" y="1220" fill="#b1b2b5">filter</text>
-<rect x="666" y="1206" width="27" height="18" fill="#31343c"/>
-<rect x="693" y="1206" width="18" height="18" fill="#31343c"/>
-<text x="693 702" y="1220" fill="#ffffff" font-weight="bold">⌃B</text>
-<rect x="711" y="1206" width="9" height="18" fill="#31343c"/>
-<rect x="720" y="1206" width="36" height="18" fill="#31343c"/>
-<text x="720 729 738 747" y="1220" fill="#b1b2b5">hide</text>
-<rect x="756" y="1206" width="27" height="18" fill="#31343c"/>
-<rect x="783" y="1206" width="18" height="18" fill="#31343c"/>
-<text x="783 792" y="1220" fill="#ffffff" font-weight="bold">⌃C</text>
-<rect x="801" y="1206" width="9" height="18" fill="#31343c"/>
-<rect x="810" y="1206" width="36" height="18" fill="#31343c"/>
-<text x="810 819 828 837" y="1220" fill="#b1b2b5">quit</text>
-<rect x="846" y="1206" width="954" height="18" fill="#31343c"/>
+<text x="531 540 549 558" y="1220" fill="#b1b2b5">quit</text>
+<rect x="567" y="1206" width="1233" height="18" fill="#31343c"/>
 </g>
 </svg>

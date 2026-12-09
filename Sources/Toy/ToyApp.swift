@@ -29,6 +29,7 @@ public final class ToyApp: App {
     let overview = Overview.Model()
     let reader: Reader.Model
     let palette = Palette.Model()
+    let management = Management.Model()
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date
@@ -92,6 +93,8 @@ public final class ToyApp: App {
         case reader
         /// The palette's field, or the keys panel.
         case palette
+        /// A form or a question that manages a channel.
+        case management
         /// The composer's field.
         case composer
     }
