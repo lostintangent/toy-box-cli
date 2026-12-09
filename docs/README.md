@@ -125,6 +125,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 - Attachments and image artifacts draw at full fidelity with the kitty graphics protocol's Unicode placeholders wherever the terminal says it draws them, or is Ghostty or kitty: today Ghostty, kitty, iTerm2 3.7.10 and later, and Mutation once Thrush draws them. Elsewhere iTerm2's inline images carry them, in older iTerm2, WezTerm and VS Code.
 - Everywhere else, including Terminal.app and a bare SSH session, they're half-block thumbnails, and `o` opens the original.
+- Inside tmux, images draw when tmux's own terminal is Ghostty or kitty and tmux has `set -g allow-passthrough all`, which `toy` reads from tmux rather than probing through it.
 - `toy` keeps the images it has sent within a budget, deleting the ones no cell shows and sending them again when they return, so a terminal's own limit never leaves an empty picture.
 - Avatars are real wherever placeholders are: a channel's image, or its mark on its color, and an agent's mark on its fill, drawn with CoreGraphics two cells wide and one tall and placed with the kitty protocol's Unicode placeholders, so they scroll, clip and redraw like text. Everywhere else an avatar is a two-cell tile of its color with its initial.
 - Both protocols take the original bytes, and half-blocks decode them with ImageIO.
