@@ -23,6 +23,7 @@ public final class ToyApp: App {
     /// What has the keyboard.
     let focus = Focus<Focused>(.channelList)
     let channelList = ChannelList.Model()
+    let overview = Overview.Model()
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date
@@ -62,6 +63,7 @@ public final class ToyApp: App {
         case transcript
         /// Find's field, where the presence row was.
         case find
+        case overview
     }
 
     /// What had the keyboard before Find took it, which Esc gives it back to.
@@ -85,12 +87,14 @@ public final class ToyApp: App {
         }
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         channelList.show(target)
+        overview.visit(target)
     }
 
     /// ⌃F: Find in the open channel, closing a drawer first so nothing covers it. It has the keyboard until Esc
     /// leaves you browsing on its current match, or gives the keyboard back without one.
     func startFinding() {
         guard let transcript, focus.current != .find else { return }
+        overview.closeDrawer(app: self)
         focusBeforeFind = focus.current
         channelList.isOpenAsDrawer = false
         transcript.startFinding()

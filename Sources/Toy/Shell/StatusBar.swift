@@ -31,10 +31,10 @@ struct StatusBar: View {
     private func keys(fitting columns: Int) -> Text {
         var text = Text("")
         var width = 0
-        let isDrawer = !Panes(columns: size.columns).isChannelListDocked
+        let panes = Panes(columns: size.columns)
         // While only your messages show, the way back leads, so a narrow bar never drops it.
         let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
-        for (key, word) in back + Self.keys(for: app.focus.current, isDrawer: isDrawer) {
+        for (key, word) in back + Self.keys(for: app.focus.current, panes: panes) {
             let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
             guard width + next <= columns else { break }
             width += next
@@ -43,15 +43,17 @@ struct StatusBar: View {
         return text
     }
 
-    private static func keys(for focused: ToyApp.Focused?, isDrawer: Bool) -> [(key: String, word: String)] {
+    private static func keys(for focused: ToyApp.Focused?, panes: Panes) -> [(key: String, word: String)] {
         switch focused {
         case .channelList?, nil:
-            [("↑↓", "move"), ("⏎", "open"), ("/", "filter")] + (isDrawer ? [("⎋", "close")] : [("⌃B", "hide")])
-                + [("⌃C", "quit")]
+            [("↑↓", "move"), ("⏎", "open"), ("/", "filter")]
+                + (panes.isChannelListDocked ? [("⌃B", "hide")] : [("⎋", "close")]) + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "channels")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
+        case .overview?:
+            [("↑↓", "move"), ("⏎", "open")] + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
         }
     }
 }

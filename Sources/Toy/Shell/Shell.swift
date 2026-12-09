@@ -1,8 +1,9 @@
 import Starling
 import ToyBoxKit
 
-/// The frame around a channel: the top bar, the channel list docked beside the transcript or sliding over it as a
-/// drawer, and the status bar. ⌃B hides the list and brings it back.
+/// The frame around a channel: the top bar, the channel list and the overview each docked beside the transcript or
+/// sliding over it as a drawer, and the status bar. ⌃B hides the list and brings it back, and ⌃O does the same for
+/// the overview.
 struct Shell: View {
     let app: ToyApp
 
@@ -13,24 +14,38 @@ struct Shell: View {
     var body: some View {
         let panes = Panes(columns: size.columns)
         let list = app.channelList
+        let overview = app.overview
+        let store = app.transcript?.store
+        let showsOverview = store != nil && !overview.isHiddenWhenDocked
         VStack(alignment: .leading, spacing: 0) {
             TopBar(app: app)
-            if panes.isChannelListDocked {
-                HStack(alignment: .top, spacing: 0) {
-                    if !list.isHiddenWhenDocked { ChannelList(app: app, width: panes.channelList, isDrawer: false) }
-                    transcript
+            HStack(alignment: .top, spacing: 0) {
+                if panes.isChannelListDocked && !list.isHiddenWhenDocked {
+                    ChannelList(app: app, width: panes.channelList, isDrawer: false)
                 }
-            } else {
-                transcript.drawer(isPresented: list.isOpenAsDrawer, edge: .leading, width: panes.channelList,
-                                  onDismiss: { list.isOpenAsDrawer = false }) {
-                    ChannelList(app: app, width: panes.channelList, isDrawer: true)
+                transcript(columns: panes.transcript(columns: size.columns, showsChannelList: !list.isHiddenWhenDocked,
+                                                     showsOverview: showsOverview))
+                if panes.isOverviewDocked && showsOverview, let store {
+                    Overview(app: app, store: store, width: panes.overview)
                 }
+            }
+            .drawer(isPresented: !panes.isChannelListDocked && list.isOpenAsDrawer, edge: .leading,
+                    width: panes.channelList, onDismiss: { list.isOpenAsDrawer = false }) {
+                ChannelList(app: app, width: panes.channelList, isDrawer: true)
+            }
+            .drawer(isPresented: !panes.isOverviewDocked && overview.isOpenAsDrawer && store != nil, edge: .trailing,
+                    width: panes.overview, onDismiss: { overview.leave(app: app) }) {
+                if let store { Overview(app: app, store: store, width: panes.overview) }
             }
             StatusBar(app: app)
         }
         .onKeyPress { key in
             switch key {
-            case Key("b", .control): list.toggle(isDocked: panes.isChannelListDocked, app: app)
+            case Key("b", .control):
+                // Only one drawer is out at a time.
+                if !panes.isChannelListDocked && !list.isOpenAsDrawer { overview.closeDrawer(app: app) }
+                list.toggle(isDocked: panes.isChannelListDocked, app: app)
+            case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
             case Key(.pageUp): app.transcript?.scroll(byPages: -1)
             case Key(.pageDown): app.transcript?.scroll(byPages: 1)
             case Key("j", .control): app.transcript?.scrollToEnd()
@@ -45,11 +60,9 @@ struct Shell: View {
         }
     }
 
-    /// The open channel's transcript, which browsing gives the keyboard, with presence under it. Each keeps two
-    /// columns of margin at each side, or one where the transcript is narrower than 70.
-    private var transcript: some View {
-        let columns = size.columns - (Panes(columns: size.columns).isChannelListDocked && !app.channelList.isHiddenWhenDocked
-            ? Panes(columns: size.columns).channelList : 0)
+    /// The open channel's transcript, `columns` wide, which browsing gives the keyboard, with presence under it. Each
+    /// keeps two columns of margin at each side, or one where the transcript is narrower than 70.
+    private func transcript(columns: Int) -> some View {
         let accent = theme.accent(app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL)?.accentColor })
         return VStack(spacing: 0) {
             if let transcript = app.transcript {
