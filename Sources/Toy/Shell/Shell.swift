@@ -49,6 +49,7 @@ struct Shell: View {
             if let transcript = app.transcript {
                 // A row under the top bar, so a message scrolled half out of view isn't clipped against it.
                 ChannelTranscript(model: transcript).padding(.horizontal, columns < 70 ? 1 : 2).padding(.top, 1)
+                Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

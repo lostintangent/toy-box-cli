@@ -16,6 +16,8 @@ struct TranscriptRow: View, Equatable {
         let sending: [UUID: ChannelOutbox.Message]
         /// The looking and working reactions agents' statuses put on messages, by sequence.
         let statusReactions: [Int: [ChannelReaction]]
+        /// The sequences of the messages you bookmarked.
+        let bookmarks: Set<Int>
         let isLoadingOlder: Bool
         let historyError: String?
         let theme: Theme
@@ -34,6 +36,7 @@ struct TranscriptRow: View, Equatable {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
+            bookmarks = Set(store.bookmarks)
             isLoadingOlder = store.isLoadingOlder
             historyError = store.historyError
             self.theme = theme
@@ -53,7 +56,7 @@ struct TranscriptRow: View, Equatable {
                 switch item.content {
                 case .agent(let agentID, let entry): AgentEntry(agentID: agentID, entry: entry, context: context)
                 case .user(let message): YourMessage(text: message.text, time: Self.time(of: message), note: nil,
-                                                     context: context)
+                                                     message: message, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
                 }
             case .sending(let id):
@@ -111,7 +114,6 @@ private struct AgentEntry: View {
     let context: TranscriptRow.Context
 
     var body: some View {
-        let theme = context.theme
         let agent = ChannelAgent(id: agentID, in: context.agents)
         let isWaiting = entry.request == .pending
         VStack(alignment: .leading, spacing: 0) {
@@ -121,7 +123,8 @@ private struct AgentEntry: View {
                     else { Text(" ").frame(width: context.avatarColumn) }
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    if entry.showHeader { header(agent) }
+                    // A bookmarked message gets its header back, so its mark has a line to sit on.
+                    if entry.showHeader || context.bookmarks.contains(entry.message.sequence) { header(agent) }
                     if !isWaiting {
                         content
                         parts
@@ -181,6 +184,7 @@ private struct AgentEntry: View {
                 Text("\(entry.startsRun ? " " : "")→ \(addressee)").foregroundStyle(theme.secondary).lineLimit(1)
             }
             Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
+            if context.bookmarks.contains(entry.message.sequence) { Text(" ⚑").foregroundStyle(theme.unread) }
             if entry.request == .pending {
                 Text("   \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
             } else if entry.request == .acknowledged {
@@ -197,18 +201,27 @@ private struct YourMessage: View {
     let time: String
     /// Said under it in place of the time: that it's sending, or that it didn't send.
     let note: Text?
+    /// The message once the server has it, whose reactions and bookmark sit beside its time.
+    var message: ChannelMessage?
     let context: TranscriptRow.Context
 
     var body: some View {
         let theme = context.theme
+        let reactions = message.map {
+            ChannelReactionGroup.groups(for: $0, agents: context.agents,
+                                        statusReactions: context.statusReactions[$0.sequence] ?? [])
+        } ?? []
         VStack(alignment: .trailing, spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 MessageText.markdown(text, agents: context.agents, theme: theme).padding(.horizontal, 1)
                     .background(theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
-            HStack(spacing: 0) {
+            // One line ending at the right margin: its reactions, its bookmark, then its time.
+            HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 0)
+                if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context); Text(" ") }
+                if let message, context.bookmarks.contains(message.sequence) { Text("⚑ ").foregroundStyle(theme.unread) }
                 note ?? Text(time).foregroundStyle(theme.secondary)
             }
         }

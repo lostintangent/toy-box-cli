@@ -48,8 +48,14 @@ nonisolated enum Studio {
         var channel = studio.channels[0]
         channel.seenThrough = 6
         let lead = ChannelAgent.lead(id: channel.id, profile: FakeServer.lead)
-        let members = studio.members.filter { $0.channelId == channel.id }
-            + [agent("Kit", "#db2777", in: channel.id), agent("Pixel", "#2563eb", in: channel.id)]
+        func working(_ agent: ChannelAgent, on text: String) -> ChannelAgent {
+            var agent = agent
+            agent.status = ChannelAgent.Status(state: "working", text: text)
+            return agent
+        }
+        let members = [working(agent("Ada", "#ea580c", in: channel.id), on: "Wiring the waitlist form"),
+                       working(agent("Iris", "#0d9488", in: channel.id), on: "Testing signup on a small phone"),
+                       agent("Kit", "#db2777", in: channel.id), agent("Pixel", "#2563eb", in: channel.id)]
         func joined(_ name: String, _ sequence: Int) -> ChannelMessage {
             let member = members.first { $0.name == name }
             return message(sequence, "2026-12-08T03:30:00Z", .system,

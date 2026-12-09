@@ -520,56 +520,71 @@
 <rect x="0" y="522" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="522" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,522.0 L265.5,531.0 M265.5,531.0 L265.5,540.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="324 333 342 360 369 378 387 396 405 414 423 432 441 450 459 477 486 495 504 513 531 540 549 558 576 585 594 612 621 630 639 648 657 675 693 702 711 720 729 738 747 765 774 792 801 819 828 837 846 855 864 873 882 900 909 918 927 936 954 963 972 990 999 1008 1017 1026 1044 1053 1062 1071 1080 1089" y="536" fill="#ffffff">Theconfirmationemailgoesoutwithinaminute.Ifitdoesn't,checkthequeuefirst.</text>
+<text x="324 342 351 360 369 387 396 405 414 423 432 441" y="536" fill="#b1b2b5">→Iris9:41 AM</text>
+<text x="459" y="536" fill="#7db5fb">⚑</text>
 <rect x="0" y="540" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="540" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,540.0 L265.5,549.0 M265.5,549.0 L265.5,558.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="324" y="554" fill="#b1b2b5">▤</text>
-<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477" y="554" fill="#ffffff">signup-empty.png</text>
+<text x="324 333 342 360 369 378 387 396 405 414 423 432 441 450 459 477 486 495 504 513 531 540 549 558 576 585 594 612 621 630 639 648 657 675 693 702 711 720 729 738 747 765 774 792 801 819 828 837 846 855 864 873 882 900 909 918 927 936 954 963 972 990 999 1008 1017 1026 1044 1053 1062 1071 1080 1089" y="554" fill="#ffffff">Theconfirmationemailgoesoutwithinaminute.Ifitdoesn't,checkthequeuefirst.</text>
 <rect x="0" y="558" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="558" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,558.0 L265.5,567.0 M265.5,567.0 L265.5,576.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="324" y="572" fill="#b1b2b5">▤</text>
-<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477" y="572" fill="#ffffff">qa-checklist.pdf</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477" y="572" fill="#ffffff">signup-empty.png</text>
 <rect x="0" y="576" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="576" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,576.0 L265.5,585.0 M265.5,585.0 L265.5,594.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<text x="324" y="590" fill="#b1b2b5">▤</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477" y="590" fill="#ffffff">qa-checklist.pdf</text>
 <rect x="0" y="594" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="594" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,594.0 L265.5,603.0 M265.5,603.0 L265.5,612.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="936" y="594" width="306" height="18" fill="#3e4148"/>
-<text x="945 954 963 972 990 999 1017 1026 1035 1053 1062 1071 1080 1098 1107 1116 1134 1143 1152 1161 1179 1188 1197 1206 1215 1224" y="608" fill="#ffffff">ShipB,andkeepthecopyshort.</text>
 <rect x="0" y="612" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="612" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,612.0 L265.5,621.0 M265.5,621.0 L265.5,630.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="1179 1188 1197 1206 1215 1224 1233" y="626" fill="#b1b2b5">9:45 AM</text>
+<rect x="936" y="612" width="306" height="18" fill="#3e4148"/>
+<text x="945 954 963 972 990 999 1017 1026 1035 1053 1062 1071 1080 1098 1107 1116 1134 1143 1152 1161 1179 1188 1197 1206 1215 1224" y="626" fill="#ffffff">ShipB,andkeepthecopyshort.</text>
 <rect x="0" y="630" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="630" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,630.0 L265.5,639.0 M265.5,639.0 L265.5,648.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<rect x="1017" y="630" width="36" height="18" fill="#373b42"/>
+<text x="1026" y="644" fill="#ffffff">👀</text>
+<rect x="1053" y="630" width="9" height="18" fill="#373b42"/>
+<text x="1053" y="644" fill="#b694ec" font-weight="bold">L</text>
+<rect x="1062" y="630" width="9" height="18" fill="#373b42"/>
+<rect x="1089" y="630" width="36" height="18" fill="#373b42"/>
+<text x="1098" y="644" fill="#ffffff">👍</text>
+<rect x="1125" y="630" width="9" height="18" fill="#373b42"/>
+<text x="1125" y="644" fill="#f08a55" font-weight="bold">A</text>
+<rect x="1134" y="630" width="9" height="18" fill="#373b42"/>
+<text x="1134" y="644" fill="#53b3ab" font-weight="bold">I</text>
+<rect x="1143" y="630" width="9" height="18" fill="#373b42"/>
+<text x="1161" y="644" fill="#7db5fb">⚑</text>
+<text x="1179 1188 1197 1206 1215 1224 1233" y="644" fill="#b1b2b5">9:45 AM</text>
 <rect x="0" y="648" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="648" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,648.0 L265.5,657.0 M265.5,657.0 L265.5,666.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="297" y="662" fill="#34d399">✓</text>
-<text x="324 333 342 360 369 378 387 396 414 423 432 441 450 459 468 477 486" y="662" fill="#b1b2b5">Alltaskscompleted</text>
 <rect x="0" y="666" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="666" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,666.0 L265.5,675.0 M265.5,675.0 L265.5,684.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<text x="297" y="680" fill="#34d399">✓</text>
+<text x="324 333 342 360 369 378 387 396 414 423 432 441 450 459 468 477 486" y="680" fill="#b1b2b5">Alltaskscompleted</text>
 <rect x="0" y="684" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="684" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,684.0 L265.5,693.0 M265.5,693.0 L265.5,702.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="292.5" y="684.0" width="4.5" height="18.0" fill="#6d28d9"/>
-<rect x="297" y="684" width="9" height="18" fill="#6d28d9"/>
-<text x="297" y="698" fill="#ffffff" font-weight="bold">L</text>
-<rect x="306.0" y="684.0" width="4.5" height="18.0" fill="#6d28d9"/>
-<text x="324 333 342 351" y="698" fill="#ffffff" font-weight="bold">Lead</text>
-<text x="369 378 387 396 405 414 423" y="698" fill="#b1b2b5">9:50 AM</text>
 <rect x="0" y="702" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="702" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,702.0 L265.5,711.0 M265.5,711.0 L265.5,720.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="324 333 342 351 360 378 387 396 414 423 432 441 459 468 486 495 504 513 522 540 549 558 576 585 594 612 621 630 639 648 657 666 675 693 702 720 729 738 747 756" y="716" fill="#ffffff">Done.Thepageislive,andthewaitlistisopen.</text>
+<rect x="292.5" y="702.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<rect x="297" y="702" width="9" height="18" fill="#6d28d9"/>
+<text x="297" y="716" fill="#ffffff" font-weight="bold">L</text>
+<rect x="306.0" y="702.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<text x="324 333 342 351" y="716" fill="#ffffff" font-weight="bold">Lead</text>
+<text x="369 378 387 396 405 414 423" y="716" fill="#b1b2b5">9:50 AM</text>
 <rect x="0" y="720" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="720" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,720.0 L265.5,729.0 M265.5,729.0 L265.5,738.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<text x="324 333 342 351 360 378 387 396 414 423 432 441 459 468 486 495 504 513 522 540 549 558 576 585 594 612 621 630 639 648 657 666 675 693 702 720 729 738 747 756" y="734" fill="#ffffff">Done.Thepageislive,andthewaitlistisopen.</text>
 <rect x="0" y="738" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="738" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,738.0 L265.5,747.0 M265.5,747.0 L265.5,756.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -594,6 +609,11 @@
 <rect x="0" y="864" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="864" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,864.0 L265.5,873.0 M265.5,873.0 L265.5,882.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<text x="288" y="878" fill="#ea580c">⠋</text>
+<text x="297" y="878" fill="#0d9488">⠋</text>
+<text x="306" y="878" fill="#db2777">⠋</text>
+<text x="324 342 351 360 369 378 387 405 414 423 441 450 459 468 477 486 495" y="878" fill="#ffffff">3agentsareworking</text>
+<text x="513 531 540 549 558 567 576 585 603 621 630 639 648 657 666 675 693 711 720 729 738 747 756 765" y="878" fill="#b1b2b5">·Working·Working·Working</text>
 <rect x="0" y="882" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="882" width="9" height="18" fill="#31343c"/>
 <text x="9" y="896" fill="#34d399">●</text>

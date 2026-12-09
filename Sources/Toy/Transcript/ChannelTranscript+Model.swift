@@ -15,10 +15,13 @@ extension ChannelTranscript {
         let store: ChannelStore
         /// Moves with every change to what the transcript draws, which is all a view observes of it.
         private(set) var version = 0
-        /// The list's rows: dividers, messages, system lines, messages on their way and the paging row.
+        /// The list's rows: dividers, messages, system lines, messages on their way and the paging row. Each is at the
+        /// same index as its item in `place`.
         @ObservationIgnored private(set) var rows: [TranscriptListRow] = []
-        /// Each row by its ID, for the views and for find.
-        @ObservationIgnored private(set) var rowsByID: [String: TranscriptListRow] = [:]
+        /// The rows' IDs as `place` last took them, so a build that changes only what rows hold doesn't move them.
+        @ObservationIgnored private var rowIDs: [String] = []
+        /// Each row's index by its ID.
+        @ObservationIgnored private var rowIndexes: [String: Int] = [:]
         /// Where each row sits and where the reader is, in rows of the terminal.
         @ObservationIgnored private(set) var place = Transcript<String>()
         /// Whether the transcript has landed where the channel opens, which it shows nothing before.
@@ -75,12 +78,23 @@ extension ChannelTranscript {
                                                                 roster: store.roster)
             let rows = TranscriptListRow.rows(items, sending: sending.map { ($0.id, dividers[$0.id.uuidString]) },
                                               showsOlderHistory: store.hasOlderMessages)
-            guard rows != self.rows else { return }
             self.rows = rows
-            rowsByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let ids = rows.map(\.id)
+            guard ids != rowIDs else { return }
+            rowIDs = ids
+            rowIndexes = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
             place.apply(rows.map { Transcript.Item(id: $0.id, estimatedHeight: Self.estimatedHeight(of: $0),
                                                    holdsPlace: $0.holdsPlace) })
             settle()
+        }
+
+        /// The rows that meet the visible band, each with the content row it starts at.
+        func shown() -> [Shown] {
+            guard hasLanded, place.items.count == rows.count else { return [] }
+            let band = CGRect(x: 0, y: place.contentOffset.y, width: place.visibleSize.width,
+                              height: place.visibleSize.height)
+            let visible = place.items(in: band)
+            return visible.indices.map { Shown(row: rows[$0], top: Int(place.items[$0].frame.minY)) }
         }
 
         /// The model changed what the transcript draws.
@@ -141,8 +155,9 @@ extension ChannelTranscript {
         }
 
         func measure(_ id: String, height: Int) {
-            guard let item = place.items.first(where: { $0.id == id }), !item.isMeasured || Int(item.frame.height) != height
-            else { return }
+            guard let index = rowIndexes[id], place.items.indices.contains(index) else { return }
+            let item = place.items[index]
+            guard !item.isMeasured || Int(item.frame.height) != height else { return }
             place.updateHeight(CGFloat(height), forItem: id)
             settle()
             loadOlderIfWanted()
