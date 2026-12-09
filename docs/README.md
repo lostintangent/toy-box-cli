@@ -87,7 +87,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The overview
 
-- The channel's purpose, folder and preview link; the team, with each agent's avatar, name, status and how long it's waited; the tasks, with how many are done, a progress bar, the tree with its status marks, each task's diff, owner and artifact; the artifacts, with their kind, who shared them and when; and the routines, with their schedule in words, the next run and the cron line.
+- The channel's purpose, folder and preview link; the team, with each agent's avatar, name, status and how long it's waited; the tasks, with how many are done, a progress bar, the tree with its status marks, each task's diff, owner and artifact; the artifacts, with their kind, who shared them and when; and the routines, with their schedule in words and the cron line, as the Apple apps show them.
 - It docks beside the transcript when there's room, or slides over it as a drawer with ⌃O. Every row does something: open an artifact, write to an agent, run a routine.
 
 ### The reader
