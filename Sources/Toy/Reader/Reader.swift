@@ -15,6 +15,7 @@ struct Reader: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.cellPixels) private var cellPixels
 
     var body: some View {
         let model = app.reader
@@ -50,7 +51,7 @@ struct Reader: View {
 
     @ViewBuilder
     private func page(_ artifact: ChannelArtifact, session: ChannelArtifactSession, width: Int) -> some View {
-        let kind = ArtifactContentKind(artifact)
+        let kind = session.kind
         let content = session.content.flatMap { $0.artifact.id == artifact.id ? $0 : nil }
         if session.isUnavailable {
             notice("Artifact Unavailable", "This artifact is no longer available.")
@@ -67,9 +68,11 @@ struct Reader: View {
             }
             .scrollPosition(app.reader.scroll)
         } else if case .image(let decoded)? = content?.payload {
-            ReaderPicture(model: app.reader, image: decoded, box: Size(columns: width, rows: max(1, size.rows - 6)))
-                .padding(.top, 1)
-                .frame(maxWidth: .infinity)
+            // Made for the terminal's cells once their size is known.
+            let box = Size(columns: width, rows: max(1, size.rows - 6))
+            if let picture = app.reader.picture(decoded, box: box, cell: cellPixels ?? MessageParts.Attachments.usualCell) {
+                Image(picture).padding(.top, 1).frame(maxWidth: .infinity)
+            }
         } else {
             HStack(spacing: 0) {
                 ProgressView().foregroundStyle(theme.secondary)
@@ -103,20 +106,5 @@ struct Reader: View {
         }
         .padding(.top, 1)
         .frame(maxWidth: .infinity)
-    }
-}
-
-/// An image artifact fitted to the reader, made for the terminal's cells once its size is known.
-private struct ReaderPicture: View {
-    let model: Reader.Model
-    let image: ArtifactDecodedImage
-    let box: Size
-
-    @Environment(\.cellPixels) private var cellPixels
-
-    var body: some View {
-        if let picture = model.picture(image, box: box, cell: cellPixels ?? Size(columns: 8, rows: 16)) {
-            Image(picture)
-        }
     }
 }
