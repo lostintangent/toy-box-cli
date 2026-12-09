@@ -36,7 +36,7 @@ People who live in a terminal already use Claude Code, Codex, opencode, lazygit 
 
 These define what's correct for `toy`.
 
-1. **See what needs you.** Open `toy` and land on the channel that needs you most, with every server's waiting, finished and unread channels in the list and the totals in the top bar.
+1. **See what needs you.** Open `toy` and land on the channel that needs you most, with every server's waiting, finished and unread channels in the list and the totals in the status bar.
 2. **Catch up.** Open a busy channel at its New line. Read the runs, requests and shared artifacts, page back through a long history, and find a message.
 3. **Answer a request.** Press a number for one of the lead's quick replies, or write your own, and watch the lead start working.
 4. **Talk to the team.** Write with @mentions, see who the message will wake, attach a screenshot, and send it. A message sent while the server is away delivers when it's back.
@@ -60,7 +60,7 @@ Version one is everything the workflows need, and nothing they don't.
 - Channels by server: pinned ones first, then the rest by their latest activity, then a collapsed Archived, with no Pinned or Recent headings. A row shows the channel's tile, its initial on its color, then its name, a pin before its time when it's pinned, its time, its purpose or folder, who's working as a small stack of avatars with `+N` past a few, and its attention: an amber `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
 - Attention follows the Apple apps' rules exactly, including that the channel you're in shows only waiting.
 - `/` filters. Alt+↑ and Alt+↓ move between channels, and Alt+N goes to the next one that needs you.
-- The top bar totals what needs you across every server. Who's working shows above the composer, so the top bar doesn't count it.
+- There's no top bar. The status bar names the open channel and totals what needs you across every server, and who's working shows above the composer.
 
 ### The transcript
 
@@ -169,7 +169,7 @@ Sources/
   Main/              The toy executable: its arguments, then the app
   Toy/               The app, in folders named for this spec's nouns
     ToyApp.swift       The servers, the open channel and what has focus, as Starling's App
-    Shell/             The frame around a channel: which panes dock or become drawers, the top bar and the status bar
+    Shell/             The frame around a channel: which panes dock or become drawers, and the status bar
     ChannelList/       Channels by server and group, with attention and who's working
     Transcript/        Rows, requests, reactions, attachments, find and paging
     Composer/          The draft, mentions, the audience, attachments and sending
