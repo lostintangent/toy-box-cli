@@ -281,6 +281,13 @@ extension ChannelTranscript {
             return .handled
         }
 
+        /// Does the open menu's action at `index` for the message you're on, as a click on it does.
+        func choose(_ index: Int, reply: (ChannelAgent) -> Void) {
+            guard showsActions, let row = selected.flatMap({ rowIndexes[$0] }).map({ rows[$0] }) else { return }
+            let actions = actions(for: row)
+            if actions.indices.contains(index) { perform(actions[index], on: row, reply: reply) }
+        }
+
         private func move(by step: Int) {
             let messages = rows.filter(Self.isMessage).map(\.id)
             guard !messages.isEmpty else { return }

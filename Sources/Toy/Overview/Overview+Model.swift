@@ -100,6 +100,13 @@ extension Overview {
             return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
         }
 
+        /// Does the open menu's action at `index`, as a click on it does.
+        func choose(_ index: Int, app: ToyApp) {
+            guard let menu else { return }
+            let actions = Overview.actions(for: menu.row, app: app)
+            if actions.indices.contains(index) { perform(actions[index], app: app) }
+        }
+
         private func open(_ actions: [Action], of row: Line.ID?, app: ToyApp) {
             if actions.count == 1 { perform(actions[0], app: app) }
             else if let row, actions.count > 1 { menu = (row, 0) }

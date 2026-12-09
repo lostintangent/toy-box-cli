@@ -49,7 +49,8 @@ struct Overview: View {
                               theme: theme, now: now, locale: app.calendar.locale ?? .current)
         if let open = model.menu {
             let actions = Self.actions(for: open.row, app: app).map { ($0.key, $0.title, $0.isDestructive) }
-            context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme))
+            context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme,
+                                                 choose: { model.choose($0, app: app) }))
         }
         return Self.lines(context)
     }

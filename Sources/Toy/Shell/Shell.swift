@@ -100,15 +100,15 @@ struct Shell: View {
                 // The reader takes the transcript's place until Esc puts it back as it was.
                 Reader(app: app, store: transcript.store, columns: columns)
             } else if let transcript = app.transcript {
+                let reply = { (agent: ChannelAgent) in
+                    transcript.stopBrowsing()
+                    app.composer?.reply(to: agent)
+                    app.focus.current = .composer
+                }
                 // A row under the top bar, so a message scrolled half out of view isn't clipped against it.
-                ChannelTranscript(model: transcript, accent: accent).padding(.top, 1)
+                ChannelTranscript(model: transcript, accent: accent, reply: reply).padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
-                        let reply = { (agent: ChannelAgent) in
-                            transcript.stopBrowsing()
-                            app.composer?.reply(to: agent)
-                            app.focus.current = .composer
-                        }
                         if transcript.press(key, reply: reply) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
                         // Esc goes back to writing.

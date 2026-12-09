@@ -89,6 +89,33 @@ struct OverviewTests {
         #expect(!host.screen.contains("No purpose defined yet."))
     }
 
+    /// A click on an action in an open menu does it, in the overview's menus and the transcript's alike.
+    @Test func aClickChoosesAnAction() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 50)) { app.body }
+        func click(_ words: String) throws {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains(words) }, "\(words) isn't on screen")
+            let column = try #require(rows[row].range(of: words)).lowerBound.utf16Offset(in: rows[row])
+            host.click(at: Point(column: column, row: row))
+        }
+        host.press(Key("o", .control))
+        app.overview.select(.artifact("hero"))
+        host.press(Key(.enter))
+        try click("Copy Link")
+        #expect(host.copied.last?.hasSuffix("/artifacts/hero.svg") == true)
+        #expect(!host.screen.contains("Copy Link"))
+
+        host.press(Key(.escape))
+        host.press(Key(.escape))
+        host.press(Key(.escape))
+        #expect(app.focus.current == .transcript)
+        host.press(Key(.enter))
+        try click("Copy Message")
+        #expect(host.copied.count == 2)
+        #expect(!host.screen.contains("Copy Message"))
+    }
+
     @Test func onlyOneDrawerIsOutAtATime() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
