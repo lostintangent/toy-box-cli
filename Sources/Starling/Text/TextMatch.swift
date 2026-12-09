@@ -1,24 +1,23 @@
 import Foundation
-import Starling
 
 /// How a query's letters fall in a text, for a palette or a filter that narrows as you type. A text matches when it
 /// has the query's letters in order, ignoring case, accents and punctuation, so "studio-demo" finds "Studio demo".
-/// Matches rank as the Mac's channel choices do: the whole text first, then texts that start with the query, then
-/// texts that contain it, and after those, texts that only have its letters in order.
-struct TextMatch: Hashable, Sendable {
-    enum Kind: Int, Comparable, Sendable {
+/// Matches rank the whole text first, then texts that start with the query, then texts that contain it, and after
+/// those, texts that only have its letters in order.
+public struct TextMatch: Hashable, Sendable {
+    public enum Kind: Int, Comparable, Sendable {
         case exact, prefix, contains, letters
 
-        static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
+        public static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    let kind: Kind
+    public let kind: Kind
     /// The offsets of the text's characters that matched, for drawing them in bold.
-    let offsets: [Int]
+    public let offsets: [Int]
 
     /// How `query` matches `text`, or nil when `text` lacks its letters in order. An empty query matches every text
     /// as a whole, with no letters to draw in bold.
-    init?(_ query: String, in text: String) {
+    public init?(_ query: String, in text: String) {
         let query = Self.key(query)
         guard !query.isEmpty else {
             self.init(kind: .exact, offsets: [])
@@ -76,7 +75,8 @@ struct TextMatch: Hashable, Sendable {
 extension Sequence {
     /// The elements whose text matches `query`, best first as `TextMatch` ranks them, each kind in the order the
     /// elements came, with how each matched.
-    func ranked(matching query: String, by text: (Element) -> String) -> [(element: Element, match: TextMatch)] {
+    public func ranked(matching query: String, by text: (Element) -> String)
+        -> [(element: Element, match: TextMatch)] {
         enumerated()
             .compactMap { offset, element in TextMatch(query, in: text(element)).map { (offset, element, $0) } }
             .sorted { ($0.2.kind, $0.0) < ($1.2.kind, $1.0) }
@@ -86,7 +86,7 @@ extension Sequence {
 
 extension Text {
     /// `string` with the characters `match` found drawn bold, or changed by `emphasis`.
-    init(_ string: String, highlighting match: TextMatch?, emphasis: (Text) -> Text = { $0.bold() }) {
+    public init(_ string: String, highlighting match: TextMatch?, emphasis: (Text) -> Text = { $0.bold() }) {
         let matched = Set(match?.offsets ?? [])
         var text = Text(""), current = "", isMatched = false
         func flush() {
