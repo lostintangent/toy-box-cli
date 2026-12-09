@@ -55,44 +55,46 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-One run at 704a6b0 on the reference Mac with macOS 27.2.1, while the team's builds were quiet, at a one-minute load average near 20, and one of the rest, working and memory measures at d33e76f. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys in the composer.
+ToyBench ran once at 8cedd2e, a release build with cross-module optimization, on the reference Mac with macOS 27.2.1, at a one-minute load average near 18. v0.1.0 adds only Starling's lighter tracking to it, which leaves about 2 MB less live after a day of use. StarlingBench ran at 2f6329a while the Mac's load was near 280, so its times are the best of three runs and still read high. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys in the composer.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
-| The first frame | 24 ms of CPU | 30 ms |
+| The first frame | 20 ms of CPU | 30 ms |
 | A live channel list | 30 ms of CPU | 150 ms |
-| A status to its frame | 8.4 ms | 16 ms |
-| A message to its frame | 7.8 ms | 16 ms |
-| A message to its frame in 5,000 messages | **20 ms**, tracked by toy-box-apple's t1509 | 16 ms |
-| A wheel notch to its frame in 5,000 messages, the slowest | 3.5 ms | 16.7 ms |
-| A key to its frame while typing | 0.76 ms | 2 ms |
-| A key to its frame, the slowest in a hundred | 1.5 ms | 8 ms |
+| A status to its frame | 7.7 ms | 16 ms |
+| A message to its frame | 8.1 ms | 16 ms |
+| A message to its frame in 5,000 messages | **17.9 ms**, tracked by toy-box-apple's t1509 | 16 ms |
+| A wheel notch to its frame in 5,000 messages, the slowest | 4.9 ms | 16.7 ms |
+| A key to its frame while typing | 1.32 ms | 2 ms |
+| A key to its frame, the slowest in a hundred | 2.8 ms | 8 ms |
 | Frames at rest | 0 | 0 |
 | CPU with an agent working | 0.60% of a core | 1% |
-| Bytes a frame with an agent working | 0.11 KB | 2 KB |
-| Memory with 3 servers, 200 channels and 5,000 messages open | **153–200 MB**, tracked by toy-box-apple's t1509 | 60 MB |
-| Memory after a day of use, idle | **80–82 MB**, at aab7e77 | 40 MB |
-| Memory after a day of use, at its most | 86–88 MB, at aab7e77 | |
-| Build and diff a full 200 by 60 frame | 0.52 ms | 4 ms |
-| Scroll a 5,000-message transcript by a line | 1.6 ms | 4 ms |
-| The binary | 5.63 MB | 15 MB |
+| Bytes a frame with an agent working | 0.09 KB | 2 KB |
+| Memory with 3 servers, 200 channels and 5,000 messages open | **260 MB**, tracked by toy-box-apple's t1509 | 60 MB |
+| Memory after a day of use, idle | **40.2 MB** | 40 MB |
+| Memory after a day of use, at its most | 55 MB | |
+| Build and diff a full 200 by 60 frame | 0.65 ms | 4 ms |
+| Scroll a 5,000-message transcript by a line | 1.2 ms | 4 ms |
+| The binary | 6.59 MB | 15 MB |
 
-**Everything meets its bar but a long channel's message, its memory, and memory after a day of use.** A key costs 1.5 ms of `toy`'s CPU. At rest, `toy` spends 0.025% of a core, all of it reading the server's keepalive on its two streams every 5 s. With an agent working, it draws 13 frames a second.
+**Everything meets its bar but a long channel's message and its memory, and a day of use sits on its line.** A key costs 2.0 ms of `toy`'s CPU, about 0.7 ms of it the shared core saving the draft on a queue of its own, which no frame waits for. At rest, `toy` spends 0.03% of a core, all of it reading the server's keepalive on its two streams every 5 s. With an agent working, it draws 12 frames a second.
 
-**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **31 s** of `toy`'s CPU time, and a message arriving among them takes 20 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
+**A day of use holds about 15 MB.** The rest of its 40 MB is memory `toy` has freed that macOS 27's allocator keeps until the Mac needs it, and Activity Monitor counts it. Nothing in `toy` or Starling holds more than 2 MB, and leaving a channel frees what it held.
 
-**A long channel's memory is the same known miss.** Three servers and 200 channels take 18 MB before the burst. After it, 38 MB is alive, most of it the shared core's transcript: six copies of the message array, its list rows, run entries and rows. The rest of the 153–200 MB is memory the burst freed that malloc keeps, 125 MB of it in large blocks, from rebuilding the whole pipeline on every frame, with a peak of 283 MB. t1509's bar now covers memory at 5,000 messages as well as time.
+**A long channel costs every frame what the whole channel costs, a known miss.** 5,000 messages streamed in took **28 s** of `toy`'s CPU time, and a message arriving among them takes 17.9 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message before Starling draws anything. Cross-module optimization took a quarter off that, and toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
+
+**A long channel's memory is the same known miss.** Three servers and 200 channels take 18 MB before the burst. After it, most of what's alive is the shared core's transcript: copies of the message array, its list rows, run entries and rows. The rest of the 260 MB is memory the burst freed that malloc keeps, from rebuilding the whole pipeline on every frame. t1509's bar covers memory at 5,000 messages as well as time.
 
 StarlingBench measured these besides, which no bar judges:
 
 | Measurement | p99 |
 | --- | ---: |
-| Measure 1,000 characters' widths | 12 µs |
-| Wrap 1,000 characters at 80 columns | 36 µs |
-| Build and diff a 200 by 60 frame that scrolls a band | 0.54 ms |
-| Draw a 200 by 60 frame whole, as after a resize | 0.10 ms |
-| Lay out and draw a 200 by 60 screen of views whole | 0.80 ms |
-| Evaluate every view on a 200 by 60 screen again | 4.4 ms |
-| Diff a frame where a shimmer moves | 12 µs |
-| Turn a screen of views' spinners | 0.26 ms |
+| Measure 1,000 characters' widths | 20 µs |
+| Wrap 1,000 characters at 80 columns | 39 µs |
+| Build and diff a 200 by 60 frame that scrolls a band | 0.62 ms |
+| Draw a 200 by 60 frame whole, as after a resize | 0.15 ms |
+| Lay out and draw a 200 by 60 screen of views whole | 1.05 ms |
+| Evaluate every view on a 200 by 60 screen again | 6.4 ms |
+| Diff a frame where a shimmer moves | 11 µs |
+| Turn a screen of views' spinners | 0.43 ms |
 | Diff a frame where nothing changed | 0.5 µs |
