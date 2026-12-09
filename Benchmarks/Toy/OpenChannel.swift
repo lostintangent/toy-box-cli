@@ -115,7 +115,7 @@ extension ToyBench {
         ]
     }
 
-    private static let warmUp = 3
+    static let warmUp = 3
 
     /// Whether the screen shows the text of the fixture's message `number`, which reads "update N:" or "pass N".
     private static func showsMessage(_ number: Int, on screen: TestTerminal) -> Bool {
@@ -136,7 +136,7 @@ extension ToyBench {
     }
 
     /// When the frame a run waited for showed, noted on the pseudo-terminal's queue as it reads the frame.
-    private final class Moment: Sendable {
+    final class Moment: Sendable {
         private let shown = Mutex<ContinuousClock.Instant?>(nil)
         func mark() { shown.withLock { $0 = .now } }
         var instant: ContinuousClock.Instant { shown.withLock { $0 } ?? .now }
@@ -169,6 +169,13 @@ extension ToyBench.Measurement {
     init(name: String, median times: [Double], bar: Double?) {
         let times = times.sorted()
         self.init(name: name, judges: .wall, value: times[times.count / 2], wall: times[times.count / 2],
+                  slowestWall: times.last ?? 0, runs: times.count, bar: bar)
+    }
+
+    /// Times on the wall clock whose 99th percentile the bar judges.
+    init(name: String, slowestInAHundred times: [Double], bar: Double) {
+        let times = times.sorted()
+        self.init(name: name, judges: .wall, value: times[(times.count - 1) * 99 / 100], wall: times[times.count / 2],
                   slowestWall: times.last ?? 0, runs: times.count, bar: bar)
     }
 

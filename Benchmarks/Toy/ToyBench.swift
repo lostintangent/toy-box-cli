@@ -65,6 +65,7 @@ struct ToyBench {
             measure("Launch to a live channel list", bar: 150, runs: runs) { launch(toy, ["--once", server]) },
         ]
         measurements += try await openChannel(toy, server: server, data: data, runs: runs)
+        measurements += try await typing(toy, server: server, data: data, keys: max(100, runs * 4))
         for measurement in measurements {
             let cpu = measurement.judges == .cpu ? "\(format(measurement.value)) ms of CPU, " : ""
             print("\(measurement.name): \(cpu)\(format(measurement.wall)) ms on the wall clock, "
