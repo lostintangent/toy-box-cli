@@ -274,11 +274,15 @@
 <rect x="162" y="234" width="270" height="18" fill="#373b42"/>
 <rect x="432" y="234" width="9" height="18" fill="#373b42"/>
 <path d="M436.5,234.0 L436.5,243.0 M436.5,243.0 L436.5,252.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="9" y="252" width="36" height="18" fill="#2f333a"/>
+<rect x="9" y="252" width="27" height="18" fill="#2f333a"/>
 <text x="18 18" y="266" fill="#898b8f">❤️</text>
-<rect x="45" y="252" width="9" height="18" fill="#2f333a"/>
-<text x="45" y="266" fill="#7f546c" font-weight="bold">K</text>
+<rect x="36" y="252" width="9" height="18" fill="#2f333a"/>
+<rect x="40.5" y="252.0" width="4.5" height="18.0" fill="#792a52"/>
+<rect x="45" y="252" width="9" height="18" fill="#792a52"/>
+<text x="45" y="266" fill="#898b8f" font-weight="bold">K</text>
 <rect x="54" y="252" width="9" height="18" fill="#2f333a"/>
+<rect x="54.0" y="252.0" width="4.5" height="18.0" fill="#792a52"/>
+<rect x="63" y="252" width="9" height="18" fill="#2f333a"/>
 <rect x="81" y="252" width="9" height="18" fill="#373b42"/>
 <path d="M85.5,252.0 L85.5,261.0 M85.5,261.0 L85.5,270.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="90" y="252" width="72" height="18" fill="#373b42"/>
@@ -513,12 +517,12 @@
 <text x="27 36 45 54 63 81 90 108 117 126 135 144 162 171 189 198 207 216 225 234 243 252 270 279 297 306 315 324 333" y="572" fill="#66686e">ReplytoLead,or@mentionanagent</text>
 <path d="M508.5,558.0 L508.5,567.0 M508.5,567.0 L508.5,576.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M13.5,576.0 Q13.5,585.0 18.0,585.0" stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="27 36" y="590" fill="#66686e">To</text>
-<text x="54 63 72 81" y="590" fill="#898b8f" font-weight="bold">Lead</text>
-<path d="M99.0,585.0 L103.5,585.0 M103.5,585.0 L108.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M108.0,585.0 L112.5,585.0 M112.5,585.0 L117.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M117.0,585.0 L121.5,585.0 M121.5,585.0 L126.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M126.0,585.0 L130.5,585.0 M130.5,585.0 L135.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
+<rect x="31.5" y="576.0" width="4.5" height="18.0" fill="#472a7e"/>
+<rect x="36" y="576" width="9" height="18" fill="#472a7e"/>
+<text x="36" y="590" fill="#898b8f" font-weight="bold">L</text>
+<rect x="45.0" y="576.0" width="4.5" height="18.0" fill="#472a7e"/>
+<text x="63 72" y="590" fill="#66686e">To</text>
+<text x="90 99 108 117" y="590" fill="#898b8f" font-weight="bold">Lead</text>
 <path d="M135.0,585.0 L139.5,585.0 M139.5,585.0 L144.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M144.0,585.0 L148.5,585.0 M148.5,585.0 L153.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M153.0,585.0 L157.5,585.0 M157.5,585.0 L162.0,585.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

@@ -606,12 +606,15 @@
 <rect x="495" y="720" width="9" height="18" fill="#31343c"/>
 <rect x="495.0" y="720.0" width="4.5" height="18.0" fill="#2563eb"/>
 <rect x="504" y="720" width="18" height="18" fill="#31343c"/>
-<rect x="9" y="738" width="36" height="18" fill="#2f333a"/>
+<rect x="9" y="738" width="27" height="18" fill="#2f333a"/>
 <text x="18 18" y="752" fill="#898b8f">❤️</text>
-<rect x="45" y="738" width="9" height="18" fill="#2f333a"/>
-<text x="45" y="752" fill="#7f546c" font-weight="bold">K</text>
+<rect x="36" y="738" width="9" height="18" fill="#2f333a"/>
+<rect x="40.5" y="738.0" width="4.5" height="18.0" fill="#792a52"/>
+<rect x="45" y="738" width="9" height="18" fill="#792a52"/>
+<text x="45" y="752" fill="#898b8f" font-weight="bold">K</text>
 <rect x="54" y="738" width="9" height="18" fill="#2f333a"/>
-<rect x="81" y="738" width="9" height="18" fill="#2f333a"/>
+<rect x="54.0" y="738.0" width="4.5" height="18.0" fill="#792a52"/>
+<rect x="63" y="738" width="9" height="18" fill="#2f333a"/>
 <rect x="90" y="738" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,738.0 L94.5,747.0 M94.5,747.0 L94.5,756.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="738" width="36" height="18" fill="#31343c"/>
@@ -915,8 +918,11 @@
 <path d="M94.5,1170.0 L94.5,1179.0 M94.5,1179.0 L94.5,1188.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="1170" width="423" height="18" fill="#31343c"/>
 <path d="M13.5,1188.0 Q13.5,1197.0 18.0,1197.0" stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="27 36" y="1202" fill="#66686e">To</text>
-<text x="54 63 72 81" y="1202" fill="#898b8f" font-weight="bold">Lead</text>
+<rect x="31.5" y="1188.0" width="4.5" height="18.0" fill="#472a7e"/>
+<rect x="36" y="1188" width="9" height="18" fill="#472a7e"/>
+<text x="36" y="1202" fill="#898b8f" font-weight="bold">L</text>
+<rect x="45.0" y="1188.0" width="4.5" height="18.0" fill="#472a7e"/>
+<text x="63 72" y="1202" fill="#66686e">To</text>
 <rect x="90" y="1188" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,1188.0 L94.5,1197.0 M94.5,1197.0 L94.5,1206.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="1188" width="423" height="18" fill="#31343c"/>

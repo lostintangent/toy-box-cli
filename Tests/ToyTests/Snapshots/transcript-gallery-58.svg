@@ -428,17 +428,27 @@
 <text x="198 207 216 234 243 252 261 270 279 288 297" y="752" fill="#b1b2b5">PDFdocument</text>
 <rect x="207" y="774" width="306" height="18" fill="#3e4148"/>
 <text x="216 225 234 243 261 270 288 297 306 324 333 342 351 369 378 387 405 414 423 432 450 459 468 477 486 495" y="788" fill="#ffffff">ShipB,andkeepthecopyshort.</text>
-<rect x="288" y="792" width="36" height="18" fill="#373b42"/>
-<text x="297" y="806" fill="#ffffff">👀</text>
-<rect x="324" y="792" width="9" height="18" fill="#373b42"/>
-<text x="324" y="806" fill="#b694ec" font-weight="bold">L</text>
-<rect x="333" y="792" width="9" height="18" fill="#373b42"/>
-<rect x="360" y="792" width="36" height="18" fill="#373b42"/>
-<text x="369" y="806" fill="#ffffff">👍</text>
-<rect x="396" y="792" width="9" height="18" fill="#373b42"/>
-<text x="396" y="806" fill="#f08a55" font-weight="bold">A</text>
+<rect x="261" y="792" width="27" height="18" fill="#373b42"/>
+<text x="270" y="806" fill="#ffffff">👀</text>
+<rect x="288" y="792" width="9" height="18" fill="#373b42"/>
+<rect x="292.5" y="792.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<rect x="297" y="792" width="9" height="18" fill="#6d28d9"/>
+<text x="297" y="806" fill="#ffffff" font-weight="bold">L</text>
+<rect x="306" y="792" width="9" height="18" fill="#373b42"/>
+<rect x="306.0" y="792.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<rect x="315" y="792" width="9" height="18" fill="#373b42"/>
+<rect x="342" y="792" width="27" height="18" fill="#373b42"/>
+<text x="351" y="806" fill="#ffffff">👍</text>
+<rect x="369" y="792" width="9" height="18" fill="#373b42"/>
+<rect x="373.5" y="792.0" width="4.5" height="18.0" fill="#ea580c"/>
+<rect x="378" y="792" width="9" height="18" fill="#ea580c"/>
+<text x="378" y="806" fill="#ffffff" font-weight="bold">A</text>
+<rect x="387" y="792" width="9" height="18" fill="#373b42"/>
+<rect x="387.0" y="792.0" width="4.5" height="18.0" fill="#ea580c"/>
+<rect x="396" y="792" width="9" height="18" fill="#0d9488"/>
+<text x="396" y="806" fill="#ffffff" font-weight="bold">I</text>
 <rect x="405" y="792" width="9" height="18" fill="#373b42"/>
-<text x="405" y="806" fill="#53b3ab" font-weight="bold">I</text>
+<rect x="405.0" y="792.0" width="4.5" height="18.0" fill="#0d9488"/>
 <rect x="414" y="792" width="9" height="18" fill="#373b42"/>
 <text x="432" y="806" fill="#7db5fb">⚑</text>
 <text x="450 459 468 477 486 495 504" y="806" fill="#b1b2b5">9:45 AM</text>
@@ -531,12 +541,12 @@
 <text x="27 36 45 54 63 72 81 99 108 117 126 135 144 153 162 171 189 198 216 225 234 243 252 261 270 279 297 306 324 333 342 351 360" y="1220" fill="#b1b2b5">Message#gallery,or@mentionanagent</text>
 <path d="M508.5,1206.0 L508.5,1215.0 M508.5,1215.0 L508.5,1224.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M13.5,1224.0 Q13.5,1233.0 18.0,1233.0" stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="27 36" y="1238" fill="#b1b2b5">To</text>
-<text x="54 63 72 81" y="1238" fill="#ffffff" font-weight="bold">Lead</text>
-<path d="M99.0,1233.0 L103.5,1233.0 M103.5,1233.0 L108.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<path d="M108.0,1233.0 L112.5,1233.0 M112.5,1233.0 L117.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<path d="M117.0,1233.0 L121.5,1233.0 M121.5,1233.0 L126.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<path d="M126.0,1233.0 L130.5,1233.0 M130.5,1233.0 L135.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<rect x="31.5" y="1224.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<rect x="36" y="1224" width="9" height="18" fill="#6d28d9"/>
+<text x="36" y="1238" fill="#ffffff" font-weight="bold">L</text>
+<rect x="45.0" y="1224.0" width="4.5" height="18.0" fill="#6d28d9"/>
+<text x="63 72" y="1238" fill="#b1b2b5">To</text>
+<text x="90 99 108 117" y="1238" fill="#ffffff" font-weight="bold">Lead</text>
 <path d="M135.0,1233.0 L139.5,1233.0 M139.5,1233.0 L144.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M144.0,1233.0 L148.5,1233.0 M148.5,1233.0 L153.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M153.0,1233.0 L157.5,1233.0 M157.5,1233.0 L162.0,1233.0 " stroke="#53565d" stroke-width="1" fill="none"/>

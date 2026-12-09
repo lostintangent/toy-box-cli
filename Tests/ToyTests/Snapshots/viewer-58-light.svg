@@ -1147,12 +1147,12 @@
 <path d="M499.5,486.0 Q499.5,495.0 495.0,495.0" stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <path d="M508.5,486.0 L508.5,495.0 M508.5,495.0 L508.5,504.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <path d="M13.5,504.0 Q13.5,513.0 18.0,513.0" stroke="#eeeeee" stroke-width="1" fill="none"/>
-<text x="27 36" y="518" fill="#bcbcbc">To</text>
-<text x="54 63 72 81" y="518" fill="#8c8c8c" font-weight="bold">Lead</text>
-<path d="M99.0,513.0 L103.5,513.0 M103.5,513.0 L108.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M108.0,513.0 L112.5,513.0 M112.5,513.0 L117.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M117.0,513.0 L121.5,513.0 M121.5,513.0 L126.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M126.0,513.0 L130.5,513.0 M130.5,513.0 L135.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
+<rect x="31.5" y="504.0" width="4.5" height="18.0" fill="#bd9eee"/>
+<rect x="36" y="504" width="9" height="18" fill="#bd9eee"/>
+<text x="36" y="518" fill="#ffffff" font-weight="bold">L</text>
+<rect x="45.0" y="504.0" width="4.5" height="18.0" fill="#bd9eee"/>
+<text x="63 72" y="518" fill="#bcbcbc">To</text>
+<text x="90 99 108 117" y="518" fill="#8c8c8c" font-weight="bold">Lead</text>
 <path d="M135.0,513.0 L139.5,513.0 M139.5,513.0 L144.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <path d="M144.0,513.0 L148.5,513.0 M148.5,513.0 L153.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <path d="M153.0,513.0 L157.5,513.0 M157.5,513.0 L162.0,513.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>

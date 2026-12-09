@@ -1014,18 +1014,28 @@
 <rect x="837" y="666" width="9" height="18" fill="#f7f7f7"/>
 <rect x="837.0" y="666.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="846" y="666" width="18" height="18" fill="#f7f7f7"/>
-<rect x="54" y="684" width="36" height="18" fill="#fafafa"/>
+<rect x="54" y="684" width="27" height="18" fill="#fafafa"/>
 <text x="63 63" y="698" fill="#8c8c8c">❤️</text>
-<rect x="90" y="684" width="9" height="18" fill="#fafafa"/>
-<text x="90" y="698" fill="#ea9dbf" font-weight="bold">K</text>
+<rect x="81" y="684" width="9" height="18" fill="#fafafa"/>
+<rect x="85.5" y="684.0" width="4.5" height="18.0" fill="#ef9ec2"/>
+<rect x="90" y="684" width="9" height="18" fill="#ef9ec2"/>
+<text x="90" y="698" fill="#ffffff" font-weight="bold">K</text>
 <rect x="99" y="684" width="9" height="18" fill="#fafafa"/>
-<rect x="126" y="684" width="36" height="18" fill="#fafafa"/>
-<text x="135" y="698" fill="#8c8c8c">👍</text>
+<rect x="99.0" y="684.0" width="4.5" height="18.0" fill="#ef9ec2"/>
+<rect x="108" y="684" width="9" height="18" fill="#fafafa"/>
+<rect x="135" y="684" width="27" height="18" fill="#fafafa"/>
+<text x="144" y="698" fill="#8c8c8c">👍</text>
 <rect x="162" y="684" width="9" height="18" fill="#fafafa"/>
-<text x="162" y="698" fill="#e3ad91" font-weight="bold">A</text>
-<rect x="171" y="684" width="9" height="18" fill="#fafafa"/>
-<text x="171" y="698" fill="#bd9eee" font-weight="bold">L</text>
+<rect x="166.5" y="684.0" width="4.5" height="18.0" fill="#f6b492"/>
+<rect x="171" y="684" width="9" height="18" fill="#f6b492"/>
+<text x="171" y="698" fill="#ffffff" font-weight="bold">A</text>
 <rect x="180" y="684" width="9" height="18" fill="#fafafa"/>
+<rect x="180.0" y="684.0" width="4.5" height="18.0" fill="#f6b492"/>
+<rect x="189" y="684" width="9" height="18" fill="#bd9eee"/>
+<text x="189" y="698" fill="#ffffff" font-weight="bold">L</text>
+<rect x="198" y="684" width="9" height="18" fill="#fafafa"/>
+<rect x="198.0" y="684.0" width="4.5" height="18.0" fill="#bd9eee"/>
+<rect x="207" y="684" width="9" height="18" fill="#fafafa"/>
 <rect x="432" y="684" width="9" height="18" fill="#f7f7f7"/>
 <path d="M436.5,684.0 L436.5,693.0 M436.5,693.0 L436.5,702.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="441" y="684" width="54" height="18" fill="#f7f7f7"/>
@@ -1396,12 +1406,12 @@
 <path d="M436.5,1170.0 L436.5,1179.0 M436.5,1179.0 L436.5,1188.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="441" y="1170" width="423" height="18" fill="#f7f7f7"/>
 <path d="M22.5,1188.0 Q22.5,1197.0 27.0,1197.0" stroke="#eeeeee" stroke-width="1" fill="none"/>
-<text x="36 45" y="1202" fill="#bcbcbc">To</text>
-<text x="63 72 81 90" y="1202" fill="#8c8c8c" font-weight="bold">Lead</text>
-<path d="M108.0,1197.0 L112.5,1197.0 M112.5,1197.0 L117.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M117.0,1197.0 L121.5,1197.0 M121.5,1197.0 L126.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M126.0,1197.0 L130.5,1197.0 M130.5,1197.0 L135.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
-<path d="M135.0,1197.0 L139.5,1197.0 M139.5,1197.0 L144.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
+<rect x="40.5" y="1188.0" width="4.5" height="18.0" fill="#bd9eee"/>
+<rect x="45" y="1188" width="9" height="18" fill="#bd9eee"/>
+<text x="45" y="1202" fill="#ffffff" font-weight="bold">L</text>
+<rect x="54.0" y="1188.0" width="4.5" height="18.0" fill="#bd9eee"/>
+<text x="72 81" y="1202" fill="#bcbcbc">To</text>
+<text x="99 108 117 126" y="1202" fill="#8c8c8c" font-weight="bold">Lead</text>
 <path d="M144.0,1197.0 L148.5,1197.0 M148.5,1197.0 L153.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <path d="M153.0,1197.0 L157.5,1197.0 M157.5,1197.0 L162.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <path d="M162.0,1197.0 L166.5,1197.0 M166.5,1197.0 L171.0,1197.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>

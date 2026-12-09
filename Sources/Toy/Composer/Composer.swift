@@ -168,8 +168,11 @@ struct Composer: View {
                 if audience.isEmpty {
                     Text("\(Text("!").bold()) No one will be notified").foregroundStyle(theme.waiting).lineLimit(1)
                 } else {
+                    // Up to three recipients' faces, as the Apple apps' audience pill shows them, and the names say
+                    // the rest.
                     let names = AgentMentions.audienceLabel(for: audience, reachableCount: model.store.roster.count)
-                    Text("\(Text("To").foregroundStyle(theme.secondary)) \(Text(names).bold())").lineLimit(1)
+                    Stack(audience.prefix(3).map { Tile($0, theme: theme) }).layoutPriority(2)
+                    Text(" \(Text("To").foregroundStyle(theme.secondary)) \(Text(names).bold())").lineLimit(1)
                         .truncationMode(.tail)
                 }
                 Text(" ").foregroundStyle(border)

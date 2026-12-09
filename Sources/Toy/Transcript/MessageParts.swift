@@ -41,27 +41,45 @@ extension MessageParts {
         }
     }
 
-    /// A message's reactions as chips: each kind's emoji, then up to three reactors' initials in their colors and
-    /// how many more.
+    /// A message's reactions as chips on the raise, as the Apple apps' `TranscriptReactionPill`: each kind's emoji,
+    /// then up to three reactors as the stack, in the order they reacted, and how many more. Chips sit two columns
+    /// apart and wrap.
     struct Reactions: View {
         let groups: [ChannelReactionGroup]
         let context: TranscriptRow.Context
 
+        /// The reactors a chip shows faces for, as the Apple apps' pill does.
+        static let faces = 3
+
         var body: some View {
             let theme = context.theme
-            let labels = groups.map { group -> Text in
-                let initials = group.agents.prefix(3).reduce(Text("")) { text, agent in
-                    Text("\(text)\(Text(Tile.initial(of: agent.name)).bold().foregroundStyle(theme.text(agent.avatar?.color ?? Tile.channelFill, on: theme.raise)))")
+            let lines = Chips.lines(groups.map(Self.columns), within: min(TranscriptRow.readingWidth, context.width))
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(lines.indices, id: \.self) { line in
+                    HStack(spacing: 2) {
+                        ForEach(lines[line], id: \.self) { index in
+                            let group = groups[index]
+                            // The stack's own half cell of edge is the gap after the emoji.
+                            HStack(spacing: 0) {
+                                Text(" \(group.presentation.emoji)")
+                                Stack(group.agents.prefix(Self.faces).map { Tile($0, theme: theme) })
+                                if group.agents.count > Self.faces {
+                                    Text(" +\(group.agents.count - Self.faces)").foregroundStyle(theme.secondary)
+                                }
+                                Text(" ")
+                            }
+                            .background(theme.raise)
+                        }
+                    }
                 }
-                let more = group.agents.count > 3 ? Text(" +\(group.agents.count - 3)").foregroundStyle(theme.secondary) : Text("")
-                return Text("\(group.presentation.emoji) \(initials)\(more)")
             }
-            // Measured as the label's own characters, so a wide initial or a two-digit count lays out right.
-            let widths = groups.map { group in
-                ColumnWidth.of(group.presentation.emoji + " " + group.agents.prefix(3).map { Tile.initial(of: $0.name) }.joined()
-                               + (group.agents.count > 3 ? " +\(group.agents.count - 3)" : ""))
-            }
-            Chips(labels: labels, widths: widths, width: min(TranscriptRow.readingWidth, context.width), theme: theme)
+        }
+
+        /// A chip's columns: a space, the emoji, the stack's two for each face and one more, how many more, and a space.
+        private static func columns(_ group: ChannelReactionGroup) -> Int {
+            let faces = min(group.agents.count, Self.faces)
+            let more = group.agents.count > Self.faces ? 2 + String(group.agents.count - Self.faces).count : 0
+            return 1 + ColumnWidth.of(group.presentation.emoji) + 2 * faces + 1 + more + 1
         }
     }
 

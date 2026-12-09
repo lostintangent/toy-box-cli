@@ -531,8 +531,11 @@
 <text x="477 486 495" y="572" fill="#875c60">−59</text>
 <rect x="504" y="558" width="18" height="18" fill="#2c3038"/>
 <path d="M13.5,576.0 Q13.5,585.0 18.0,585.0" stroke="#31353c" stroke-width="1" fill="none"/>
-<text x="27 36" y="590" fill="#44474e">To</text>
-<text x="54 63 72 81" y="590" fill="#54575d" font-weight="bold">Lead</text>
+<rect x="31.5" y="576.0" width="4.5" height="18.0" fill="#362b55"/>
+<rect x="36" y="576" width="9" height="18" fill="#362b55"/>
+<text x="36" y="590" fill="#54575d" font-weight="bold">L</text>
+<rect x="45.0" y="576.0" width="4.5" height="18.0" fill="#362b55"/>
+<text x="63 72" y="590" fill="#44474e">To</text>
 <rect x="90" y="576" width="9" height="18" fill="#2c3038"/>
 <path d="M94.5,576.0 L94.5,585.0 M94.5,585.0 L94.5,594.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <rect x="99" y="576" width="423" height="18" fill="#2c3038"/>
