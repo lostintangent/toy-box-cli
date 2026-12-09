@@ -210,7 +210,7 @@ Outside its shape an avatar is transparent, so the surface under it shows throug
 
 Each variant is its own image, sent once and kept by its avatar, the cell size, the appearance and the opacity. Placeholders carry their image's number in their foreground color, so dimming or fading an avatar changes only its cells' colors, which costs a few bytes. A new cell size from a resize or a font change draws each avatar again at that size.
 
-Avatars draw as images where the terminal draws Unicode placeholders, in truecolor or 256 colors. A terminal says so by answering kitty's feature query for them, and Ghostty and kitty are trusted without it. Today that's Ghostty, kitty, iTerm2 from 3.7.10, and Mutation once Thrush answers the query. Everywhere else, including Terminal.app, iTerm2 3.7.9, WezTerm, 16 colors and no color, it's the tile, since an avatar needs placeholders to be cells. Attachments still draw at full fidelity with iTerm2's inline images where those are spoken.
+Avatars draw as images where the terminal draws Unicode placeholders, in truecolor or 256 colors. A terminal says so by answering kitty's feature query for them, and Ghostty and kitty are trusted without it. Today that's Ghostty, kitty, iTerm2 from 3.7.10, and Mutation, whose Thrush answers the query. Everywhere else, including Terminal.app, iTerm2 3.7.9, WezTerm, 16 colors and no color, it's the tile, since an avatar needs placeholders to be cells. Attachments still draw at full fidelity with iTerm2's inline images where those are spoken.
 
 ### The tile
 
@@ -309,7 +309,15 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Blocks get a blank line between them,** as the Mac puts the same space between each of its blocks: paragraphs, headings, quotes, code, tables and rules, and a list before and after it. A list's items sit line under line while each fits on one, and when any of them wraps, every item in that list gets a blank line before it, so a long item never runs into the next. A nested list counts as part of its parent's list.
 
-**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. Only the pictures show, with no name or size under them. While the message is selected, the status bar's `v view` shows them large in [the viewer](#the-viewer), and its actions' Open `o` opens the first in Preview. A click on a picture shows it in the viewer too. With 16 colors or none, images are files.
+**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, as large as the Mac shows them, about 240 points tall. A picture keeps its shape, worked out from the cell's size in pixels, and fills as much of its box as that allows, never more than its own pixels where it draws as an image.
+
+| Pictures | Box |
+| --- | --- |
+| One | Up to 56 columns by 12 rows, and no wider than the message's text |
+| Several | Side by side, two columns apart, each an equal share of the text's width, up to 36 columns by 8 rows. A share is never narrower than 24 columns, so pictures that would get less wrap to the next row. At 58 columns two still share a row, 27 columns each. |
+| Under 25 rows | No box is taller than half the transcript, so an 80 by 24 terminal shows a lone picture 9 rows tall |
+
+Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. Only the pictures show, with no name or size under them. While the message is selected, the status bar's `v view` shows them large in [the viewer](#the-viewer), and its actions' Open `o` opens the first in Preview. A click on a picture shows it in the viewer too. With 16 colors or none, images are files.
 
 **Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
