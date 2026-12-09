@@ -127,6 +127,29 @@ struct TranscriptTests {
         #expect(!host.screen.contains("Latest ⌃J"))
     }
 
+    /// Another channel opened at the same size draws as it does when it's the first one open, scrolled back too, since
+    /// its transcript starts fresh rather than keeping the last one's size and each row's height.
+    @Test func anotherChannelDrawsAsIfItWereTheFirst() async throws {
+        func gallery(afterDrawingAnother: Bool) async throws -> String {
+            // Launch site is open, and drawn first when it's the other one.
+            let app = try await Studio.app()
+            let size = Size(columns: 140, rows: 40)
+            let first = afterDrawingAnother ? TestHost(size: size, reduceMotion: true) { app.body } : nil
+            first?.update()
+            app.open(try #require(app.servers.catalogs.first?.target("gallery")))
+            let transcript = try #require(app.transcript)
+            for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+            let host = first ?? TestHost(size: size, reduceMotion: true) { app.body }
+            host.update()
+            host.press(Key(.pageUp))
+            host.press(Key(.pageUp))
+            return host.screen
+        }
+        let fresh = try await gallery(afterDrawingAnother: false)
+        #expect(fresh.contains("Here are both signup states"))
+        #expect(try await gallery(afterDrawingAnother: true) == fresh)
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()

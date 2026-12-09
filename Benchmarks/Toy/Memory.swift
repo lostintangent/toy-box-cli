@@ -33,8 +33,17 @@ extension ToyBench {
             try await post(server, "/perf/messages?channel=\(channel.id)&count=\(count)")
             streamed += count
         }
-        try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] screen in
-            screen.screen.contains(try! Regex("\\b(update|pass) \(streamed)\\b"))
+        // The channel opens at its first unread message, so what streams in arrives below it, where the pill offers
+        // ⌃J to go to the latest, which then follows the newest message.
+        let arriving = try await terminal.wait(for: "message \(streamed), or the way to it", timeout: .seconds(600)) {
+            [streamed] screen in
+            shows(streamed, in: screen.screen) || screen.screen.contains(try! Regex("↓ (Latest|\\d+ new)"))
+        }
+        if !shows(streamed, in: arriving) {
+            try await terminal.press(Key("j", .control))
+            try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] in
+                shows(streamed, in: $0.screen)
+            }
         }
         // Long enough for what the burst left behind to be let go.
         try await Task.sleep(for: .seconds(2))
@@ -44,5 +53,10 @@ extension ToyBench {
             Measurement(name: "Memory with 3 servers, 200 channels and 5,000 messages open", unit: "MB",
                         value: footprint, bar: 60),
         ]
+    }
+
+    /// Whether `screen` shows the fixture's message `number`, which reads "update N:" or "pass N".
+    private static func shows(_ number: Int, in screen: String) -> Bool {
+        screen.contains(try! Regex("\\b(update|pass) \(number)\\b"))
     }
 }

@@ -102,8 +102,10 @@ struct Shell: View {
                     app.composer?.reply(to: agent)
                     app.focus.current = .composer
                 }
-                // The frame's first row is a margin, as the panes' is.
-                ChannelTranscript(model: transcript, accent: accent, reply: reply).padding(.top, 1)
+                // The frame's first row is a margin, as the panes' is. Each channel's transcript is a view of its own,
+                // so nothing it kept of the last channel, such as its size or its rows' heights, carries over.
+                ChannelTranscript(model: transcript, accent: accent, reply: reply).id(app.openChannel)
+                    .padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
                         if transcript.press(key, reply: reply) == .handled { return .handled }
