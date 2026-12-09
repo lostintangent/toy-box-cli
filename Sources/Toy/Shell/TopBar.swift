@@ -12,13 +12,12 @@ struct TopBar: View {
     @Environment(\.size) private var size
 
     var body: some View {
-        let channel = app.openChannel.flatMap { app.servers.catalogs.listed($0) }
-        let isCompact = size.columns < 70
+        let channel = app.openListedChannel
+        let isCompact = Panes.isCompact(columns: size.columns)
         HStack(spacing: 0) {
             Text(" ")
             if let channel {
-                Tile(channel, picture: app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL) }
-                    .flatMap { Tile.Picture(channel, api: $0.api) })
+                Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
                 Text(" ")
                 Text(channel.name).bold().lineLimit(1).truncationMode(.tail).layoutPriority(1)
                 if app.transcript?.filter == .yours {
@@ -29,7 +28,7 @@ struct TopBar: View {
                 }
             }
             Spacer(minLength: 2)
-            Totals(app.servers, open: app.openChannel, isCompact: isCompact).layoutPriority(2)
+            Totals(app.servers, open: app.openChannel).drawn(isCompact: isCompact).layoutPriority(2)
             Text(" ")
         }
         .background(theme.panel)
@@ -37,41 +36,15 @@ struct TopBar: View {
 }
 
 extension TopBar {
-    /// What needs you and who's working, across every server: `? 2 need you` in amber, then a spinner and
-    /// `4 working`, or only their numbers when compact. A total of zero leaves its part out, so a quiet day shows
-    /// nothing. Archived channels keep working and asking, but the totals leave them out, as every summary of the
-    /// list does.
-    struct Totals: View {
+    /// What needs you and who's working, across every server. Archived channels keep working and asking, but the
+    /// totals leave them out, as every summary of the list does.
+    struct Totals: Equatable {
         /// The channels waiting for your reply. One whose reply is on its way no longer counts.
         let waiting: Int
         /// The agents working now.
         let working: Int
-        /// Only the numbers, as under 70 columns and in the status bar.
-        var isCompact = false
 
-        @Environment(\.theme) private var theme
-
-        var body: some View {
-            HStack(spacing: 0) {
-                if waiting > 0 {
-                    Text("\(Text("? \(waiting)").bold())\(isCompact ? "" : waiting == 1 ? " needs you" : " need you")")
-                        .foregroundStyle(theme.waiting).lineLimit(1)
-                }
-                if working > 0 {
-                    Text(waiting > 0 ? "  " : "")
-                    ProgressView().foregroundStyle(theme.secondary)
-                    Text(" \(working)\(isCompact ? "" : " working")").foregroundStyle(theme.secondary).lineLimit(1)
-                }
-            }
-        }
-
-        /// The columns the compact totals take.
-        var compactColumns: Int {
-            (waiting > 0 ? 2 + String(waiting).count : 0) + (working > 0 ? (waiting > 0 ? 2 : 0) + 2 + String(working).count : 0)
-        }
-
-        init(_ servers: ChannelServers, open: ChannelTarget?, isCompact: Bool = false) {
-            self.isCompact = isCompact
+        init(_ servers: ChannelServers, open: ChannelTarget?) {
             var waiting = 0
             var working = 0
             for catalog in servers.shown {
@@ -85,6 +58,44 @@ extension TopBar {
             }
             self.waiting = waiting
             self.working = working
+        }
+
+        /// The columns the totals take as `drawn(isCompact:)` draws them.
+        func columns(isCompact: Bool) -> Int {
+            let parts = parts(isCompact: isCompact)
+            let waiting = parts.waiting.map { ColumnWidth.of($0.number + $0.words) } ?? 0
+            return waiting + (parts.working.map { (parts.waiting == nil ? 0 : 2) + 1 + ColumnWidth.of($0) } ?? 0)
+        }
+
+        /// The totals in a bar: `? 2 need you` in amber with its number in bold, then a spinner and `4 working` in the
+        /// secondary ink two columns after it, or only their numbers when compact, as under 70 columns and in the
+        /// status bar. A total of zero leaves its part out, so a quiet day shows nothing.
+        func drawn(isCompact: Bool) -> some View { Drawn(parts: parts(isCompact: isCompact)) }
+
+        private func parts(isCompact: Bool) -> Parts {
+            (waiting > 0 ? ("? \(waiting)", isCompact ? "" : waiting == 1 ? " needs you" : " need you") : nil,
+             working > 0 ? " \(working)" + (isCompact ? "" : " working") : nil)
+        }
+
+        private typealias Parts = (waiting: (number: String, words: String)?, working: String?)
+
+        private struct Drawn: View {
+            let parts: Parts
+
+            @Environment(\.theme) private var theme
+
+            var body: some View {
+                HStack(spacing: 0) {
+                    if let waiting = parts.waiting {
+                        Text("\(Text(waiting.number).bold())\(waiting.words)").foregroundStyle(theme.waiting).lineLimit(1)
+                    }
+                    if let working = parts.working {
+                        Text(parts.waiting == nil ? "" : "  ")
+                        ProgressView().foregroundStyle(theme.secondary)
+                        Text(working).foregroundStyle(theme.secondary).lineLimit(1)
+                    }
+                }
+            }
         }
     }
 }

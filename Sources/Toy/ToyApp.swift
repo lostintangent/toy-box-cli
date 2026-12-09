@@ -103,6 +103,12 @@ public final class ToyApp: App {
         case composer
     }
 
+    /// The open channel's server.
+    var openCatalog: ChannelCatalogStore? { openChannel.flatMap { servers.catalogs.first(at: $0.serverURL) } }
+
+    /// The open channel, as its server's list has it.
+    var openListedChannel: Channel? { openChannel.flatMap { servers.catalogs.listed($0) } }
+
     /// The panes that slide over the transcript where they don't dock.
     enum Drawer {
         case channelList, overview
@@ -148,7 +154,7 @@ public final class ToyApp: App {
     public var body: some View { Shell(app: self) }
 
     /// Shows a channel, holding its store connected while it's on screen, as a window does in the Apple apps.
-    /// Opening it doesn't read it. Only reading a channel or sending to it does.
+    /// Its transcript reads it through its newest message while it shows, as the Apple apps' window does.
     func open(_ target: ChannelTarget) {
         guard target != openChannel, let catalog = servers.catalogs.first(at: target.serverURL) else { return }
         if let previous = openChannel, let store = servers.catalogs.first(at: previous.serverURL)?.existingChannel(id: previous.channelID) {
@@ -224,19 +230,22 @@ public final class ToyApp: App {
     /// Waits until the server `toy` connected through has answered with its channels and its name, or
     /// has failed, for at most `limit`.
     func live(within limit: Duration) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.settled() }
+            group.addTask { try? await Task.sleep(for: limit) }
+            // Whichever ends first ends the other.
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    /// Returns once the server `toy` connected through has answered with its channels and its name, or has failed.
+    private func settled() async {
         let servers = servers
-        let settling = Task {
-            let settled = Observations {
-                guard let first = servers.catalogs.first else { return true }
-                return first.phase.failure != nil || first.phase == .connected && first.update.release != nil
-            }
-            for await isSettled in settled where isSettled { return }
+        let settled = Observations {
+            guard let first = servers.catalogs.first else { return true }
+            return first.phase.failure != nil || first.phase == .connected && first.update.release != nil
         }
-        let deadline = Task {
-            try await Task.sleep(for: limit)
-            settling.cancel()
-        }
-        await settling.value
-        deadline.cancel()
+        for await isSettled in settled where isSettled { return }
     }
 }

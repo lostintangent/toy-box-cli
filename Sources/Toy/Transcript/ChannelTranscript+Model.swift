@@ -313,7 +313,7 @@ extension ChannelTranscript {
             guard case .item(let item) = row.content, let message = item.messages.last else { return [] }
             var actions: [Action] = []
             let columns = Int(place.visibleSize.width)
-            let width = min(TranscriptRow.readingWidth, columns - (columns < 70 ? 2 : 8))
+            let width = min(TranscriptRow.readingWidth, columns - (Panes.isCompact(columns: columns) ? 2 : 8))
             if case .agent(_, let entry) = item.content, entry.collapsible, !expanded.contains(row.id),
                MessageParts.Collapsed.lines(of: entry.body, width: width) != nil {
                 actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))

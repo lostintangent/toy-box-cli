@@ -18,7 +18,7 @@ struct Palette: View {
         let items = items(top: top)
         let model = app.palette
         let query = model.query ?? ""
-        let accent = theme.accent(app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL)?.accentColor })
+        let accent = theme.accent(app.openCatalog?.accentColor)
         Panel(width: width) {
             HStack(spacing: 0) {
                 Text(" \(Text("›").bold().foregroundStyle(accent)) ")

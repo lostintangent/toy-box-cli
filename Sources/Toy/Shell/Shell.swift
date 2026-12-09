@@ -47,21 +47,12 @@ struct Shell: View {
         .opacity(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil ? 0.45 : 1)
         .overlay(alignment: .top) {
             if app.palette.isOpen {
-                ZStack(alignment: .top) {
-                    dismissal
-                    Palette(app: app)
-                }
+                floating(alignment: .top, onOutside: { app.palette.close(app: app) }) { Palette(app: app) }
             } else if app.palette.showsKeys {
-                ZStack {
-                    dismissal
-                    Keys(app: app)
-                }
+                floating(onOutside: { app.palette.close(app: app) }) { Keys(app: app) }
             } else if let flow = app.management.flow {
-                ZStack {
-                    // A form keeps what's typed, so a click outside it does nothing.
-                    Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture {}
-                    Management(app: app, flow: flow)
-                }
+                // A form keeps what's typed, so a click outside it does nothing.
+                floating(onOutside: {}) { Management(app: app, flow: flow) }
             }
         }
         .onKeyPress { key in
@@ -90,14 +81,19 @@ struct Shell: View {
     }
 
     /// The dimmed frame under the palette or the keys, which closes them when it's clicked.
-    private var dismissal: some View {
-        Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture { app.palette.close(app: app) }
+    /// A panel over the dimmed frame, where a click outside it does `onOutside`.
+    private func floating(alignment: Alignment = .center, onOutside: @escaping @MainActor () -> Void,
+                          @ViewBuilder _ panel: () -> some View) -> some View {
+        ZStack(alignment: alignment) {
+            Spacer().frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture(perform: onOutside)
+            panel()
+        }
     }
 
     /// The open channel's transcript, `columns` wide, which browsing gives the keyboard, with presence under it. Each
     /// keeps two columns of margin at each side, or one where the transcript is narrower than 70.
     private func transcript(columns: Int) -> some View {
-        let accent = theme.accent(app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL)?.accentColor })
+        let accent = theme.accent(app.openCatalog?.accentColor)
         return VStack(spacing: 0) {
             if let transcript = app.transcript, app.reader.session.isPresented {
                 // The reader takes the transcript's place until Esc puts it back as it was.
@@ -120,18 +116,18 @@ struct Shell: View {
                         return .handled
                     }
                 if transcript.find.isPresented {
-                    FindField(model: transcript, focus: app.focus, isCompact: columns < 70,
+                    FindField(model: transcript, focus: app.focus, isCompact: Panes.isCompact(columns: columns),
                               close: { app.stopFinding() })
                 } else {
                     HStack(spacing: 0) {
-                        Presence(store: transcript.store, isCompact: columns < 70)
+                        Presence(store: transcript.store, isCompact: Panes.isCompact(columns: columns))
                         ChannelTranscript.LatestPill(model: transcript).layoutPriority(2)
                     }
-                    .padding(.horizontal, columns < 70 ? 1 : 2)
+                    .padding(.horizontal, Panes.margin(columns: columns))
                 }
                 if let composer = app.composer {
                     Composer(model: composer, focus: app.focus, accent: accent,
-                             columns: columns - 2 * (columns < 70 ? 1 : 2), locale: app.calendar.locale ?? .current,
+                             columns: columns - 2 * Panes.margin(columns: columns), locale: app.calendar.locale ?? .current,
                              openArtifact: { app.reader.open($0, in: transcript.store, app: app) },
                              showTasks: {
                                  app.overview.show(.heading(.tasks),
@@ -148,7 +144,7 @@ struct Shell: View {
                         }
                         return .handled
                     }
-                    .padding(.horizontal, columns < 70 ? 1 : 2)
+                    .padding(.horizontal, Panes.margin(columns: columns))
                 }
             }
         }

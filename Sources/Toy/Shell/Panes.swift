@@ -15,6 +15,13 @@ struct Panes {
         overview = columns >= 180 ? 46 : min(48, columns - 6)
     }
 
+    /// Under 70 columns the transcript and what's around it go compact: the avatar column goes, presence and Find
+    /// say less, the top bar keeps only its numbers, and the margins narrow to one column.
+    static func isCompact(columns: Int) -> Bool { columns < 70 }
+
+    /// The transcript's margin at each side, and presence's and the composer's: two columns, or one where compact.
+    static func margin(columns: Int) -> Int { isCompact(columns: columns) ? 1 : 2 }
+
     /// Under 25 rows the top bar folds into the status bar, and the composer gives up its tray and grows to 3 lines.
     static func isShort(rows: Int) -> Bool { rows < 25 }
 

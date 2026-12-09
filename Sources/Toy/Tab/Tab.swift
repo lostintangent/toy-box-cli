@@ -26,7 +26,7 @@ struct Tab: View {
     /// none open.
     static func title(_ app: ToyApp) -> String {
         let waiting = TopBar.Totals(app.servers, open: app.openChannel).waiting
-        let name = app.openChannel.flatMap { app.servers.catalogs.listed($0) }?.name
+        let name = app.openListedChannel?.name
         let title = name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "toy"
         return waiting > 0 ? "? \(waiting) · \(title)" : title
     }

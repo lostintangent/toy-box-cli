@@ -60,7 +60,7 @@ struct Main {
 
     /// Says what's wrong with the arguments, then how to use `toy`, and exits.
     static func fail(_ message: String) -> Never {
-        FileHandle.standardError.write(Data("\(message)\n\n\(usage)\n".utf8))
+        printError("\(message)\n\n\(usage)")
         exit(2)
     }
 }

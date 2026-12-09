@@ -5,10 +5,20 @@ import ToyBoxKit
 enum Glyphs {
     /// A channel's attention, in its ink and bold.
     static func attention(_ attention: Channel.Attention, theme: Theme) -> Text {
+        let ink = switch attention {
+        case .waiting: theme.waiting
+        case .finished: theme.finished
+        case .unread: theme.unread
+        }
+        return Text(mark(attention)).bold().foregroundStyle(ink)
+    }
+
+    /// A channel's attention as a mark: `?` while it waits for you, `✓` when its tasks finished, `•` when unread.
+    static func mark(_ attention: Channel.Attention) -> String {
         switch attention {
-        case .waiting: Text("?").bold().foregroundStyle(theme.waiting)
-        case .finished: Text("✓").bold().foregroundStyle(theme.finished)
-        case .unread: Text("•").bold().foregroundStyle(theme.unread)
+        case .waiting: "?"
+        case .finished: "✓"
+        case .unread: "•"
         }
     }
 

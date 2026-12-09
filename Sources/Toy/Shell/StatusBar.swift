@@ -11,8 +11,8 @@ struct StatusBar: View {
 
     var body: some View {
         let summary = Summary(app.servers)
-        let totals = Panes.isShort(rows: size.rows) ? TopBar.Totals(app.servers, open: app.openChannel, isCompact: true) : nil
-        let totalsColumns = totals.map { $0.compactColumns > 0 ? $0.compactColumns + 2 : 0 } ?? 0
+        let totals = Panes.isShort(rows: size.rows) ? TopBar.Totals(app.servers, open: app.openChannel) : nil
+        let totalsColumns = totals.map { $0.columns(isCompact: true) > 0 ? $0.columns(isCompact: true) + 2 : 0 } ?? 0
         HStack(spacing: 0) {
             Text(" ")
             switch summary.connection {
@@ -25,7 +25,7 @@ struct StatusBar: View {
             keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words) - totalsColumns)
             Spacer(minLength: 0)
             if let totals, totalsColumns > 0 {
-                totals
+                totals.drawn(isCompact: true)
                 Text(" ")
             }
         }

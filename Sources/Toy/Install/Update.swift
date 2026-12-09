@@ -226,7 +226,7 @@ extension ToyApp {
             print(try await Update(session: .shared, feed: Update.feed, binary: binary, version: version).run().words)
             return 0
         } catch {
-            FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+            printError(error.localizedDescription)
             return 1
         }
     }
