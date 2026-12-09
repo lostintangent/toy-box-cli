@@ -1,4 +1,6 @@
 import Foundation
+import Starling
+import StarlingTesting
 import Testing
 import ToyBoxKit
 @testable import Toy
@@ -32,6 +34,15 @@ struct ChannelListTests {
         let filtered = ChannelList.sections(app.servers, open: nil, filter: "lis").first?.groups
         #expect(filtered?.map(\.kind) == [.archived])
         #expect(filtered?.first?.rows.map(\.channel.name) == ["Lisbon"])
+    }
+
+    /// Pinned keeps its heading even when every channel is pinned, so a pin that took is plain to see, and a server
+    /// with nothing pinned heads nothing.
+    @Test func pinnedIsHeadedWheneverAServerHasPinnedChannels() async throws {
+        let pinned = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", group: .pinned)]))
+        #expect(TestHost(size: Size(columns: 200, rows: 20)) { pinned.body }.screen.contains("Pinned"))
+        let recent = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans")]))
+        #expect(!TestHost(size: Size(columns: 200, rows: 20)) { recent.body }.screen.contains("Recent"))
     }
 
     @Test func aFoldedServerShowsOnlyThatAChannelOutsideArchivedWaits() async throws {

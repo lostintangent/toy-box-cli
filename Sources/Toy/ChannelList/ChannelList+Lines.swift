@@ -86,8 +86,9 @@ extension ChannelList {
                 lines += (0..<3).map { .placeholder(Placeholder(server: server.id, index: $0, theme: theme)) }
             }
             let groups = server.groups ?? []
-            // Pinned and Recent are headed only when a server has both.
-            let headsGroups = groups.count { $0.kind != .archived } > 1
+            // A server with pinned channels heads them, and Recent under them, even when every channel is pinned, as the
+            // web groups them. One with nothing pinned heads nothing.
+            let headsGroups = groups.contains { $0.kind == .pinned }
             for group in groups {
                 if group.kind == .archived {
                     lines.append(.archived(ArchivedHeading(server: server.id, count: group.count, isOpen: group.isOpen,
