@@ -16,7 +16,6 @@ extension Palette {
         private(set) var showsKeys = false
         /// The channels opened this run, newest first.
         @ObservationIgnored private(set) var recents: [ChannelTarget] = []
-        @ObservationIgnored private var focusBefore: ToyApp.Focused?
 
         var isOpen: Bool { query != nil }
 
@@ -31,28 +30,25 @@ extension Palette {
         func toggle(app: ToyApp) {
             if isOpen { return close(app: app) }
             showsKeys = false
-            app.overview.closeDrawer(app: app)
-            if app.focus.current != .palette { focusBefore = app.focus.current }
+            app.closeDrawer()
             query = ""
             selected = 0
-            app.focus.current = .palette
+            app.give(.palette)
         }
 
         /// Closes the palette or the keys panel, giving the keyboard back to what had it.
         func close(app: ToyApp) {
             query = nil
             showsKeys = false
-            if app.focus.current == .palette { app.focus.current = focusBefore ?? .transcript }
-            focusBefore = nil
+            app.giveBack(from: .palette)
         }
 
         /// `?`: the keys that matter where you are, over everything until a key closes them.
         func showKeys(app: ToyApp) {
             if isOpen { close(app: app) }
-            app.overview.closeDrawer(app: app)
-            if app.focus.current != .palette { focusBefore = app.focus.current }
+            app.closeDrawer()
             showsKeys = true
-            app.focus.current = .palette
+            app.give(.palette)
         }
 
         /// ↑↓ move the selection, Enter does what it's on and closes the palette, and Esc or ⌃K closes it.
@@ -146,7 +142,7 @@ extension Palette {
             action("›", "Next Channel", key: "⌥↓") { $0.channelList.openAdjacent(.next, app: $0) }
             action("‹", "Previous Channel", key: "⌥↑") { $0.channelList.openAdjacent(.previous, app: $0) }
             let list = app.channelList
-            let showsList = panes.isChannelListDocked ? !list.isHiddenWhenDocked : list.isOpenAsDrawer
+            let showsList = panes.isChannelListDocked ? !list.isHiddenWhenDocked : app.drawer == .channelList
             action("▸", showsList ? "Hide Channels" : "Show Channels", key: "⌃B") {
                 $0.channelList.toggle(isDocked: panes.isChannelListDocked, app: $0)
             }

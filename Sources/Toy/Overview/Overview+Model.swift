@@ -12,13 +12,9 @@ extension Overview {
         /// The row the cursor is on, which starts on the first row that does something.
         var cursor: Line.ID?
         var disclosure = ChannelTask.Disclosure()
-        /// Whether ⌃O hid the overview where it docks, and whether it's out where it's a drawer. Each holds for its
-        /// own widths.
+        /// Whether ⌃O hid the overview where it docks. Where it's a drawer, `ToyApp.drawer` says whether it's out.
         var isHiddenWhenDocked = false
-        var isOpenAsDrawer = false
         @ObservationIgnored let scroll = ScrollPosition()
-        /// What had the keyboard before the overview took it, which leaving gives it back to.
-        @ObservationIgnored private var focusBefore: ToyApp.Focused?
 
         /// Starts the overview over for a channel just opened.
         func visit(_ target: ChannelTarget) {
@@ -38,16 +34,10 @@ extension Overview {
                 leave(app: app)
                 return
             }
-            focusBefore = app.focus.current
             // The cursor starts on the lead.
             if cursor == nil { cursor = app.transcript?.store.roster.first.map { .agent($0.id) } }
-            if isDocked {
-                isHiddenWhenDocked = false
-            } else {
-                isOpenAsDrawer = true
-                app.channelList.isOpenAsDrawer = false
-            }
-            app.focus.current = .overview
+            if isDocked { isHiddenWhenDocked = false } else { app.drawer = .overview }
+            app.give(.overview)
         }
 
         /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
@@ -60,24 +50,9 @@ extension Overview {
         /// Gives the keyboard back to what had it before, closing the drawer. The channel list's drawer, which the
         /// overview's closed, comes back out if the list had the keyboard.
         func leave(app: ToyApp) {
-            isOpenAsDrawer = false
+            if app.drawer == .overview { app.drawer = nil }
             menu = nil
-            let previous = focusBefore ?? .transcript
-            focusBefore = nil
-            if previous == .channelList || previous == .channelListFilter { app.channelList.isOpenAsDrawer = true }
-            if previous == .transcript { app.transcript?.browse() }
-            app.focus.current = previous
-        }
-
-        /// Closes the drawer, handing the keyboard back without anything more, as Find and the channel list's drawer
-        /// do before they take it.
-        func closeDrawer(app: ToyApp) {
-            guard isOpenAsDrawer else { return }
-            isOpenAsDrawer = false
-            if app.focus.current == .overview {
-                app.focus.current = focusBefore ?? .transcript
-                focusBefore = nil
-            }
+            if app.giveBack(from: .overview) == .transcript { app.transcript?.browse() }
         }
 
         /// The row whose actions are open in a menu under it, and the one Enter does.
@@ -113,10 +88,7 @@ extension Overview {
 
         /// Puts the cursor on a row and does what Enter does there, as a click does.
         func click(_ row: Line.ID, app: ToyApp, copy: @escaping @MainActor (String) -> Void) {
-            if app.focus.current != .overview {
-                focusBefore = app.focus.current
-                app.focus.current = .overview
-            }
+            app.give(.overview)
             cursor = row
             menu = nil
             open(Overview.actions(for: row, app: app, copy: copy), of: row, app: app)
@@ -164,7 +136,7 @@ extension Overview {
         /// Opens an artifact in the transcript's place, closing the drawer that would cover it.
         func read(_ artifact: ChannelArtifact, app: ToyApp) {
             guard let store = app.transcript?.store else { return }
-            closeDrawer(app: app)
+            app.closeDrawer()
             app.reader.open(artifact, in: store, app: app)
         }
     }

@@ -103,8 +103,47 @@ public final class ToyApp: App {
         case composer
     }
 
-    /// What had the keyboard before Find took it, which Esc gives it back to.
-    @ObservationIgnored private var focusBeforeFind: Focused?
+    /// The panes that slide over the transcript where they don't dock.
+    enum Drawer {
+        case channelList, overview
+    }
+
+    /// The drawer that's out, which only matters at widths where its pane doesn't dock. One at a time.
+    var drawer: Drawer?
+
+    /// What had the keyboard before each surface took it: Find, the overview, the reader, the palette or a form,
+    /// which each give it back to when they let go.
+    @ObservationIgnored private var keyboardBefore: [Focused: Focused] = [:]
+
+    /// Gives `surface` the keyboard, keeping what had it to give it back to.
+    func give(_ surface: Focused) {
+        guard focus.current != surface else { return }
+        keyboardBefore[surface] = focus.current
+        focus.current = surface
+    }
+
+    /// Gives the keyboard back from `surface` to what had it before, or to `fallback`, if `surface` has it, and
+    /// returns where it went. Going back to the channel list brings its drawer back out where it doesn't dock.
+    @discardableResult
+    func giveBack(from surface: Focused, or fallback: Focused = .transcript) -> Focused? {
+        let before = keyboardBefore.removeValue(forKey: surface) ?? fallback
+        guard focus.current == surface else { return nil }
+        focus.current = before
+        if before == .channelList || before == .channelListFilter { drawer = .channelList }
+        return before
+    }
+
+    /// Slides the drawer that's out back in, giving back the keyboard it had, as Find, the reader and the palette
+    /// do before they take over.
+    func closeDrawer() {
+        switch drawer {
+        case .overview?: giveBack(from: .overview)
+        case .channelList? where [.channelList, .channelListFilter].contains(focus.current) && composer != nil:
+            focus.current = .composer
+        default: break
+        }
+        drawer = nil
+    }
 
     public var body: some View { Shell(app: self) }
 
@@ -118,9 +157,9 @@ public final class ToyApp: App {
         let store = catalog.channel(id: target.channelID)
         connections.hold(store)
         openChannel = target
-        if focus.current == .find {
+        if transcript?.find.isPresented == true {
             transcript?.stopFinding()
-            focus.current = focusBeforeFind ?? .channelList
+            giveBack(from: .find, or: .channelList)
         }
         reader.close(app: self)
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
@@ -133,30 +172,31 @@ public final class ToyApp: App {
     /// ⌃F: Find in the open channel, closing a drawer first so nothing covers it. It has the keyboard until Esc
     /// leaves you browsing on its current match, or gives the keyboard back without one.
     func startFinding() {
-        guard let transcript, focus.current != .find else { return }
+        guard let transcript, !transcript.find.isPresented else { return }
         reader.close(app: self)
-        overview.closeDrawer(app: self)
-        focusBeforeFind = focus.current
-        channelList.isOpenAsDrawer = false
+        closeDrawer()
         transcript.startFinding()
-        focus.current = .find
+        give(.find)
     }
 
     /// ⌃R: browses on the open request, closing Find, the reader or a drawer first so nothing covers it.
     func browseRequest() {
         guard let transcript, transcript.store.requestSequence != nil else { return }
-        if focus.current == .find { stopFinding() }
+        if transcript.find.isPresented { stopFinding() }
         reader.close(app: self)
-        overview.closeDrawer(app: self)
-        channelList.isOpenAsDrawer = false
+        closeDrawer()
         focus.current = .transcript
         transcript.browseRequest()
     }
 
     func stopFinding() {
-        let isBrowsing = transcript?.stopFinding() ?? false
-        focus.current = isBrowsing ? .transcript : focusBeforeFind ?? .transcript
-        focusBeforeFind = nil
+        // Esc leaves you browsing on Find's match, and otherwise gives the keyboard back.
+        if transcript?.stopFinding() == true {
+            keyboardBefore[.find] = nil
+            focus.current = .transcript
+        } else {
+            giveBack(from: .find)
+        }
     }
 
     /// Opens the channel that needs you most once the server `toy` connected through has its channels: the
@@ -168,7 +208,7 @@ public final class ToyApp: App {
         guard openChannel == nil else { return }
         let waiting = servers.catalogs.waitingRequests().first { $0.channel.group != .archived }?.target
         let first = ChannelList.sections(servers, open: nil).lazy.compactMap { $0.groups?.first?.rows.first?.target }.first
-        guard let target = waiting ?? first else { return channelList.isOpenAsDrawer = true }
+        guard let target = waiting ?? first else { return drawer = .channelList }
         open(target)
         if focus.current == .channelList { focus.current = .composer }
     }

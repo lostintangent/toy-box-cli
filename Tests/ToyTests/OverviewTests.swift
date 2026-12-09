@@ -35,14 +35,14 @@ struct OverviewTests {
         host.advance(by: .milliseconds(200))
         #expect(app.focus.current == .overview)
         #expect(app.overview.cursor == .agent("launch-site"))
-        #expect(!app.channelList.isOpenAsDrawer)
+        #expect(app.drawer != .channelList)
         #expect(host.screen.contains("Team members"))
         host.press(Key(.escape))
         host.advance(by: .milliseconds(200))
         #expect(!host.screen.contains("Team members"))
         // The list had the keyboard, so its drawer comes back out with it.
         #expect(app.focus.current == .channelList)
-        #expect(app.channelList.isOpenAsDrawer)
+        #expect(app.drawer == .channelList)
     }
 
     /// j and k pass over headings, blanks and tasks that do nothing, and Enter on a parent task folds its children
@@ -94,11 +94,11 @@ struct OverviewTests {
         let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
         host.press(Key("o", .control))
         host.press(Key("b", .control))
-        #expect(!app.overview.isOpenAsDrawer)
-        #expect(app.channelList.isOpenAsDrawer)
+        #expect(app.drawer != .overview)
+        #expect(app.drawer == .channelList)
         #expect(app.focus.current == .channelList)
         host.press(Key("f", .control))
-        #expect(!app.channelList.isOpenAsDrawer)
+        #expect(app.drawer != .channelList)
     }
 
     /// Where it docks, ⌃O gives it the keyboard, and again hides it until ⌃O brings it back.

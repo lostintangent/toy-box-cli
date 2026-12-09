@@ -16,7 +16,7 @@ struct TranscriptTests {
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
-        app.channelList.isOpenAsDrawer = false
+        app.drawer = nil
         let host = TestHost(size: size, playing: .dark) { app.body }
         let store = transcript.store
         for await failed in Observations({ store.historyError != nil }) where failed { break }

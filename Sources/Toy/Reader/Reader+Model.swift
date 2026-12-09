@@ -16,7 +16,6 @@ extension Reader {
         /// The open picture as cells, for the box and cell size it was made for.
         private var picture: (key: PictureKey, image: TerminalImage)?
         @ObservationIgnored private var making: PictureKey?
-        @ObservationIgnored private var focusBefore: ToyApp.Focused?
         /// Opens an address or a file in its own app, as a click on the reader's link does, which tests watch instead.
         @ObservationIgnored var opens: @MainActor (URL) -> Void = Model.open
 
@@ -37,8 +36,7 @@ extension Reader {
             session.configure(api: store.api, channelID: store.id, artifacts: store.artifacts)
             session.open(artifact)
             scroll.scrollTo(edge: .top)
-            if app.focus.current != .reader { focusBefore = app.focus.current }
-            app.focus.current = .reader
+            app.give(.reader)
         }
 
         /// Puts the transcript back as it was, and gives the keyboard back to what had it.
@@ -46,11 +44,7 @@ extension Reader {
             guard session.isPresented else { return }
             session.close()
             picture = nil
-            if app.focus.current == .reader {
-                app.focus.current = focusBefore ?? .transcript
-                if app.focus.current == .transcript { app.transcript?.browse() }
-            }
-            focusBefore = nil
+            if app.giveBack(from: .reader) == .transcript { app.transcript?.browse() }
         }
 
         /// Whether the open artifact is one `toy` doesn't draw, which opens in another app instead.

@@ -115,7 +115,7 @@ extension Overview {
     /// Starts the draft with the agent's mention and gives the composer the keyboard, closing the drawer over it.
     private static func reply(to agent: ChannelAgent) -> Action {
         Action(key: "r", title: "Reply to \(agent.name)", word: "reply") { app in
-            app.overview.closeDrawer(app: app)
+            app.closeDrawer()
             app.composer?.reply(to: agent)
             app.focus.current = .composer
         }

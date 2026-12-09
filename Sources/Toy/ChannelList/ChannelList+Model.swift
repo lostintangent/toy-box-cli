@@ -12,10 +12,8 @@ extension ChannelList {
         var cursor: Line.ID?
         /// The filter being typed, from `/` until Esc or opening a channel.
         var filter: String?
-        /// Whether ⌃B hid the list where it docks, and whether it's out where it's a drawer. Each holds for its
-        /// own widths. The drawer starts in, since `toy` lands on a channel, and comes out only when there's none.
+        /// Whether ⌃B hid the list where it docks. Where it's a drawer, `ToyApp.drawer` says whether it's out.
         var isHiddenWhenDocked = false
-        var isOpenAsDrawer = false
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
@@ -35,7 +33,7 @@ extension ChannelList {
             case Key(.escape) where filter != nil: endFilter(app: app)
             case Key(.escape) where app.composer != nil:
                 // Esc leaves the list for the composer, closing it where it's a drawer.
-                if isDrawer { isOpenAsDrawer = false }
+                if isDrawer { app.drawer = nil }
                 app.focus.current = .composer
             default: return .ignored
             }
@@ -52,13 +50,13 @@ extension ChannelList {
         /// Hiding the list gives the keyboard back to the composer.
         func toggle(isDocked: Bool, app: ToyApp) {
             let hasKeyboard = [.channelList, .channelListFilter].contains(app.focus.current)
-            let isShown = isDocked ? !isHiddenWhenDocked : isOpenAsDrawer
+            let isShown = isDocked ? !isHiddenWhenDocked : app.drawer == .channelList
             guard isShown, hasKeyboard || !isDocked else {
-                if isDocked { isHiddenWhenDocked = false } else { isOpenAsDrawer = true }
+                if isDocked { isHiddenWhenDocked = false } else { app.drawer = .channelList }
                 app.focus.current = filter == nil ? .channelList : .channelListFilter
                 return
             }
-            if isDocked { isHiddenWhenDocked = true } else { isOpenAsDrawer = false }
+            if isDocked { isHiddenWhenDocked = true } else { app.drawer = nil }
             if hasKeyboard, app.composer != nil { app.focus.current = .composer }
         }
 
@@ -109,7 +107,7 @@ extension ChannelList {
                 app.open(target)
                 if filter != nil { endFilter(app: app) }
                 // The channel you open is the one you write in, as in the Apple apps.
-                isOpenAsDrawer = false
+                if app.drawer == .channelList { app.drawer = nil }
                 app.focus.current = .composer
             case .server(let server)?: folded.formSymmetricDifference([server])
             case .archived(let server)?: openArchives.formSymmetricDifference([server])

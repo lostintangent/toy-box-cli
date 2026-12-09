@@ -23,7 +23,7 @@ struct ReaderTests {
         let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         try await read("copy", in: app, host: host)
         #expect(app.focus.current == .reader)
-        #expect(!app.overview.isOpenAsDrawer)
+        #expect(app.drawer != .overview)
         #expect(!host.screen.contains("Needs your reply"))
         host.press(Key(.escape))
         #expect(host.screen.contains("Needs your reply"))

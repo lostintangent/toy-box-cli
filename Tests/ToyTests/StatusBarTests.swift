@@ -20,7 +20,7 @@ struct StatusBarTests {
     @Test func escsWayBackHoldsItsPlaceAsTheBarNarrows() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
-        app.channelList.isOpenAsDrawer = true
+        app.drawer = .channelList
         app.focus.current = .channelList
         let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
         #expect(bar.hasSuffix("   ⎋ close"))

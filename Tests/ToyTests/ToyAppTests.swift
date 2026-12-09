@@ -41,13 +41,13 @@ final class ToyAppTests {
         await app.land()
         #expect(app.openChannel?.channelID == "launch-site")
         #expect(app.focus.current == .composer)
-        #expect(!app.channelList.isOpenAsDrawer)
+        #expect(app.drawer != .channelList)
 
         let empty = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "Empty")))
         await empty.land()
         #expect(empty.openChannel == nil)
         #expect(empty.focus.current == .channelList)
-        #expect(empty.channelList.isOpenAsDrawer)
+        #expect(empty.drawer == .channelList)
     }
 
     @Test func theSavedServerReopensWithoutACheckWhileItsAway() async throws {

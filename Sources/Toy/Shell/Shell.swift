@@ -30,11 +30,11 @@ struct Shell: View {
                     Overview(app: app, store: store, width: panes.overview)
                 }
             }
-            .drawer(isPresented: !panes.isChannelListDocked && list.isOpenAsDrawer, edge: .leading,
-                    width: panes.channelList, onDismiss: { list.isOpenAsDrawer = false }) {
+            .drawer(isPresented: !panes.isChannelListDocked && app.drawer == .channelList, edge: .leading,
+                    width: panes.channelList, onDismiss: { app.closeDrawer() }) {
                 ChannelList(app: app, width: panes.channelList, isDrawer: true)
             }
-            .drawer(isPresented: !panes.isOverviewDocked && overview.isOpenAsDrawer && store != nil, edge: .trailing,
+            .drawer(isPresented: !panes.isOverviewDocked && app.drawer == .overview && store != nil, edge: .trailing,
                     width: panes.overview, onDismiss: { overview.leave(app: app) }) {
                 if let store { Overview(app: app, store: store, width: panes.overview) }
             }
@@ -67,8 +67,8 @@ struct Shell: View {
         .onKeyPress { key in
             switch key {
             case Key("b", .control):
-                // Only one drawer is out at a time.
-                if !panes.isChannelListDocked && !list.isOpenAsDrawer { overview.closeDrawer(app: app) }
+                // Only one drawer is out at a time, so the overview's slides back first.
+                if !panes.isChannelListDocked && app.drawer == .overview { app.closeDrawer() }
                 list.toggle(isDocked: panes.isChannelListDocked, app: app)
             case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
             case Key("k", .control): app.palette.toggle(app: app)

@@ -18,7 +18,6 @@ extension Management {
         private(set) var modelsError: String?
         /// A choice field's choices open in a menu, narrowed by what's typed, and the one Enter takes.
         private(set) var menu: Menu?
-        @ObservationIgnored private var focusBefore: ToyApp.Focused?
         @ObservationIgnored private var loading: Task<Void, Never>?
 
         enum Field: Hashable {
@@ -44,11 +43,10 @@ extension Management {
         /// Opens a form or a question over the frame, with the keyboard, which closing gives back to what asked.
         func present(_ flow: ManagementFlow, app: ToyApp) {
             app.palette.close(app: app)
-            if app.focus.current != .management { focusBefore = app.focus.current }
             presenter.present(flow)
             field = .name
             menu = nil
-            app.focus.current = .management
+            app.give(.management)
             guard !flow.isDeletion else { return }
             if let store = store(app) { presenter.load(from: store) }
             loadModels(app: app)
@@ -68,8 +66,7 @@ extension Management {
             menu = nil
             models = nil
             modelsError = nil
-            if app.focus.current == .management { app.focus.current = focusBefore ?? .transcript }
-            focusBefore = nil
+            app.giveBack(from: .management)
         }
 
         /// The channel the flow manages, which is open, so its store is there. New Channel has none.
