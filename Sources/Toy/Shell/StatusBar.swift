@@ -52,6 +52,7 @@ struct StatusBar: View {
         case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "channels")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
+        case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
         case .overview?:
             [("↑↓", "move"), ("⏎", "open")] + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
         }

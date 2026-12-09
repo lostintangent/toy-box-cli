@@ -79,7 +79,7 @@ final class Pictures {
 
     /// The picture scaled to keep its shape inside `box`, never past its own size, centered on transparent pixels
     /// that fill whole cells, and written as a PNG.
-    private nonisolated static func image(_ source: CGImage?, box: Size, cell: Size) -> TerminalImage? {
+    nonisolated static func image(_ source: CGImage?, box: Size, cell: Size) -> TerminalImage? {
         guard let source else { return nil }
         let width = Double(source.width), height = Double(source.height)
         guard width > 0, height > 0 else { return nil }

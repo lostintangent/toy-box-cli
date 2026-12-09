@@ -65,7 +65,10 @@ struct Shell: View {
     private func transcript(columns: Int) -> some View {
         let accent = theme.accent(app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL)?.accentColor })
         return VStack(spacing: 0) {
-            if let transcript = app.transcript {
+            if let transcript = app.transcript, app.reader.session.isPresented {
+                // The reader takes the transcript's place until Esc puts it back as it was.
+                Reader(app: app, store: transcript.store, columns: columns)
+            } else if let transcript = app.transcript {
                 // A row under the top bar, so a message scrolled half out of view isn't clipped against it.
                 ChannelTranscript(model: transcript, accent: accent).padding(.top, 1)
                     .focused(app.focus, equals: .transcript)

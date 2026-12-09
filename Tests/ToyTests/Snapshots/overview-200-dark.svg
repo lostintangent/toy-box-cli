@@ -842,9 +842,11 @@
 <rect x="1386" y="468" width="9" height="18" fill="#31343c"/>
 <path d="M1390.5,468.0 L1390.5,477.0 M1390.5,477.0 L1390.5,486.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="468" width="54" height="18" fill="#31343c"/>
-<rect x="1449" y="468" width="225" height="18" fill="#31343c"/>
-<text x="1449 1458 1467 1476 1485 1503 1512 1521 1539 1548 1557 1566 1584 1593 1602 1611 1620 1629 1638 1647 1656 1665" y="482" fill="#b1b2b5">Drawstheherodirections</text>
-<rect x="1674" y="468" width="126" height="18" fill="#31343c"/>
+<rect x="1449" y="468" width="9" height="18" fill="#31343c"/>
+<text x="1449" y="482" fill="#fa9696" font-weight="bold">!</text>
+<rect x="1458" y="468" width="315" height="18" fill="#31343c"/>
+<text x="1467 1476 1485 1503 1512 1521 1539 1548 1557 1566 1575 1593 1602 1611 1620 1629 1638 1647 1656 1665 1683 1692 1701 1710 1728 1737 1746 1755 1764" y="482" fill="#fa9696">Hittheimageservice'sratelimit</text>
+<rect x="1773" y="468" width="27" height="18" fill="#31343c"/>
 <rect x="0" y="486" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="486" width="9" height="18" fill="#31343c"/>
 <path d="M283.5,486.0 L283.5,495.0 M283.5,495.0 L283.5,504.0 " stroke="#53565d" stroke-width="1" fill="none"/>

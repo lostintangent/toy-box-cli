@@ -290,9 +290,11 @@
 <rect x="90" y="468" width="9" height="18" fill="#f7f7f7"/>
 <path d="M94.5,468.0 L94.5,477.0 M94.5,477.0 L94.5,486.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="99" y="468" width="54" height="18" fill="#f7f7f7"/>
-<rect x="153" y="468" width="225" height="18" fill="#f7f7f7"/>
-<text x="153 162 171 180 189 207 216 225 243 252 261 270 288 297 306 315 324 333 342 351 360 369" y="482" fill="#6a6a6a">Drawstheherodirections</text>
-<rect x="378" y="468" width="144" height="18" fill="#f7f7f7"/>
+<rect x="153" y="468" width="9" height="18" fill="#f7f7f7"/>
+<text x="153" y="482" fill="#cd2323" font-weight="bold">!</text>
+<rect x="162" y="468" width="315" height="18" fill="#f7f7f7"/>
+<text x="171 180 189 207 216 225 243 252 261 270 279 297 306 315 324 333 342 351 360 369 387 396 405 414 432 441 450 459 468" y="482" fill="#cd2323">Hittheimageservice'sratelimit</text>
+<rect x="477" y="468" width="45" height="18" fill="#f7f7f7"/>
 <rect x="9" y="486" width="9" height="18" fill="#fafafa"/>
 <rect x="18" y="486" width="45" height="18" fill="#fafafa"/>
 <text x="18 27 36 45 54" y="500" fill="#8c8c8c" font-weight="bold">await</text>

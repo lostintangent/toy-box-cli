@@ -76,7 +76,7 @@ extension Overview {
             switch key {
             case Key(.down), Key("j"): move(by: 1, in: lines)
             case Key(.up), Key("k"): move(by: -1, in: lines)
-            case Key(.enter): activate(lines.first { $0.id == cursor } ?? lines.first(where: \.holdsCursor))
+            case Key(.enter): activate(lines.first { $0.id == cursor } ?? lines.first(where: \.holdsCursor), app: app)
             case Key(.escape): leave(app: app)
             default: return .ignored
             }
@@ -90,7 +90,7 @@ extension Overview {
                 app.focus.current = .overview
             }
             cursor = line.id
-            activate(line)
+            activate(line, app: app)
         }
 
         private func move(by step: Int, in lines: [Line]) {
@@ -102,14 +102,27 @@ extension Overview {
             scroll.scrollTo(id: next)
         }
 
-        /// A parent task folds its children away or brings them back.
-        private func activate(_ line: Line?) {
+        /// A parent task folds its children away or brings them back, and an artifact, or a task's, opens in the
+        /// reader.
+        private func activate(_ line: Line?, app: ToyApp) {
             switch line {
             case .task(let row)? where row.isParent:
                 cursor = row.id
                 disclosure.set(!row.isExpanded, row.task, key: row.key)
+            case .task(let row)?:
+                guard let id = row.task.artifactId,
+                      let artifact = app.transcript?.store.artifacts.first(where: { $0.id == id }) else { return }
+                read(artifact, app: app)
+            case .artifact(let row)?: read(row.artifact, app: app)
             default: break
             }
+        }
+
+        /// Opens an artifact in the transcript's place, closing the drawer that would cover it.
+        private func read(_ artifact: ChannelArtifact, app: ToyApp) {
+            guard let store = app.transcript?.store else { return }
+            closeDrawer(app: app)
+            app.reader.open(artifact, in: store, app: app)
         }
     }
 }

@@ -24,6 +24,7 @@ public final class ToyApp: App {
     let focus = Focus<Focused>(.channelList)
     let channelList = ChannelList.Model()
     let overview = Overview.Model()
+    let reader: Reader.Model
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date
@@ -47,6 +48,7 @@ public final class ToyApp: App {
         let connections = ChannelConnections()
         self.outbox = outbox
         self.connections = connections
+        reader = Reader.Model(urlSession: session)
         self.now = now
         self.calendar = calendar
         servers = ChannelServers(checks ? nil : saves ? saved : address ?? saved, savingTo: saves ? defaults : nil,
@@ -64,6 +66,7 @@ public final class ToyApp: App {
         /// Find's field, where the presence row was.
         case find
         case overview
+        case reader
     }
 
     /// What had the keyboard before Find took it, which Esc gives it back to.
@@ -85,6 +88,7 @@ public final class ToyApp: App {
             transcript?.stopFinding()
             focus.current = focusBeforeFind ?? .channelList
         }
+        reader.close(app: self)
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         channelList.show(target)
         overview.visit(target)
@@ -94,6 +98,7 @@ public final class ToyApp: App {
     /// leaves you browsing on its current match, or gives the keyboard back without one.
     func startFinding() {
         guard let transcript, focus.current != .find else { return }
+        reader.close(app: self)
         overview.closeDrawer(app: self)
         focusBeforeFind = focus.current
         channelList.isOpenAsDrawer = false

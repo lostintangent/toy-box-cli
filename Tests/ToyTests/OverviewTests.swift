@@ -6,6 +6,55 @@ import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
+/// Launch site's artifacts' files, answered in-process ahead of `FakeServer`, which answers everything else.
+nonisolated final class ArtifactFiles: URLProtocol {
+    static let files = [
+        "/artifacts/copy.md": """
+            # Launch copy
+
+            **toy** is Toy Box in your terminal. It's the channels you already use, drawn in your terminal's own colors.
+
+            ## Headline
+
+            Your team, one keystroke away.
+
+            ## Why it's different
+
+            - It opens on what needs you, across every server.
+            - It answers a request in one key.
+            - It's fast enough that you'll forget it's there.
+
+            > Short, friendly and fast on a phone.
+
+            | Width | What docks |
+            | --- | --- |
+            | 200 | The channel list and the overview |
+            | 140 | The channel list |
+            | 96 | Nothing |
+            """,
+        "/artifacts/hero.svg": #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>"#,
+    ]
+
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ArtifactFiles.self, FakeServer.self]
+        return URLSession(configuration: configuration)
+    }()
+
+    override class func canInit(with request: URLRequest) -> Bool { files[request.url?.path ?? ""] != nil }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let body = Data(Self.files[request.url!.path]!.utf8)
+        client!.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                                              headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client!.urlProtocol(self, didLoad: body)
+        client!.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
 /// The overview of Launch site as design.md draws it, docked at 200 columns and as a drawer below that, in dark and
 /// light, with its team, tasks, artifacts and routine, and how ⌃O, the keys and the drawers move between it and the
 /// rest of `toy`.
@@ -91,14 +140,18 @@ struct OverviewTests {
 
 extension OverviewTests {
     /// mac-studio with Launch site open and its overview filled in: Lead waiting on your pick, Ada and Iris working,
-    /// Kit and Pixel idle with their roles, five tasks with a parent, two artifacts and a routine.
+    /// Kit idle with his role, Pixel stopped by an error, five tasks with a parent, two artifacts and a routine. The
+    /// artifacts' files answer through `ArtifactFiles`.
     static func app() async throws -> ToyApp {
         var catalog = Studio.studio
         catalog.working = ["ada", "iris"]
         catalog.channels[0].purpose = launchSite.channel.purpose
         catalog.channels[0].directory = launchSite.channel.directory
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: catalog, channels: [launchSite])
-        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let app = try ToyApp(address: studio, defaults: UserDefaults(suiteName: "/dev/null")!, saves: false,
+                             outbox: ChannelOutbox(folder: folder), session: ArtifactFiles.session, now: { Studio.now },
+                             calendar: Studio.calendar)
         let servers = app.servers
         for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
@@ -116,23 +169,26 @@ extension OverviewTests {
         state.channel.directory = "/Users/ada/Developer/launch"
         state.channel.preview = ChannelPreview(kind: "url", url: "http://localhost:5173")
         state.lead.status = ChannelAgent.Status(state: "waiting", text: "your pick", wakeAt: at(minutes: 8))
-        func member(_ id: String, role: String, color: String, working: String? = nil) -> ChannelAgent {
+        func member(_ id: String, role: String, color: String, status: ChannelAgent.Status? = nil) -> ChannelAgent {
             var agent = state.members.first { $0.id == id }!
             agent.role = role
             agent.avatar = AgentAvatar(mark: "M4 4h16", color: color, ink: "#ffffff")
-            agent.status = working.map { ChannelAgent.Status(state: "working", text: $0) }
+            agent.status = status
             return agent
         }
         state.members = [
-            member("ada", role: "Builds the page", color: "#ea580c", working: "Wiring the waitlist form"),
-            member("iris", role: "Tests on phones", color: "#0d9488", working: "Testing signup on an iPhone"),
+            member("ada", role: "Builds the page", color: "#ea580c",
+                   status: ChannelAgent.Status(state: "working", text: "Wiring the waitlist form")),
+            member("iris", role: "Tests on phones", color: "#0d9488",
+                   status: ChannelAgent.Status(state: "working", text: "Testing signup on an iPhone")),
             member("kit", role: "Writes the launch copy", color: "#db2777"),
-            member("pixel", role: "Draws the hero directions", color: "#2563eb"),
+            member("pixel", role: "Draws the hero directions", color: "#2563eb",
+                   status: ChannelAgent.Status(state: "error", text: "Hit the image service's rate limit")),
         ]
         let copy = ChannelArtifact(id: "copy", file: WorkspaceFile(kind: "machine", path: "/Users/ada/Developer/launch/copy.md"),
-                                   title: "Launch copy", sharedAt: at(minutes: -8))
+                                   title: "Launch copy", sharedAt: at(minutes: -8), url: "/artifacts/copy.md")
         let hero = ChannelArtifact(id: "hero", file: WorkspaceFile(kind: "machine", path: "/Users/ada/Developer/launch/hero.svg"),
-                                   title: "Hero directions", sharedAt: at(minutes: -5))
+                                   title: "Hero directions", sharedAt: at(minutes: -5), url: "/artifacts/hero.svg")
         state.artifacts = [copy, hero]
         func shared(_ artifact: ChannelArtifact, by agent: String, _ sequence: Int) -> ChannelMessage {
             ChannelMessage(id: "message-\(sequence)", sequence: sequence, timestamp: artifact.sharedAt!, sender: .system,
