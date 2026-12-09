@@ -52,6 +52,32 @@ final class Toy {
 }
 
 extension Toy {
+    /// The transcript's rows: right of the channel list, down to the row above presence, which moves.
+    static func transcript(of screen: TestTerminal) -> [String] {
+        let rows = (0..<screen.size.rows).map(screen.text(ofRow:))
+        let composer = rows.firstIndex { $0.contains("╭") } ?? rows.count
+        return rows.prefix(max(0, composer - 1)).map { row in
+            row.firstIndex(of: "│").map { String(row[row.index(after: $0)...]) } ?? row
+        }
+    }
+
+    /// The transcript once it has held still for half a second, as when its pictures have drawn.
+    func settledTranscript() async throws -> [String] {
+        final class Last: @unchecked Sendable {
+            var rows: [String] = []
+            var since = ContinuousClock.now
+        }
+        let last = Last()
+        try await terminal.wait(for: "the transcript holding still") { screen in
+            let rows = Toy.transcript(of: screen)
+            if rows != last.rows { (last.rows, last.since) = (rows, .now) }
+            return last.since.duration(to: .now) >= .milliseconds(500)
+        }
+        return last.rows
+    }
+}
+
+extension Toy {
     /// Performs one of the palette's actions as a person does: ⌃K, its name, and Enter once the palette has chosen it.
     func perform(_ action: String) async throws {
         try await terminal.press(Key("k", .control))
