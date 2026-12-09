@@ -142,6 +142,17 @@ public final class ToyApp: App {
         focus.current = .find
     }
 
+    /// ⌃R: browses on the open request, closing Find, the reader or a drawer first so nothing covers it.
+    func browseRequest() {
+        guard let transcript, transcript.store.requestSequence != nil else { return }
+        if focus.current == .find { stopFinding() }
+        reader.close(app: self)
+        overview.closeDrawer(app: self)
+        channelList.isOpenAsDrawer = false
+        focus.current = .transcript
+        transcript.browseRequest()
+    }
+
     func stopFinding() {
         let isBrowsing = transcript?.stopFinding() ?? false
         focus.current = isBrowsing ? .transcript : focusBeforeFind ?? .transcript

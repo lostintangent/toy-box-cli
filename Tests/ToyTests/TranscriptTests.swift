@@ -103,6 +103,26 @@ struct TranscriptTests {
         #expect(transcript.selected == nil)
     }
 
+    /// ⌃R from the composer browses on the open request, bringing it back into view from wherever you'd scrolled.
+    @Test func controlRBrowsesOnTheRequest() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(Key(.escape))
+        host.press(Key(.pageUp))
+        host.press(Key(.pageUp))
+        #expect(!host.screen.contains("Needs your reply"))
+        host.press(Key("r", .control))
+        #expect(app.focus.current == .transcript)
+        for await selected in Observations({ _ = transcript.version; return transcript.selected }) where selected != nil {
+            #expect(selected == "message-9")
+            break
+        }
+        #expect(host.screen.contains("Needs your reply"))
+    }
+
     /// ⌃F turns the presence row into Find's field, with no message selected. Typing finds the channel's matches and
     /// goes to the first, ↑ and ↓ move between them, and Esc leaves you browsing on the current one.
     @Test(arguments: [Size(columns: 140, rows: 40), Size(columns: 58, rows: 40)])

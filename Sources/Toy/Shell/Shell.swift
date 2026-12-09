@@ -79,6 +79,7 @@ struct Shell: View {
             case Key("j", .control): app.transcript?.scrollToEnd()
             case Key(.function(2)): app.transcript?.switchFilter()
             case Key("f", .control): app.startFinding()
+            case Key("r", .control): app.browseRequest()
             case Key(.up, .alt): app.channelList.openAdjacent(.previous, app: app)
             case Key(.down, .alt): app.channelList.openAdjacent(.next, app: app)
             case Key("n", .alt): app.channelList.openNextNeedingYou(app: app)

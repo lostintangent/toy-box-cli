@@ -71,6 +71,8 @@ extension ChannelTranscript {
         @ObservationIgnored private let revealer = TranscriptReveal()
         /// Following the field, older history and each match to reveal, while Find is open.
         @ObservationIgnored private var finding: [Task<Void, Never>] = []
+        /// Paging back to the open request, until it's in view.
+        @ObservationIgnored private var revealingRequest: Task<Void, Never>?
 
         init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar) {
             self.store = store
@@ -212,7 +214,26 @@ extension ChannelTranscript {
             select(rows.last { Self.isMessage($0) }?.id)
         }
 
+        /// Browses on the open request, as ⌃R and Jump to Input Needed do: paging back to it if it's older than what's
+        /// loaded, switching to All if Yours leaves it out, and putting its top a row below the transcript's.
+        func browseRequest() {
+            guard let sequence = store.requestSequence else { return }
+            revealingRequest?.cancel()
+            let token = interaction.reveal(sequence: sequence)
+            let (revealer, store, interaction) = (revealer, store, interaction)
+            revealingRequest = Task { [weak self] in
+                _ = await revealer.run(sequence, token: token, store: store, interaction: interaction,
+                                       isCurrent: { !Task.isCancelled },
+                                       shows: { self?.rowID(of: $0) != nil },
+                                       place: { message in
+                                           self?.show(message)
+                                           self?.select(self?.rowID(of: message))
+                                       })
+            }
+        }
+
         func stopBrowsing() {
+            revealingRequest?.cancel()
             selected = nil
             showsActions = false
             changed()
