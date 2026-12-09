@@ -398,7 +398,7 @@ With nothing typed, the palette lists recent channels first, the ones that need 
 | --- | --- |
 | Text | One line, with the Mac's prompt in the secondary ink while it's empty, as "Required" for a name |
 | Long text | Purpose and Role: 3 lines, growing to 6 and then scrolling, with the Mac's prompt wrapping as text does. ⇧⏎ adds a line. |
-| Choice | Server, Lead model, Model, Reasoning and Context, with `▾` at the well's end. ← and → step through the choices, and Space opens them in a menu that typing narrows. The menu is a raised panel right under the well, its left edge on the well's and at least as wide, and it opens above the well when there's no room below. |
+| Choice | Server, Lead model, Model, Reasoning and Context, with `▾` at the well's end. ← and → step through the choices, and Space opens them in a menu that typing narrows. The menu is a raised panel right under the well, its left edge on the well's and at least as wide, and it opens above the well when there's no room below. Its first row is `›` in the accent and what you've typed, over a rule, as the palette's field is, and the matched letters in the choices draw bold. |
 | Read-only | Working directory, in ink two columns after its label, outside the labels' column |
 
 The field you're on has its label in ink, the accent bar at the panel's edge, and the cursor. ⇥ and ⇧⇥ move between fields. Under a field, ToyBoxKit's violation reads in red after `!`, as in "Another agent is already mentioned as @iris." Otherwise its help reads in the secondary ink, as in "Mentioned as @ada. Names are unique in this channel." and "Model changes apply the next time Ada works. Its history is kept."
