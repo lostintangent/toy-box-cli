@@ -57,13 +57,19 @@ import Testing
         #expect(again.output == "toy 0.2.0 is up to date.\n")
     }
 
-    @Test func updatesARunningPrereleaseToTheNewestPrerelease() async throws {
+    /// As an alpha's toy update meets the release it led to, and then that release's toy meets the next alpha.
+    @Test func updatesARunningPrereleaseToTheNewestPrereleaseThenToItsRelease() async throws {
         let home = try Home()
-        let releases = [Release("v0.1.0"), Release("v0.2.0-beta.2", prerelease: true),
+        var releases = [Release("v0.1.0"), Release("v0.2.0-beta.2", prerelease: true),
                         Release("v0.2.0-beta.10", prerelease: true)]
         #expect(try await home.install(from: releases, pinning: "v0.2.0-beta.2").status == 0)
         #expect(try await home.install(from: releases, updating: "0.2.0-beta.2").status == 0)
         #expect(try await home.installed() == "toy 0.2.0-beta.10")
+        releases.append(Release("v0.2.0"))
+        #expect(try await home.install(from: releases, updating: "0.2.0-beta.10").status == 0)
+        #expect(try await home.installed() == "toy 0.2.0")
+        releases.append(Release("v0.3.0-alpha.1", prerelease: true))
+        #expect(try await home.install(from: releases, updating: "0.2.0").output == "toy 0.2.0 is up to date.\n")
     }
 
     /// The built toy updates itself with the copy of this script it holds.
