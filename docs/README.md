@@ -213,7 +213,7 @@ Benchmarks/
   - A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred.
   - A server event draws within 16 ms of its last byte.
   - Building and diffing a full 200 by 60 frame takes under 4 ms, and scrolling a channel of 5,000 messages holds 60 frames a second without dropping one.
-  - With nothing moving, `toy` uses no CPU. A shimmer costs under 1% of a core and under 2 KB a frame.
+  - With nothing moving, `toy` draws no frames and does no work beyond reading the server's keepalives. A shimmer costs under 1% of a core and under 2 KB a frame.
   - Three servers with 200 channels and a 5,000-message channel open take under 60 MB.
   - The binary is under 15 MB.
 - **It's polished.** Every surface is signed off against [the design](design.md) at 200, 140, 96 and 58 columns, in dark and light, with reduced motion, from snapshots of its cells and recordings of it running. A frame that tears, flickers, jumps or lags a key is a bug.
