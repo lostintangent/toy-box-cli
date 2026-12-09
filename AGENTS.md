@@ -38,6 +38,7 @@ Edit only what you own, and ask its owner in the channel for anything else. Neve
 ## Shipping a change
 
 - Work on `main` in small commits, each as soon as it builds and passes, at least every 45 minutes of work. Stage only the paths you own, because teammates share this working tree, and build in your own scratch path (`--scratch-path /tmp/toy-<you>`) so builds never collide.
+- Commit only what's ready to land, and push it at once with `git commit -- <paths>` then `git push`. Never leave a commit unpushed in the shared tree, since the next teammate's push carries it. To hold a change for review, keep it in a worktree of your own (`git worktree add /tmp/toy-<you>-<topic>`).
 - Before committing, run the build, the tests and the checks below for what you changed.
 - A new visible surface starts as a picture: the Designer's mockup, or a snapshot, posted before it's built. Nothing visible goes 30 minutes unseen.
 - Dogfood a change to what `toy` draws, how it lays out, moves or takes input before you ask for review. Run it in Ghostty and Terminal.app at 200, 140, 96 and 58 columns, in dark and light, with `--reduce-motion`, and attach snapshots or a short recording saying what you tried and what you couldn't check.
