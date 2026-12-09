@@ -42,11 +42,19 @@ struct Composer: View {
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .onPaste { model.paste($0) }
                 .focused(focus, equals: .composer)
-                .frame(height: lines)
+                // From one line to six, or to three under 25 rows, then scrolling.
+                .lineLimit(1...(Panes.isShort(rows: size.rows) ? 3 : 6))
             }
                 .padding(.horizontal, 2)
-                .overlay(alignment: .leading) { SideRule().foregroundStyle(border) }
-                .overlay(alignment: .trailing) { SideRule().foregroundStyle(border) }
+                .background {
+                    Canvas { region in
+                        let style = region.style.foreground(border)
+                        for row in 0..<region.size.rows {
+                            region.draw("│", at: Point(column: 0, row: row), style: style)
+                            region.draw("│", at: Point(column: region.size.columns - 1, row: row), style: style)
+                        }
+                    }
+                }
             bottomEdge(border: border)
         }
         .popover(isPresented: mention != nil, arrowEdge: .top) {
@@ -116,16 +124,6 @@ struct Composer: View {
         return rows
     }
 
-    /// The draft's lines at the field's width, or the placeholder's while it's empty, from 1 to 6, or to 3 under 25
-    /// rows. A longer draft scrolls inside the field.
-    private var lines: Int {
-        let width = max(1, columns - 4)
-        let text = model.draft.text.isEmpty ? placeholder : model.draft.text
-        let wrapped = text.split(separator: "\n", omittingEmptySubsequences: false)
-            .reduce(0) { $0 + max(1, (ColumnWidth.of($1) + width - 1) / width) }
-        return min(Panes.isShort(rows: size.rows) ? 3 : 6, max(1, wrapped))
-    }
-
     /// The web's words for what to write, naming the lead while a request waits on you.
     private var placeholder: String {
         if model.request != nil, let lead = model.store.roster.first { return "Reply to \(lead.name), or @mention an agent" }
@@ -188,18 +186,8 @@ struct Composer: View {
     }
 }
 
-/// The field's border at one side, a column of `│` as tall as the field.
-private struct SideRule: View {
-    var body: some View {
-        Canvas { region in
-            for row in 0..<region.size.rows { _ = region.draw("│", at: Point(column: 0, row: row)) }
-        }
-        .frame(width: 1)
-    }
-}
-
-/// The agents a mention could be, above the composer: a raised panel in a rounded border, each with their tile, name
-/// in bold and role in the secondary ink. The first is selected, and Tab or Enter completes the one you're on.
+/// The agents a mention could be, above the composer: a panel, each with their tile, name in bold and role in the
+/// secondary ink. The first is selected, and Tab or Enter completes the one you're on.
 private struct MentionMenu: View {
     let choices: [AgentMentions.Choice]
     let selected: Int
@@ -215,26 +203,19 @@ private struct MentionMenu: View {
         let details = shown.map { ColumnWidth.of($0.detail) }.max() ?? 0
         // The bar's column and a space, the tile and a space, the name, two spaces, the detail and two spaces.
         let inner = min(2 + 4 + names + 2 + details + 2, 72, columns - 2)
-        VStack(alignment: .leading, spacing: 0) {
-            Text("╭\(String(repeating: "─", count: inner))╮").foregroundStyle(theme.rule)
+        Panel(width: inner + 2) {
             ForEach(shown.indices, id: \.self) { index in
                 let choice = shown[index]
                 HStack(spacing: 0) {
-                    Text("│").foregroundStyle(theme.rule)
-                    HStack(spacing: 0) {
-                        Text(index == selected ? "\(Text(Glyphs.cursor).foregroundStyle(theme.accent)) " : "  ")
-                        tile(choice)
-                        Text(" \(Text(choice.name).bold())  \(Text(choice.detail).foregroundStyle(theme.secondary))")
-                            .lineLimit(1).truncationMode(.tail)
-                    }
-                    .frame(width: inner, alignment: .leading)
-                    .background(index == selected ? theme.selection : theme.raise)
-                    Text("│").foregroundStyle(theme.rule)
+                    Text(index == selected ? "\(Text(Glyphs.cursor).foregroundStyle(theme.accent)) " : "  ")
+                    tile(choice)
+                    Text(" \(Text(choice.name).bold())  \(Text(choice.detail).foregroundStyle(theme.secondary))")
+                        .lineLimit(1).truncationMode(.tail)
                 }
+                .frame(width: inner, alignment: .leading)
+                .background(index == selected ? theme.selection : theme.raise)
             }
-            Text("╰\(String(repeating: "─", count: inner))╯").foregroundStyle(theme.rule)
         }
-        .background(theme.raise)
     }
 
     private func tile(_ choice: AgentMentions.Choice) -> Tile {

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import Starling
@@ -167,10 +168,15 @@ extension Composer {
             return paths
         }
 
-        /// ⌃V attaches the picture on this Mac's clipboard, when `toy` runs on the Mac you're at rather than over SSH.
+        /// ⌃V attaches the picture on this Mac's pasteboard, as PNG, when `toy` runs on the Mac you're at rather than
+        /// over SSH.
         private func pasteImage() -> Bool {
-            guard ProcessInfo.processInfo.environment["SSH_CONNECTION"] == nil,
-                  let png = Clipboard.image() else { return false }
+            let environment = ProcessInfo.processInfo.environment
+            guard environment["SSH_CONNECTION"] == nil, environment["SSH_TTY"] == nil else { return false }
+            let pasteboard = NSPasteboard.general
+            let png = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff)
+                .flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
+            guard let png else { return false }
             draft.append(ComposerAttachment(name: "Pasted Image.png", mimeType: "image/png", data: png))
             return true
         }
