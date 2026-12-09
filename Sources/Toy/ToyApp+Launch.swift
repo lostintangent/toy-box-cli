@@ -11,27 +11,37 @@ extension ToyApp {
     /// `toy` saves its server to its own defaults and sends from its own folder, unless `TOY_DATA` names a folder
     /// to keep them in instead, as the benchmarks and workflow tests do so they never touch yours.
     public static func run(address: String?, reduceMotion: Bool, noColor: Bool) async -> Int32 {
+        var environment = Terminal.environment
+        if noColor { environment["NO_COLOR"] = "1" }
         let data = ProcessInfo.processInfo.environment["TOY_DATA"].map { URL(filePath: $0, directoryHint: .isDirectory) }
         let defaults = data.flatMap { UserDefaults(suiteName: $0.appending(path: "defaults").path) } ?? .standard
+        // The saved server needs no check before toy takes the terminal, so the terminal opens off the main actor
+        // while the app is made, and its probe's round trip to the terminal happens behind that work.
+        let opening = address == nil && ChannelServers.saved(in: defaults) != nil
+            ? Task.detached { [environment] in try await Terminal.open(environment: environment) } : nil
         let outbox = data.map { ChannelOutbox(folder: $0.appending(path: "Sending")) } ?? ChannelOutbox()
         let app: ToyApp
         do {
             app = try ToyApp(address: address, defaults: defaults, saves: true, outbox: outbox)
             try await app.connect()
         } catch {
+            try? await opening?.value.close()
             printError(error.localizedDescription)
             return 1
         }
         guard !app.servers.catalogs.isEmpty else {
+            try? await opening?.value.close()
             printError(noServer)
             return 1
         }
         let landing = Task { await app.land() }
         defer { landing.cancel() }
         do {
-            var environment = Terminal.environment
-            if noColor { environment["NO_COLOR"] = "1" }
-            try await app.run(environment: environment, reduceMotion: reduceMotion)
+            if let opening {
+                await app.run(on: try await opening.value, reduceMotion: reduceMotion)
+            } else {
+                try await app.run(environment: environment, reduceMotion: reduceMotion)
+            }
         } catch {
             printError(error.localizedDescription)
             return 1
