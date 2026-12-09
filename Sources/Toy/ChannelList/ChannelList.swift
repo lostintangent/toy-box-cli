@@ -23,11 +23,14 @@ struct ChannelList: View {
         let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
         let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
-        let cursor = hasFocus ? Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil) : nil
+        let cursor = Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil)
         let lines = { (showsPlaceholders: Bool) in
-            List(Self.lines(of: sections, open: app.openChannel, cursor: cursor, showsPlaceholders: showsPlaceholders,
-                            theme: theme, now: app.now(), calendar: app.calendar)) { $0 }
-                .scrollPosition(model.scroll)
+            List(Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? cursor : nil,
+                            showsPlaceholders: showsPlaceholders, theme: theme, now: app.now(), calendar: app.calendar),
+                 selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
+                if line.isStop { line.onTapGesture { model.click(line.id, app: app) } } else { line.selectionDisabled() }
+            }
+            .scrollPosition(model.scroll)
         }
         let isLoading = capabilities.colorDepth > .ansi && sections.contains(where: \.isLoading)
         HStack(alignment: .top, spacing: 0) {
@@ -38,7 +41,6 @@ struct ChannelList: View {
                     if model.filter != nil {
                         TextEditor(text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
                                    prompt: Text("Filter channels").foregroundStyle(theme.secondary))
-                            .focused(app.focus, equals: .channelListFilter)
                     } else {
                         Text("Channels").bold()
                         Spacer(minLength: 1)
@@ -74,7 +76,8 @@ struct ChannelList: View {
         }
         .frame(width: width)
         .background(theme.panel)
-        .focused(app.focus, equals: .channelList)
+        // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.
+        .focused(app.focus, equals: model.filter == nil ? .channelList : .channelListFilter)
         .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }
     }
 

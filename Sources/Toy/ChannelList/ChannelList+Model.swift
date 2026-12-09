@@ -18,14 +18,12 @@ extension ChannelList {
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
 
-        /// ↑↓ or j and k move the cursor without opening anything. Enter opens the channel it's on, or folds
-        /// a server's section, or opens or closes its Archived. `/` starts a filter, and Esc clears it.
+        /// Enter opens the channel the cursor's on, or folds a server's section, or opens or closes its Archived.
+        /// `/` starts a filter, and Esc clears it. The list moves the cursor, without opening anything.
         func press(_ key: Key, sections: [Server], isDrawer: Bool, app: ToyApp) -> KeyPress.Result {
             // While filtering, the cursor stands where the list shows it.
             cursor = ChannelList.cursor(cursor, in: sections, isFiltering: filter != nil)
             switch key {
-            case Key(.down), Key("j"): move(by: 1, through: ChannelList.stops(of: sections))
-            case Key(.up), Key("k"): move(by: -1, through: ChannelList.stops(of: sections))
             case Key(.enter): activate(app: app)
             case Key("/") where filter == nil:
                 filter = ""
@@ -60,10 +58,15 @@ extension ChannelList {
             if hasKeyboard, app.composer != nil { app.focus.current = .composer }
         }
 
-        /// Puts the cursor on a channel and brings its row into view.
+        /// Puts the cursor on a channel, which the list brings into view.
         func show(_ target: ChannelTarget) {
             cursor = .channel(target)
-            scroll.scrollTo(id: Line.ID.channel(target))
+        }
+
+        /// Puts the cursor on a line and does what Enter does there, as a click does.
+        func click(_ line: Line.ID, app: ToyApp) {
+            cursor = line
+            activate(app: app)
         }
 
         /// Opens the channel before or after the open one, in the list's order, wrapping around.
@@ -89,14 +92,6 @@ extension ChannelList {
         private func rows(_ app: ToyApp) -> [Row] {
             ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
                 .flatMap { $0.groups ?? [] }.flatMap(\.rows)
-        }
-
-        private func move(by step: Int, through stops: [Line.ID]) {
-            guard !stops.isEmpty else { return }
-            let index = cursor.flatMap(stops.firstIndex) ?? (step > 0 ? -1 : stops.count)
-            let next = stops[min(max(index + step, 0), stops.count - 1)]
-            cursor = next
-            scroll.scrollTo(id: next)
         }
 
         private func activate(app: ToyApp) {

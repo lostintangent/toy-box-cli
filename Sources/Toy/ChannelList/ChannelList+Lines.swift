@@ -34,6 +34,14 @@ extension ChannelList {
             }
         }
 
+        /// Whether the cursor can rest on it: a server's heading, a channel or Archived.
+        var isStop: Bool {
+            switch self {
+            case .server, .channel, .archived: true
+            case .group, .placeholder, .gap: false
+            }
+        }
+
         var body: some View {
             switch self {
             case .server(let heading): heading
@@ -42,15 +50,6 @@ extension ChannelList {
             case .archived(let heading): heading
             case .placeholder(let placeholder): placeholder
             case .gap: Text(" ")
-            }
-        }
-    }
-
-    /// The lines the cursor can rest on, in the list's order: each server's heading, its channels and its Archived.
-    static func stops(of sections: [Server]) -> [Line.ID] {
-        sections.flatMap { server in
-            [Line.ID.server(server.id)] + (server.groups ?? []).flatMap { group in
-                (group.kind == .archived ? [Line.ID.archived(server.id)] : []) + group.rows.map { .channel($0.target) }
             }
         }
     }
