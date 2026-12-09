@@ -32,13 +32,19 @@ struct ReaderTests {
         #expect(app.focus.current == .channelList)
     }
 
-    @Test func anSVGOpensInTheBrowserThroughALink() async throws {
+    /// An SVG is a link to the browser, which `o` opens too, and the status bar says so.
+    @Test func anSVGOpensInTheBrowserThroughALinkOrO() async throws {
         let app = try await OverviewTests.app()
         let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
+        var opened: [URL] = []
+        app.reader.opens = { opened.append($0) }
         try await read("hero", in: app, host: host)
-        #expect(host.screen.contains("SVG opens in your browser."))
-        let link = try #require(app.transcript?.store.api.resourceURL("/artifacts/hero.svg")?.absoluteString)
-        #expect(host.screen.contains(link))
+        let address = try #require(app.transcript?.store.api.resourceURL("/artifacts/hero.svg"))
+        #expect(host.screen.contains("Open in Browser"))
+        #expect(host.screen.contains(address.absoluteString))
+        #expect(host.screen.contains("o open"))
+        host.press(Key("o"))
+        #expect(opened == [address])
     }
 
     /// Opens the overview's drawer and an artifact from its row, then waits for the artifact to load.

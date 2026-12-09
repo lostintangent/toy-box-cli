@@ -34,7 +34,9 @@ struct StatusBar: View {
         let panes = Panes(columns: size.columns)
         // While only your messages show, the way back leads, so a narrow bar never drops it.
         let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
-        for (key, word) in back + Self.keys(for: app.focus.current, panes: panes) {
+        // The reader's link opens with `o` too, since a click needs a modifier in some terminals.
+        let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
+        for (key, word) in back + open + Self.keys(for: app.focus.current, panes: panes) {
             let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
             guard width + next <= columns else { break }
             width += next

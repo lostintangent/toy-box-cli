@@ -5,8 +5,8 @@ import ToyBoxKit
 
 /// The reader: an artifact in the transcript's place. Its header has `▤`, the title, its kind, who shared it and when,
 /// and `⎋ back`. Markdown reads in `toy` at 80 columns at most, centered, and draws as the transcript's does. A
-/// picture draws as pictures do in messages. Anything else, SVG and HTML included, opens in the browser through a
-/// link, which Mutation opens in a tab beside `toy`.
+/// picture draws as pictures do in messages. Anything else is a link that opens it, in the browser for SVG and HTML
+/// and in its own app otherwise, which Mutation opens in a tab beside `toy`, and `o` opens it too.
 struct Reader: View {
     let app: ToyApp
     let store: ChannelStore
@@ -80,14 +80,14 @@ struct Reader: View {
         }
     }
 
-    /// An artifact `toy` doesn't draw: its kind in words, then its address as a link that opens it in the browser.
+    /// An artifact `toy` doesn't draw, in the Mac's words, as a link that opens it, with its address under it.
     private func browserLink(_ artifact: ChannelArtifact, kind: ArtifactContentKind) -> some View {
         let address = artifact.url.flatMap(store.api.resourceURL)?.absoluteString
+        let words = [.svg, .html].contains(kind) ? "Open in Browser" : "Open in Default Application"
         return VStack(spacing: 0) {
-            Text("\(kind.label(for: artifact)) opens in your browser.").foregroundStyle(theme.secondary)
             if let address {
-                Text(verbatim: address).underline().foregroundStyle(theme.link).link(address).lineLimit(1)
-                    .truncationMode(.middle)
+                Text(words).underline().foregroundStyle(theme.link).link(address)
+                Text(verbatim: address).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
             }
         }
         .padding(.top, 1)

@@ -17,6 +17,8 @@ extension Reader {
         private var picture: (key: PictureKey, image: TerminalImage)?
         @ObservationIgnored private var making: PictureKey?
         @ObservationIgnored private var focusBefore: ToyApp.Focused?
+        /// Opens an address or a file in its own app, as a click on the reader's link does, which tests watch instead.
+        @ObservationIgnored var opens: @MainActor (URL) -> Void = Model.open
 
         /// Loads artifacts through `urlSession`, the one `toy` reaches its servers through.
         init(urlSession: URLSession) {
@@ -51,9 +53,14 @@ extension Reader {
             focusBefore = nil
         }
 
-        /// ↑↓ or j and k scroll a line, Space and the page keys a page, r tries a failed load again, and Esc goes back.
+        /// Whether the open artifact is one `toy` doesn't draw, which opens in another app instead.
+        var opensElsewhere: Bool { session.isPresented && ![.markdown, .image].contains(session.kind) }
+
+        /// ↑↓ or j and k scroll a line, Space and the page keys a page, `o` opens what `toy` doesn't draw, r tries a
+        /// failed load again, and Esc goes back.
         func press(_ key: Key, page: Int, app: ToyApp) -> KeyPress.Result {
             switch key {
+            case Key("o") where opensElsewhere: openElsewhere()
             case Key(.down), Key("j"): scroll.scroll(by: 1)
             case Key(.up), Key("k"): scroll.scroll(by: -1)
             case Key(.pageDown), Key(" "): scroll.scroll(by: page)
@@ -63,6 +70,22 @@ extension Reader {
             default: return .ignored
             }
             return .handled
+        }
+
+        /// Opens SVG and HTML at their address in the browser, and any other file in its own app once it's here.
+        private func openElsewhere() {
+            let file = [.svg, .html].contains(session.kind) ? nil : session.content?.file
+            guard let target = file ?? session.resource else { return }
+            opens(target)
+        }
+
+        private static func open(_ target: URL) {
+            let process = Process()
+            process.executableURL = URL(filePath: "/usr/bin/open")
+            process.arguments = [target.isFileURL ? target.path : target.absoluteString]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
         }
 
         /// The open picture fitted to `box` cells of `cell` pixels, or nil while it's made.
