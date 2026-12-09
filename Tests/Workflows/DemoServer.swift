@@ -17,7 +17,7 @@ final class DemoServer {
     let address: String
     private let process: Process
 
-    init(_ fixture: Fixture = .demo) throws {
+    init(_ fixture: Fixture = .demo) async throws {
         let checkout = try Self.checkout()
         let port = try Self.freePort()
         let process = Process()
@@ -32,14 +32,12 @@ final class DemoServer {
         address = "http://127.0.0.1:\(port)"
 
         // The server says where it listens once it does.
-        var printed = ""
-        while !printed.contains(address) {
-            let data = output.fileHandleForReading.availableData
-            guard !data.isEmpty else {
-                throw PseudoTerminal.Failure("The demo server stopped before it listened: \(printed)")
-            }
-            printed += String(decoding: data, as: UTF8.self)
+        var printed: [String] = []
+        for try await line in output.fileHandleForReading.bytes.lines {
+            if line.contains(address) { return }
+            printed.append(line)
         }
+        throw PseudoTerminal.Failure("The demo server stopped before it listened: \(printed.joined(separator: "\n"))")
     }
 
     /// A message the server holds, with its text, which a system message has none of.
@@ -68,9 +66,9 @@ final class DemoServer {
         throw PseudoTerminal.Failure("The server's newest message in \(channel) is “\(newest ?? "")”, not “\(content)”.")
     }
 
+    // Waiting for the exit here could hang, since Foundation's waitUntilExit sometimes misses a terminated process's end.
     deinit {
         process.terminate()
-        process.waitUntilExit()
     }
 
     /// The toy-box-apple checkout in the build's scratch path, which holds the tests' bundle.

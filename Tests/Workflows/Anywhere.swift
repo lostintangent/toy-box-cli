@@ -5,7 +5,7 @@ import Testing
 /// width, and the channel list comes and goes as a drawer.
 @Suite struct Anywhere {
     @Test func narrowsToTheTranscriptAndBringsTheListBackAsADrawer() async throws {
-        let server = try DemoServer()
+        let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "the list docked beside the request") {
             $0.screen.contains("Channels") && $0.screen.contains("Needs your reply")

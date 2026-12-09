@@ -6,7 +6,7 @@ import Testing
 /// latest.
 @Suite struct CatchUp {
     @Test func opensAtTheNewLineThenScrollsAndPagesBackThroughHistoryAndJumpsToTheLatest() async throws {
-        let server = try DemoServer(.history)
+        let server = try await DemoServer(.history)
         let toy = try Toy([server.address])
         // The history's last 30 messages are unread, and the first of them follows the New line.
         var screen = try await toy.terminal.wait(for: "the New line over the first unread message") {

@@ -6,7 +6,7 @@ import Testing
 /// transcript, sent.
 @Suite struct TalkToTheTeam {
     @Test func sendsAMessageThatReachesTheServerAndComesBack() async throws {
-        let server = try DemoServer()
+        let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await writing(toy)
         try await toy.terminal.type("Hello from toy")
@@ -21,7 +21,7 @@ import Testing
     }
 
     @Test func answersTheRequestWithAQuickReplyInOneKey() async throws {
-        let server = try DemoServer()
+        let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await writing(toy)
         try await toy.terminal.press(Key("1"))

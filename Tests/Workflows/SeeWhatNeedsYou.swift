@@ -5,7 +5,7 @@ import Testing
 /// bar, then move through the list and back to what needs you.
 @Suite struct SeeWhatNeedsYou {
     @Test func opensOnTheChannelWaitingForYouWithTheTotalsAbove() async throws {
-        let server = try DemoServer()
+        let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "Studio demo open, with the totals") { screen in
             let topBar = screen.text(ofRow: 0)
@@ -15,7 +15,7 @@ import Testing
     }
 
     @Test func opensAnotherChannelFromTheListThenGoesBackToWhatNeedsYou() async throws {
-        let server = try DemoServer()
+        let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "Studio demo open") { $0.text(ofRow: 0).contains("Studio demo") }
         try await toy.terminal.press(.up, .enter)
