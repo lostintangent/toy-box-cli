@@ -34,7 +34,7 @@ import Testing
     /// once.
     private func writing(_ toy: Toy) async throws {
         try await toy.terminal.wait(for: "the request, with the composer's keys") { screen in
-            screen.screen.contains("Needs your reply") && screen.statusBar.contains("⇧⏎ new line")
+            screen.screen.contains("Needs your reply") && screen.statusBar.contains("⌃G editor")
         }
     }
 }

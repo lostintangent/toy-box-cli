@@ -31,6 +31,8 @@ public final class ToyApp: App {
     let palette = Palette.Model()
     let management = Management.Model()
     let viewer = Viewer.Model()
+    /// The code blocks Copy Code copied, whose headers say so for a moment.
+    let copiedCode: CopiedCode
     /// What each server last held, for the notifications.
     @ObservationIgnored let notifications = Notifications()
     @ObservationIgnored let connections: ChannelConnections
@@ -59,6 +61,7 @@ public final class ToyApp: App {
         self.outbox = outbox
         self.connections = connections
         reader = Reader.Model(urlSession: session)
+        copiedCode = CopiedCode(now: now)
         self.now = now
         self.calendar = calendar
         self.draftsFolder = draftsFolder
@@ -256,7 +259,7 @@ public final class ToyApp: App {
         }
         reader.close(app: self)
         viewer.close(app: self)
-        let transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
+        let transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar, copiedCode: copiedCode)
         let composer = Composer.Model(store: store, draft: draft(for: store))
         // The chip you choose, by its number or a click, shows in the transcript until your reply arrives.
         composer.chose = { [weak transcript] in transcript?.choose($1, of: $0) }

@@ -99,6 +99,31 @@ struct TranscriptTests {
         #expect(app.focus.current == .reader)
     }
 
+    /// A click on a code block's Copy Code copies the code as it was written, and its header says `✓ Copied` for
+    /// 1.5 s. Browsing, `y` copies every block in the message the same way.
+    @Test(arguments: [false, true])
+    func copyCodeCopiesTheCodeAsItWasWritten(byKey: Bool) async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40), wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        if byKey {
+            app.focus.current = .composer
+            host.press(.escape)
+            for _ in 0..<10 where transcript.selected != "message-6" { host.press(Key("k")) }
+            host.press(Key("y"))
+        } else {
+            for _ in 0..<10 where !host.screen.contains("❐ Copy Code") { host.press(Key(.pageUp)) }
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains("❐ Copy Code") })
+            let button = try #require(rows[row].range(of: "Copy Code"))
+            host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<button.lowerBound])), row: row))
+        }
+        #expect(host.copied == ["await fetch(\"/api/waitlist\", { method: \"POST\", body })"])
+        #expect(host.screen.contains("✓ Copied"))
+        host.advance(by: .seconds(1.5))
+        #expect(!host.screen.contains("✓ Copied"))
+    }
+
     /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.
     @Test func sendingGoesToTheLatest() async throws {
         let app = try await Studio.app()

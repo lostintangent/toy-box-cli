@@ -22,6 +22,9 @@ extension Composer {
         private var storedCursor: Int
         /// The mention choice the menu is on, which Tab and Enter complete.
         private(set) var mentionIndex = 0
+        /// Whether nothing is typed or attached, which changes only as the draft empties or fills, so the status bar
+        /// that follows it doesn't draw again with every key.
+        private(set) var isEmpty: Bool
 
         var store: ChannelStore { session.store }
         var draft: ComposerDraft { session.draft }
@@ -29,6 +32,12 @@ extension Composer {
         init(store: ChannelStore, draft: ComposerDraft) {
             session = ChannelComposerSession(store: store, draft: draft)
             storedCursor = draft.text.count
+            isEmpty = !draft.hasContent
+        }
+
+        /// Follows the draft as it empties or fills.
+        func draftChanged() {
+            if isEmpty == draft.hasContent { isEmpty = !draft.hasContent }
         }
 
         /// The request waiting on your reply, while there is one.

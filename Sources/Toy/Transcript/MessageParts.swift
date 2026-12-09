@@ -28,7 +28,8 @@ extension MessageParts {
             let width = max(1, context.textWidth - 4)
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
-                Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message), width: width)
+                Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message), width: width,
+                         copies: context.copies)
                 Text(" ")
                 if !replies.isEmpty {
                     Chips(labels: replies.enumerated().map { index, label in

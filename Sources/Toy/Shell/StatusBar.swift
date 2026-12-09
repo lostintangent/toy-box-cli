@@ -111,7 +111,8 @@ struct StatusBar: View {
         var keys = (back + open + (showsMenu ? [("↑↓", "choose"), ("⎋", "close")]
                                              : Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
                                                          pictures: app.viewer.shown?.pictures.count ?? 0,
-                                                         writes: app.composer != nil, reaches: reaches)))
+                                                         writes: app.composer != nil, reaches: reaches,
+                                                         isEmpty: app.composer?.isEmpty == true)))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
@@ -129,7 +130,7 @@ struct StatusBar: View {
 
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
                              message: (views: Bool, replies: Bool), pictures: Int, writes: Bool,
-                             reaches: (list: Bool, overview: Bool)) -> [(key: String, word: String)] {
+                             reaches: (list: Bool, overview: Bool), isEmpty: Bool) -> [(key: String, word: String)] {
         let arrows = (reaches.list ? "←" : "") + (reaches.overview ? "→" : "")
         return switch focused {
         case .channelList?, nil:
@@ -142,8 +143,11 @@ struct StatusBar: View {
                 + (message.views ? [("v", "view")] : []) + (message.replies ? [("r", "reply")] : [])
                 + [("⌃J", "latest"), ("⎋", "write")]
         case .viewer?: (pictures > 1 ? [("←→", "pictures")] : []) + [("o", "open"), ("⎋", "close")]
-        // Enter sends, which everyone knows, so it isn't listed.
-        case .composer?: [("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
+        // Enter sends, which everyone knows, so it isn't listed. With nothing typed, the arrows go to the panes, and a
+        // new line has nothing to follow yet.
+        case .composer?:
+            (isEmpty && !arrows.isEmpty ? [(arrows, "panes")] : [("⇧⏎", "new line")])
+                + [("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]

@@ -43,6 +43,7 @@ struct Composer: View {
                            prompt: Text(placeholder).foregroundStyle(theme.secondary))
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .onPaste { model.paste($0) }
+                .onChange(of: model.draft.hasContent, initial: true) { model.draftChanged() }
                 .focused(focus, equals: .composer)
                 // From one line to six, or to three under 25 rows, then scrolling.
                 .lineLimit(1...(Panes.isShort(rows: size.rows) ? 3 : 6))

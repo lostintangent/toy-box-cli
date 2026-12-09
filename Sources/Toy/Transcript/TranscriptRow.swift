@@ -58,6 +58,8 @@ struct TranscriptRow: View, Equatable {
         let answer: @MainActor (ChannelMessage, Int) -> Void
         /// The quick reply you chose for a request, and when your reply arrived, which its fade runs from.
         let answering: ChannelTranscript.Answer?
+        /// What a click on a code block's Copy Code copies through.
+        let copies: CopiedCode
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -72,7 +74,8 @@ struct TranscriptRow: View, Equatable {
              view: @escaping @MainActor (ChannelMessage, Int) -> Void,
              open: @escaping @MainActor (ChannelAttachment) -> Void,
              read: @escaping @MainActor (ChannelArtifact) -> Void,
-             answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?) {
+             answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?,
+             copies: CopiedCode) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -94,6 +97,7 @@ struct TranscriptRow: View, Equatable {
             self.read = read
             self.answer = answer
             self.answering = answering
+            self.copies = copies
         }
 
         static func == (lhs: Context, rhs: Context) -> Bool {
@@ -104,7 +108,7 @@ struct TranscriptRow: View, Equatable {
                 && lhs.today == rhs.today
                 && lhs.calendar == rhs.calendar && lhs.pictures === rhs.pictures
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
-                && lhs.find?.current == rhs.find?.current && lhs.answering == rhs.answering
+                && lhs.find?.current == rhs.find?.current && lhs.answering == rhs.answering && lhs.copies === rhs.copies
         }
 
         /// A message's reactions, with the looking and working ones agents' statuses put on it.
@@ -269,7 +273,7 @@ private struct AgentEntry: View {
     /// The words, collapsed to five rows when it's coordination that runs past six.
     @ViewBuilder private var content: some View {
         let markdown = Markdown(entry.body, agents: context.agents, theme: context.theme,
-                                highlight: context.highlight(entry.message), width: context.textWidth)
+                                highlight: context.highlight(entry.message), width: context.textWidth, copies: context.copies)
         if entry.collapsible, !isExpanded, let fold = markdown.fold(at: MessageParts.Collapsed.rows) {
             MessageParts.Collapsed(markdown: markdown.folded(to: fold.shown), fold: fold, context: context, expand: expand)
         } else {
@@ -339,7 +343,7 @@ private struct YourMessage: View {
                 Spacer(minLength: 0)
                 // A message's wash takes four fifths of the transcript at most, a column inside it at each side.
                 Markdown(text, agents: context.agents, theme: theme, highlight: message.flatMap(context.highlight),
-                         width: max(1, context.width * 4 / 5 - 2))
+                         width: max(1, context.width * 4 / 5 - 2), copies: context.copies)
                     .padding(.horizontal, 1)
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }

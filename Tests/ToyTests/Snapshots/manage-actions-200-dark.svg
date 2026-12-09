@@ -305,7 +305,10 @@
 <rect x="342" y="162" width="9" height="18" fill="#373b42"/>
 <rect x="351" y="162" width="18" height="18" fill="#373b42"/>
 <text x="351 360" y="176" fill="#b1b2b5">ts</text>
-<rect x="369" y="162" width="873" height="18" fill="#373b42"/>
+<rect x="369" y="162" width="765" height="18" fill="#373b42"/>
+<rect x="1134" y="162" width="99" height="18" fill="#373b42"/>
+<text x="1134 1152 1161 1170 1179 1197 1206 1215 1224" y="176" fill="#b1b2b5">❐CopyCode</text>
+<rect x="1233" y="162" width="9" height="18" fill="#373b42"/>
 <rect x="1386" y="162" width="9" height="18" fill="#31343c"/>
 <path d="M1390.5,162.0 L1390.5,171.0 M1390.5,171.0 L1390.5,180.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="162" width="405" height="18" fill="#31343c"/>

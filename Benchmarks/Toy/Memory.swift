@@ -17,7 +17,7 @@ extension ToyBench {
         // The composer's keys say toy has landed, so ⌥N can't race the channel it lands on.
         let landed = try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need") && bar.contains("new line")
+            return bar.contains("●") && bar.contains("need") && bar.contains("⌃G editor")
         }
         // The longest name the status bar holds, since one channel's name can hold another's.
         @Sendable func named(_ screen: String) -> Channel? {

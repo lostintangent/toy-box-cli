@@ -30,7 +30,8 @@ struct ChannelTranscript: View {
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
-                                            read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering)
+                                            read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering,
+                                            copies: model.copiedCode)
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },
@@ -105,6 +106,8 @@ struct ChannelTranscript: View {
             /// Starts the draft with the agent's mention, and gives the composer the keyboard.
             case reply(ChannelAgent)
             case copy(String)
+            /// Copies a message's code blocks, as each block's Copy Code does.
+            case copyCode([String])
             case bookmark(Bool, Int)
             /// Sends a message that didn't send again, by its ID in the outbox.
             case sendAgain(UUID)

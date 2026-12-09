@@ -24,7 +24,7 @@ extension ToyBench {
         // Every server is live, the fixture's requests are counted, and toy has landed, with the composer's keys.
         try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need") && bar.contains("new line")
+            return bar.contains("●") && bar.contains("need") && bar.contains("⌃G editor")
         }
         // Each key waits for what it shows, since an Esc sent right before another key reads as Alt with it.
         func press(_ key: Key, until what: String, _ shows: @escaping @Sendable (TestTerminal) -> Bool) async throws {
@@ -40,7 +40,7 @@ extension ToyBench {
                 try await terminal.wait(for: "\(channel.name) typed") { $0.screen.contains("› \(channel.name)") }
                 try await press(.enter, until: "\(channel.name) open, with the composer") { screen in
                     let bar = statusBar(of: screen)
-                    return bar.contains(channel.name) && bar.contains("new line")
+                    return bar.contains(channel.name) && bar.contains("⌃G editor")
                 }
             }
             // Paging back loads older history where there's more, and ⌃J comes back to the latest.
@@ -57,7 +57,7 @@ extension ToyBench {
                 try await terminal.wait(for: "a frame") { _ in true }
             }
             try await press(.escape, until: "browsing again") { statusBar(of: $0).contains("panes") }
-            try await press(.escape, until: "the composer") { statusBar(of: $0).contains("new line") }
+            try await press(.escape, until: "the composer") { statusBar(of: $0).contains("⌃G editor") }
         }
         let peak = peakFootprint(of: terminal.processIdentifier)
         // Long enough for `toy` to settle and give back what it can once it's idle.

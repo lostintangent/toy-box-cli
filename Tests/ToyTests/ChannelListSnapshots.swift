@@ -126,12 +126,14 @@ struct ChannelListSnapshots {
         #expect(app.focus.current == .overview)
     }
 
-    /// From an empty composer, ← and → go to the list and the overview, as they do from the messages. With a draft
-    /// they move its caret, and `h` and `l` stay letters.
+    /// From an empty composer, ← and → go to the list and the overview, as they do from the messages, and the bar names
+    /// them. With a draft they move its caret, and `h` and `l` stay letters.
     @Test func theArrowsLeaveAnEmptyComposer() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
+        // With nothing typed, the bar names the arrows in the new line's place.
+        #expect(host.statusBar.contains("←→ panes"))
         host.press(Key(.left))
         #expect(app.focus.current == .channelList)
         app.focus.current = .composer
@@ -142,6 +144,7 @@ struct ChannelListSnapshots {
         host.press(Key(.left))
         #expect(app.focus.current == .composer)
         #expect(app.composer?.draft.text == "hl")
+        #expect(host.statusBar.contains("⇧⏎ new line"))
     }
 
     /// The palette slides the list's drawer in before it opens over the frame, so nothing sits under it, and

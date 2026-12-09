@@ -23,6 +23,8 @@ struct Markdown: View, Equatable {
     let width: Int
     /// The rows a fold shows, or nil for all of them.
     private(set) var rows: Int?
+    /// What a click on a code block's Copy Code copies through, or nil where code doesn't copy.
+    let copies: CopiedCode?
 
     /// How Find marks what it looks for in a message.
     struct Highlight: Equatable {
@@ -34,7 +36,7 @@ struct Markdown: View, Equatable {
 
     /// The Markdown in `source`, laid out `width` columns wide, showing only its first `rows` when a fold cuts it.
     init(_ source: String, agents: [ChannelAgent], theme: Theme, highlight: Highlight? = nil, width: Int,
-         rows: Int? = nil) {
+         rows: Int? = nil, copies: CopiedCode? = nil) {
         blocks = MarkdownBlock.parse(source)
         self.agents = agents
         self.theme = theme
@@ -42,6 +44,7 @@ struct Markdown: View, Equatable {
         layout = Self.layout(blocks, width: width)
         self.width = width
         self.rows = rows
+        self.copies = copies
     }
 
     var body: some View {
@@ -54,7 +57,7 @@ struct Markdown: View, Equatable {
 
     static func == (lhs: Markdown, rhs: Markdown) -> Bool {
         lhs.blocks == rhs.blocks && lhs.agents == rhs.agents && lhs.theme == rhs.theme && lhs.highlight == rhs.highlight
-            && lhs.width == rhs.width && lhs.rows == rhs.rows
+            && lhs.width == rhs.width && lhs.rows == rhs.rows && lhs.copies === rhs.copies
     }
 
     /// The rows each block shows: all of them, or within a fold, those before the fold's end, the last block cut
@@ -138,8 +141,8 @@ struct Markdown: View, Equatable {
         case .listItem(let marker, let text, let depth):
             return wrapped(text, width - 2 * depth - ColumnWidth.of(Self.bullet(marker)) - 1)
         case .quote(let text): return wrapped(text, width - 2)
-        case .code(let language, let code):
-            return (language.isEmpty ? 0 : 1) + code.wrapped(toWidth: max(1, width - 2)).count
+        case .code(_, let code):
+            return 1 + code.wrapped(toWidth: max(1, width - 2)).count
         case .table(let rows): return Self.rows(ofTable: rows, width: width)
         case .rule: return 1
         }
@@ -290,9 +293,9 @@ struct Markdown: View, Equatable {
                     .padding(.leading, 2)
                     .background(alignment: .leading) { Bar("▎").foregroundStyle(theme.rule) }
             case .code(let language, let code):
-                let lines = rows.map { $0 - (language.isEmpty ? 0 : 1) }
+                let lines = rows.map { $0 - 1 }
                 VStack(alignment: .leading) {
-                    if !language.isEmpty { Text(language).foregroundStyle(theme.secondary) }
+                    CodeHeader(language: language, code: code, width: width - 2, copies: markdown.copies, theme: theme)
                     if lines.map({ $0 > 0 }) ?? true {
                         CodeHighlighting.text(Self.cut(code, to: lines, width: width - 2), language: language, theme: theme)
                     }
@@ -313,5 +316,41 @@ struct Markdown: View, Equatable {
             let wrapped = code.wrapped(toWidth: max(1, width))
             return lines < wrapped.count ? String(code[..<wrapped[lines - 1].endIndex]) : code
         }
+    }
+}
+
+/// A code block's header, its first line: its language, or "Code" when it names none, as the Mac labels it, and
+/// `❐ Copy Code`, which copies the code as it was written and says `✓ Copied` in the finished green for a moment,
+/// ending in the same column. Where the header runs short the language is cut first, then the words go and `❐` stays.
+private struct CodeHeader: View {
+    let language: String
+    let code: String
+    /// The columns inside the raise's margins.
+    let width: Int
+    let copies: CopiedCode?
+    let theme: Theme
+
+    var body: some View {
+        let name = language.isEmpty ? "Code" : language
+        // The words stay while the language keeps a few columns beside them.
+        let words = ColumnWidth.of(name) + 2 + ColumnWidth.of("❐ Copy Code") <= width
+            || width >= 2 + ColumnWidth.of("❐ Copy Code") + 4
+        HStack(spacing: 0) {
+            Text(name).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 2)
+            if let copies {
+                if let until = copies.copiedUntil(code) {
+                    TimelineView(.explicit([until])) { context in label(copied: context.date < until, words: words) }
+                        .onTapGesture { copies.copy([code]) }
+                } else {
+                    label(copied: false, words: words).onTapGesture { copies.copy([code]) }
+                }
+            }
+        }
+    }
+
+    private func label(copied: Bool, words: Bool) -> Text {
+        copied ? Text(words ? "✓ Copied" : "✓").foregroundStyle(theme.finished)
+            : Text(words ? "❐ Copy Code" : "❐").foregroundStyle(theme.secondary)
     }
 }

@@ -610,11 +610,11 @@
 <text x="126 135 144 153 162 171 180" y="1256" fill="#ffffff" font-weight="bold">Gallery</text>
 <rect x="189" y="1242" width="27" height="18" fill="#31343c"/>
 <rect x="216" y="1242" width="18" height="18" fill="#31343c"/>
-<text x="216 225" y="1256" fill="#ffffff" font-weight="bold">⇧⏎</text>
+<text x="216 225" y="1256" fill="#ffffff" font-weight="bold">←→</text>
 <rect x="234" y="1242" width="9" height="18" fill="#31343c"/>
-<rect x="243" y="1242" width="72" height="18" fill="#31343c"/>
-<text x="243 252 261 279 288 297 306" y="1256" fill="#b1b2b5">newline</text>
-<rect x="315" y="1242" width="108" height="18" fill="#31343c"/>
+<rect x="243" y="1242" width="45" height="18" fill="#31343c"/>
+<text x="243 252 261 270 279" y="1256" fill="#b1b2b5">panes</text>
+<rect x="288" y="1242" width="135" height="18" fill="#31343c"/>
 <rect x="423" y="1242" width="27" height="18" fill="#31343c"/>
 <text x="423 441" y="1256" fill="#fbbf24" font-weight="bold">?2</text>
 <rect x="450" y="1242" width="27" height="18" fill="#31343c"/>

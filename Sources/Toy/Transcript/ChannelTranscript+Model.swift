@@ -67,6 +67,8 @@ extension ChannelTranscript {
         @ObservationIgnored let now: () -> Date
         /// The days, time zone and locale that times are written and messages are dated in.
         @ObservationIgnored let calendar: Calendar
+        /// The code blocks Copy Code copied, from a click on a block or a message's actions.
+        @ObservationIgnored let copiedCode: CopiedCode
         @ObservationIgnored private let builder = TranscriptRowBuilder()
         @ObservationIgnored private var visit = TranscriptVisit()
         @ObservationIgnored private var observing: Task<Void, Never>?
@@ -80,8 +82,9 @@ extension ChannelTranscript {
         /// Whether the next rows built go to the latest, as a post you start does.
         @ObservationIgnored private var jumpsToLatest = false
 
-        init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar) {
+        init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar, copiedCode: CopiedCode) {
             self.store = store
+            self.copiedCode = copiedCode
             sending = store.sending.map(\.id)
             pictures = Pictures(api: store.api)
             self.now = now
@@ -373,7 +376,13 @@ extension ChannelTranscript {
                     actions.append(Action(key: Key("r"), label: "r", title: "Reply to \(agent.name)", kind: .reply(agent)))
                 }
             }
-            if item.bookmarkable { actions.append(copy(message.text)) }
+            if item.bookmarkable {
+                actions.append(copy(message.text))
+                let codes = CopiedCode.codes(in: message.text)
+                if !codes.isEmpty {
+                    actions.append(Action(key: Key("y"), label: "y", title: "Copy Code", kind: .copyCode(codes)))
+                }
+            }
             let isBookmarked = store.bookmarks.contains(message.sequence)
             if item.bookmarkable {
                 actions.append(Action(key: Key("b"), label: "b", title: isBookmarked ? "Remove Bookmark" : "Bookmark",
@@ -427,6 +436,7 @@ extension ChannelTranscript {
             case .showAll: expanded.insert(row.id)
             case .reply(let agent): reply(agent)
             case .copy(let text): Clipboard.copy(text)
+            case .copyCode(let codes): copiedCode.copy(codes)
             case .bookmark(let bookmarked, let sequence):
                 Task { await store.setBookmarked(bookmarked, sequence: sequence) }
             case .sendAgain(let id): store.outbox?.sendAgain(id)
