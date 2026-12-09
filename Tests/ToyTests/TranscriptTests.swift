@@ -85,6 +85,28 @@ struct TranscriptTests {
         #expect(host.screen.contains("preview prop under 90 characters"))
     }
 
+    /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.
+    @Test func sendingGoesToTheLatest() async throws {
+        let app = try await Studio.app()
+        let store = try #require(app.transcript?.store)
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        host.press(Key(.pageUp))
+        host.press(Key(.pageUp))
+        #expect(host.screen.contains("↓ Latest ⌃J"))
+        app.focus.current = .composer
+        host.type("Ship B tonight.")
+        let transcript = try #require(app.transcript)
+        let before = transcript.version
+        host.press(Key(.enter))
+        for await sent in Observations({ store.sending.map(\.text) }) where sent.contains("Ship B tonight.") { break }
+        // The transcript follows the store on its own, so wait for it to see the post.
+        for await version in Observations({ transcript.version }) where version > before { break }
+        host.update()
+        host.update()
+        #expect(!host.screen.contains("↓ Latest ⌃J"))
+        #expect(host.screen.contains("Ship B tonight."))
+    }
+
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)

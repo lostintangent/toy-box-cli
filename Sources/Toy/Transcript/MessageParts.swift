@@ -95,24 +95,23 @@ extension MessageParts {
             ForEach(rows.indices, id: \.self) { row in
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(rows[row].indices, id: \.self) { index in
-                        picture(rows[row][index], box: box, isLone: pictures.count == 1)
+                        picture(rows[row][index], box: box)
                     }
                 }
             }
         }
 
-        /// A picture over its caption: its name, a lone one's size too, and `o open` while the message is selected.
-        private func picture(_ attachment: ChannelAttachment, box: Size, isLone: Bool) -> some View {
+        /// A picture over its caption: its name, and `o open` while the message is selected.
+        private func picture(_ attachment: ChannelAttachment, box: Size) -> some View {
             let theme = context.theme
             let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell)
-            let size = isLone ? loaded?.bytes.map { " · \(ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file))" } : nil
-            let caption = "\(attachment.displayName)\(size ?? "")"
+            let caption = attachment.displayName
             let open = isSelected ? Text("  \(Text("o").bold().foregroundStyle(.default)) open") : Text("")
             // As wide as the picture or its caption, whichever is wider, within the box.
-            let width = min(box.columns, max(loaded?.image.size.columns ?? 0,
+            let width = min(box.columns, max(loaded?.size.columns ?? 0,
                                              ColumnWidth.of(caption) + (isSelected ? 8 : 0)))
             return VStack(alignment: .leading, spacing: 0) {
-                if let loaded { Image(loaded.image) }
+                if let loaded { Image(loaded) }
                 Text("\(caption)\(open)").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
             }
             .frame(width: width, alignment: .leading)

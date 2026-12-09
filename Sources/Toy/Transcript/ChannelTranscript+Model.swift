@@ -71,9 +71,14 @@ extension ChannelTranscript {
         @ObservationIgnored private var finding: [Task<Void, Never>] = []
         /// Paging back to the open request, until it's in view.
         @ObservationIgnored private var revealingRequest: Task<Void, Never>?
+        /// The messages on their way when the store last changed, which tell when you start a post.
+        @ObservationIgnored private var sending: [UUID]
+        /// Whether the next rows built go to the latest, as a post you start does.
+        @ObservationIgnored private var jumpsToLatest = false
 
         init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar) {
             self.store = store
+            sending = store.sending.map(\.id)
             pictures = Pictures(api: store.api)
             self.now = now
             self.calendar = calendar
@@ -102,6 +107,9 @@ extension ChannelTranscript {
             }
             for await _ in changes {
                 guard !Task.isCancelled else { return }
+                // A post you start goes to the latest, by the rule every client shares.
+                if ChannelOutbox.Message.startsPost(in: store.sending, after: sending) { jumpsToLatest = true }
+                sending = store.sending.map(\.id)
                 isStale = true
                 land()
                 read()
@@ -115,6 +123,10 @@ extension ChannelTranscript {
             guard isStale else { return }
             isStale = false
             rebuild()
+            if jumpsToLatest {
+                jumpsToLatest = false
+                place.scrollToEnd()
+            }
             settle()
             loadOlderIfWanted()
         }

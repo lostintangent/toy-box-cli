@@ -13,12 +13,6 @@ import UniformTypeIdentifiers
 /// it's in.
 @Observable
 final class Pictures {
-    /// A picture ready to draw, and the size of its file for its caption.
-    struct Picture {
-        let image: TerminalImage
-        let bytes: Int?
-    }
-
     struct Key: Hashable {
         let identity: String
         /// The most cells it may fill.
@@ -29,7 +23,7 @@ final class Pictures {
 
     /// Moves each time a picture that loaded in the background is ready, which is all a view observes of them.
     private(set) var arrivals = 0
-    @ObservationIgnored private var made: [Key: Picture] = [:]
+    @ObservationIgnored private var made: [Key: TerminalImage?] = [:]
     @ObservationIgnored private var started: Set<Key> = []
     @ObservationIgnored private let api: ChannelAPI
 
@@ -38,14 +32,14 @@ final class Pictures {
     }
 
     /// A picture fitted to `box` cells of `cell` pixels, or nil while it loads or if it can't.
-    func picture(_ attachment: ChannelAttachment, box: Size, cell: Size) -> Picture? {
+    func picture(_ attachment: ChannelAttachment, box: Size, cell: Size) -> TerminalImage? {
         _ = arrivals
         guard let identity = ChannelAttachmentCache.identity(for: attachment, api: api) else { return nil }
         let key = Key(identity: identity, box: box, cell: cell)
         if let picture = made[key] { return picture }
         if let data = attachment.base64.flatMap({ Data(base64Encoded: $0) }) {
             let picture = Self.image(ChannelImageDecoder.thumbnail(data: data, maxPixelSize: Self.longest(box, cell)),
-                                     box: box, cell: cell).map { Picture(image: $0, bytes: data.count) }
+                                     box: box, cell: cell)
             made[key] = picture
             return picture
         }
@@ -54,8 +48,7 @@ final class Pictures {
             Task { [weak self] in
                 guard let file = try? await ChannelAttachmentCache.shared.file(for: attachment, api: api),
                       let image = await Self.image(file, box: box, cell: cell) else { return }
-                let bytes = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
-                self?.made[key] = Picture(image: image, bytes: bytes)
+                self?.made[key] = image
                 self?.arrivals += 1
             }
         }
