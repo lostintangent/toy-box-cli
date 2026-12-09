@@ -22,7 +22,6 @@ struct ChannelListSnapshots {
 
     /// A drawer at 58 columns while mac-mini's first load runs: nothing under it for 300 ms, then its placeholders.
     @Test func aFirstLoadShowsPlaceholdersAfterAMoment() async throws {
-        NSTimeZone.default = Studio.timeZone
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: nil)
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
         let app = try ToyApp.scratch(studio, now: Studio.now)

@@ -24,7 +24,8 @@ struct ChannelList: View {
         let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
         let lines = { (showsPlaceholders: Bool) in
             Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? model.cursor : nil,
-                       isFiltering: model.filter != nil, showsPlaceholders: showsPlaceholders, theme: theme, now: app.now())
+                       isFiltering: model.filter != nil, showsPlaceholders: showsPlaceholders, theme: theme, now: app.now(),
+                       calendar: app.calendar)
         }
         let isLoading = capabilities.colorDepth > .ansi && sections.contains { $0.groups == nil && $0.catalog.connection == .connecting }
         HStack(alignment: .top, spacing: 0) {

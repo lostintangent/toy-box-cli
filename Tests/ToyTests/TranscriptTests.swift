@@ -61,4 +61,29 @@ struct TranscriptTests {
         #expect(app.focus.current == .channelList)
         #expect(transcript.selected == nil)
     }
+
+    /// ⌃F turns the presence row into Find's field. Typing finds the channel's matches and goes to the first, ↑ and ↓
+    /// move between them, and Esc gives the keyboard back.
+    @Test(arguments: [Size(columns: 140, rows: 40), Size(columns: 58, rows: 40)])
+    func findGoesBetweenMatchesAndGivesTheKeyboardBack(size: Size) async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
+        host.press(Key(.escape))
+        host.press(Key("f", .control))
+        #expect(app.focus.current == .find)
+        host.type("hero")
+        let find = transcript.find
+        for await label in Observations({ find.countLabel }) where label == "1 of 3" { break }
+        #expect(find.selectedSequence == 5)
+        #expect(host.screen.contains("1 of 3"))
+        host.press(Key(.down))
+        #expect(find.selectedSequence == 7)
+        try expectSnapshot(host.svg(), named: "transcript-find-\(size.columns)")
+        host.press(Key(.up))
+        #expect(find.selectedSequence == 5)
+        host.press(Key(.escape))
+        #expect(app.focus.current == .transcript)
+        #expect(!host.screen.contains("1 of 3"))
+    }
 }

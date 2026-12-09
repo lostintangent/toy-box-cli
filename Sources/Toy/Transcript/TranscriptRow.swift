@@ -33,6 +33,10 @@ struct TranscriptRow: View, Equatable {
         let width: Int
         /// The start of today, which day dividers are named from.
         let today: Date
+        /// The days, time zone and locale that times are written in.
+        let calendar: Calendar
+        /// What Find looks for while it's open, the messages it matches, and the one it's on.
+        let find: (query: String, matches: Set<Int>, current: Int?)?
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -42,7 +46,8 @@ struct TranscriptRow: View, Equatable {
         /// The widest a message's words run.
         var textWidth: Int { min(TranscriptRow.readingWidth, width - avatarColumn) }
 
-        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, now: Date) {
+        init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, now: Date,
+             calendar: Calendar, find: TranscriptFind) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -53,7 +58,34 @@ struct TranscriptRow: View, Equatable {
             self.accent = accent
             margin = columns < 70 ? 1 : 2
             width = max(1, columns - 2 * margin)
-            today = Calendar.current.startOfDay(for: now)
+            today = calendar.startOfDay(for: now)
+            self.calendar = calendar
+            self.find = find.isPresented && find.hasQuery
+                ? (find.query, Set(find.matches.map(\.sequence)), find.selectedSequence) : nil
+        }
+
+        static func == (lhs: Context, rhs: Context) -> Bool {
+            lhs.agents == rhs.agents && lhs.sending == rhs.sending && lhs.statusReactions == rhs.statusReactions
+                && lhs.bookmarks == rhs.bookmarks && lhs.isLoadingOlder == rhs.isLoadingOlder
+                && lhs.historyError == rhs.historyError && lhs.theme == rhs.theme && lhs.accent == rhs.accent
+                && lhs.margin == rhs.margin && lhs.width == rhs.width && lhs.today == rhs.today
+                && lhs.calendar == rhs.calendar
+                && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
+                && lhs.find?.current == rhs.find?.current
+        }
+
+        /// A message's time of day, as its header shows it.
+        func time(of message: ChannelMessage) -> String {
+            (try? Date(message.timestamp, strategy: .iso8601)).map { Times.time($0, calendar: calendar) } ?? ""
+        }
+
+        /// How Find marks a message's matches: the current one on the accent in the canvas's ink, and the rest on the
+        /// selection's fill.
+        func highlight(_ message: ChannelMessage) -> MessageText.Highlight? {
+            guard let find, find.matches.contains(message.sequence) else { return nil }
+            return message.sequence == find.current
+                ? MessageText.Highlight(query: find.query, background: accent, foreground: theme.canvasInk)
+                : MessageText.Highlight(query: find.query, background: theme.selection)
         }
     }
 
@@ -76,7 +108,7 @@ struct TranscriptRow: View, Equatable {
                 switch item.content {
                 case .agent(let agentID, let entry):
                     AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, context: context)
-                case .user(let message): YourMessage(text: message.text, time: Self.time(of: message), note: nil,
+                case .user(let message): YourMessage(text: message.text, time: context.time(of: message), note: nil,
                                                      message: message, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
                 }
@@ -86,11 +118,6 @@ struct TranscriptRow: View, Equatable {
             case .empty: EmptyChannel(context: context)
             }
         }
-    }
-
-    /// A message's time of day, as its header shows it.
-    static func time(of message: ChannelMessage) -> String {
-        (try? Date(message.timestamp, strategy: .iso8601))?.formatted(date: .omitted, time: .shortened) ?? ""
     }
 }
 
@@ -105,7 +132,7 @@ private struct DividerLine: View {
         let rule = divider.unread ? theme.unread : theme.rule
         HStack(spacing: 0) {
             if let day = divider.day {
-                Text(TranscriptDivider.dayLabel(for: day, now: context.today)).bold().foregroundStyle(theme.secondary)
+                Text(TranscriptDivider.dayLabel(for: day, now: context.today, calendar: context.calendar)).bold().foregroundStyle(theme.secondary)
                 Text(" ")
             }
             Rule().foregroundStyle(rule)
@@ -172,7 +199,8 @@ private struct AgentEntry: View {
         if entry.collapsible, !isExpanded, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
             MessageParts.Collapsed(lines: lines, context: context)
         } else {
-            MessageText.markdown(entry.body, agents: context.agents, theme: context.theme)
+            MessageText.markdown(entry.body, agents: context.agents, theme: context.theme,
+                                 highlight: context.highlight(entry.message))
                 .frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
         }
     }
@@ -203,7 +231,7 @@ private struct AgentEntry: View {
             if let addressee = entry.addressee {
                 Text("\(entry.startsRun ? " " : "")→ \(addressee)").foregroundStyle(theme.secondary).lineLimit(1)
             }
-            Text(" \(TranscriptRow.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
+            Text(" \(context.time(of: entry.message))").foregroundStyle(theme.secondary).lineLimit(1)
             if context.bookmarks.contains(entry.message.sequence) { Text(" ⚑").foregroundStyle(theme.unread) }
             if entry.request == .pending {
                 Text("   \(Text("? Needs your reply").bold())").foregroundStyle(theme.waiting).lineLimit(1)
@@ -234,7 +262,8 @@ private struct YourMessage: View {
         VStack(alignment: .trailing, spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                MessageText.markdown(text, agents: context.agents, theme: theme).padding(.horizontal, 1)
+                MessageText.markdown(text, agents: context.agents, theme: theme,
+                                     highlight: message.flatMap(context.highlight)).padding(.horizontal, 1)
                     .background(theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
             // One line ending at the right margin: its reactions, its bookmark, then its time.

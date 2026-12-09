@@ -68,7 +68,7 @@ extension ChannelList {
     /// a cursor on a channel that no longer shows moves to the first one that does. A server whose first load is
     /// running shows placeholder rows once `showsPlaceholders` says it's run long enough.
     static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, isFiltering: Bool = false,
-                      showsPlaceholders: Bool = false, theme: Theme, now: Date) -> [Line] {
+                      showsPlaceholders: Bool = false, theme: Theme, now: Date, calendar: Calendar) -> [Line] {
         var cursor = cursor
         if isFiltering, cursor != nil, case let shown = sections.flatMap({ $0.groups ?? [] }).flatMap(\.rows),
            !shown.contains(where: { cursor == .channel($0.target) }) {
@@ -97,7 +97,7 @@ extension ChannelList {
                     lines.append(.group(GroupHeading(server: server.id, kind: group.kind, theme: theme)))
                 }
                 for row in group.rows {
-                    let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now) } ?? ""
+                    let time = row.updatedAt.map { Times.activity($0, now: now, calendar: calendar) } ?? ""
                     lines.append(.channel(ChannelRow(row: row, time: time, isOpen: row.target == open,
                                                      hasCursor: cursor == .channel(row.target), accent: accent,
                                                      theme: theme)))

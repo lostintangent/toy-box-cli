@@ -26,6 +26,8 @@ public final class ToyApp: App {
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date
+    /// The days, time zone and locale that times on screen are written in, which tests pin.
+    @ObservationIgnored let calendar: Calendar
     /// A launch address that isn't the saved server's, which `connect()` checks before it opens.
     @ObservationIgnored private var unchecked: String?
 
@@ -35,7 +37,8 @@ public final class ToyApp: App {
     /// to fix. `toy` saves to its standard defaults, which its Info.plist's identifier keeps apart from
     /// the Mac app's.
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
-         session: URLSession = .shared, now: @escaping () -> Date = { .now }) throws {
+         session: URLSession = .shared, now: @escaping () -> Date = { .now },
+         calendar: Calendar = .autoupdatingCurrent) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
         let saved = ChannelServers.saved(in: defaults)
         let checks = saves && address != nil
@@ -44,6 +47,7 @@ public final class ToyApp: App {
         self.outbox = outbox
         self.connections = connections
         self.now = now
+        self.calendar = calendar
         servers = ChannelServers(checks ? nil : saves ? saved : address ?? saved, savingTo: saves ? defaults : nil,
                                  session: session, outbox: outbox, connections: connections,
                                  isActive: true, streamsInBackground: true)
@@ -56,7 +60,12 @@ public final class ToyApp: App {
         case channelListFilter
         /// Browsing the transcript, on a message.
         case transcript
+        /// Find's field, where the presence row was.
+        case find
     }
+
+    /// What had the keyboard before Find took it, which Esc gives it back to.
+    @ObservationIgnored private var focusBeforeFind: Focused?
 
     public var body: some View { Shell(app: self) }
 
@@ -70,8 +79,23 @@ public final class ToyApp: App {
         let store = catalog.channel(id: target.channelID)
         connections.hold(store)
         openChannel = target
-        transcript = ChannelTranscript.Model(store: store, now: now)
+        if focus.current == .find { stopFinding() }
+        transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         channelList.show(target)
+    }
+
+    /// ⌃F: Find in the open channel, which has the keyboard until Esc gives it back.
+    func startFinding() {
+        guard let transcript, focus.current != .find else { return }
+        focusBeforeFind = focus.current
+        transcript.startFinding()
+        focus.current = .find
+    }
+
+    func stopFinding() {
+        transcript?.stopFinding()
+        focus.current = focusBeforeFind ?? .transcript
+        focusBeforeFind = nil
     }
 
     /// Opens the channel that needs you most once the server `toy` connected through has its channels: the

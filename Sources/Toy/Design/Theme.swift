@@ -36,6 +36,8 @@ struct Theme: Equatable {
     let accent: Color
     /// A request's edge.
     let requestEdge: Color
+    /// The canvas's own color as ink, for text on the accent, such as Find's current match.
+    let canvasInk: Color
 
     /// The terminal's background, which marks are held to contrast with, or nil at a depth that paints
     /// no surfaces.
@@ -63,9 +65,11 @@ struct Theme: Equatable {
             let ansi: (UInt8) -> Color = { depth == .none ? .default : .palette($0) }
             (waiting, finished, unread, error, link) = (ansi(3), ansi(2), ansi(12), ansi(1), ansi(12))
             (added, removed, self.accent, requestEdge) = (ansi(2), ansi(1), ansi(11), ansi(3))
+            canvasInk = ansi(0)
             return
         }
         canvas = background
+        canvasInk = background.color
 
         let isDark = isDark, contrasting = contrasting
         func surface(dark: Double, light: Double) -> RGB { background.mixed(with: foreground, isDark ? dark : light) }

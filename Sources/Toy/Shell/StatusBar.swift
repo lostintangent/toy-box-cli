@@ -47,7 +47,10 @@ struct StatusBar: View {
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter")] + (isDrawer ? [("⎋", "close")] : [("⌃B", "hide")])
                 + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
-        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("F2", "all ⇄ yours"), ("⎋", "channels")]
+        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃F", "find"), ("⌃J", "latest"), ("F2", "all ⇄ yours"),
+                            ("⎋", "channels")]
+        // Find's field shows its own keys, and Enter's is the one it has no room for.
+        case .find?: [("⏎", "next match")]
         }
     }
 }

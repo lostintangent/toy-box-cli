@@ -112,9 +112,9 @@ extension ToyApp {
     /// An app on the fake servers, which saves to `defaults` and sends from a folder of its own, so a
     /// test never touches toy's or the Mac app's.
     static func scratch(_ address: String?, defaults: UserDefaults = UserDefaults(suiteName: "/dev/null")!,
-                        saves: Bool = false, now: Date = .now) throws -> ToyApp {
+                        saves: Bool = false, now: Date = .now, calendar: Calendar = Studio.calendar) throws -> ToyApp {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder),
-                          session: FakeServer.session, now: { now })
+                          session: FakeServer.session, now: { now }, calendar: calendar)
     }
 }

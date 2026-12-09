@@ -8,7 +8,13 @@ import ToyBoxKit
 /// Cupertino, so the snapshots show every form a time takes.
 nonisolated enum Studio {
     static let now = try! Date("2026-12-08T20:00:00Z", strategy: .iso8601)
-    static let timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    /// Cupertino's days, time zone and US English, which every fixture's times are written in wherever the tests run.
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        calendar.locale = Locale(identifier: "en_US")
+        return calendar
+    }()
 
     static let studio = ChannelCatalog(
         lead: FakeServer.lead,
@@ -156,7 +162,6 @@ extension Studio {
     /// mac-studio with its peer mac-mini, live, with Launch site open and the list's cursor on Trip to Lisbon. Times
     /// read in Cupertino's time zone wherever the tests run.
     static func app() async throws -> ToyApp {
-        NSTimeZone.default = Studio.timeZone
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini)
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
                                      channels: [Studio.launchSite, Studio.gallery])

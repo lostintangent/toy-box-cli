@@ -28,8 +28,15 @@ extension ChannelTranscript {
         /// Whether the transcript has landed where the channel opens, which it shows nothing before.
         @ObservationIgnored private(set) var hasLanded = false
         @ObservationIgnored private var isStale = true
-        /// All the channel's messages, or only yours: yours, the agents' to you and your bookmarks. F2 switches.
-        @ObservationIgnored private(set) var filter = TranscriptFilter.all
+        /// What one surface asks of another in the channel, as in the Apple apps: here, All or Yours, which F2 and a
+        /// reveal switch, and the reveal Find asks for.
+        let interaction = ChannelInteraction(isInspectorPresented: false)
+        /// ⌃F's search of the channel, loaded messages first and then its older history.
+        let find = TranscriptFind()
+        /// What you type to find, while Find is open.
+        private(set) var findField: EditableText?
+        /// Whether Find has searched older history for 300 ms, after which its spinner shows.
+        private(set) var showsSearching = false
         /// The filter the rows were last built with, so switching keeps the reader's place as the apps do.
         @ObservationIgnored private var builtFilter = TranscriptFilter.all
         /// The message you're on while browsing, by its row's ID.
@@ -42,33 +49,47 @@ extension ChannelTranscript {
         @ObservationIgnored private var menuIndex = 0
         /// The time that times on screen are told from, which tests set.
         @ObservationIgnored let now: () -> Date
+        /// The days, time zone and locale that times are written and messages are dated in.
+        @ObservationIgnored let calendar: Calendar
         @ObservationIgnored private let builder = TranscriptRowBuilder()
         @ObservationIgnored private var visit = TranscriptVisit()
         @ObservationIgnored private var observing: Task<Void, Never>?
+        @ObservationIgnored private let revealer = TranscriptReveal()
+        /// Following the field, older history and each match to reveal, while Find is open.
+        @ObservationIgnored private var finding: [Task<Void, Never>] = []
 
-        init(store: ChannelStore, now: @escaping () -> Date) {
+        init(store: ChannelStore, now: @escaping () -> Date, calendar: Calendar) {
             self.store = store
             self.now = now
+            self.calendar = calendar
             place.bottomPadding = 1
             observing = Task { [weak self] in await self?.observe() }
         }
 
-        isolated deinit { observing?.cancel() }
+        isolated deinit {
+            observing?.cancel()
+            for task in finding { task.cancel() }
+        }
+
+        /// All the channel's messages, or only yours: yours, the agents' to you and your bookmarks.
+        var filter: TranscriptFilter { interaction.messageView }
 
         /// Follows the store: its rows as they change, the landing once it connects, and reading through the newest
         /// message while it shows.
         private func observe() async {
             let store = store
+            let interaction = interaction
             let changes = Observations {
                 (store.messages, store.roster, store.sending.map(\.id), store.unreadAfter, store.bookmarks,
                  store.isLoaded, store.phase, store.hasOlderMessages, store.isLoadingOlder, store.historyError,
-                 store.state?.channel.latestSequence)
+                 store.state?.channel.latestSequence, interaction.messageView)
             }
             for await _ in changes {
                 guard !Task.isCancelled else { return }
                 isStale = true
                 land()
                 read()
+                if find.isPresented { prepareFind() }
                 version += 1
             }
         }
@@ -106,7 +127,8 @@ extension ChannelTranscript {
             guard inputs != builtInputs else { return }
             builtInputs = inputs
             let built = builder.rows(inputs.messages, lead: lead, members: Array(store.roster.dropFirst()),
-                                     unreadAfter: unreadAfter, filter: filter, bookmarks: inputs.bookmarks)
+                                     unreadAfter: unreadAfter, filter: filter, bookmarks: inputs.bookmarks,
+                                     calendar: calendar)
             let items = TranscriptItem.items(built)
             let sending = store.sending
             let dividers = TranscriptRowBuilder.pendingDividers(sending.map(\.message), after: items.last?.messages.last,
@@ -259,9 +281,115 @@ extension ChannelTranscript {
 
         /// Switches between All and Yours.
         func switchFilter() {
-            filter = filter == .all ? .yours : .all
-            isStale = true
+            interaction.messageView = filter == .all ? .yours : .all
+        }
+
+        // MARK: Find
+
+        /// Opens Find on what it last looked for, and follows what you type into it.
+        func startFinding() {
+            guard !find.isPresented else { return }
+            findField = EditableText(find.query)
+            find.present()
+            prepareFind()
+            finding = followFind()
             changed()
+        }
+
+        func stopFinding() {
+            find.close()
+            for task in finding { task.cancel() }
+            finding = []
+            findField = nil
+            changed()
+        }
+
+        /// ↑ and ↓ go to the previous and next match, and Enter to the next.
+        func press(inFind key: Key) -> KeyPress.Result {
+            switch key {
+            case Key(.up): find.move(-1)
+            case Key(.down), Key(.enter): find.move(1)
+            default: return .ignored
+            }
+            return .handled
+        }
+
+        /// The field's text as Find's query, each query's search through older history, the spinner once a search
+        /// has run for 300 ms, and each match Find asks to reveal, until Find closes.
+        private func followFind() -> [Task<Void, Never>] {
+            guard let field = findField else { return [] }
+            let find = find
+            return [
+                Task {
+                    for await text in Observations({ field.text }) { find.query = text }
+                },
+                Task { [weak self] in
+                    var searching: Task<Void, Never>?
+                    // Find's work, as the Apple apps key their search's task on it.
+                    for await work in Observations({ (find.work.query, find.work.isPresented, find.work.retry) })
+                    where work.1 {
+                        searching?.cancel()
+                        searching = Task { await self?.searchOlder() }
+                    }
+                    searching?.cancel()
+                },
+                Task { [weak self] in
+                    for await isSearching in Observations({ find.isSearching }) {
+                        if self?.showsSearching == true { self?.showsSearching = false }
+                        guard isSearching else { continue }
+                        try? await Task.sleep(for: .milliseconds(300))
+                        if find.isSearching { self?.showsSearching = true }
+                    }
+                },
+                Task { [weak self] in
+                    var revealing: Task<Void, Never>?
+                    for await request in Observations({ find.revealRequest?.token }) where request != nil {
+                        guard let sequence = find.revealRequest?.sequence else { continue }
+                        revealing?.cancel()
+                        revealing = Task { await self?.reveal(sequence) }
+                    }
+                    revealing?.cancel()
+                },
+            ]
+        }
+
+        private func prepareFind() {
+            find.prepare(messages: store.messages, agents: store.roster, hasOlder: store.hasOlderMessages)
+        }
+
+        private func searchOlder() async {
+            prepareFind()
+            let store = store
+            await find.searchOlder { try await store.api.history(channelId: store.id, before: $0).messages }
+        }
+
+        /// Pages back to a match, switches to All if Yours leaves it out, shows it whole, and puts its top a row
+        /// below the transcript's.
+        private func reveal(_ sequence: Int) async {
+            let token = interaction.reveal(sequence: sequence)
+            let find = find
+            await revealer.run(sequence, token: token, store: store, interaction: interaction,
+                             isCurrent: { !Task.isCancelled && find.isPresented && find.revealRequest?.sequence == sequence },
+                             shows: { [weak self] in self?.rowID(of: $0) != nil },
+                             place: { [weak self] in self?.show($0) })
+        }
+
+        private func show(_ message: ChannelMessage) {
+            guard let id = rowID(of: message) else { return }
+            expanded.insert(id)
+            place.scrollTo(id, padding: 1)
+            settle()
+            changed()
+        }
+
+        /// The row that shows a message, once the rows are up to date with the store.
+        private func rowID(of message: ChannelMessage) -> String? {
+            isStale = true
+            prepare()
+            return rows.first { row in
+                guard case .item(let item) = row.content else { return false }
+                return item.messages.contains { $0.id == message.id }
+            }?.id
         }
 
         /// The model changed what the transcript draws.
@@ -282,7 +410,8 @@ extension ChannelTranscript {
             guard landing == nil, store.isLoaded, store.phase.isConnected, let lead = store.roster.first else { return }
             visit.capture(store.unreadAfter)
             let built = builder.rows(store.messages, lead: lead, members: Array(store.roster.dropFirst()),
-                                     unreadAfter: visit.unreadAfter(in: store), filter: filter, bookmarks: store.bookmarks)
+                                     unreadAfter: visit.unreadAfter(in: store), filter: filter, bookmarks: store.bookmarks,
+                                     calendar: calendar)
             let opening = TranscriptLanding.opening(unreadAfter: visit.unreadAfter(in: store), rows: built)
             let divider = opening.flatMap { opening in TranscriptItem.items(built).first { $0.id == opening.rowID } }
             landing = .some(divider.map { "divider-\($0.id)" })

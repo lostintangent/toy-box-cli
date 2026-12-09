@@ -120,15 +120,20 @@
 <text x="9 18 27 36 45 54 63 72 81 90 99 108" y="212" fill="#ffffff">notes/api.md</text>
 <text x="117" y="212" fill="#ffffff">.</text>
 <text x="9 27 36 45 54 72 81 90 99 117 126 135 153 162 171 180 189 198 207" y="248" fill="#b1b2b5">−Novaleftthechannel</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 171 180 189 198 207 216 234 243 252 261" y="266" fill="#b1b2b5">✎ChannelrenamedLaunchsite</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 171 180 189 198 216 225 234 252 261 270 279 288 297 306 324 333 342 351 369 378 387 405 414 423 441 450 459" y="284" fill="#b1b2b5">✎PurposeupdatedShipthelandingpageforthe1.0</text>
-<text x="27 36 45 54 63 72 81 99 108 117 126 144 162 171 180 189 198 207 216 225 243 252 261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 432 441 450" y="302" fill="#b1b2b5">launch,withawaitlistsignupthatworksonany</text>
-<text x="27 36 45 54 63 72" y="320" fill="#b1b2b5">phone.</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162 171 189 198 207 216 225 234 243 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="338" fill="#b1b2b5">✎Workingdirectorychanged/Users/ada/Developer/launch</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="356" fill="#b1b2b5">✎Previewupdatedhttp://localhost:5173</text>
-<text x="9 27 36 45 63 72 81 90 99 108 117 135 144 153 162 171 180 189 198 207 225 234 243 252 261 279 288 297 306 315 324 333" y="374" fill="#b1b2b5">◷NewroutinescheduledDailystandup</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="266" fill="#b1b2b5">✎Channelrenamed</text>
+<text x="171 180 189 198 207 216 234 243 252 261" y="266" fill="#ffffff">Launchsite</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="284" fill="#b1b2b5">✎Purposeupdated</text>
+<text x="171 180 189 198 216 225 234 252 261 270 279 288 297 306 324 333 342 351 369 378 387 405 414 423 441 450 459" y="284" fill="#ffffff">Shipthelandingpageforthe1.0</text>
+<text x="27 36 45 54 63 72 81 99 108 117 126 144 162 171 180 189 198 207 216 225 243 252 261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 432 441 450" y="302" fill="#ffffff">launch,withawaitlistsignupthatworksonany</text>
+<text x="27 36 45 54 63 72" y="320" fill="#ffffff">phone.</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162 171 189 198 207 216 225 234 243" y="338" fill="#b1b2b5">✎Workingdirectorychanged</text>
+<text x="261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="338" fill="#ffffff">/Users/ada/Developer/launch</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="356" fill="#b1b2b5">✎Previewupdated</text>
+<text x="171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="356" fill="#ffffff">http://localhost:5173</text>
+<text x="9 27 36 45 63 72 81 90 99 108 117 135 144 153 162 171 180 189 198 207" y="374" fill="#b1b2b5">◷Newroutinescheduled</text>
+<text x="225 234 243 252 261 279 288 297 306 315 324 333" y="374" fill="#ffffff">Dailystandup</text>
 <text x="9 27 36 45 63 72 81 90 99 108" y="392" fill="#b1b2b5">▤Kitshared</text>
-<text x="126 135 144 153 162 171 189 198 207 216" y="392" fill="#b1b2b5" text-decoration="underline">Launchcopy</text>
+<text x="126 135 144 153 162 171 189 198 207 216" y="392" fill="#ffffff" text-decoration="underline">Launchcopy</text>
 <rect x="13.5" y="414.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="18" y="414" width="9" height="18" fill="#ea580c"/>
 <text x="18" y="428" fill="#ffffff" font-weight="bold">A</text>

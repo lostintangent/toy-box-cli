@@ -83,7 +83,7 @@ extension ToyApp {
                     case nil: " "
                     }
                     let working = row.working.isEmpty ? nil : row.working.map(\.name).formatted(.list(type: .and)) + " working"
-                    let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now) }
+                    let time = row.updatedAt.map { Times.activity($0, now: now, calendar: calendar) }
                     lines.append("  \(attention) " + [row.channel.name, time, row.detail, working].compactMap(\.self)
                         .joined(separator: " · "))
                 }

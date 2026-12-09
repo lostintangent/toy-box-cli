@@ -34,6 +34,7 @@ struct Shell: View {
             case Key(.pageDown): app.transcript?.scroll(byPages: 1)
             case Key("j", .control): app.transcript?.scrollToEnd()
             case Key(.function(2)): app.transcript?.switchFilter()
+            case Key("f", .control): app.startFinding()
             case Key(.up, .alt): app.channelList.openAdjacent(.previous, app: app)
             case Key(.down, .alt): app.channelList.openAdjacent(.next, app: app)
             case Key("n", .alt): app.channelList.openNextNeedingYou(app: app)
@@ -62,7 +63,12 @@ struct Shell: View {
                         app.channelList.isOpenAsDrawer = true
                         return .handled
                     }
-                Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)
+                if let field = transcript.findField {
+                    FindField(model: transcript, field: field, focus: app.focus, isCompact: columns < 70,
+                              close: { app.stopFinding() })
+                } else {
+                    Presence(store: transcript.store, isCompact: columns < 70).padding(.horizontal, columns < 70 ? 1 : 2)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
