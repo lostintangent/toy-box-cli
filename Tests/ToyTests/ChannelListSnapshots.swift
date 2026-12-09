@@ -54,15 +54,20 @@ struct ChannelListSnapshots {
         #expect(host.screen.contains("Recipe box"))
     }
 
-    /// ⌃B from the composer gives a docked list the keyboard, and a second ⌃B hides it and gives the keyboard back.
-    /// Where the list is a drawer, ⌃B slides it out with the keyboard and back again.
-    @Test func controlBFocusesTheListThenHidesIt() async throws {
+    /// Where it docks, ⌃B only hides the list and shows it again, leaving the keyboard where it was, and hiding it while
+    /// it has the keyboard gives the keyboard to the composer. Where the list is a drawer, ⌃B slides it out with the
+    /// keyboard and back again.
+    @Test func controlBOnlyShowsAndHidesTheList() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
         app.focus.current = .composer
         host.press(Key("b", .control))
-        #expect(app.focus.current == .channelList)
+        #expect(app.focus.current == .composer)
+        #expect(!host.screen.contains("Recipe box"))
+        host.press(Key("b", .control))
+        #expect(app.focus.current == .composer)
         #expect(host.screen.contains("Recipe box"))
+        app.focus.current = .channelList
         host.press(Key("b", .control))
         #expect(app.focus.current == .composer)
         #expect(!host.screen.contains("Recipe box"))
@@ -73,6 +78,50 @@ struct ChannelListSnapshots {
         host.press(Key("b", .control))
         #expect(app.drawer != .channelList)
         #expect(app.focus.current == .composer)
+    }
+
+    /// ← and → move the keyboard between the list, the messages and the overview: back to the message you were last
+    /// on, the open channel in the list, and the overview's row. A pane you've hidden stays out of reach, a drawer
+    /// slides in toward the arrow and out again, and an open menu keeps the arrows.
+    @Test func theArrowsMoveBetweenThePanes() async throws {
+        let app = try await Studio.busyApp()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        app.focus.current = .composer
+        host.press(.escape)
+        host.press(Key("k"))
+        let message = transcript.selected
+        #expect(host.press(Key(.right)))
+        #expect(app.focus.current == .overview)
+        #expect(transcript.selected == nil)
+        #expect(!host.press(Key(.right)))
+        host.press(Key("h"))
+        #expect(app.focus.current == .transcript)
+        #expect(transcript.selected == message)
+        host.press(Key(.left))
+        #expect(app.focus.current == .channelList)
+        #expect(app.channelList.cursor == app.openChannel.map { .channel($0) })
+        #expect(!host.press(Key(.left)))
+        host.press(Key("l"))
+        #expect(transcript.selected == message)
+
+        host.press(Key("b", .control))
+        #expect(!host.press(Key(.left)))
+        #expect(host.statusBar.contains("→ panes"))
+        host.press(Key(.enter))
+        host.press(Key(.right))
+        #expect(app.focus.current == .transcript)
+        host.press(.escape)
+
+        host.resize(to: Size(columns: 96, rows: 40))
+        host.press(Key(.left))
+        #expect(app.drawer == .channelList)
+        #expect(app.focus.current == .channelList)
+        host.press(Key(.right))
+        #expect(app.drawer == nil)
+        host.press(Key(.right))
+        #expect(app.drawer == .overview)
+        #expect(app.focus.current == .overview)
     }
 
     /// The palette slides the list's drawer in before it opens over the frame, so nothing sits under it, and

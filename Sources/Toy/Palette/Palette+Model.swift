@@ -144,14 +144,13 @@ extension Palette {
             let list = app.channelList
             let showsList = panes.isChannelListDocked ? !list.isHiddenWhenDocked : app.drawer == .channelList
             action("▸", showsList ? "Hide Channels" : "Show Channels", key: "⌃B") {
-                $0.channelList.toggle(isDocked: panes.isChannelListDocked, app: $0)
+                $0.channelList.showOrHide(isDocked: panes.isChannelListDocked, app: $0)
             }
             if app.transcript != nil {
                 let overview = app.overview
                 let showsOverview = panes.isOverviewDocked && !overview.isHiddenWhenDocked
                 action("▸", showsOverview ? "Hide Overview" : "Show Overview", key: "⌃O") {
-                    if showsOverview { $0.overview.isHiddenWhenDocked = true }
-                    else { $0.overview.toggle(isDocked: panes.isOverviewDocked, app: $0) }
+                    $0.overview.showOrHide(isDocked: panes.isOverviewDocked, app: $0)
                 }
             }
             action("+", "New Channel…", key: "⌃N") { $0.management.newChannel(app: $0) }

@@ -50,7 +50,7 @@ struct OverviewTests {
     @Test func enterFoldsAParentTasksChildrenAway() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
-        host.press(Key("o", .control))
+        host.moveToTheOverview()
         // Five agents and Add an agent, then the first task and the parent.
         for _ in 0..<7 { host.press(Key("j")) }
         #expect(app.overview.cursor == .task("build"))
@@ -76,7 +76,7 @@ struct OverviewTests {
         let app = try await Studio.busyApp()
         // Held still, so a page lands at once.
         let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
-        host.press(Key("o", .control))
+        host.moveToTheOverview()
         #expect(!host.screen.contains("Daily standup"))
         host.press(Key(.pageDown))
         host.press(Key(.pageDown))
@@ -99,7 +99,7 @@ struct OverviewTests {
             let column = try #require(rows[row].range(of: words)).lowerBound.utf16Offset(in: rows[row])
             host.click(at: Point(column: column, row: row))
         }
-        host.press(Key("o", .control))
+        host.moveToTheOverview()
         app.overview.select(.artifact("hero"))
         host.press(Key(.enter))
         try click("Copy Link")
@@ -146,17 +146,23 @@ struct OverviewTests {
         #expect(app.drawer != .channelList)
     }
 
-    /// Where it docks, ⌃O gives it the keyboard, and again hides it until ⌃O brings it back.
-    @Test func controlOHidesTheDockedOverviewOnceItHasTheKeyboard() async throws {
+    /// Where it docks, ⌃O only hides the overview and shows it again, leaving the keyboard where it was, and hiding it
+    /// while it has the keyboard gives the keyboard to the composer.
+    @Test func controlOOnlyShowsAndHidesTheDockedOverview() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
-        #expect(host.screen.contains("Team members"))
+        app.focus.current = .composer
         host.press(Key("o", .control))
+        #expect(!host.screen.contains("Team members"))
+        #expect(app.focus.current == .composer)
+        host.press(Key("o", .control))
+        #expect(host.screen.contains("Team members"))
+        #expect(app.focus.current == .composer)
+        host.press(.escape)
+        host.press(Key(.right))
         #expect(app.focus.current == .overview)
         host.press(Key("o", .control))
         #expect(!host.screen.contains("Team members"))
-        #expect(app.focus.current == .channelList)
-        host.press(Key("o", .control))
-        #expect(host.screen.contains("Team members"))
+        #expect(app.focus.current == .composer)
     }
 }

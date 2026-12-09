@@ -18,8 +18,8 @@ import Testing
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "Studio demo open") { $0.statusBar.contains("Studio demo") }
         let landing = try await toy.settledTranscript()
-        // ⌃B gives the docked list the keyboard from the composer.
-        try await toy.terminal.press(Key("b", .control))
+        // From the composer, Esc browses the messages and ← gives the docked list the keyboard.
+        try await toy.terminal.press(.escape, .left)
         try await toy.terminal.wait(for: "the list's keys") { $0.statusBar.contains("↑↓ move") }
         try await toy.terminal.press(.up, .enter)
         try await toy.terminal.wait(for: "Release checklist open, with its transcript") {

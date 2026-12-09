@@ -24,38 +24,40 @@ extension Overview {
             scroll.scrollTo(edge: .top)
         }
 
-        /// ⌃O: gives the overview the keyboard, showing it if it was hidden or sliding it out where it's a drawer, or
-        /// takes it away again while it has the keyboard. Only one drawer is out at a time.
-        func toggle(isDocked: Bool, app: ToyApp) {
+        /// ⌃O, or a click on the status bar's toggle or the channel's name, shows or hides the overview. Docked, it
+        /// hides, giving the keyboard it had to the composer, or shows and leaves the keyboard where it was. As a drawer
+        /// it slides in with the keyboard, since everything under it is dimmed, and out again.
+        func showOrHide(isDocked: Bool, app: ToyApp) {
             guard app.transcript != nil else { return }
-            if app.focus.current == .overview {
-                menu = nil
-                if isDocked { isHiddenWhenDocked = true }
-                leave(app: app)
-                return
+            if isDocked {
+                isHiddenWhenDocked.toggle()
+                guard isHiddenWhenDocked else { return }
+            } else if app.drawer != .overview {
+                return enter(isDocked: false, app: app)
             }
-            // The cursor starts on the lead.
-            if cursor == nil { cursor = app.transcript?.store.roster.first.map { .agent($0.id) } }
-            if isDocked { isHiddenWhenDocked = false } else { app.drawer = .overview }
-            app.give(.overview)
+            if app.drawer == .overview { app.drawer = nil }
+            menu = nil
+            if app.focus.current == .overview { app.focus.current = .composer }
         }
 
-        /// A click on the status bar's toggle, which only shows or hides the overview: a showing overview hides, giving
-        /// the keyboard it had to the composer, and a hidden docked one shows, leaving the keyboard where it was. As a
-        /// drawer it slides in with the keyboard and out again, as ⌃O does, since everything under it is dimmed.
-        func showOrHide(isDocked: Bool, app: ToyApp) {
-            guard isDocked, app.transcript != nil else { return toggle(isDocked: isDocked, app: app) }
-            isHiddenWhenDocked.toggle()
+        /// Gives the overview the keyboard, showing it or sliding it in where it's a drawer, with its cursor where it
+        /// last was, or on the lead.
+        func enter(isDocked: Bool, app: ToyApp) {
+            guard app.transcript != nil else { return }
             if cursor == nil { cursor = app.transcript?.store.roster.first.map { .agent($0.id) } }
-            if isHiddenWhenDocked, app.focus.current == .overview {
-                menu = nil
-                app.focus.current = .composer
+            if isDocked {
+                isHiddenWhenDocked = false
+            } else {
+                // Only one drawer is out at a time.
+                if app.drawer == .channelList { app.closeDrawer() }
+                app.drawer = .overview
             }
+            app.give(.overview)
         }
 
         /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
         func show(_ row: Line.ID, isDocked: Bool, app: ToyApp) {
-            if app.focus.current != .overview { toggle(isDocked: isDocked, app: app) }
+            if app.focus.current != .overview { enter(isDocked: isDocked, app: app) }
             select(row)
         }
 
@@ -66,11 +68,11 @@ extension Overview {
         }
 
         /// Gives the keyboard back to what had it before, closing the drawer. The channel list's drawer, which the
-        /// overview's closed, comes back out if the list had the keyboard.
+        /// overview's closed, comes back out if the list had the keyboard, and the messages browse where they were.
         func leave(app: ToyApp) {
             if app.drawer == .overview { app.drawer = nil }
             menu = nil
-            if app.giveBack(from: .overview) == .transcript { app.transcript?.browse() }
+            if app.giveBack(from: .overview) == .transcript { app.transcript?.resumeBrowsing() }
         }
 
         /// The row whose actions are open in a menu under it, and the one Enter does.
@@ -87,6 +89,8 @@ extension Overview {
                 case Key(.up), Key("k"): self.menu?.selected = max(menu.selected - 1, 0)
                 case Key(.enter) where actions.indices.contains(menu.selected): perform(actions[menu.selected], app: app)
                 case Key(.escape): self.menu = nil
+                // An open menu keeps the keyboard, so ← and → don't leave it.
+                case Key(.left), Key(.right), Key("h"), Key("l"): break
                 default: return perform(key, of: actions, app: app)
                 }
                 return .handled

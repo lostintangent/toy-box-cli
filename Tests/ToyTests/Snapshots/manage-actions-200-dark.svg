@@ -1879,23 +1879,23 @@
 <text x="279 288 297 306" y="896" fill="#b1b2b5">move</text>
 <rect x="315" y="882" width="27" height="18" fill="#31343c"/>
 <rect x="342" y="882" width="9" height="18" fill="#31343c"/>
-<text x="342" y="896" fill="#ffffff" font-weight="bold">⏎</text>
+<text x="342" y="896" fill="#ffffff" font-weight="bold">←</text>
 <rect x="351" y="882" width="9" height="18" fill="#31343c"/>
-<rect x="360" y="882" width="63" height="18" fill="#31343c"/>
-<text x="360 369 378 387 396 405 414" y="896" fill="#b1b2b5">actions</text>
-<rect x="423" y="882" width="27" height="18" fill="#31343c"/>
-<rect x="450" y="882" width="18" height="18" fill="#31343c"/>
-<text x="450 459" y="896" fill="#ffffff" font-weight="bold">⌃O</text>
+<rect x="360" y="882" width="72" height="18" fill="#31343c"/>
+<text x="360 369 378 387 396 405 414 423" y="896" fill="#b1b2b5">messages</text>
+<rect x="432" y="882" width="27" height="18" fill="#31343c"/>
+<rect x="459" y="882" width="9" height="18" fill="#31343c"/>
+<text x="459" y="896" fill="#ffffff" font-weight="bold">⏎</text>
 <rect x="468" y="882" width="9" height="18" fill="#31343c"/>
-<rect x="477" y="882" width="36" height="18" fill="#31343c"/>
-<text x="477 486 495 504" y="896" fill="#b1b2b5">hide</text>
-<rect x="513" y="882" width="27" height="18" fill="#31343c"/>
-<rect x="540" y="882" width="9" height="18" fill="#31343c"/>
-<text x="540" y="896" fill="#ffffff" font-weight="bold">⎋</text>
-<rect x="549" y="882" width="9" height="18" fill="#31343c"/>
-<rect x="558" y="882" width="36" height="18" fill="#31343c"/>
-<text x="558 567 576 585" y="896" fill="#b1b2b5">back</text>
-<rect x="594" y="882" width="1026" height="18" fill="#31343c"/>
+<rect x="477" y="882" width="63" height="18" fill="#31343c"/>
+<text x="477 486 495 504 513 522 531" y="896" fill="#b1b2b5">actions</text>
+<rect x="540" y="882" width="27" height="18" fill="#31343c"/>
+<rect x="567" y="882" width="9" height="18" fill="#31343c"/>
+<text x="567" y="896" fill="#ffffff" font-weight="bold">⎋</text>
+<rect x="576" y="882" width="9" height="18" fill="#31343c"/>
+<rect x="585" y="882" width="36" height="18" fill="#31343c"/>
+<text x="585 594 603 612" y="896" fill="#b1b2b5">back</text>
+<rect x="621" y="882" width="999" height="18" fill="#31343c"/>
 <rect x="1620" y="882" width="27" height="18" fill="#31343c"/>
 <text x="1620 1638" y="896" fill="#fbbf24" font-weight="bold">?2</text>
 <rect x="1647" y="882" width="81" height="18" fill="#31343c"/>

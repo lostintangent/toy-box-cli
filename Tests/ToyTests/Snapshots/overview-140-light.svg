@@ -1883,17 +1883,23 @@
 <text x="279 288 297 306" y="1220" fill="#6a6a6a">move</text>
 <rect x="315" y="1206" width="27" height="18" fill="#f7f7f7"/>
 <rect x="342" y="1206" width="9" height="18" fill="#f7f7f7"/>
-<text x="342" y="1220" fill="#000000" font-weight="bold">⏎</text>
+<text x="342" y="1220" fill="#000000" font-weight="bold">←</text>
 <rect x="351" y="1206" width="9" height="18" fill="#f7f7f7"/>
-<rect x="360" y="1206" width="45" height="18" fill="#f7f7f7"/>
-<text x="360 369 378 387 396" y="1220" fill="#6a6a6a">reply</text>
-<rect x="405" y="1206" width="27" height="18" fill="#f7f7f7"/>
-<rect x="432" y="1206" width="9" height="18" fill="#f7f7f7"/>
-<text x="432" y="1220" fill="#000000" font-weight="bold">⎋</text>
-<rect x="441" y="1206" width="9" height="18" fill="#f7f7f7"/>
-<rect x="450" y="1206" width="45" height="18" fill="#f7f7f7"/>
-<text x="450 459 468 477 486" y="1220" fill="#6a6a6a">close</text>
-<rect x="495" y="1206" width="585" height="18" fill="#f7f7f7"/>
+<rect x="360" y="1206" width="72" height="18" fill="#f7f7f7"/>
+<text x="360 369 378 387 396 405 414 423" y="1220" fill="#6a6a6a">messages</text>
+<rect x="432" y="1206" width="27" height="18" fill="#f7f7f7"/>
+<rect x="459" y="1206" width="9" height="18" fill="#f7f7f7"/>
+<text x="459" y="1220" fill="#000000" font-weight="bold">⏎</text>
+<rect x="468" y="1206" width="9" height="18" fill="#f7f7f7"/>
+<rect x="477" y="1206" width="45" height="18" fill="#f7f7f7"/>
+<text x="477 486 495 504 513" y="1220" fill="#6a6a6a">reply</text>
+<rect x="522" y="1206" width="27" height="18" fill="#f7f7f7"/>
+<rect x="549" y="1206" width="9" height="18" fill="#f7f7f7"/>
+<text x="549" y="1220" fill="#000000" font-weight="bold">⎋</text>
+<rect x="558" y="1206" width="9" height="18" fill="#f7f7f7"/>
+<rect x="567" y="1206" width="45" height="18" fill="#f7f7f7"/>
+<text x="567 576 585 594 603" y="1220" fill="#6a6a6a">close</text>
+<rect x="612" y="1206" width="468" height="18" fill="#f7f7f7"/>
 <rect x="1080" y="1206" width="27" height="18" fill="#f7f7f7"/>
 <text x="1080 1098" y="1220" fill="#ab4f09" font-weight="bold">?2</text>
 <rect x="1107" y="1206" width="81" height="18" fill="#f7f7f7"/>

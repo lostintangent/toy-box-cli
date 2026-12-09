@@ -386,3 +386,11 @@ extension TestHost {
                   wallClock: wallClock?.timeIntervalSince1970 ?? 0, content: content)
     }
 }
+
+extension TestHost {
+    /// From the channel list, → twice over to the overview, as a person moves the keyboard there.
+    func moveToTheOverview() {
+        press(Key(.right))
+        press(Key(.right))
+    }
+}

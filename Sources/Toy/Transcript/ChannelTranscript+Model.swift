@@ -53,6 +53,8 @@ extension ChannelTranscript {
         @ObservationIgnored private var builtFilter = TranscriptFilter.all
         /// The message you're on while browsing, by its row's ID.
         @ObservationIgnored private(set) var selected: String?
+        /// The message you were last on, which ← and → come back to.
+        @ObservationIgnored private var lastSelected: String?
         /// The collapsed messages you've shown whole.
         @ObservationIgnored private var expanded: Set<String> = []
         /// Whether the selected message's actions are open under it.
@@ -233,6 +235,14 @@ extension ChannelTranscript {
             select(rows.last { Self.isMessage($0) }?.id)
         }
 
+        /// Browses on the message you were last on, while it's still there, or else the newest, as ← and → come back to
+        /// the messages.
+        func resumeBrowsing() {
+            guard selected == nil else { return }
+            guard let last = lastSelected, rowIndexes[last] != nil else { return browse() }
+            select(last)
+        }
+
         /// Browses on the open request, as ⌃R and Jump to Input Needed do: paging back to it if it's older than what's
         /// loaded, switching to All if Yours leaves it out, and putting its top a row below the transcript's.
         func browseRequest() {
@@ -253,6 +263,7 @@ extension ChannelTranscript {
 
         func stopBrowsing() {
             revealingRequest?.cancel()
+            if let selected { lastSelected = selected }
             selected = nil
             showsActions = false
             changed()
@@ -267,6 +278,8 @@ extension ChannelTranscript {
             if showsActions, let row {
                 switch key {
                 case Key(.escape): showsActions = false
+                // An open menu keeps the keyboard, so ← and → don't leave it.
+                case Key(.left), Key(.right), Key("h"), Key("l"): break
                 case Key("j"), Key(.down): menuIndex = min(menuIndex + 1, actions.count - 1)
                 case Key("k"), Key(.up): menuIndex = max(menuIndex - 1, 0)
                 case Key(.enter) where actions.indices.contains(menuIndex):

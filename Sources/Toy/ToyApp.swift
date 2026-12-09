@@ -185,6 +185,44 @@ public final class ToyApp: App {
         }
     }
 
+    /// ← and →, or `h` and `l`, which move the keyboard between the channel list, the messages and the overview in the
+    /// order they sit on screen, by `step`: -1 toward the list and 1 toward the overview. The arrow toward a drawer
+    /// slides it in with the keyboard, and the arrow back slides it out. A docked pane you've hidden stays hidden, so
+    /// the arrow toward it does nothing, and nothing lies past the list or the overview.
+    @discardableResult
+    func moveAcrossPanes(by step: Int, panes: Panes) -> Bool {
+        switch (focus.current, step) {
+        case (.channelList?, 1):
+            guard let transcript else { return false }
+            if drawer == .channelList { drawer = nil }
+            focus.current = .transcript
+            transcript.resumeBrowsing()
+        case (.overview?, -1):
+            keyboardBefore[.overview] = .transcript
+            overview.leave(app: self)
+        case (.transcript?, -1):
+            guard reaches(.channelList, panes: panes) else { return false }
+            transcript?.stopBrowsing()
+            if !panes.isChannelListDocked { drawer = .channelList }
+            if let openChannel { channelList.show(openChannel) }
+            focus.current = .channelList
+        case (.transcript?, 1):
+            guard reaches(.overview, panes: panes) else { return false }
+            transcript?.stopBrowsing()
+            overview.enter(isDocked: panes.isOverviewDocked, app: self)
+        default: return false
+        }
+        return true
+    }
+
+    /// Whether ← or → reaches `pane`: it's a drawer, which slides in, or it's docked and showing.
+    func reaches(_ pane: Pane, panes: Panes) -> Bool {
+        switch pane {
+        case .channelList: !panes.isChannelListDocked || !channelList.isHiddenWhenDocked
+        case .overview: transcript != nil && (!panes.isOverviewDocked || !overview.isHiddenWhenDocked)
+        }
+    }
+
     /// Slides the drawer that's out back in, giving back the keyboard it had, as Find, the reader and the palette
     /// do before they take over.
     func closeDrawer() {

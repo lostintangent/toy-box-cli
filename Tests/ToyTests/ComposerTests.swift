@@ -190,7 +190,8 @@ struct ComposerTests {
         app.focus.current = .channelList
         host.click(at: try point(of: "@mention an agent"))
         #expect(app.focus.current == .composer)
-        host.press(Key("o", .control))
+        app.focus.current = .channelList
+        host.moveToTheOverview()
         #expect(app.focus.current == .overview)
         host.click(at: try point(of: "@mention an agent"))
         #expect(app.focus.current == .composer)

@@ -15,14 +15,16 @@ struct Keys: View {
                      ("⌃G", "Edit in $EDITOR")]),
         ("Reading", [("⎋", "Browse messages"), ("j k", "Move by message"), ("⌃J", "Jump to the latest"),
                      ("⌃R", "Jump to the request"), ("⌃F", "Find"), ("F2", "All or your messages")]),
-        ("Moving", [("⌃K", "Commands"), ("⌃B", "Channels"), ("⌃O", "Overview"), ("⌥↑ ⌥↓", "Previous, next channel"),
+        ("Moving", [("⌃K", "Commands"), ("← →", "Channels, messages, overview"), ("⌃B", "Show or hide channels"),
+                    ("⌃O", "Show or hide the overview"), ("⌥↑ ⌥↓", "Previous, next channel"),
                     ("⌥N", "Next that needs you"), ("⌃C", "Quit, keeping the draft")]),
     ]
 
     var body: some View {
         let isWide = size.columns >= 90
-        let column = 36
-        let width = isWide ? column * 2 + 4 : min(column + 4, size.columns - 4)
+        let column = 38
+        // Each column, two columns apart, after a column of margin, inside the border and its padding.
+        let width = isWide ? column * 2 + 7 : min(column + 5, size.columns - 4)
         let columns = isWide ? [Array(Self.sections.prefix(2)), [Self.sections[2]]] : [Self.sections]
         Panel(width: width, title: "Keys") {
             Text(" ")
@@ -41,7 +43,7 @@ struct Keys: View {
                             }
                         }
                     }
-                    .frame(width: min(column, width - 4), alignment: .leading)
+                    .frame(width: min(column, width - 5), alignment: .leading)
                 }
             }
             .padding(.leading, 1)

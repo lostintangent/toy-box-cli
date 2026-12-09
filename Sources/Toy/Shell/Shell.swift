@@ -4,7 +4,8 @@ import ToyBoxKit
 /// The frame around a channel: the channel list and the overview each docked beside the transcript or sliding over it
 /// as a drawer, and the status bar under them, with the viewer over everything above the status bar, and the palette
 /// and the keys over it all when they're open. There's no bar above, so the frame's first row is the panes' margin.
-/// ⌃B hides the list and brings it back, and ⌃O does the same for the overview, as the status bar's toggles do.
+/// ← and → move the keyboard between the panes, and ⌃B and ⌃O only show and hide the list and the overview, as the
+/// status bar's toggles do.
 struct Shell: View {
     let app: ToyApp
 
@@ -72,8 +73,10 @@ struct Shell: View {
         }
         .onKeyPress { key in
             switch key {
-            case Key("b", .control): list.toggle(isDocked: panes.isChannelListDocked, app: app)
-            case Key("o", .control): overview.toggle(isDocked: panes.isOverviewDocked, app: app)
+            case Key("b", .control): list.showOrHide(isDocked: panes.isChannelListDocked, app: app)
+            case Key("o", .control): overview.showOrHide(isDocked: panes.isOverviewDocked, app: app)
+            case Key(.left), Key("h"): return app.moveAcrossPanes(by: -1, panes: panes) ? .handled : .ignored
+            case Key(.right), Key("l"): return app.moveAcrossPanes(by: 1, panes: panes) ? .handled : .ignored
             case Key("k", .control): app.palette.toggle(app: app)
             case Key("n", .control): app.management.newChannel(app: app)
             case Key("?"): app.palette.showKeys(app: app)

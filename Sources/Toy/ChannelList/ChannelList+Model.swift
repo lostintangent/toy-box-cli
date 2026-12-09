@@ -48,31 +48,23 @@ extension ChannelList {
             if let cursor { scroll.scrollTo(id: cursor) }
         }
 
-        /// ⌃B: gives a docked list the keyboard, and hides it once it has it, or slides the drawer out and back.
-        /// Hiding the list gives the keyboard back to the composer.
-        func toggle(isDocked: Bool, app: ToyApp) {
-            // Only one drawer is out at a time, so the overview's slides back first.
-            if !isDocked && app.drawer == .overview { app.closeDrawer() }
+        /// ⌃B, or a click on the status bar's toggle, shows or hides the list. Docked, it hides, giving the keyboard it
+        /// had to the composer, or shows and leaves the keyboard where it was. As a drawer it slides in with the
+        /// keyboard, since everything under it is dimmed, and out again. Only one drawer is out at a time.
+        func showOrHide(isDocked: Bool, app: ToyApp) {
             let hasKeyboard = [.channelList, .channelListFilter].contains(app.focus.current)
-            let isShown = isDocked ? !isHiddenWhenDocked : app.drawer == .channelList
-            guard isShown, hasKeyboard || !isDocked else {
-                if isDocked { isHiddenWhenDocked = false } else { app.drawer = .channelList }
+            if isDocked {
+                isHiddenWhenDocked.toggle()
+                guard isHiddenWhenDocked else { return }
+            } else if app.drawer == .channelList {
+                app.drawer = nil
+            } else {
+                if app.drawer == .overview { app.closeDrawer() }
+                app.drawer = .channelList
                 app.focus.current = filter == nil ? .channelList : .channelListFilter
                 return
             }
-            if isDocked { isHiddenWhenDocked = true } else { app.drawer = nil }
             if hasKeyboard, app.composer != nil { app.focus.current = .composer }
-        }
-
-        /// A click on the status bar's toggle, which only shows or hides the list: a showing list hides, giving the
-        /// keyboard it had to the composer, and a hidden docked one shows, leaving the keyboard where it was. As a
-        /// drawer it slides in with the keyboard and out again, as ⌃B does, since everything under it is dimmed.
-        func showOrHide(isDocked: Bool, app: ToyApp) {
-            guard isDocked else { return toggle(isDocked: false, app: app) }
-            isHiddenWhenDocked.toggle()
-            if isHiddenWhenDocked, [.channelList, .channelListFilter].contains(app.focus.current), app.composer != nil {
-                app.focus.current = .composer
-            }
         }
 
         /// Puts the cursor on a channel, which the list brings into view.

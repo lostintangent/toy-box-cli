@@ -52,7 +52,7 @@ struct StatusBar: View {
                         Text("  \(Text("⇄").foregroundStyle(theme.secondary)) Your Messages").lineLimit(1).truncationMode(.tail)
                     }
                 }
-                .onTapGesture { app.overview.toggle(isDocked: panes.isOverviewDocked, app: app) }
+                .onTapGesture { app.overview.showOrHide(isDocked: panes.isOverviewDocked, app: app) }
             } else if !words.isEmpty {
                 Text(words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                     .lineLimit(1).truncationMode(.tail)
@@ -96,9 +96,11 @@ struct StatusBar: View {
             ? app.transcript?.selectedActions(views: capabilities.colorDepth > .ansi).map(\.kind) ?? [] : []
         let message = (views: actions.contains { if case .view = $0 { true } else { false } },
                        replies: actions.contains { if case .reply = $0 { true } else { false } })
+        // The arrows name only the panes they reach.
+        let reaches = (list: app.reaches(.channelList, panes: panes), overview: app.reaches(.overview, panes: panes))
         var keys = (back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
                                              pictures: app.viewer.shown?.pictures.count ?? 0,
-                                             writes: app.composer != nil))
+                                             writes: app.composer != nil, reaches: reaches))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
@@ -115,17 +117,19 @@ struct StatusBar: View {
     }
 
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
-                             message: (views: Bool, replies: Bool), pictures: Int,
-                             writes: Bool) -> [(key: String, word: String)] {
-        switch focused {
+                             message: (views: Bool, replies: Bool), pictures: Int, writes: Bool,
+                             reaches: (list: Bool, overview: Bool)) -> [(key: String, word: String)] {
+        let arrows = (reaches.list ? "←" : "") + (reaches.overview ? "→" : "")
+        return switch focused {
         case .channelList?, nil:
             // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
-            [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
+            [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
                 + (!panes.isChannelListDocked ? [("⎋", "close")] : writes ? [("⎋", "write")] : [])
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?:
-            [("j k", "move"), ("⏎", "actions")] + (message.views ? [("v", "view")] : [])
-                + (message.replies ? [("r", "reply")] : []) + [("⌃J", "latest"), ("⎋", "write")]
+            [("↑↓", "move")] + (arrows.isEmpty ? [] : [(arrows, "panes")]) + [("⏎", "actions")]
+                + (message.views ? [("v", "view")] : []) + (message.replies ? [("r", "reply")] : [])
+                + [("⌃J", "latest"), ("⎋", "write")]
         case .viewer?: (pictures > 1 ? [("←→", "pictures")] : []) + [("o", "open"), ("⎋", "close")]
         // Enter sends, which everyone knows, so it isn't listed.
         case .composer?: [("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
@@ -135,8 +139,8 @@ struct StatusBar: View {
         case .palette?: [("⎋", "close")]
         case .management?: [("⎋", "cancel")]
         case .overview?:
-            [("↑↓", "move")] + (enter.map { [("⏎", $0)] } ?? [])
-                + (panes.isOverviewDocked ? [("⌃O", "hide"), ("⎋", "back")] : [("⎋", "close")])
+            [("↑↓", "move"), ("←", "messages")] + (enter.map { [("⏎", $0)] } ?? [])
+                + (panes.isOverviewDocked ? [("⎋", "back")] : [("⎋", "close")])
         }
     }
 }

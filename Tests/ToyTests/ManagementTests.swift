@@ -46,7 +46,7 @@ struct ManagementTests {
         let host = TestHost(size: Size(columns: 200, rows: 50), playing: .dark) {
             app.body
         }
-        host.press(Key("o", .control))
+        host.moveToTheOverview()
         host.press(Key("j"))
         #expect(app.overview.cursor == .agent("ada"))
         host.press(Key(.enter))
