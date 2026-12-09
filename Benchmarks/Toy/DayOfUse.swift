@@ -58,7 +58,7 @@ extension ToyBench {
         let footprint = footprint(of: terminal.processIdentifier)
         _ = try await terminal.quit()
         return [
-            Measurement(name: "Memory after a day of use, idle", unit: "MB", value: footprint, bar: nil),
+            Measurement(name: "Memory after a day of use, idle", unit: "MB", value: footprint, bar: 40),
             Measurement(name: "Memory after a day of use, at its most", unit: "MB", value: peak, bar: nil),
         ]
     }
