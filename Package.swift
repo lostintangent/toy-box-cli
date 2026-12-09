@@ -17,7 +17,10 @@ let package = Package(
         .target(name: "Starling"),
         // Starling's test kit: a test terminal that reads back what the renderer writes.
         .target(name: "StarlingTesting", dependencies: ["Starling"]),
-        .testTarget(name: "StarlingTests", dependencies: ["Starling", "StarlingTesting"], exclude: ["Fixtures"]),
+        .testTarget(name: "StarlingTests", dependencies: ["Starling", "StarlingTesting", "StarlingFixture"],
+                    exclude: ["Fixtures"]),
+        // A Starling app the tests run in a terminal of its own, to see how it ends.
+        .executableTarget(name: "StarlingFixture", dependencies: ["Starling"], path: "Tests/StarlingFixture"),
         // StarlingBench measures widths, wrapping, diffing and writing. Run it with swift run -c release StarlingBench.
         .executableTarget(name: "StarlingBench", dependencies: ["Starling"],
                           path: "Benchmarks/Starling"),
