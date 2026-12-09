@@ -139,12 +139,19 @@ extension ChannelTranscript {
             let inputs = Inputs(messages: store.messages, roster: store.roster.flatMap { [$0.id, $0.name] },
                                 unreadAfter: unreadAfter, filter: filter, bookmarks: store.bookmarks,
                                 sending: store.sending.map(\.id), showsOlderHistory: store.hasOlderMessages)
-            guard inputs != builtInputs else { return }
+            guard inputs != builtInputs || landsOnBuild else { return }
             builtInputs = inputs
             let built = builder.rows(inputs.messages, lead: lead, members: Array(store.roster.dropFirst()),
                                      unreadAfter: unreadAfter, filter: filter, bookmarks: inputs.bookmarks,
                                      calendar: calendar)
             let items = TranscriptItem.items(built)
+            if landsOnBuild {
+                landsOnBuild = false
+                let opening = TranscriptLanding.opening(unreadAfter: unreadAfter, rows: built)
+                let divider = opening.flatMap { opening in items.first { $0.id == opening.rowID } }
+                landing = .some(divider.map { "divider-\($0.id)" })
+                place.open(at: landing ?? nil)
+            }
             let sending = store.sending
             let dividers = TranscriptRowBuilder.pendingDividers(sending.map(\.message), after: items.last?.messages.last,
                                                                 roster: store.roster)
@@ -504,16 +511,16 @@ extension ChannelTranscript {
         /// lands there in the next frame.
         var knowsLanding: Bool { landing != nil }
 
+        /// Whether the next build works out where the transcript lands, from the rows it builds anyway.
+        @ObservationIgnored private var landsOnBuild = false
+
+        /// Once the store has connected, builds the rows for the first time with what was unread on arrival, and works
+        /// out from them where the channel opens.
         private func land() {
-            guard landing == nil, store.isLoaded, store.phase.isConnected, let lead = store.roster.first else { return }
+            guard landing == nil, store.isLoaded, store.phase.isConnected, !store.roster.isEmpty else { return }
             visit.capture(store.unreadAfter)
-            let built = builder.rows(store.messages, lead: lead, members: Array(store.roster.dropFirst()),
-                                     unreadAfter: visit.unreadAfter(in: store), filter: filter, bookmarks: store.bookmarks,
-                                     calendar: calendar)
-            let opening = TranscriptLanding.opening(unreadAfter: visit.unreadAfter(in: store), rows: built)
-            let divider = opening.flatMap { opening in TranscriptItem.items(built).first { $0.id == opening.rowID } }
-            landing = .some(divider.map { "divider-\($0.id)" })
-            place.open(at: landing ?? nil)
+            landsOnBuild = true
+            rebuild()
             isStale = true
         }
 
