@@ -2,7 +2,7 @@
 
 **`toy` is the channel, drawn in your terminal's own colors.** One transcript fills the screen, with a top bar above it, the composer pinned under it and a status bar at the foot. The channel list and the overview dock beside the transcript when there's room and slide over it as drawers when there isn't. [The spec](README.md) says what `toy` does, and this document says how it looks and moves.
 
-![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. Ghostty draws real avatars and Terminal.app their tiles. The top bar holds Launch site's avatar, name and purpose, then "? 2 need you" in amber and "4 working" with a spinner. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, the presence row with Ada's and Iris's avatars stacked, and the composer, whose top edge carries the newest artifact and the preview on the left and the tasks in its far corner, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
+![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. Ghostty draws real avatars and Terminal.app their tiles. The top bar holds Launch site's avatar, name and purpose, then "? 2 need you" in amber. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, the presence row with Ada's and Iris's avatars stacked, and the composer, whose top edge carries the newest artifact and the preview on the left and the tasks in its far corner, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
 
 Every picture here is drawn by [the living mock](prototype.html). The mock builds a real grid of cells each frame, diffs it with the last frame and paints only the cells that changed, so it can't show anything a terminal can't. It draws box-drawing characters and blocks as shapes, as Ghostty and iTerm2 do. Its widths and glyphs are the ones Starling uses. Its timings are the mock's and haven't yet been stepped through in a recording of `toy`.
 
@@ -15,11 +15,11 @@ Four rules shape the rest.
 
 ## The frame
 
-![toy at 200 and 140 columns in Ghostty. At 200 the channel list and the overview are both docked, and the overview shows the purpose, the team members with their statuses, the task list with its progress bar, the artifacts and the routines. At 140 only the channel list is docked.](widths-wide.png)
+![toy at 200 and 140 columns in Ghostty. At 200 the channel list and the overview are both docked, and the overview shows the purpose, the team members with their statuses, the task list with its owners' avatars, the artifacts and the routines. At 140 only the channel list is docked.](widths-wide.png)
 
 | Part | Where | Holds |
 | --- | --- | --- |
-| The top bar | The first row, on the panel | The open channel's tile, its name in bold and its purpose. At the far end: what needs you and who's working, across every server. |
+| The top bar | The first row, on the panel | The open channel's tile, its name in bold and its purpose. At the far end: what needs you, across every server. A click on the channel opens the overview. |
 | The channel list | The left edge | Docked at 32 columns from 180 columns, and at 30 from 120. Below that it's a drawer, 34 columns wide or the width less 8. |
 | The transcript | Between the panes | The messages, with 2 columns of margin on each side, or 1 when the transcript is narrower than 70. |
 | Presence | The row above the composer | Who's working and on what |
@@ -36,11 +36,11 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | 96 | A drawer | A drawer | 96 columns |
 | 58 | A drawer | A drawer | 58 columns, compact |
 
-![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which names Launch site after its green dot and ends with "? 2" and the working count.](widths-narrow.png)
+![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which names Launch site after its green dot and ends with "? 2".](widths-narrow.png)
 
-**Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
+**Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the count: `? 2`.
 
-**Under 25 rows** the top bar folds into the status bar, whose far end takes the totals. The channel comes with it: while every server is connected, the status bar's `●` is followed by the open channel's tile and its name in bold where the server's name was. A server that's connecting, reconnecting or can't connect still names itself, since that's the fact that matters then. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
+**Under 25 rows** the top bar folds into the status bar, whose far end takes the total. The channel comes with it: while every server is connected, the status bar's `●` is followed by the open channel's tile and its name in bold where the server's name was. A server that's connecting, reconnecting or can't connect still names itself, since that's the fact that matters then. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
 
@@ -48,7 +48,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 ![The top bar at 140 columns, then the status bar three ways: connected, with a green dot and the server's name; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio". Last, both bars while Your Messages is on: the top bar reads "⇄ Your Messages" in place of the purpose, and the status bar's keys begin with "F2 all messages".](bars.png)
 
-The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the totals begin. While F2 shows only your messages, the purpose gives way to `⇄` in the secondary ink and "Your Messages" in ink, the words the iPhone puts under the channel's name, and the name is cut short before they are. The totals end one column before the right edge. They read `? 2 need you` in amber, or `? 1 needs you`, then a spinner and `4 working` in the secondary ink. A total of zero leaves its part out, so a quiet day shows a bare bar.
+The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the total begins. While F2 shows only your messages, the purpose gives way to `⇄` in the secondary ink and "Your Messages" in ink, the words the iPhone puts under the channel's name, and the name is cut short before they are. The total ends one column before the right edge. It reads `? 2 need you` in amber, or `? 1 needs you`, and a quiet day shows a bare bar. Who's working isn't counted here, since [presence](#presence) says so above the composer. A click on the channel's tile or name opens the overview, as ⌃O does, and under 25 rows the status bar's channel does the same.
 
 The status bar opens with the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
 
@@ -155,7 +155,6 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
 | `▎` | A request's edge | Amber, at 3:1 |
-| `▏▎▍▌▋▊▉█` | Progress, in eighths of a cell | Finished |
 | `⇄` | Your Messages, and switching back to All Messages | Secondary |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
@@ -195,6 +194,7 @@ Every pinned row shares one image, kept as an avatar's variants are, by the cell
 | A channel's image | The image, scaled to fill the rounded square, with a hairline of the foreground at 10% |
 | No avatar | The web's cyan: a circle of cyan at 15% with the initial in cyan 300 in dark or 700 in light, bold, at 42% of the side. A channel with none is a white `#` on `#0891B2`. |
 | A removed agent | A circle of the raise with `×` in the secondary ink |
+| You, as a task's owner | The Apple apps' `person.crop.circle.fill`, in the secondary ink |
 
 Outside its shape an avatar is transparent, so the surface under it shows through: the canvas, the panel, the selection's fill or a wash. A selected row needs nothing more.
 
@@ -217,6 +217,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 | An agent's | The avatar's fill, with the initial in ToyBoxKit's `resolvedInk`, uppercased and bold |
 | No avatar | Cyan at 15% over the surface, with the initial in cyan 300 or 700 |
 | A removed agent | `×` on the raise, in the secondary ink |
+| You, as a task's owner | `Y` on the raise, in the secondary ink |
 | A channel's | The same, with the channel's initial on its fill. A channel with no avatar shows a white `#` on `#0891B2`. An image avatar shows its average color, worked out once with ImageIO, with the initial on it. |
 
 ### The stack
@@ -230,7 +231,7 @@ Avatars draw as images where the terminal draws Unicode placeholders, in truecol
 
 The stack changes at once when someone starts or stops working, and dims under a drawer as any avatar does.
 
-**An avatar heads a row, and an initial marks a detail.** An avatar heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor or a task's owner, their initial stands alone, bold, in their color at 4.5:1. A cell is too narrow for a face, so details keep their initials even where images draw.
+**An avatar heads a row, and an initial marks a detail.** An avatar heads every row that's about someone: an agent's run, a team member, a row in the mention menu or the palette, and a channel in the list. Where someone is a detail, as a reactor, their initial stands alone, bold, in their color at 4.5:1. A cell is too narrow for a face, so details keep their initials even where images draw. A task's owner is the one exception: their inline avatar ends the task's row, as the Apple apps show it.
 
 ## The channel list
 
@@ -375,20 +376,20 @@ The tasks go last. The preview and the tasks show whole or not at all. At 50 col
 Presence takes the row above the composer:
 
 - First, [the stack](#the-stack) of who's working, up to three, in roster order, where the iPhone puts it, and a space.
-- Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the stack does. This phrase shimmers, and it's the row's only motion. Spinners stay in the top bar's total and the channel list.
+- Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the stack does. This phrase shimmers, and it's the row's only motion. Spinners stay in the channel list.
 - With one agent working, the status they wrote follows after a `·`: `Ada is working · Wiring the waitlist form`. With more, or with no status of their own, the phrase stands alone, so the row never says "Working" twice. The overview says what each one is doing.
 
 A status keeps the case its agent wrote it in, and stays still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
 
 ## The overview
 
-![The overview as a drawer over a dimmed 140-column frame, and docked at 200 columns in light. It holds the purpose and folder, the preview link, then Team members with Lead waiting for your pick, Ada and Iris working with shimmering statuses, Kit idle with her role, and Pixel's error in red. Then the Task list with 1/5, the diff, a progress bar and the tree of tasks with their marks, times, diffs, artifacts and owners' initials.](overview.png)
+![The overview as a drawer over a dimmed 140-column frame, and docked at 200 columns in light. It holds the purpose and folder, the preview link, then Team members with Lead waiting for your pick, Ada and Iris working with shimmering statuses, Kit idle with her role, and Pixel's error in red. Then the Task list with 1/5 and the diff, and the tree of tasks with their marks, times, diffs, artifacts and owners' avatars.](overview.png)
 
 | Section | Holds |
 | --- | --- |
 | The top | The purpose, clamped to three lines, then the folder in full, cut short in the middle when it's too long, and the preview's address as a link. A server's home isn't this Mac's, so `toy` never shortens a path to `~`. With no purpose, it reads "No purpose defined yet." |
 | Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
-| Task list | Done over total and the diff, then a progress bar in eighth blocks on the raise. Then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink) and its owner's initial at the row's end. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. A parent follows ToyBoxKit's disclosure, so one with nothing in progress starts folded, and its detail line begins `▸ 1/2`. |
+| Task list | Done over total and the diff, then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink), cut short a column before its owner's inline avatar at the row's end. Your own tasks end with yours. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. A parent follows ToyBoxKit's disclosure, so one with nothing in progress starts folded, and its detail line begins `▸ 1/2`. |
 | Artifacts | `▤` and the title, underlined, then the kind, who shared it and when, in the Mac's words, as in `5 min. ago` |
 | Routines | `◷` and the title, then the schedule in words, as in "Weekdays at 9:00 AM", then the cron line. Like the other clients, it doesn't show the next run. |
 

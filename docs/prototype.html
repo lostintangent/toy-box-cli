@@ -434,11 +434,10 @@ function drawTopBar(g, L, T) {
   else if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
   g.segs(L.cols - tw - 1, 0, totals);
 }
-// What needs you and who's working, across every server.
+// What needs you, across every server. Who's working is the presence row's, so the bar doesn't count it.
 function totalsSegs(T, bg, compact) {
-  const working = 4; const out = [];
+  const out = [];
   if (S.shownWaiting > 0) out.push(["? " + S.shownWaiting, { fg: S.countFlash ? mix(T.fg, T.waiting, ease((now() - S.countFlash) / 400)) : T.waiting, bg, b: true }], [compact ? "" : (S.shownWaiting === 1 ? " needs you" : " need you"), { fg: T.waiting, bg }]);
-  if (working) out.push(["   ", { bg }], [spinner(), { fg: T.secondary, bg }], [" " + working + (compact ? "" : " working"), { fg: T.secondary, bg }]);
   return out;
 }
 
@@ -587,16 +586,13 @@ function drawOverview(g, L, T) {
   g.text(x + 1, y, "+", { fg: T.secondary, bg: P }); g.text(x + 4, y, "Add an agent", { fg: T.secondary, bg: P }); y += 2;
   const done = TASKS.filter((t) => t.status === "done").length;
   section("Task list", `${done}/${TASKS.length}`, [["+686", { fg: T.added, bg: P }], [" −59", { fg: T.removed, bg: P }]]);
-  // Progress in eighth blocks, so it moves by an eighth of a cell.
-  const frac = done / TASKS.length, full = frac * w, eighths = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
-  for (let i = 0; i < w; i++) { const k = Math.max(0, Math.min(1, full - i)); const ch = k >= 1 ? "█" : eighths[Math.floor(k * 8)] || " "; g.put(x + i, y - 1, ch, { fg: T.finished, bg: T.raise }); }
-  y += 1;
   const drawTask = (t, depth) => {
     if (y > L.bottom - 3) return;
     const [gl, hue] = TASK_GLYPH[t.status]; const tx = x + depth * 2;
     g.text(tx, y, gl, { fg: T[hue], bg: P, b: true });
-    g.text(tx + 2, y, clip(t.title, w - depth * 2 - 4), { fg: t.status === "done" ? T.secondary : T.fg, bg: P });
-    if (t.owner) g.segs(x + w - 1, y, [initial(AGENTS[t.owner], P, T)]);
+    g.text(tx + 2, y, clip(t.title, w - depth * 2 - 6), { fg: t.status === "done" ? T.secondary : T.fg, bg: P });
+    // Its owner's avatar ends the row, inline, as the Apple apps show it.
+    if (t.owner) tile(g, x + w - 3, y, AGENTS[t.owner], P, T);
     const meta = [];
     if (t.children) meta.push([`${t.children.filter((c) => c.status === "done").length}/${t.children.length}`, { fg: T.secondary, bg: P }], ["  ", { bg: P }]);
     if (t.elapsed) meta.push(["◷ " + t.elapsed + (t.checkIn ? " / " + t.checkIn : ""), { fg: T.secondary, bg: P, i: true }], ["  ", { bg: P }]);
