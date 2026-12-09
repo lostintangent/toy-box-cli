@@ -85,7 +85,18 @@ extension ChannelTranscript {
             self.now = now
             self.calendar = calendar
             place.bottomPadding = 1
-            observing = Task { [weak self] in await self?.observe() }
+            observing = Task { [weak self, store, interaction] in
+                let changes = Observations {
+                    (store.messages, store.roster, store.sending.map(\.id), store.unreadAfter, store.bookmarks,
+                     store.isLoaded, store.phase, store.hasOlderMessages, store.isLoadingOlder, store.historyError,
+                     store.state?.channel.latestSequence, interaction.messageView)
+                }
+                // The model is held only while it takes each change, so leaving the channel lets it go, which ends this.
+                for await _ in changes {
+                    guard let self, !Task.isCancelled else { return }
+                    self.storeChanged()
+                }
+            }
         }
 
         isolated deinit {
@@ -97,27 +108,17 @@ extension ChannelTranscript {
         /// All the channel's messages, or only yours: yours, the agents' to you and your bookmarks.
         var filter: TranscriptFilter { interaction.messageView }
 
-        /// Follows the store: its rows as they change, the landing once it connects, and reading through the newest
-        /// message while it shows.
-        private func observe() async {
-            let store = store
-            let interaction = interaction
-            let changes = Observations {
-                (store.messages, store.roster, store.sending.map(\.id), store.unreadAfter, store.bookmarks,
-                 store.isLoaded, store.phase, store.hasOlderMessages, store.isLoadingOlder, store.historyError,
-                 store.state?.channel.latestSequence, interaction.messageView)
-            }
-            for await _ in changes {
-                guard !Task.isCancelled else { return }
-                // A post you start goes to the latest, by the rule every client shares.
-                if ChannelOutbox.Message.startsPost(in: store.sending, after: sending) { jumpsToLatest = true }
-                sending = store.sending.map(\.id)
-                isStale = true
-                land()
-                read()
-                if find.isPresented { prepareFind() }
-                version += 1
-            }
+        /// Follows a change to the store: its rows, the landing once it connects, and reading through the newest message
+        /// while it shows.
+        private func storeChanged() {
+            // A post you start goes to the latest, by the rule every client shares.
+            if ChannelOutbox.Message.startsPost(in: store.sending, after: sending) { jumpsToLatest = true }
+            sending = store.sending.map(\.id)
+            isStale = true
+            land()
+            read()
+            if find.isPresented { prepareFind() }
+            version += 1
         }
 
         /// Brings the rows and their places up to date before a frame draws them.

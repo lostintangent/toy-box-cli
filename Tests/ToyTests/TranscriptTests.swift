@@ -151,6 +151,19 @@ struct TranscriptTests {
         #expect(try await gallery(afterDrawingAnother: true) == fresh)
     }
 
+    /// A channel you leave lets go of its transcript, with its rows and pictures, rather than following its store on,
+    /// and of its composer.
+    @Test func aChannelLeftBehindLetsGoOfItsTranscript() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        weak var left = app.transcript
+        weak var composer = app.composer
+        app.open(try #require(app.servers.catalogs.first?.target("gallery")))
+        host.update()
+        #expect(left == nil)
+        #expect(composer == nil)
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()
