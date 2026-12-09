@@ -62,6 +62,34 @@ struct ChannelListTests {
         #expect(ChannelList.sections(waiting.servers, open: nil).first?.waits == true)
     }
 
+    /// Who's working stacks up to three faces with how many more, and gives up faces, never the purpose's 10
+    /// columns, as the list narrows. A blank row follows each channel.
+    @Test func whoIsWorkingStacksAndGivesUpFacesAsTheListNarrows() async throws {
+        let names = ["Ada", "Bo", "Cy", "Di", "Ed"]
+        let app = try await live(ChannelCatalog(
+            lead: FakeServer.lead, channels: [channel("Plans"), channel("Recipes")],
+            members: names.map { ChannelAgent(id: $0.lowercased(), name: $0, channelId: "plans") },
+            working: ["plans"] + names.map { $0.lowercased() }
+        ))
+        func plans(columns: Int) throws -> (rows: [Substring], index: Int) {
+            let sections = ChannelList.sections(app.servers, open: nil)
+            let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: nil,
+                              depth: .truecolor)
+            let lines = ChannelList.lines(of: sections, open: nil, cursor: nil, width: columns, theme: theme,
+                                          now: .now, calendar: Studio.calendar)
+            let host = TestHost(size: Size(columns: columns, rows: 12)) { List(lines) { $0 } }
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            return (rows, try #require(rows.firstIndex { $0.contains("Plans") }))
+        }
+        let wide = try plans(columns: 40)
+        // The lead works too, and leads the stack.
+        #expect(wide.rows[wide.index + 1].contains("▐L▌A▌B▌ +3"))
+        #expect(wide.rows[wide.index + 2].trimmingCharacters(in: .whitespaces).isEmpty)
+        #expect(wide.rows[wide.index + 3].contains("Recipes"))
+        let narrow = try plans(columns: 24)
+        #expect(narrow.rows[narrow.index + 1].contains("▐L▌ +5"))
+    }
+
     @Test func theTopBarsTotalLeavesArchivedChannelsOut() async throws {
         let app = try await live(ChannelCatalog(
             lead: FakeServer.lead,

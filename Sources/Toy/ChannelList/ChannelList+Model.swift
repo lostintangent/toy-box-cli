@@ -104,7 +104,7 @@ extension ChannelList {
                 app.focus.current = .composer
             case .server(let server)?: folded.formSymmetricDifference([server])
             case .archived(let server)?: openArchives.formSymmetricDifference([server])
-            case .placeholder?, .gap?, nil: break
+            case .placeholder?, .gap?, .space?, nil: break
             }
         }
     }

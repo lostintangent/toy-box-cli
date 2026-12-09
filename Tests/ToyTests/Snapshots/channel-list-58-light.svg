@@ -66,15 +66,23 @@
 <text x="315 324 333 351 360 369 378 387 396 405 414 423 441 459 468 477 486" y="86" fill="#8c8c8c">theheadline,Bwith</text>
 <rect x="0" y="90" width="9" height="18" fill="#ebebeb"/>
 <rect x="9" y="90" width="45" height="18" fill="#ebebeb"/>
-<rect x="54" y="90" width="180" height="18" fill="#ebebeb"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171 180 189 207 216 225" y="104" fill="#6a6a6a">Shipthelandingpa…</text>
-<rect x="234" y="90" width="9" height="18" fill="#ebebeb"/>
+<rect x="54" y="90" width="144" height="18" fill="#ebebeb"/>
+<text x="54 63 72 81 99 108 117 135 144 153 162 171 180 189" y="104" fill="#6a6a6a">Shipthelandin…</text>
+<rect x="198" y="90" width="9" height="18" fill="#ebebeb"/>
+<rect x="207" y="90" width="9" height="18" fill="#ebebeb"/>
+<rect x="211.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
+<rect x="216" y="90" width="9" height="18" fill="#ea580c"/>
+<text x="216" y="104" fill="#ffffff" font-weight="bold">A</text>
+<rect x="225" y="90" width="9" height="18" fill="#ebebeb"/>
+<rect x="225.0" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
+<rect x="234" y="90" width="9" height="18" fill="#0d9488"/>
+<text x="234" y="104" fill="#ffffff" font-weight="bold">I</text>
 <rect x="243" y="90" width="9" height="18" fill="#ebebeb"/>
-<text x="243" y="104" fill="#e8570c">⠋</text>
-<rect x="252" y="90" width="9" height="18" fill="#ebebeb"/>
-<text x="252" y="104" fill="#0d9488">⠋</text>
+<rect x="243.0" y="90.0" width="4.5" height="18.0" fill="#0d9488"/>
+<rect x="252" y="90" width="9" height="18" fill="#db2777"/>
+<text x="252" y="104" fill="#ffffff" font-weight="bold">K</text>
 <rect x="261" y="90" width="9" height="18" fill="#ebebeb"/>
-<text x="261" y="104" fill="#db2777">⠋</text>
+<rect x="261.0" y="90.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="270" y="90" width="9" height="18" fill="#ebebeb"/>
 <rect x="279" y="90" width="9" height="18" fill="#ebebeb"/>
 <text x="279" y="104" fill="#ab4f09" font-weight="bold">?</text>
@@ -101,11 +109,15 @@
 <rect x="324.0" y="117.0" width="9.0" height="9.0" fill="#f7f5f1"/>
 <rect x="0" y="126" width="9" height="18" fill="#f7f7f7"/>
 <rect x="9" y="126" width="45" height="18" fill="#f7f7f7"/>
-<rect x="54" y="126" width="198" height="18" fill="#f7f7f7"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189 198 207 225 234 243" y="140" fill="#6a6a6a">Atinyappforthefa…</text>
-<rect x="252" y="126" width="9" height="18" fill="#f7f7f7"/>
+<rect x="54" y="126" width="180" height="18" fill="#f7f7f7"/>
+<text x="54 72 81 90 99 117 126 135 153 162 171 189 198 207 225" y="140" fill="#6a6a6a">Atinyappforthe…</text>
+<rect x="234" y="126" width="9" height="18" fill="#f7f7f7"/>
+<rect x="243" y="126" width="9" height="18" fill="#f7f7f7"/>
+<rect x="247.5" y="126.0" width="4.5" height="18.0" fill="#db2777"/>
+<rect x="252" y="126" width="9" height="18" fill="#db2777"/>
+<text x="252" y="140" fill="#ffffff" font-weight="bold">K</text>
 <rect x="261" y="126" width="9" height="18" fill="#f7f7f7"/>
-<text x="261" y="140" fill="#db2777">⠋</text>
+<rect x="261.0" y="126.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="270" y="126" width="27" height="18" fill="#f7f7f7"/>
 <rect x="297" y="126" width="9" height="18" fill="#f7f7f7"/>
 <path d="M301.5,126.0 L301.5,135.0 M301.5,135.0 L301.5,144.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>

@@ -17,6 +17,7 @@ struct ChannelList: View {
     @Environment(\.theme) private var theme
     @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.capabilities) private var capabilities
+    @Environment(\.size) private var size
 
     var body: some View {
         let model = app.channelList
@@ -26,7 +27,8 @@ struct ChannelList: View {
         let cursor = Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil)
         let lines = { (showsPlaceholders: Bool) in
             List(Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? cursor : nil,
-                            showsPlaceholders: showsPlaceholders, theme: theme, now: app.now(), calendar: app.calendar),
+                            showsPlaceholders: showsPlaceholders, width: width, isShort: Panes.isShort(rows: size.rows),
+                            theme: theme, now: app.now(), calendar: app.calendar),
                  selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
                 if line.isStop { line.onTapGesture { model.click(line.id, app: app) } } else { line.selectionDisabled() }
             }

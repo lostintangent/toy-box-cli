@@ -4,21 +4,24 @@ import ToyBoxClient
 import ToyBoxKit
 
 extension ChannelList {
-    /// One line of the list, or two for a channel: a server's heading, a group's, a channel, Archived, or the gap
-    /// between servers. Each is a value, so a line whose value hasn't changed doesn't draw again.
+    /// One line of the list, or two for a channel: a server's heading, a channel, Archived, the gap between servers,
+    /// or the space after a channel. Each is a value, so a line whose value hasn't changed doesn't draw again.
     enum Line: View, Identifiable, Equatable {
         case server(ServerHeading)
         case channel(ChannelRow)
         case archived(ArchivedHeading)
         case placeholder(Placeholder)
         case gap(URL)
+        case space(ID)
 
-        enum ID: Hashable {
+        indirect enum ID: Hashable {
             case server(URL)
             case channel(ChannelTarget)
             case archived(URL)
             case placeholder(URL, Int)
             case gap(URL)
+            /// The blank row after a channel or a placeholder.
+            case space(ID)
         }
 
         var id: ID {
@@ -28,6 +31,7 @@ extension ChannelList {
             case .archived(let heading): .archived(heading.server)
             case .placeholder(let placeholder): .placeholder(placeholder.server, placeholder.index)
             case .gap(let server): .gap(server)
+            case .space(let after): .space(after)
             }
         }
 
@@ -35,7 +39,7 @@ extension ChannelList {
         var isStop: Bool {
             switch self {
             case .server, .channel, .archived: true
-            case .placeholder, .gap: false
+            case .placeholder, .gap, .space: false
             }
         }
 
@@ -45,7 +49,7 @@ extension ChannelList {
             case .channel(let row): row
             case .archived(let heading): heading
             case .placeholder(let placeholder): placeholder
-            case .gap: Text(" ")
+            case .gap, .space: Text(" ")
             }
         }
     }
@@ -58,20 +62,26 @@ extension ChannelList {
         return shown.first.map { .channel($0.target) }
     }
 
-    /// The lines of every section, with the open channel and the cursor marked. A server whose first load is running
-    /// shows placeholder rows once `showsPlaceholders` says it's run long enough.
+    /// The lines of every section in a list `width` columns wide, with the open channel and the cursor marked, and a
+    /// blank row after each channel unless `isShort` says every row counts. A server whose first load is running shows
+    /// placeholder rows once `showsPlaceholders` says it's run long enough.
     static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, showsPlaceholders: Bool = false,
-                      theme: Theme, now: Date, calendar: Calendar) -> [Line] {
+                      width: Int, isShort: Bool = false, theme: Theme, now: Date, calendar: Calendar) -> [Line] {
         var lines: [Line] = []
+        func spaced(_ line: Line) {
+            lines.append(line)
+            if !isShort { lines.append(.space(line.id)) }
+        }
         for server in sections {
-            if !lines.isEmpty { lines.append(.gap(server.id)) }
+            // One blank row separates servers, the space after a channel included.
+            if !lines.isEmpty, case .space? = lines.last {} else if !lines.isEmpty { lines.append(.gap(server.id)) }
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
                                                waits: server.isFolded && server.waits,
                                                isLoadingLong: showsPlaceholders && server.isLoading,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
             if server.isLoading, showsPlaceholders {
-                lines += (0..<3).map { .placeholder(Placeholder(server: server.id, index: $0, theme: theme)) }
+                for index in 0..<3 { spaced(.placeholder(Placeholder(server: server.id, index: index, theme: theme))) }
             }
             // Pinned channels come first, each with its pin, then the rest, with no heading over either.
             for group in server.groups ?? [] {
@@ -82,9 +92,9 @@ extension ChannelList {
                 }
                 for row in group.rows {
                     let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now, calendar: calendar) } ?? ""
-                    lines.append(.channel(ChannelRow(row: row, time: time, isPinned: group.kind == .pinned,
-                                                     isOpen: row.target == open, hasCursor: cursor == .channel(row.target),
-                                                     accent: accent, theme: theme)))
+                    spaced(.channel(ChannelRow(row: row, time: time, isPinned: group.kind == .pinned,
+                                               isOpen: row.target == open, hasCursor: cursor == .channel(row.target),
+                                               width: width, accent: accent, theme: theme)))
                 }
             }
         }
@@ -92,16 +102,33 @@ extension ChannelList {
     }
 
     /// A channel's two lines. The first has its tile, its name, bold while it waits on you or is unread, and
-    /// its time, with a pin before it while it's pinned. The second has its folder or purpose, a spinner for each of up to three working agents, and
-    /// its attention. The open channel wears the selection's fill, and the cursor the accent's bar.
+    /// its time, with a pin before it while it's pinned. The second has its folder or purpose, the stack of who's
+    /// working with how many more, and its attention. The open channel wears the selection's fill, and the cursor the
+    /// accent's bar.
     struct ChannelRow: View, Equatable {
         let row: Row
         let time: String
         let isPinned: Bool
         let isOpen: Bool
         let hasCursor: Bool
+        /// The list's width, edge included, which decides how many faces the stack shows.
+        let width: Int
         let accent: Color
         let theme: Theme
+
+        /// How many faces the stack shows: as many as it may while the purpose keeps 10 columns, giving them up one
+        /// at a time as the Apple apps' `AgentAvatarStack.faceLimits` allows.
+        private var faces: Int {
+            let count = row.working.count
+            let limits = Stack.faceLimits(for: count)
+            // The second line runs from column 6 to the edge: the purpose, a column, the stack and how many more, a
+            // column, the attention and a column.
+            func room(_ faces: Int) -> Int {
+                let more = count > faces ? 2 + String(count - faces).count : 0
+                return width - 7 - 1 - (2 * faces + 1) - more - 3
+            }
+            return limits.first { room($0) >= 10 } ?? limits.last ?? 0
+        }
 
         var body: some View {
             let bar = Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)
@@ -132,12 +159,15 @@ extension ChannelList {
                     HStack(spacing: 0) {
                         Text(row.detail ?? "").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
                         Spacer(minLength: 1)
-                        HStack(spacing: 0) {
-                            ForEach(row.working.prefix(3)) { agent in
-                                ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill, on: surface))
+                        if faces > 0 {
+                            HStack(spacing: 0) {
+                                Stack(row.working.prefix(faces).map { Tile($0, theme: theme) })
+                                if row.working.count > faces {
+                                    Text(" +\(row.working.count - faces)").foregroundStyle(theme.secondary)
+                                }
                             }
+                            .layoutPriority(1)
                         }
-                        .layoutPriority(1)
                         Text(" ")
                         row.attention.map { Glyphs.attention($0, theme: theme) } ?? Text(" ")
                         Text(" ")

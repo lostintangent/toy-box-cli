@@ -67,6 +67,15 @@ struct Stack: View, Equatable {
 
     static func == (lhs: Stack, rhs: Stack) -> Bool { lhs.tiles == rhs.tiles }
 
+    /// The faces a stack of `count` may show, most first, as the Apple apps' `AgentAvatarStack.faceLimits` gives
+    /// them: three at most, then fewer only while what's left out counts at least two, since `+1` is no narrower than
+    /// the face it stands for.
+    static func faceLimits(for count: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        let full = min(count, 3)
+        return [full] + (1..<full).reversed().filter { count - $0 >= 2 }
+    }
+
     private struct Key: Hashable {
         let avatars: [Avatar]
         let cell: Size

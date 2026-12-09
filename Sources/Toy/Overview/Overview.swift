@@ -14,6 +14,7 @@ struct Overview: View {
     let width: Int
 
     @Environment(\.theme) private var theme
+    @Environment(\.size) private var size
 
     var body: some View {
         let model = app.overview
@@ -23,7 +24,7 @@ struct Overview: View {
             // Artifacts' ages read again at each minute, and only the rows whose words changed draw again.
             TimelineView(.everyMinute) { _ in
                 let lines = Self.lines(model: model, app: app, store: store, width: width, accent: accent, theme: theme,
-                                       now: app.now())
+                                       now: app.now(), isShort: Panes.isShort(rows: size.rows))
                 // The cursor stops on the rows that do something.
                 let stops = Set(lines.map(\.id).filter { !Self.actions(for: $0, app: app).isEmpty })
                 List(lines, selection: Binding(get: { model.cursor }, set: { model.select($0) })) { line in
@@ -42,11 +43,11 @@ struct Overview: View {
     }
 
     /// The rows, with the open menu's actions under its row.
-    static func lines(model: Model, app: ToyApp, store: ChannelStore, width: Int, accent: Color, theme: Theme, now: Date)
-        -> [Line] {
+    static func lines(model: Model, app: ToyApp, store: ChannelStore, width: Int, accent: Color, theme: Theme, now: Date,
+                      isShort: Bool = false) -> [Line] {
         var context = Context(store: store, disclosure: model.disclosure,
                               cursor: app.focus.current == .overview ? model.cursor : nil, width: width, accent: accent,
-                              theme: theme, now: now, locale: app.calendar.locale ?? .current)
+                              theme: theme, now: now, locale: app.calendar.locale ?? .current, isShort: isShort)
         if let open = model.menu {
             let actions = Self.actions(for: open.row, app: app).map { ($0.key, $0.title, $0.isDestructive) }
             context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme,

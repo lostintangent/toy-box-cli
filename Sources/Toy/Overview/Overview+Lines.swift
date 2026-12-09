@@ -107,6 +107,8 @@ extension Overview {
         let theme: Theme
         let now: Date
         let locale: Locale
+        /// Whether every row counts, under 25 rows, where the team's members sit without blank rows between them.
+        var isShort = false
 
         /// The columns between the margins: the rule, the cursor's column and a space before them, and two after.
         var columns: Int { max(1, width - 5) }
@@ -148,7 +150,7 @@ extension Overview {
                                          isIdle: isAvailable && presence != nil, countdown: countdown,
                                          hasCursor: hasCursor(.agent(agent.id)), menu: menu(.agent(agent.id)),
                                          accent: accent, theme: theme)))
-            lines.append(.gap(.agent(agent.id)))
+            if !context.isShort { lines.append(.gap(.agent(agent.id))) }
         }
         lines.append(.addAgent(AddAgentRow(hasCursor: hasCursor(.addAgent), accent: accent, theme: theme)))
         lines.append(.gap(.addAgent))
