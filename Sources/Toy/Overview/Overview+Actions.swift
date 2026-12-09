@@ -16,7 +16,7 @@ extension Overview {
 
     /// What a row does, looked up in the open channel's store. A row with one action does it on Enter, and a row with
     /// more opens them in a menu.
-    static func actions(for row: Line.ID, app: ToyApp, copy: @escaping @MainActor (String) -> Void) -> [Action] {
+    static func actions(for row: Line.ID, app: ToyApp) -> [Action] {
         guard let store = app.transcript?.store, let target = store.target else { return [] }
         let management = app.management
         switch row {
@@ -57,7 +57,7 @@ extension Overview {
             guard let artifact = store.artifacts.first(where: { $0.id == id }) else { return [] }
             let link = artifact.url.flatMap(store.api.resourceURL)
             var actions = [Action(key: "o", title: "Open Artifact", word: "open") { $0.overview.read(artifact, app: $0) }]
-            if let link { actions.append(Action(key: "c", title: "Copy Link", word: "copy") { _ in copy(link.absoluteString) }) }
+            if let link { actions.append(Action(key: "c", title: "Copy Link", word: "copy") { _ in Clipboard.copy(link.absoluteString) }) }
             actions.append(Action(key: "d", title: "Remove from Channel", isDestructive: true, word: "remove") { _ in
                 // As on the Mac, it's sent once without asking, and the row leaves when the stream says it's gone.
                 Task {
@@ -80,25 +80,6 @@ extension Overview {
         case .top, .folder, .heading, .empty, .gap:
             return []
         }
-    }
-
-    /// The rows the cursor can be on, top to bottom, which the overview draws in the same order: its top, the team,
-    /// the tasks the disclosure shows, the artifacts and the routines. Nothing shows until the channel has loaded.
-    static func rows(app: ToyApp) -> [Line.ID] {
-        guard let store = app.transcript?.store, store.isLoaded else { return [] }
-        var rows: [Line.ID] = [.purpose, .preview] + store.roster.teamOrder.map { .agent($0.id) } + [.addAgent]
-        func add(_ task: ChannelTask, key: String) {
-            rows.append(.task(key))
-            guard app.overview.disclosure.isExpanded(task, key: key) else { return }
-            for child in task.children ?? [] { add(child, key: "\(key)/\(child.id)") }
-        }
-        for task in store.tasks { add(task, key: task.id) }
-        return rows + store.artifacts.newestFirst.map { .artifact($0.id) } + store.routines.map { .routine($0.id) }
-    }
-
-    /// The rows the cursor stops on: every one that does something.
-    static func stops(app: ToyApp) -> [Line.ID] {
-        rows(app: app).filter { !actions(for: $0, app: app, copy: { _ in }).isEmpty }
     }
 
     /// The task with `key`, its id under its parents' ids.

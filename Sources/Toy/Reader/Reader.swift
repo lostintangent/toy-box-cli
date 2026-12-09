@@ -31,8 +31,7 @@ struct Reader: View {
             .padding(.top, 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .focused(app.focus, equals: .reader)
-            // A page is the screen less the bars and the reader's header.
-            .onKeyPress { key in model.press(key, page: max(1, size.rows - 5), app: app) }
+            .onKeyPress { key in model.press(key, app: app) }
         }
     }
 

@@ -50,15 +50,15 @@ extension Reader {
         /// Whether the open artifact is one `toy` doesn't draw, which opens in another app instead.
         var opensElsewhere: Bool { session.isPresented && ![.markdown, .image].contains(session.kind) }
 
-        /// ↑↓ or j and k scroll a line, Space and the page keys a page, `o` opens what `toy` doesn't draw, r tries a
-        /// failed load again, and Esc goes back.
-        func press(_ key: Key, page: Int, app: ToyApp) -> KeyPress.Result {
+        /// ↑↓ or j and k scroll a line, as the page's list scrolls a page with Space and the page keys. `o` opens what
+        /// `toy` doesn't draw, r tries a failed load again, and Esc goes back.
+        func press(_ key: Key, app: ToyApp) -> KeyPress.Result {
             switch key {
             case Key("o") where opensElsewhere: openElsewhere()
             case Key(.down), Key("j"): scroll.scroll(by: 1)
             case Key(.up), Key("k"): scroll.scroll(by: -1)
-            case Key(.pageDown), Key(" "): scroll.scroll(by: page)
-            case Key(.pageUp): scroll.scroll(by: -page)
+            // A page that fits has nowhere to go, and the transcript under the reader stays where it was.
+            case Key(.pageDown), Key(.pageUp), Key(" "): break
             case Key("r") where session.loadError != nil: session.reload()
             case Key(.escape): close(app: app)
             default: return .ignored

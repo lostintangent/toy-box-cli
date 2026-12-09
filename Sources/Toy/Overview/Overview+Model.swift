@@ -43,8 +43,13 @@ extension Overview {
         /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
         func show(_ row: Line.ID, isDocked: Bool, app: ToyApp) {
             if app.focus.current != .overview { toggle(isDocked: isDocked, app: app) }
+            select(row)
+        }
+
+        /// Puts the cursor on a row, as the list's keys and a click do, closing the menu of the row it was on.
+        func select(_ row: Line.ID?) {
             cursor = row
-            scroll.scrollTo(id: row)
+            menu = nil
         }
 
         /// Gives the keyboard back to what had it before, closing the drawer. The channel list's drawer, which the
@@ -58,12 +63,11 @@ extension Overview {
         /// The row whose actions are open in a menu under it, and the one Enter does.
         private(set) var menu: (row: Line.ID, selected: Int)?
 
-        /// ↑↓ or j and k move the cursor through the rows that do something, and Page Up and Page Down scroll by
-        /// `page` lines. Enter does what its row does, or opens its actions when it has more than one, and each action's
-        /// key does it from the row too. Esc closes the menu, or gives the keyboard back.
-        func press(_ key: Key, page: Int, app: ToyApp, copy: @escaping @MainActor (String) -> Void) -> KeyPress.Result {
-            let row = cursor ?? Overview.stops(app: app).first
-            let actions = row.map { Overview.actions(for: $0, app: app, copy: copy) } ?? []
+        /// Enter does what the cursor's row does, or opens its actions when it has more than one, and each action's key
+        /// does it from the row too. An open menu takes ↑↓ or j and k, and Esc closes it, or else gives the keyboard
+        /// back. The list moves the cursor.
+        func press(_ key: Key, app: ToyApp) -> KeyPress.Result {
+            let actions = cursor.map { Overview.actions(for: $0, app: app) } ?? []
             if let menu {
                 switch key {
                 case Key(.down), Key("j"): self.menu?.selected = min(menu.selected + 1, actions.count - 1)
@@ -75,11 +79,7 @@ extension Overview {
                 return .handled
             }
             switch key {
-            case Key(.down), Key("j"): move(by: 1, app: app)
-            case Key(.up), Key("k"): move(by: -1, app: app)
-            case Key(.pageDown): scroll.scroll(by: page)
-            case Key(.pageUp): scroll.scroll(by: -page)
-            case Key(.enter): open(actions, of: row, app: app)
+            case Key(.enter): open(actions, of: cursor, app: app)
             case Key(.escape): leave(app: app)
             default: return perform(key, of: actions, app: app)
             }
@@ -87,17 +87,16 @@ extension Overview {
         }
 
         /// Puts the cursor on a row and does what Enter does there, as a click does.
-        func click(_ row: Line.ID, app: ToyApp, copy: @escaping @MainActor (String) -> Void) {
+        func click(_ row: Line.ID, app: ToyApp) {
             app.give(.overview)
-            cursor = row
-            menu = nil
-            open(Overview.actions(for: row, app: app, copy: copy), of: row, app: app)
+            select(row)
+            open(Overview.actions(for: row, app: app), of: row, app: app)
         }
 
         /// What Enter does on the cursor's row, as the status bar names it: the row's only action, or its actions.
         func enterWord(app: ToyApp) -> String? {
             guard let cursor else { return nil }
-            let actions = Overview.actions(for: cursor, app: app, copy: { _ in })
+            let actions = Overview.actions(for: cursor, app: app)
             return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
         }
 
@@ -117,20 +116,6 @@ extension Overview {
         private func perform(_ action: Action, app: ToyApp) {
             menu = nil
             action.perform(app)
-        }
-
-        /// Moves the cursor to the next row that does something, or the one before, from wherever it is, even a row
-        /// the palette showed that does nothing.
-        private func move(by step: Int, app: ToyApp) {
-            let rows = Overview.rows(app: app)
-            let stops = Set(Overview.stops(app: app))
-            let ordered = rows.filter(stops.contains)
-            guard !ordered.isEmpty else { return }
-            let here = cursor.flatMap(rows.firstIndex) ?? (step > 0 ? -1 : rows.count)
-            let next = step > 0 ? rows[(here + 1)...].first(where: stops.contains) ?? ordered.last!
-                : rows[..<max(0, here)].last(where: stops.contains) ?? ordered.first!
-            cursor = next
-            scroll.scrollTo(id: next)
         }
 
         /// Opens an artifact in the transcript's place, closing the drawer that would cover it.
