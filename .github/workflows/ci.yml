@@ -49,6 +49,21 @@ jobs:
         run: |
           swift build
           swift test
+      # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
+      - name: Record the snapshots this Mac draws
+        if: failure()
+        run: |
+          TOY_RECORD_SNAPSHOTS=1 swift test > /dev/null 2>&1 || true
+          git diff --stat -- '*.svg'
+          git diff --unified=0 --word-diff -- '*.svg' | grep -F -e '[-' -e '{+' | head -40 || true
+          git diff -- '*.svg' > "$RUNNER_TEMP/snapshots.diff"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: snapshots-${{ github.run_id }}
+          path: ${{ runner.temp }}/snapshots.diff
+          if-no-files-found: ignore
+          retention-days: 7
       # A hosted Mac judges no bars, so this plays only the benchmark that needs no server, to check it runs.
       - name: Build toy and the benchmarks for release, check what they reach, and play StarlingBench
         run: |
