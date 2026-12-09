@@ -55,6 +55,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | The list's `/ filter` | Starts filtering, as `/` does, with the keyboard in the field the heading becomes. In a drawer the list is already showing, so the click only starts the filter. |
 | A pane's toggle at the status bar's end | Shows or hides the pane, as [the bars](#the-bars) say, without giving a docked pane the keyboard |
 | A row in the channel list or overview | Gives that pane the keyboard with the cursor on that row, and does what ⏎ does there, so a click on an overview section's heading collapses or opens it. A channel that opens hands the keyboard to the composer, as ⏎ does. |
+| A quick reply | Sends it, as its number does: the chip takes the selection's fill and [answering a request](#motion) plays. A click can't be mistaken for typing, so it sends even with a draft, which it leaves alone, and the keyboard stays where it was. |
 | The transcript | A link, a picture, a folded message or the pill does its thing. Anywhere else, the keyboard stays where it was. |
 
 A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
@@ -274,8 +275,8 @@ The stack changes at once when someone starts or stops working, and dims under a
 | Part | Is |
 | --- | --- |
 | The heading | "Toy Box" in bold, as the iPhone titles its sidebar, with `/ filter` at its end in the secondary ink |
-| A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
-| The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into `▸ Archived 12` after its channels. |
+| A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Its heading ends with its mark in the attention column, `▾` in the secondary ink while it's open and `▸` while it's folded, as the overview's headings have theirs, so a mouse user can see that it folds. Enter on the heading, or a click on it, folds or opens the section, and the status bar reads `⏎ hide` or `⏎ show` there. A folded section shows `?` two columns before its mark while any of its channels waits, so the mark never moves. |
+| The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into an Archived row after its channels: "Archived" and the count in the secondary ink from column 2, with the same mark at its end. Enter or a click opens it, and the archived channels follow it, by their latest activity. |
 | A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then who's working as [a stack](#the-stack), then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
@@ -291,7 +292,7 @@ In cells, for a list `w` columns wide whose last column is the edge:
 | 0 | The cursor, `▌` in the accent |
 | 2 to 4 | The tile. A healthy server's name starts at column 2. A failing server's mark sits in column 2, and its name starts at column 4. |
 | 6 | The name and, under it, the purpose |
-| Ending at `w − 3` | The time, in the secondary ink, after the pin and a space when the channel is pinned. Under it, the attention mark sits in column `w − 3`. |
+| Ending at `w − 3` | The time, in the secondary ink, after the pin and a space when the channel is pinned. Under it, the attention mark sits in column `w − 3`. A server's heading and the Archived row put their mark there too. |
 | Ending at `w − 5` | Who's working: a stack of up to three faces, with `+N` in the secondary ink a column after it for the rest. The purpose keeps at least 10 columns. Before it gives up more, the stack gives up faces as the Apple apps' `AgentAvatarStack.faceLimits` allows, one at a time and only while `+N` then counts at least two, since `+1` is no narrower than the face it replaces. The purpose is cut short with `…` a column before the stack. |
 
 From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A blank row follows each channel's two lines, as one follows each team member in the overview, and one blank row separates servers. Under 25 rows, where every row counts, both the list and the overview's team drop the blank rows between entries, and a channel's lines sit directly under the last. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.
@@ -378,8 +379,8 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 | --- | --- |
 | The tag | `? Needs your reply` in bold amber after the time. It becomes `✓ Replied` in the secondary ink once you've answered. |
 | The wash | The request's amber wash behind the body, with a blank row above and below, and a `▎` edge in amber at 3:1 |
-| Quick replies | Chips on the raise, each with its number in bold amber, wrapping as the width needs |
-| The hint | "Press 1–3, or type a reply" in the secondary ink |
+| Quick replies | Chips on the raise, each with its number in bold amber, wrapping as the width needs. Its number sends one from an empty composer, and a click on a chip sends it with or without a draft. |
+| The hint | "Press 1–3, or type a reply" in the secondary ink. It teaches the keys, which nothing else shows, and leaves out clicking, since the chips already look like something to press. |
 | The composer | Its placeholder becomes "Reply to Lead, or @mention an agent", and its bottom edge ends with `? Input needed`. ⌃R jumps to the request. |
 
 ## The composer

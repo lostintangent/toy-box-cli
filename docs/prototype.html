@@ -506,7 +506,12 @@ function drawChannelList(g, L, T) {
     nx = g.text(nx, y, server, { fg: T.secondary, bg: T.panel, b: true });
     if (state === "failed") g.text(nx + 1, y, "Can't connect", { fg: T.secondary, bg: T.panel });
     if (state === "reconnecting") g.text(nx + 1, y, "Reconnecting…", { fg: T.secondary, bg: T.panel });
+    // The heading ends with its fold mark in the attention column, with ? before it while a folded server's channel waits.
+    const folded = (S.folded || []).includes(server);
+    g.text(x0 + iw - 2, y, folded ? "▸" : "▾", { fg: T.secondary, bg: T.panel });
+    if (folded && CHANNELS.some((c) => c.server === server && c.attention === "waiting")) g.text(x0 + iw - 4, y, "?", { fg: T.waiting, bg: T.panel, b: true });
     y++;
+    if (folded) { blank = false; return; }
     if (state === "connecting") {
       // Three placeholder rows, as the Mac shows while a server's first load runs.
       // Their bars are upper half blocks, so each reads as a thin rounded bar with room around it.
@@ -550,7 +555,7 @@ function drawChannelList(g, L, T) {
       if (!L.short) { y++; blank = true; }
     });
     const archived = server === "mac-studio" ? ARCHIVED : 0;
-    if (archived && y < L.bottom - 3) { g.text(x0 + 2, y, "▸", { fg: T.secondary, bg: T.panel }); g.text(x0 + 4, y, "Archived", { fg: T.secondary, bg: T.panel }); g.text(x0 + 13, y, String(archived), { fg: T.secondary, bg: T.panel }); y++; blank = false; }
+    if (archived && y < L.bottom - 3) { const ex = g.text(x0 + 2, y, "Archived", { fg: T.secondary, bg: T.panel }); g.text(ex + 1, y, String(archived), { fg: T.secondary, bg: T.panel }); g.text(x0 + iw - 2, y, "▸", { fg: T.secondary, bg: T.panel }); y++; blank = false; }
   });
   g.text(x0 + 2, L.bottom - 2, "+ New channel", { fg: T.secondary, bg: T.panel }); g.text(x0 + iw - 3, L.bottom - 2, "⌃N", { fg: T.secondary, bg: T.panel, b: true });
 }
