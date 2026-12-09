@@ -1,9 +1,11 @@
 import Starling
+import StarlingTesting
 import Testing
 
-/// Open a busy channel at its New line, read it, page back through its history, and jump back to the latest.
+/// Open a busy channel at its New line, read it, scroll and page back through its history, and jump back to the
+/// latest.
 @Suite struct CatchUp {
-    @Test func opensAtTheNewLineThenPagesBackThroughHistoryAndJumpsToTheLatest() async throws {
+    @Test func opensAtTheNewLineThenScrollsAndPagesBackThroughHistoryAndJumpsToTheLatest() async throws {
         let server = try DemoServer(.history)
         let toy = try Toy([server.address])
         // The history's last 30 messages are unread, and the first of them follows the New line.
@@ -11,20 +13,34 @@ import Testing
             $0.screen.contains("New") && $0.screen.contains("History message 451:")
         }
 
-        // The server holds the last 100 messages, so message 350 shows only once toy pages back.
-        for _ in 0..<60 where !screen.contains("History message 350:") {
-            try await toy.terminal.press(.pageUp)
-            screen = try await toy.terminal.wait(for: "the transcript to move") { [screen] in
-                withoutSpinners($0.screen) != withoutSpinners(screen)
-            }
+        // The wheel scrolls back over what was read, while the pill to the latest shows.
+        screen = try await move(toy.terminal, from: screen, until: "History message 440:") {
+            try await toy.terminal.type("\u{1b}[<64;90;20M")
         }
-        #expect(screen.contains("History message 350:"))
+        // The server holds the last 100 messages, so message 350 shows only once toy pages back.
+        screen = try await move(toy.terminal, from: screen, until: "History message 350:") {
+            try await toy.terminal.press(.pageUp)
+        }
 
         try await toy.terminal.press(Key("j", .control))
         try await toy.terminal.wait(for: "the request at the latest message") {
             $0.screen.contains("Please confirm the history review.")
         }
         #expect(try await toy.terminal.quit() == 0)
+    }
+
+    /// Moves the transcript a step at a time until it shows `text`, waiting for each step to move it.
+    private func move(_ terminal: PseudoTerminal, from screen: String, until text: String,
+                      by step: () async throws -> Void) async throws -> String {
+        var screen = screen
+        for _ in 0..<60 where !screen.contains(text) {
+            try await step()
+            screen = try await terminal.wait(for: "the transcript to move toward “\(text)”") { [screen] in
+                withoutSpinners($0.screen) != withoutSpinners(screen)
+            }
+        }
+        #expect(screen.contains(text))
+        return screen
     }
 }
 
