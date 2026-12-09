@@ -24,14 +24,15 @@ struct ToyBench {
         }
 
         let name: String
-        let unit = "ms"
-        let judges: Clock
-        /// The median on the clock the bar judges.
+        var unit = "ms"
+        /// The clock a time's bar judges.
+        var judges: Clock?
+        /// The median on the clock the bar judges, or what was measured.
         let value: Double
-        /// The median and the slowest on the wall clock, which a person waits.
-        let wall: Double
-        let slowestWall: Double
-        let runs: Int
+        /// A time's median and slowest on the wall clock, which a person waits.
+        var wall: Double?
+        var slowestWall: Double?
+        var runs: Int?
         let bar: Double?
     }
 
@@ -66,10 +67,15 @@ struct ToyBench {
         ]
         measurements += try await openChannel(toy, server: server, data: data, runs: runs)
         measurements += try await typing(toy, server: server, data: data, keys: max(100, runs * 4))
+        measurements += try await atRest(toy, server: server, data: data)
+        measurements += try await memory(toy, server: server, data: data)
         for measurement in measurements {
+            guard let wall = measurement.wall, let slowest = measurement.slowestWall else {
+                print("\(measurement.name): \(format(measurement.value)) \(measurement.unit)")
+                continue
+            }
             let cpu = measurement.judges == .cpu ? "\(format(measurement.value)) ms of CPU, " : ""
-            print("\(measurement.name): \(cpu)\(format(measurement.wall)) ms on the wall clock, "
-                + "\(format(measurement.slowestWall)) ms at the slowest")
+            print("\(measurement.name): \(cpu)\(format(wall)) ms on the wall clock, \(format(slowest)) ms at the slowest")
         }
         if let report {
             let encoder = JSONEncoder()
@@ -93,16 +99,25 @@ struct ToyBench {
 
     /// The CPU time a process has spent so far, in user and system time together.
     static func cpuTime(of process: pid_t) -> Duration {
-        var usage = rusage_info_v2()
-        let result = withUnsafeMutablePointer(to: &usage) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V2, $0) }
-        }
-        guard result == 0 else { return .zero }
+        guard let usage = usage(of: process) else { return .zero }
         // The counts are in Mach's ticks.
         var timebase = mach_timebase_info_data_t()
         mach_timebase_info(&timebase)
         let ticks = usage.ri_user_time + usage.ri_system_time
         return .nanoseconds(Int64(ticks * UInt64(timebase.numer) / UInt64(timebase.denom)))
+    }
+
+    /// The memory a process holds, as Activity Monitor counts it, in megabytes.
+    static func footprint(of process: pid_t) -> Double {
+        Double(usage(of: process)?.ri_phys_footprint ?? 0) / 1_000_000
+    }
+
+    private static func usage(of process: pid_t) -> rusage_info_v2? {
+        var usage = rusage_info_v2()
+        let result = withUnsafeMutablePointer(to: &usage) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V2, $0) }
+        }
+        return result == 0 ? usage : nil
     }
 
     /// Runs `toy` to its end, timing from the moment it's spawned to the first byte it writes, and returns its wait
@@ -200,7 +215,7 @@ struct ToyBench {
     static let deviceAttributesReply = Array("\u{1b}[?62;22c".utf8)
     static let heading = Array("Channels".utf8)
 
-    static func format(_ milliseconds: Double) -> String { milliseconds.formatted(.number.precision(.fractionLength(1))) }
+    static func format(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(value < 1 ? 2 : 1))) }
 
     static func fail(_ message: String) -> Never {
         FileHandle.standardError.write(Data((message + "\n").utf8))

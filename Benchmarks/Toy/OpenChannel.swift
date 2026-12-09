@@ -123,13 +123,13 @@ extension ToyBench {
     }
 
     /// The top bar's text without its spinners, which turn on their own.
-    private static func topBar(of screen: TestTerminal) -> String { topBar(ofText: screen.text(ofRow: 0)) }
+    static func topBar(of screen: TestTerminal) -> String { topBar(ofText: screen.text(ofRow: 0)) }
 
-    private static func topBar(ofText screen: String) -> String {
+    static func topBar(ofText screen: String) -> String {
         withoutSpinners(String(screen.split(separator: "\n", omittingEmptySubsequences: false).first ?? ""))
     }
 
-    private static func withoutSpinners(_ text: String) -> String {
+    static func withoutSpinners(_ text: String) -> String {
         var text = String(text.unicodeScalars.filter { !(0x2800...0x28FF).contains($0.value) }.map(Character.init))
         while text.last == " " { text.removeLast() }
         return text
@@ -142,19 +142,19 @@ extension ToyBench {
         var instant: ContinuousClock.Instant { shown.withLock { $0 } ?? .now }
     }
 
-    private struct Channel: Decodable, Sendable {
+    struct Channel: Decodable, Sendable {
         let id: String
         let name: String
     }
 
     /// The server's channels.
-    private static func catalog(_ server: String) async throws -> [Channel] {
+    static func catalog(_ server: String) async throws -> [Channel] {
         struct Catalog: Decodable { let channels: [Channel] }
         let (body, _) = try await URLSession.shared.data(from: URL(string: "\(server)/api/v1/channels")!)
         return try JSONDecoder().decode(Catalog.self, from: body).channels
     }
 
-    private static func post(_ server: String, _ path: String) async throws {
+    static func post(_ server: String, _ path: String) async throws {
         var request = URLRequest(url: URL(string: server + path)!)
         request.httpMethod = "POST"
         let (body, response) = try await URLSession.shared.data(for: request)

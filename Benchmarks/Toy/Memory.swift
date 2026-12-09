@@ -1,0 +1,43 @@
+import Foundation
+import Starling
+import StarlingTesting
+
+extension ToyBench {
+    /// The memory `toy` holds with three servers, 200 channels between them, and a channel of 5,000 messages open, as
+    /// Activity Monitor counts it. Two servers of quiet channels stand in beside the benchmark fixture. `toy` connects
+    /// to one, which names the fixture and the other as its peers, opens the fixture's channel that needs you, and then
+    /// 5,000 messages stream into it.
+    static func memory(_ toy: String, server: String, data: String) async throws -> [Measurement] {
+        let channels = try await catalog(server)
+        let other = try await StandInServer(named: "studio", channels: 99, peers: [])
+        let hub = try await StandInServer(named: "mini", channels: 98, peers: [server, other.address])
+        let terminal = try PseudoTerminal(toy, arguments: [hub.address], environment: ["TOY_DATA": data])
+        try await terminal.wait(for: "three servers live") { $0.text(ofRow: $0.size.rows - 1).contains("3 servers") }
+
+        // ⌥N opens the next channel that needs you, which only the fixture's are.
+        try await terminal.press(Key("n", .alt))
+        let first = try await terminal.wait(for: "a fixture's channel that needs you") { screen in
+            channels.contains { topBar(of: screen).contains($0.name) }
+        }
+        // The longest name the top bar holds, since one channel's name can hold another's.
+        let channel = channels.filter { topBar(ofText: first).contains($0.name) }.max { $0.name.count < $1.name.count }!
+
+        var streamed = 0
+        while streamed < 5_000 {
+            let count = min(500, 5_000 - streamed)
+            try await post(server, "/perf/messages?channel=\(channel.id)&count=\(count)")
+            streamed += count
+        }
+        try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] screen in
+            screen.screen.contains(try! Regex("\\b(update|pass) \(streamed)\\b"))
+        }
+        // Long enough for what the burst left behind to be let go.
+        try await Task.sleep(for: .seconds(2))
+        let footprint = footprint(of: terminal.processIdentifier)
+        _ = try await terminal.quit()
+        return [
+            Measurement(name: "Memory with 3 servers, 200 channels and 5,000 messages open", unit: "MB",
+                        value: footprint, bar: 60),
+        ]
+    }
+}
