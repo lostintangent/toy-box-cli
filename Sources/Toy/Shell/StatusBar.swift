@@ -81,36 +81,25 @@ struct StatusBar: View {
 }
 
 extension StatusBar {
-    /// How the servers are connected: the least healthy one, the first of them in the list's order, in the
-    /// Apple apps' sidebar footer's words.
+    /// How the servers are connected, from the shared core's summary, which names the first of the least healthy:
+    /// the only server's name, or how many there are, while every one is connected, and otherwise what the least
+    /// healthy one is doing, in the Apple apps' footer's words.
     struct Summary {
         let connection: ChannelCatalogStore.Connection
-        /// The server's name, or how many there are while every one is connected, and otherwise what the
-        /// least healthy one is doing.
         let words: String
 
         init(_ servers: ChannelServers) {
-            self.init(servers: servers.shown.map { ($0.name, $0.connection) })
+            self.init(servers: servers.shown.map { ($0.name, $0.connection, $0.phase.message) })
         }
 
-        init(servers: [(name: String, connection: ChannelCatalogStore.Connection)]) {
-            let worst = servers.max { Self.severity($0.connection) < Self.severity($1.connection) }
-            connection = worst?.connection ?? .connecting
-            switch worst {
-            case nil: words = "No server"
-            case (let name, .connected)?: words = servers.count == 1 ? name : "\(servers.count) servers"
-            case (let name, .connecting)?: words = "Connecting to \(name)…"
-            case (let name, .reconnecting)?: words = "Reconnecting to \(name)…"
-            case (let name, .cannotConnect)?: words = "Can't connect to \(name)"
-            }
-        }
-
-        private static func severity(_ connection: ChannelCatalogStore.Connection) -> Int {
-            switch connection {
-            case .connected: 0
-            case .connecting: 1
-            case .reconnecting: 2
-            case .cannotConnect: 3
+        init(servers: [(name: String, connection: ChannelCatalogStore.Connection, failure: String?)]) {
+            let summary = ChannelCatalogStore.Connection.Summary(servers: servers)
+            connection = summary.connection
+            words = switch summary.connection {
+            case _ where servers.isEmpty: "No server"
+            case .connected: servers.count == 1 ? servers[0].name : summary.title
+            case .connecting, .reconnecting: summary.status + "…"
+            case .cannotConnect: summary.status
             }
         }
     }

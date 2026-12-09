@@ -5,13 +5,14 @@ import Testing
 
 struct StatusBarTests {
     @Test func namesTheFirstOfTheLeastHealthyServers() {
-        let live = StatusBar.Summary(servers: [("Studio", .connected), ("Mini", .connected)])
+        let live = StatusBar.Summary(servers: [("Studio", .connected, nil), ("Mini", .connected, nil)])
         #expect(live.words == "2 servers")
-        let one = StatusBar.Summary(servers: [("Studio", .connected)])
+        let one = StatusBar.Summary(servers: [("Studio", .connected, nil)])
         #expect(one.words == "Studio")
-        let failing = StatusBar.Summary(servers: [("Studio", .connecting), ("Mini", .cannotConnect), ("Air", .cannotConnect)])
+        let failing = StatusBar.Summary(servers: [("Studio", .connecting, nil), ("Mini", .cannotConnect, nil),
+                                                   ("Air", .cannotConnect, nil)])
         #expect(failing.words == "Can't connect to Mini")
-        let back = StatusBar.Summary(servers: [("Studio", .reconnecting), ("Mini", .connecting)])
+        let back = StatusBar.Summary(servers: [("Studio", .reconnecting, nil), ("Mini", .connecting, nil)])
         #expect(back.words == "Reconnecting to Studio…")
     }
 
