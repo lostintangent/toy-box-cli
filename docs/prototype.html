@@ -425,7 +425,9 @@ function drawStatusBar(g, L, T) {
   const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
   let x = 1;
   // The connection, in the Apple apps' words. A spinner shows only once a load has run 300 ms.
-  if (S.connection === "live") { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = g.text(x + 1, y, "mac-studio", { fg: T.secondary, bg: T.panel }); }
+  // Under 25 rows the top bar folds in, so a connected bar names the open channel where the server's name was.
+  if (S.connection === "live" && L.short) { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = tile(g, x + 1, y, channelAvatar(CHANNELS[0]), T.panel, T) + 1; x = g.text(x, y, "Launch site", { fg: T.fg, bg: T.panel, b: true }); }
+  else if (S.connection === "live") { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = g.text(x + 1, y, "mac-studio", { fg: T.secondary, bg: T.panel }); }
   else if (S.connection === "connecting" || S.connection === "reconnecting") { x = g.text(x, y, spinner(), { fg: T.secondary, bg: T.panel });
     x = g.text(x + 1, y, (S.connection === "connecting" ? "Connecting to" : "Reconnecting to") + " mac-studio…", { fg: S.connection === "connecting" ? T.secondary : T.fg, bg: T.panel }); }
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }

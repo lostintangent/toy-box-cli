@@ -36,7 +36,7 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | 96 | A drawer | A drawer | 96 columns |
 | 58 | A drawer | A drawer | 58 columns, compact |
 
-![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which ends with "? 2" and the working count.](widths-narrow.png)
+![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which names Launch site after its green dot and ends with "? 2" and the working count.](widths-narrow.png)
 
 **Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the counts: `? 2` and a spinner with `4`.
 
