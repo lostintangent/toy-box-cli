@@ -46,7 +46,8 @@ eval "$(toy completions zsh)"
 | 1 to 4 | Answer the request, from an empty composer |
 | ⎋ | Browse messages, where j and k move and ⏎ offers actions |
 | ⌃K | Commands |
-| ⌃B, ⌃O | The channel list, the overview |
+| ←, → | Move between the channel list, the messages and the overview, when you're not typing |
+| ⌃B, ⌃O | Show or hide the channel list, the overview |
 | ⌥↑, ⌥↓, ⌥N | Previous channel, next channel, next one that needs you |
 | ⌃J, ⌃R | Jump to the latest message, to the request |
 | ⌃F, F2 | Find, all or your messages |
@@ -62,4 +63,4 @@ set -g allow-passthrough all  # pictures and avatars, where tmux's own terminal 
 set -sg escape-time 10        # Esc without tmux's half-second wait
 ```
 
-⌃B is tmux's prefix, so press it twice to reach the channel list.
+⌃B is tmux's prefix, so press it twice to show or hide the channel list, or reach it with Esc then ←.
