@@ -240,8 +240,12 @@ extension Management {
             let fields = fields(app: app)
             let index = fields.firstIndex(of: field) ?? 0
             switch key {
-            case Key(.tab), Key(.down) where field.isChoice: field = fields[(index + 1) % fields.count]
-            case Key(.tab, .shift), Key(.up) where field.isChoice: field = fields[(index - 1 + fields.count) % fields.count]
+            case Key(.tab),
+                 Key(.down) where field.isChoice:
+                field = fields[(index + 1) % fields.count]
+            case Key(.tab, .shift),
+                 Key(.up) where field.isChoice:
+                field = fields[(index - 1 + fields.count) % fields.count]
             case Key(.left) where field.isChoice, Key(.right) where field.isChoice:
                 let (labels, chosen) = choices(field, app: app)
                 guard !labels.isEmpty else { break }

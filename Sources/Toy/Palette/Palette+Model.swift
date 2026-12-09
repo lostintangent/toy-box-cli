@@ -135,6 +135,9 @@ extension Palette {
                 }
                 action("/", "Find…", key: "⌃F") { $0.startFinding() }
                 action("↓", "Jump to Latest", key: "⌃J") { $0.transcript?.scrollToEnd() }
+                if transcript.store.requestSequence != nil {
+                    action("?", ink: theme.waiting, "Jump to Input Needed", key: "⌃R") { $0.browseRequest() }
+                }
             }
             // Amber, as a channel that needs you reads in the list.
             action("?", ink: theme.waiting, "Next Channel Needing Attention", key: "⌥N") {
@@ -163,7 +166,7 @@ extension Palette {
                 // A channel is in one group at a time, so pinning an archived one moves it straight to Pinned. Each shows
                 // at once and is sent once, as the catalog does it.
                 func file(_ group: Channel.Group?) -> @MainActor (ToyApp) -> Void {
-                    { _ in Task { await catalog.edit(EditChannelInput(group: group.map { .set($0) } ?? .clear), for: target.channelID) } }
+                    { _ in Task<Void, Never> { await catalog.edit(EditChannelInput(group: group.map { .set($0) } ?? .clear), for: target.channelID) } }
                 }
                 action("✎", group == .pinned ? "Unpin Channel" : "Pin Channel", key: "", file(group == .pinned ? nil : .pinned))
                 action("✎", group == .archived ? "Unarchive Channel" : "Archive Channel", key: "",

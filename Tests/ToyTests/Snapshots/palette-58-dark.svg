@@ -319,9 +319,9 @@
 <rect x="45" y="270" width="27" height="18" fill="#373b42"/>
 <text x="54" y="284" fill="#fbbf24">?</text>
 <rect x="72" y="270" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 108 126 135 144 153 162 171 180 198 207 216 225 234 243 252 270 279 288 297 306 315 324 333 342" y="284" fill="#ffffff">NextChannelNeedingAttention</text>
+<text x="81 90 99 108 126 135 153 162 171 180 189 207 216 225 234 243 252" y="284" fill="#ffffff">JumptoInputNeeded</text>
 <rect x="468" y="270" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="284" fill="#ffffff" font-weight="bold">⌥N</text>
+<text x="468 477" y="284" fill="#ffffff" font-weight="bold">⌃R</text>
 <rect x="486" y="270" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="270" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,270.0 L499.5,279.0 M499.5,279.0 L499.5,288.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -332,11 +332,11 @@
 <rect x="27" y="288" width="9" height="18" fill="#373b42"/>
 <rect x="36" y="288" width="9" height="18" fill="#373b42"/>
 <rect x="45" y="288" width="27" height="18" fill="#373b42"/>
-<text x="54" y="302" fill="#b1b2b5">›</text>
+<text x="54" y="302" fill="#fbbf24">?</text>
 <rect x="72" y="288" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 108 126 135 144 153 162 171 180" y="302" fill="#ffffff">NextChannel</text>
+<text x="81 90 99 108 126 135 144 153 162 171 180 198 207 216 225 234 243 252 270 279 288 297 306 315 324 333 342" y="302" fill="#ffffff">NextChannelNeedingAttention</text>
 <rect x="468" y="288" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="302" fill="#ffffff" font-weight="bold">⌥↓</text>
+<text x="468 477" y="302" fill="#ffffff" font-weight="bold">⌥N</text>
 <rect x="486" y="288" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="288" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,288.0 L499.5,297.0 M499.5,297.0 L499.5,306.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -347,11 +347,11 @@
 <rect x="27" y="306" width="9" height="18" fill="#373b42"/>
 <rect x="36" y="306" width="9" height="18" fill="#373b42"/>
 <rect x="45" y="306" width="27" height="18" fill="#373b42"/>
-<text x="54" y="320" fill="#b1b2b5">‹</text>
+<text x="54" y="320" fill="#b1b2b5">›</text>
 <rect x="72" y="306" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 108 117 126 135 144 162 171 180 189 198 207 216" y="320" fill="#ffffff">PreviousChannel</text>
+<text x="81 90 99 108 126 135 144 153 162 171 180" y="320" fill="#ffffff">NextChannel</text>
 <rect x="468" y="306" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="320" fill="#ffffff" font-weight="bold">⌥↑</text>
+<text x="468 477" y="320" fill="#ffffff" font-weight="bold">⌥↓</text>
 <rect x="486" y="306" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="306" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,306.0 L499.5,315.0 M499.5,315.0 L499.5,324.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -362,11 +362,11 @@
 <rect x="27" y="324" width="9" height="18" fill="#373b42"/>
 <rect x="36" y="324" width="9" height="18" fill="#373b42"/>
 <rect x="45" y="324" width="27" height="18" fill="#373b42"/>
-<text x="54" y="338" fill="#b1b2b5">▸</text>
+<text x="54" y="338" fill="#b1b2b5">‹</text>
 <rect x="72" y="324" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 108 126 135 144 153 162 171 180 189" y="338" fill="#ffffff">HideChannels</text>
+<text x="81 90 99 108 117 126 135 144 162 171 180 189 198 207 216" y="338" fill="#ffffff">PreviousChannel</text>
 <rect x="468" y="324" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="338" fill="#ffffff" font-weight="bold">⌃B</text>
+<text x="468 477" y="338" fill="#ffffff" font-weight="bold">⌥↑</text>
 <rect x="486" y="324" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="324" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,324.0 L499.5,333.0 M499.5,333.0 L499.5,342.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -379,9 +379,9 @@
 <rect x="45" y="342" width="27" height="18" fill="#373b42"/>
 <text x="54" y="356" fill="#b1b2b5">▸</text>
 <rect x="72" y="342" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 108 126 135 144 153 162 171 180 189" y="356" fill="#ffffff">ShowOverview</text>
+<text x="81 90 99 108 126 135 144 153 162 171 180 189" y="356" fill="#ffffff">HideChannels</text>
 <rect x="468" y="342" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="356" fill="#ffffff" font-weight="bold">⌃O</text>
+<text x="468 477" y="356" fill="#ffffff" font-weight="bold">⌃B</text>
 <rect x="486" y="342" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="342" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,342.0 L499.5,351.0 M499.5,351.0 L499.5,360.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -391,11 +391,11 @@
 <rect x="27" y="360" width="9" height="18" fill="#373b42"/>
 <rect x="36" y="360" width="9" height="18" fill="#373b42"/>
 <rect x="45" y="360" width="27" height="18" fill="#373b42"/>
-<text x="54" y="374" fill="#b1b2b5">+</text>
+<text x="54" y="374" fill="#b1b2b5">▸</text>
 <rect x="72" y="360" width="396" height="18" fill="#373b42"/>
-<text x="81 90 99 117 126 135 144 153 162 171 180" y="374" fill="#ffffff">NewChannel…</text>
+<text x="81 90 99 108 126 135 144 153 162 171 180 189" y="374" fill="#ffffff">ShowOverview</text>
 <rect x="468" y="360" width="18" height="18" fill="#373b42"/>
-<text x="468 477" y="374" fill="#ffffff" font-weight="bold">⌃N</text>
+<text x="468 477" y="374" fill="#ffffff" font-weight="bold">⌃O</text>
 <rect x="486" y="360" width="9" height="18" fill="#373b42"/>
 <rect x="495" y="360" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,360.0 L499.5,369.0 M499.5,369.0 L499.5,378.0 " stroke="#53565d" stroke-width="1" fill="none"/>
