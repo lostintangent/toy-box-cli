@@ -348,8 +348,8 @@ private struct SystemLine: View {
         let link = context.theme.link
         let contents = messages.compactMap(\.system)
         if contents.allSatisfy({ ["member_joined", "member_left"].contains($0.type) }),
-           let membership = ChannelSystemContent.membership(contents) {
-            return Text("\(Text(verbatim: membership.names).foregroundStyle(ink)) \(membership.action)")
+           let membership = ChannelSystemContent.membership(contents, agents: context.agents) {
+            return Text("\(membership.prefix)\(Text(verbatim: membership.names).foregroundStyle(ink))\(membership.suffix)")
         }
         if let group = ChannelArtifactGroup(messages, agents: context.agents) {
             let utf16 = group.sentence.utf16
@@ -371,11 +371,11 @@ private struct SystemLine: View {
         }
         guard let content = contents.first else { return Text("") }
         let sentence = content.rendered(agents: context.agents)
-        let phrase = ChannelSystemContent.phrase(for: content)
-        guard sentence.hasPrefix(phrase), sentence.count > phrase.count else { return Text(verbatim: sentence) }
-        let value = Text(verbatim: String(sentence.dropFirst(phrase.count)))
+        let label = ChannelSystemContent.label(for: content)
+        guard sentence.hasPrefix(label), sentence.count > label.count else { return Text(verbatim: sentence) }
+        let value = Text(verbatim: String(sentence.dropFirst(label.count)))
         let isLink = content.type == "preview_changed" && content.preview?.url != nil
-        return Text("\(phrase)\(isLink ? value.underline().foregroundStyle(link) : value.foregroundStyle(ink))")
+        return Text("\(label)\(isLink ? value.underline().foregroundStyle(link) : value.foregroundStyle(ink))")
     }
 
     static func icon(for type: String?) -> String {

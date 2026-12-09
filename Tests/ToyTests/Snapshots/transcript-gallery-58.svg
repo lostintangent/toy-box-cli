@@ -132,21 +132,20 @@
 <rect x="9" y="234" width="108" height="18" fill="#373b42"/>
 <text x="9 18 27 36 45 54 63 72 81 90 99 108" y="248" fill="#ffffff">notes/api.md</text>
 <text x="117" y="248" fill="#ffffff">.</text>
-<text x="9" y="284" fill="#b1b2b5">−</text>
-<text x="27 36 45 54" y="284" fill="#ffffff">Nova</text>
-<text x="72 81 90 99 117 126 135 153 162 171 180 189 198 207" y="284" fill="#b1b2b5">leftthechannel</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="302" fill="#b1b2b5">✎Channelrenamed</text>
-<text x="171 180 189 198 207 216 234 243 252 261" y="302" fill="#ffffff">Launchsite</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="320" fill="#b1b2b5">✎Purposeupdated</text>
-<text x="171 180 189 198 216 225 234 252 261 270 279 288 297 306 324 333 342 351 369 378 387 405 414 423 441 450 459" y="320" fill="#ffffff">Shipthelandingpageforthe1.0</text>
+<text x="9 27 36 45 63 72 81 90 99 108 117" y="284" fill="#b1b2b5">−Youremoved</text>
+<text x="135 144 153 162" y="284" fill="#ffffff">Nova</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162" y="302" fill="#b1b2b5">✎Channelrenamed:</text>
+<text x="180 189 198 207 216 225 243 252 261 270" y="302" fill="#ffffff">Launchsite</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162" y="320" fill="#b1b2b5">✎Purposeupdated:</text>
+<text x="180 189 198 207 225 234 243 261 270 279 288 297 306 315 333 342 351 360 378 387 396 414 423 432 450 459 468" y="320" fill="#ffffff">Shipthelandingpageforthe1.0</text>
 <text x="27 36 45 54 63 72 81 99 108 117 126 144 162 171 180 189 198 207 216 225 243 252 261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 432 441 450" y="338" fill="#ffffff">launch,withawaitlistsignupthatworksonany</text>
 <text x="27 36 45 54 63 72" y="356" fill="#ffffff">phone.</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162 171 189 198 207 216 225 234 243" y="374" fill="#b1b2b5">✎Workingdirectorychanged</text>
-<text x="261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="374" fill="#ffffff">/Users/ada/Developer/launch</text>
-<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153" y="392" fill="#b1b2b5">✎Previewupdated</text>
-<text x="171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="392" fill="#7db5fb" text-decoration="underline">http://localhost:5173</text>
-<text x="9 27 36 45 63 72 81 90 99 108 117 135 144 153 162 171 180 189 198 207" y="410" fill="#b1b2b5">◷Newroutinescheduled</text>
-<text x="225 234 243 252 261 279 288 297 306 315 324 333" y="410" fill="#ffffff">Dailystandup</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162 171 189 198 207 216 225 234 243 252" y="374" fill="#b1b2b5">✎Workingdirectorychanged:</text>
+<text x="270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504" y="374" fill="#ffffff">/Users/ada/Developer/launch</text>
+<text x="9 27 36 45 54 63 72 81 99 108 117 126 135 144 153 162" y="392" fill="#b1b2b5">✎Previewupdated:</text>
+<text x="180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360" y="392" fill="#7db5fb" text-decoration="underline">http://localhost:5173</text>
+<text x="9 27 36 45 63 72 81 90 99 108 117 135 144 153 162 171 180 189 198 207 216" y="410" fill="#b1b2b5">◷Newroutinescheduled:</text>
+<text x="234 243 252 261 270 288 297 306 315 324 333 342" y="410" fill="#ffffff">Dailystandup</text>
 <text x="9" y="428" fill="#b1b2b5">▤</text>
 <text x="27 36 45" y="428" fill="#ffffff">Kit</text>
 <text x="63 72 81 90 99 108" y="428" fill="#b1b2b5">shared</text>
@@ -471,6 +470,14 @@
 <text x="45 54 63 72" y="914" fill="#ffffff" font-weight="bold">Lead</text>
 <text x="90 99 108 117 126 135 144" y="914" fill="#b1b2b5">9:50 AM</text>
 <text x="9 18 27 36 45 63 72 81 99 108 117 126 144 153 171 180 189 198 207 225 234 243 261 270 279 297 306 315 324 333 342 351 360 378 387 405 414 423 432 441" y="932" fill="#ffffff">Done.Thepageislive,andthewaitlistisopen.</text>
+<rect x="288" y="954" width="225" height="18" fill="#3c2e36"/>
+<text x="297 306 315 333 342 360 369 378 387 405 414 432 441 450 459 468 477 486 495" y="968" fill="#ffffff">Canweshipittonight?</text>
+<text x="342 360 369 378 396 405 414 423" y="986" fill="#fa9696" font-weight="bold">!Notsent</text>
+<text x="450" y="986" fill="#b1b2b5" font-weight="bold">r</text>
+<text x="468 477 486 495 504" y="986" fill="#b1b2b5">retry</text>
+<rect x="288" y="1008" width="225" height="18" fill="#3e4148"/>
+<text x="297 306 315 324 342 351 369 378 387 396 414 423 432 441 459 468 477 486 495" y="1022" fill="#ffffff">Pingmewhenit'slive.</text>
+<text x="360 369 378 387 396 405 414 441 450 459 468 477 486 495 504" y="1040" fill="#b1b2b5">Sending12:00 PM</text>
 <text x="9" y="1238" fill="#ea580c">⠋</text>
 <text x="18" y="1238" fill="#0d9488">⠋</text>
 <text x="27" y="1238" fill="#db2777">⠋</text>

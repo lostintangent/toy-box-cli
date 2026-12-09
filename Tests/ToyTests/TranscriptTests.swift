@@ -9,7 +9,7 @@ import ToyBoxKit
 @Suite(.timeLimit(.minutes(1)))
 struct TranscriptTests {
     /// Every row kind the Gallery holds, at 140 columns and compact at 58, for the design's sign-off, with older
-    /// history that couldn't load above them.
+    /// history that couldn't load above them, and a message that didn't send and one sending below.
     @Test(arguments: [Size(columns: 140, rows: 60), Size(columns: 58, rows: 70)])
     func theGallerysRows(size: Size) async throws {
         let app = try await Studio.app()
@@ -20,6 +20,9 @@ struct TranscriptTests {
         let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
         let store = transcript.store
         for await failed in Observations({ store.historyError != nil }) where failed { break }
+        await app.outbox.send("Can we ship it tonight?", to: "gallery", on: store.api.baseURL)
+        await app.outbox.send("Ping me when it's live.", to: "gallery", on: store.api.baseURL)
+        for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
         try expectSnapshot(host.svg(), named: "transcript-gallery-\(size.columns)")
     }
 
@@ -162,25 +165,6 @@ struct TranscriptTests {
         try expectSnapshot(host.svg(), named: "transcript-empty-140")
     }
 
-    /// A message the server refused says so with how to retry, and one after it waits its turn as Sending. They're
-    /// dated by the real clock, which a snapshot can't hold still, so this reads the screen instead.
-    @Test func aMessageThatDidntSendSaysSoUnderIt() async throws {
-        let app = try await Studio.app()
-        app.open(try #require(app.servers.catalogs.last?.target("holiday-season")))
-        let transcript = try #require(app.transcript)
-        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
-        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
-            app.body
-        }
-        let store = transcript.store
-        await app.outbox.send("Can we ship it tonight?", to: store.id, on: store.api.baseURL)
-        await app.outbox.send("Ping me when it's live.", to: store.id, on: store.api.baseURL)
-        for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
-        #expect(host.screen.contains("! Not sent  r retry"))
-        #expect(host.screen.contains("Ping me when it's live."))
-    }
-
-    /// `o` opens the first attachment of the message you're on, a picture in Preview.
     @Test func oOpensTheMessagesPicture() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
