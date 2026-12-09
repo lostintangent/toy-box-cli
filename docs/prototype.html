@@ -297,7 +297,8 @@ function markdown(text, w, T, base = {}, surface) {
   while (i < lines.length) {
     const line = lines[i];
     if (line.startsWith("```")) { const lang = line.slice(3).trim(); const code = []; i++; while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]); i++;
-      out.push({ code: true, segs: [[lang || " ", { fg: T.secondary }]] });
+      // The header: the language, or "Code" as the Mac labels a block that names none, and Copy Code at its end.
+      out.push({ code: true, header: true, segs: [[lang || "Code", { fg: T.secondary }]] });
       for (const c of code) out.push({ code: true, segs: highlight(c, T) });
       continue; }
     if (/^#{1,3} /.test(line)) { const level = line.match(/^#+/)[0].length; para(line.replace(/^#+ /, ""), { st: { b: true, u: level === 1 } }); out.push({ segs: [] }); i++; continue; }
@@ -464,6 +465,10 @@ function drawStatusBar(g, L, T) {
   const overX = L.cols - 1 - segLen(overToggle), right = overX - (totals.length ? 3 + segLen(totals) : 0);
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
+  // An empty composer's arrows lead to the panes, in the place a new line's key takes once there's a draft.
+  const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
+  if (S.focus === "composer" && !S.layer && !S.draft) keys = keys.filter(([key]) => key !== "⇧⏎");
+  if (S.focus === "composer" && !S.layer && !S.draft && arrows) keys = [[arrows, "panes"], ...keys];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
@@ -755,7 +760,7 @@ function transcriptLines(W, T, L) {
       if (m.collapsible && !m.expanded && body.length > 6) { const keep = body[4].segs.length ? 5 : 4; hidden = body.length - keep; body = body.slice(0, keep); }
       const wl = (segs, extra = {}) => add({ x: av, segs, wash: wash ? { bg: wash, w: bw + 1, edge: mix(T.bg, T.requestEdge, washT) } : null, fade, sel, ...extra });
       if (wash) wl([]);
-      for (const l of body) wl(l.code ? [[" ", { bg: T.raise }], ...l.segs.map(([t, st]) => [t, { ...st, bg: T.raise }])] : l.segs, l.code ? { code: inner } : {});
+      for (const l of body) wl(l.code ? [[" ", { bg: T.raise }], ...l.segs.map(([t, st]) => [t, { ...st, bg: T.raise }])] : l.segs, l.code ? { code: inner, header: l.header, seq: m.seq } : {});
       if (hidden) wl([["… " + hidden + " more lines", { fg: T.secondary, i: true }], ...(sel ? [["  ⏎ show all", { fg: T.secondary }]] : [])]);
       if (m.request === "pending" && m.replies) {
         wl([]);
@@ -828,6 +833,7 @@ function drawTranscript(g, L, T) {
       if (st.stack) { x = stack(g, x, y, st.stack, st.bg, T); continue; }
       x = g.text(x, y, t, style(st));
     }
+    if (l.header) copyCode(g, lx + (l.wash ? 1 : 0) + l.code - 1, y, S.copied === l.seq, T);
     if (l.avatar) tile(g, cx, y, l.avatar, l.sel ? T.selection : T.bg, T, fade, 2);
     if (l.icon) g.text(compact ? cx : cx + 1, y, l.icon, { fg: l.iconTone ? T[l.iconTone] : T.secondary, b: !!l.iconTone, bg: l.sel ? T.selection : undefined });
   }
@@ -846,7 +852,7 @@ function drawTranscript(g, L, T) {
     const m = messageSource().find((x) => x.seq === S.selectedMessage);
     if (last >= 0 && m) {
       const items = m.state === "notSent" ? [["r", "Retry"], ["c", "Copy Message"], ["d", "Delete"]]
-        : [...(m.collapsible && !m.expanded ? [["⏎", "Show all"]] : []), ...(m.kind === "agent" && !m.deleted ? [["r", "Reply to " + agentOf(m).name]] : []), ["c", "Copy Message"], ["b", m.bookmarked ? "Remove Bookmark" : "Bookmark"], ...((m.image || m.images) ? [["o", "Open " + (m.images ? m.images[0].name : m.image.name)]] : [])];
+        : [...(m.collapsible && !m.expanded ? [["⏎", "Show all"]] : []), ...(m.kind === "agent" && !m.deleted ? [["r", "Reply to " + agentOf(m).name]] : []), ["c", "Copy Message"], ...(/^```/m.test(m.text || "") ? [["y", "Copy Code"]] : []), ["b", m.bookmarked ? "Remove Bookmark" : "Bookmark"], ...((m.image || m.images) ? [["o", "Open " + (m.images ? m.images[0].name : m.image.name)]] : [])];
       const bw2 = menuWidth(items), bh = items.length + 2;
       const by = top + 1 + last + 1 + bh <= bottom ? top + 1 + last + 1 : top + 1 + last - bh - 2;
       drawMenu(g, m.kind === "user" ? x0 + W - px - bw2 : cx + av, by, items.map(([k, v]) => [k, v, v === "Delete"]), T);
@@ -994,7 +1000,7 @@ function drawReader(g, L, T) {
   const rw = Math.min(80, W - px * 2 - 2), rx = x0 + Math.floor((W - rw) / 2);
   const lines = markdown(LAUNCH_COPY, rw, T);
   let ry = y + 3;
-  for (const l of lines) { if (ry >= bottom - 1) break; if (l.code) g.wash(rx, ry, rw, 1, T.raise); g.segs(rx + (l.indent || 0), ry, l.segs); ry++; }
+  for (const l of lines) { if (ry >= bottom - 1) break; if (l.code) g.wash(rx, ry, rw, 1, T.raise); g.segs(rx + (l.indent || 0), ry, l.segs); if (l.header) copyCode(g, rx + rw - 2, ry, false, T); ry++; }
 }
 
 // ─── The viewer ───
@@ -1182,6 +1188,12 @@ function drawHelp(g, L, T) {
   cols.forEach((sections, ci) => { let yy = y + 2; const cx = x + 2 + ci * (colW + 2);
     for (const [title, keys] of sections) { if (yy >= y + h - 1) break; g.text(cx, yy++, title, { fg: T.secondary, bg: T.raise, b: true });
       for (const [k, v] of keys) { if (yy >= y + h - 1) break; g.text(cx + 8 - len(k), yy, k, { fg: T.fg, bg: T.raise, b: true }); g.text(cx + 10, yy++, v, { fg: T.fg, bg: T.raise }); } yy++; } });
+}
+
+// A code block's Copy Code, ending at column `end` of its header: ❐ Copy Code, or ✓ Copied for a moment after.
+function copyCode(g, end, y, copied, T) {
+  const word = copied ? "✓ Copied" : "❐ Copy Code";
+  g.text(end - len(word) + 1, y, word, { fg: copied ? T.finished : T.secondary, bg: T.raise });
 }
 
 // ─── Find ───
@@ -1481,7 +1493,11 @@ canvas.addEventListener("keydown", (e) => {
     else if (k.length === 1) { S.paletteQuery += k; S.paletteIndex = 0; } else handled = false;
   } else if (S.layer === "find") {
     if (k === "Backspace") S.findQuery = S.findQuery.slice(0, -1); else if (k === "Enter") S.layer = null; else if (k.length === 1) S.findQuery += k; else handled = false;
-  } else if (S.focus === "list" && (k === "ArrowRight" || k === "l")) { if (!layout().list?.docked) toggleDrawer("list"); S.focus = "browse"; const seqs = messageSeqs(); S.selectedMessage = S.selectedMessage ?? seqs[seqs.length - 1]; }
+  }
+  // An empty composer has no caret to move, so ← and → leave it for the list and the overview, as from browsing.
+  else if (S.focus === "composer" && !S.draft && k === "ArrowLeft" && S.sidebar !== false) { if (!layout().list) toggleDrawer("list"); S.focus = "list"; S.listCursor = S.selectedChannel; }
+  else if (S.focus === "composer" && !S.draft && k === "ArrowRight" && S.overview !== false) { if (!layout().over) toggleDrawer("overview"); S.focus = "overview"; S.overCursor = S.overCursor || "lead"; }
+  else if (S.focus === "list" && (k === "ArrowRight" || k === "l")) { if (!layout().list?.docked) toggleDrawer("list"); S.focus = "browse"; const seqs = messageSeqs(); S.selectedMessage = S.selectedMessage ?? seqs[seqs.length - 1]; }
   else if (S.focus === "overview" && !S.overMenu && (k === "ArrowLeft" || k === "h")) { if (!layout().over?.docked) toggleDrawer("overview"); S.focus = "browse"; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowLeft" || k === "h") && S.sidebar !== false) { if (!layout().list) toggleDrawer("list"); S.focus = "list"; S.listCursor = S.selectedChannel; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowRight" || k === "l") && S.overview !== false) { if (!layout().over) toggleDrawer("overview"); S.focus = "overview"; S.overCursor = S.overCursor || "lead"; }
@@ -1510,6 +1526,7 @@ canvas.addEventListener("keydown", (e) => {
     else if (k === "k" || k === "ArrowUp") S.selectedMessage = seqs[Math.max(0, i - 1)];
     else if (k === "Enter") S.actions = !S.actions;
     else if (k === "b") { const m = messageSource().find((x) => x.seq === S.selectedMessage); if (m) m.bookmarked = !m.bookmarked; S.actions = false; }
+    else if (k === "y") { const m = messageSource().find((x) => x.seq === S.selectedMessage); if (m && /^```/m.test(m.text || "")) { S.copied = m.seq; later(1500, () => { if (S.copied === m.seq) S.copied = null; }); } S.actions = false; }
     else if (k === "r") { const m = MESSAGES.find((x) => x.seq === S.selectedMessage); if (m?.from) S.draft = "@" + AGENTS[m.from].name.toLowerCase() + " "; S.focus = "composer"; }
     else if (k === "o") S.layer = "reader";
     else if (k === "v") { S.layer = "viewer"; S.viewerIndex = 0; }

@@ -62,10 +62,11 @@ A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets 
 
 ### Moving between panes
 
-**← and → move the keyboard between the channel list, the messages and the overview, in the order they sit on screen,** and `h` and `l` do too, beside `j` and `k`. Each key does one thing: the arrows move, and ⌃B and ⌃O only show and hide. They work wherever you aren't typing. In the composer, a field or the list's filter, ← and → move the caret, so it's Esc, then ←.
+**← and → move the keyboard between the channel list, the messages and the overview, in the order they sit on screen,** and `h` and `l` do too, beside `j` and `k`. Each key does one thing: the arrows move, and ⌃B and ⌃O only show and hide. They work wherever you aren't typing, and from an empty composer too, which has no caret to move, as 1 to 4 answer the request only from an empty one. Once there's a draft, and in a field or the list's filter, ← and → move the caret, so it's Esc, then ←. In the composer `h` and `l` are always letters.
 
 | From | ← | → |
 | --- | --- | --- |
+| The composer, with nothing typed | The list, as from browsing | The overview, as from browsing |
 | The channel list | Nothing, at the left edge | The messages, browsing the message you were last on, or the newest |
 | The messages, browsing | The list, its cursor on the open channel, or on the folded server or closed Archived row that holds it | The overview, on the row you were last on, or its first row that does something |
 | The overview | The messages, as from the list | Nothing, at the right edge |
@@ -94,7 +95,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 
 | Focus | Keys |
 | --- | --- |
-| The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. |
+| The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. With nothing typed, `←→ panes` takes the new line's place, since a new line has nothing to follow yet, and the first letter you type swaps them back. |
 | Browsing | `↑↓ move` `←→ panes` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `→ messages` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
 | The overview | `↑↓ move` `← messages`, `⏎` with what Enter does there, then `⎋ back` where it's docked or `⎋ close` in a drawer |
@@ -186,6 +187,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `+` `−` `✎` | Joined or added, left or removed, renamed or edited | Secondary |
 | `▸` `▾` | Collapsed, or open | Secondary |
 | `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
+| `❐` | Copy Code | Secondary |
 | `⍒` | A pinned channel, where avatars aren't images. Where they are, it's [the pin](#the-pin). | Secondary |
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
@@ -194,7 +196,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `◧` `◨` `□` | The channel list and the overview showing, or hidden | Ink, or secondary when hidden |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
-SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ⎋`, which fall back to Menlo. CoreText confirms all of that.
+SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ❐ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
 
@@ -337,7 +339,9 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **An empty channel** reads "Your lead is getting started" in bold over "Send a message or type @ to add a member", the web's words, centered in the transcript under three dots that brighten in turn, one after another, every 1.2 s. With reduced motion the dots hold still.
 
-**Markdown** draws as text can: bold is bold and italic is italic, and code sits on the raise. A code block is a raised block with its language in the secondary ink, keywords in bold and strings in the finished green. Lists use `•` or their numbers in the secondary ink. A quote gets a `▎` in the rule's color and italic text. A table is drawn in light box-drawing characters in the rule's color. A link is underlined in the link blue and is an OSC 8 hyperlink. A heading is bold, and the first level is underlined too. An @mention is bold in the agent's own color.
+**Markdown** draws as text can: bold is bold and italic is italic, and code sits on the raise. A code block is a raised block under a header, with keywords in bold and strings in the finished green. Lists use `•` or their numbers in the secondary ink. A quote gets a `▎` in the rule's color and italic text. A table is drawn in light box-drawing characters in the rule's color. A link is underlined in the link blue and is an OSC 8 hyperlink. A heading is bold, and the first level is underlined too. An @mention is bold in the agent's own color.
+
+**A code block copies with a click,** as the Mac's Copy Code button does. Its header is the block's first line, on the raise: the language, or "Code" when it names none, as the Mac labels it, in the secondary ink, and `❐ Copy Code` in the secondary ink at the other end, a column in from the raise's edge, as the language is. A click on `❐ Copy Code` copies the code as it was written, without the wrapping `toy` adds or the margins a terminal's own selection picks up, and all of it even when its message is folded. The words turn to `✓ Copied` in the finished green for 1.5 s, ending in the same column, then go back. The keyboard stays where it was, as with any click in the transcript. When the header runs short, the language is cut short first, then "Copy Code" goes and `❐` stays. Copying goes through Starling's `Clipboard.copy`: `pbcopy` on your own Mac, tmux's buffer inside tmux, and OSC 52 over SSH. The reader's code blocks copy the same way.
 
 **Blocks get a blank line between them,** as the Mac puts the same space between each of its blocks: paragraphs, headings, quotes, code, tables and rules, and a list before and after it. A list's items sit line under line while each fits on one, and when any of them wraps, every item in that list gets a blank line before it, so a long item never runs into the next. A nested list counts as part of its parent's list.
 
@@ -365,6 +369,8 @@ Enter opens the message's actions in a menu under it, or above it when there's n
 | Yours | Copy Message `c`, Bookmark `b`, View Picture `v` or View Pictures, and Open `o` |
 | Not sent | Retry `r`, Copy Message `c`, and Delete `d` in red |
 | A removed agent's | Copy Message `c` and Bookmark `b`, since nobody's there to reply to |
+
+A message with code adds Copy Code `y` after Copy Message. It copies every code block in the message, in order with a blank line between them, and each block's header shows that it was copied, as a click does.
 
 Reply puts `@ada ` at the start of the draft and gives the composer focus, keeping whatever was written.
 
