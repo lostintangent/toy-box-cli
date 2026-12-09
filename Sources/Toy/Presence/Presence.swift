@@ -25,7 +25,7 @@ struct Presence: View {
                 Text(Self.who(working)).bold(working.count == 1).lineLimit(1).layoutPriority(1)
                 if !isCompact {
                     let statuses = working.map { TranscriptWorkingNowAgents.status(store.presence[$0.id]) }
-                    Text(verbatim: " · " + statuses.joined(separator: " · ")).foregroundStyle(theme.secondary)
+                    Text(" · " + statuses.joined(separator: " · ")).foregroundStyle(theme.secondary)
                         .lineLimit(1).truncationMode(.tail).shimmer()
                 }
             }

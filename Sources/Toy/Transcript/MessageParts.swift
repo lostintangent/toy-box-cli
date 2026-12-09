@@ -179,7 +179,7 @@ extension MessageParts {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<5, id: \.self) { Text(verbatim: lines[$0]) }
+                ForEach(0..<5, id: \.self) { Text(lines[$0]) }
                 Text("… \(lines.count - 5) more lines").italic().foregroundStyle(context.theme.secondary)
             }
         }

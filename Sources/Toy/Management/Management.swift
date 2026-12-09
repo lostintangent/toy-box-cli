@@ -47,7 +47,7 @@ extension Management {
                         .bold()
                     if deletion?.failed != true {
                         Text(" ")
-                        Text(verbatim: consequence(target: target)).foregroundStyle(theme.secondary)
+                        Text(consequence(target: target)).foregroundStyle(theme.secondary)
                     }
                     Text(" ")
                     footer(deletion: deletion, words: words)

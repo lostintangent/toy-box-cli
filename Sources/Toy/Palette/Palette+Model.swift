@@ -116,7 +116,7 @@ extension Palette {
                 let mark = attention(choice).map { Text("\(Glyphs.attention($0, theme: theme)) ") } ?? Text("")
                 return Item(id: "channel-\(choice.target.identifier)", group: .channels, icon: .channel(choice.channel),
                             title: choice.channel.name,
-                            detail: Text("\(mark)\(Text(verbatim: choice.catalog.name).foregroundStyle(theme.secondary))"),
+                            detail: Text("\(mark)\(Text(choice.catalog.name).foregroundStyle(theme.secondary))"),
                             perform: { $0.open(choice.target) })
             }
         }
@@ -203,7 +203,7 @@ extension Palette {
                 let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let words = status.cue == .none && isAvailable && presence != nil && !role.isEmpty ? role : status.text
                 return Item(id: "agent-\(agent.id)", group: .agents, icon: .agent(agent), title: agent.name,
-                            detail: Text(verbatim: words).foregroundStyle(theme.secondary),
+                            detail: Text(words).foregroundStyle(theme.secondary),
                             perform: { $0.overview.show(.agent(agent.id), isDocked: isDocked, app: $0) })
             }
         }
@@ -215,7 +215,7 @@ extension Palette {
             func add(_ task: ChannelTask, key: String, parents: [(task: ChannelTask, key: String)]) {
                 items.append(Item(id: "task-\(key)", group: .tasks, icon: .glyph(Overview.TaskRow.mark(task.status), ink: nil),
                                   title: task.title.trimmingCharacters(in: .whitespacesAndNewlines),
-                                  detail: Text(verbatim: task.owner(in: store.roster)?.name ?? "")
+                                  detail: Text(task.owner(in: store.roster)?.name ?? "")
                                       .foregroundStyle(theme.secondary),
                                   perform: { app in
                                       for parent in parents where !app.overview.disclosure.isExpanded(parent.task, key: parent.key) {

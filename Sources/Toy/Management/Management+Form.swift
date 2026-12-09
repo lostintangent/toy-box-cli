@@ -34,11 +34,11 @@ extension Management {
                     }
                     if case .editChannel = flow {
                         let directory = model.presenter.channelForm.channel?.directory ?? ""
-                        Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(verbatim: directory))")
+                        Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(directory))")
                             .lineLimit(1).truncationMode(.middle).padding(.horizontal, 1)
                     }
                     if let help = modelHelp {
-                        Text(verbatim: help).foregroundStyle(theme.secondary).padding(.leading, Self.labelColumn + 1)
+                        Text(help).foregroundStyle(theme.secondary).padding(.leading, Self.labelColumn + 1)
                             .padding(.trailing, 1)
                     }
                     Text(" ")
@@ -73,7 +73,7 @@ extension Management {
                     }
                     Text(title).bold()
                 }
-                if let subtitle { Text(verbatim: subtitle).foregroundStyle(theme.secondary) }
+                if let subtitle { Text(subtitle).foregroundStyle(theme.secondary) }
             }
         }
 
@@ -129,7 +129,7 @@ extension Management {
                     .background(.default)
             default:
                 HStack(spacing: 0) {
-                    Text(verbatim: " " + choice(field)).lineLimit(1).truncationMode(.tail)
+                    Text(" " + choice(field)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 1)
                     Text("▾ ").foregroundStyle(theme.secondary)
                 }
@@ -195,8 +195,8 @@ extension Management {
             case .purpose: (model.isMember ? model.memberForm.roleViolation : model.channelForm.purposeViolation, nil)
             default: (nil, nil)
             }
-            if let violation { return Text("\(Text("!").bold()) \(Text(verbatim: violation))").foregroundStyle(theme.error) }
-            return help.map { Text(verbatim: $0).foregroundStyle(theme.secondary) }
+            if let violation { return Text("\(Text("!").bold()) \(Text(violation))").foregroundStyle(theme.error) }
+            return help.map { Text($0).foregroundStyle(theme.secondary) }
         }
 
         /// What the model field's choice means, or why its models aren't here.
@@ -222,7 +222,7 @@ extension Management {
                 Text(" ")
             }
             if let error = model.presenter.error {
-                Text("\(Text("!").bold()) \(Text(verbatim: error))").foregroundStyle(theme.error).padding(.horizontal, 1)
+                Text("\(Text("!").bold()) \(Text(error))").foregroundStyle(theme.error).padding(.horizontal, 1)
                 Text(" ")
             }
         }

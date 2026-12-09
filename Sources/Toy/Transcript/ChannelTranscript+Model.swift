@@ -239,7 +239,7 @@ extension ChannelTranscript {
 
         /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on, where they move
         /// instead and Enter does the one you're on. Each action's key does it, open or not, and Esc closes them.
-        func press(_ key: Key, copy: CopyAction, reply: (ChannelAgent) -> Void) -> KeyPress.Result {
+        func press(_ key: Key, copy: @escaping @MainActor (String) -> Void, reply: (ChannelAgent) -> Void) -> KeyPress.Result {
             let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
             let actions = row.map(actions(for:)) ?? []
             if showsActions, let row {
@@ -330,7 +330,7 @@ extension ChannelTranscript {
             return actions
         }
 
-        private func perform(_ action: Action, on row: TranscriptListRow, copy: CopyAction,
+        private func perform(_ action: Action, on row: TranscriptListRow, copy: @escaping @MainActor (String) -> Void,
                              reply: (ChannelAgent) -> Void) {
             switch action.kind {
             case .showAll: expanded.insert(row.id)

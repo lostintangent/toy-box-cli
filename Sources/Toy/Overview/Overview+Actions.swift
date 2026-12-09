@@ -15,7 +15,7 @@ extension Overview {
     }
 
     /// What a row does. A row with one action does it on Enter, and a row with more opens them in a menu.
-    static func actions(for line: Line, app: ToyApp, copy: CopyAction) -> [Action] {
+    static func actions(for line: Line, app: ToyApp, copy: @escaping @MainActor (String) -> Void) -> [Action] {
         guard let store = app.transcript?.store, let target = store.target else { return [] }
         let management = app.management
         switch line {

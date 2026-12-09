@@ -40,9 +40,9 @@ struct Reader: View {
                                                  agents: store.roster, now: app.now(),
                                                  locale: app.calendar.locale ?? .current)
         return HStack(spacing: 0) {
-            Text("\(Text("▤").foregroundStyle(theme.link)) \(Text(verbatim: artifact.title).bold())").lineLimit(1)
+            Text("\(Text("▤").foregroundStyle(theme.link)) \(Text(artifact.title).bold())").lineLimit(1)
                 .truncationMode(.tail).layoutPriority(1)
-            Text(verbatim: "  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+            Text("  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 2)
             Text("\(Text("⎋").bold()) \(Text("back").foregroundStyle(theme.secondary))").lineLimit(1).layoutPriority(2)
         }
@@ -87,7 +87,7 @@ struct Reader: View {
         return VStack(spacing: 0) {
             if let address {
                 Text(words).underline().foregroundStyle(theme.link).link(address)
-                Text(verbatim: address).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
+                Text(address).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
             }
         }
         .padding(.top, 1)
@@ -98,7 +98,7 @@ struct Reader: View {
     private func notice(_ title: String, _ message: String, retry: Bool = false) -> some View {
         VStack(spacing: 0) {
             Text(title).bold()
-            Text(verbatim: message).foregroundStyle(theme.secondary)
+            Text(message).foregroundStyle(theme.secondary)
             if retry { Text("\(Text("r").bold()) \(Text("retry").foregroundStyle(theme.secondary))") }
         }
         .padding(.top, 1)

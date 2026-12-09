@@ -261,7 +261,7 @@ extension Overview {
         var body: some View {
             Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
                 if let purpose {
-                    Text(verbatim: purpose).lineLimit(3)
+                    Text(purpose).lineLimit(3)
                 } else {
                     Text("No purpose defined yet.").foregroundStyle(theme.secondary)
                 }
@@ -275,7 +275,7 @@ extension Overview {
         let theme: Theme
 
         var body: some View {
-            Text(verbatim: folder).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
+            Text(folder).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
                 .padding(.horizontal, 2)
         }
     }
@@ -289,7 +289,7 @@ extension Overview {
         let theme: Theme
 
         var body: some View {
-            let link = Text(verbatim: title).underline().foregroundStyle(theme.link).link(url?.absoluteString ?? "")
+            let link = Text(title).underline().foregroundStyle(theme.link).link(url?.absoluteString ?? "")
             Margins(hasCursor: hasCursor, accent: accent, theme: theme,
                     content: Text("\(link) \(Text("preview").foregroundStyle(theme.secondary))").lineLimit(1)
                         .truncationMode(.tail))
@@ -378,7 +378,7 @@ extension Overview {
                 Text(" ")
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
-                        Text(verbatim: agent.name).bold().lineLimit(1).truncationMode(.tail)
+                        Text(agent.name).bold().lineLimit(1).truncationMode(.tail)
                         Spacer(minLength: 1)
                         if let countdown {
                             Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
@@ -400,15 +400,15 @@ extension Overview {
                 ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill,
                                                           on: hasCursor ? theme.selection : theme.panel))
                 Text(" ")
-                Text(verbatim: status.text).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail).shimmer()
+                Text(status.text).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail).shimmer()
             case .waiting:
-                Text(verbatim: status.text).foregroundStyle(theme.waiting).lineLimit(1).truncationMode(.tail)
+                Text(status.text).foregroundStyle(theme.waiting).lineLimit(1).truncationMode(.tail)
             case .error:
-                Text("\(Text("!").bold()) \(Text(verbatim: status.text))").foregroundStyle(theme.error).lineLimit(1)
+                Text("\(Text("!").bold()) \(Text(status.text))").foregroundStyle(theme.error).lineLimit(1)
                     .truncationMode(.tail)
             case .none:
                 let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                Text(verbatim: isIdle && !role.isEmpty ? role : status.text).foregroundStyle(theme.secondary).lineLimit(1)
+                Text(isIdle && !role.isEmpty ? role : status.text).foregroundStyle(theme.secondary).lineLimit(1)
                     .truncationMode(.tail)
             }
         }
@@ -452,7 +452,7 @@ extension Overview {
             Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Text("\(indent)\(mark) ")
-                    Text(verbatim: task.title.trimmingCharacters(in: .whitespacesAndNewlines))
+                    Text(task.title.trimmingCharacters(in: .whitespacesAndNewlines))
                         .foregroundStyle(task.status == "done" ? theme.secondary : .default).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 1)
                     owner.map(initial) ?? Text(" ")
@@ -496,7 +496,7 @@ extension Overview {
             if let diff { parts.append(diff.text(theme)) }
             switch artifact {
             case .some(.some(let title)):
-                parts.append(Text("▤ \(Text(verbatim: title).underline())").foregroundStyle(theme.link))
+                parts.append(Text("▤ \(Text(title).underline())").foregroundStyle(theme.link))
             case .some(.none): parts.append(Text("▤ Artifact unavailable").foregroundStyle(theme.secondary))
             case .none: break
             }
@@ -528,9 +528,9 @@ extension Overview {
 
         var body: some View {
             Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
-                Text("\(Text("▤").foregroundStyle(theme.link)) \(Text(verbatim: artifact.title).underline())").lineLimit(1)
+                Text("\(Text("▤").foregroundStyle(theme.link)) \(Text(artifact.title).underline())").lineLimit(1)
                     .truncationMode(.tail)
-                Text(verbatim: "  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+                Text("  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
             .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
         }
@@ -569,11 +569,11 @@ extension Overview {
         var body: some View {
             let title = routine.title.trimmingCharacters(in: .whitespacesAndNewlines)
             Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
-                Text("\(Text("◷").foregroundStyle(theme.secondary)) \(Text(verbatim: title))").lineLimit(1).truncationMode(.tail)
+                Text("\(Text("◷").foregroundStyle(theme.secondary)) \(Text(title))").lineLimit(1).truncationMode(.tail)
                 if schedule != routine.schedule {
-                    Text(verbatim: "  " + schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+                    Text("  " + schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
                 }
-                Text(verbatim: "  " + routine.schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+                Text("  " + routine.schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
             .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
         }

@@ -43,7 +43,7 @@ enum MessageText {
             let intent = run.inlinePresentationIntent ?? []
             for piece in Self.mentions(in: String(parsed[run.range].characters), handles: handles) {
                 for (segment, isFound) in Self.split(piece.text, at: offset, by: found) {
-                    var part = Text(verbatim: segment)
+                    var part = Text(segment)
                     if intent.contains(.stronglyEmphasized) || piece.agent != nil { part = part.bold() }
                     if intent.contains(.emphasized) { part = part.italic() }
                     if intent.contains(.strikethrough) { part = part.strikethrough() }

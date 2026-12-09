@@ -349,7 +349,7 @@ private struct SystemLine: View {
         let contents = messages.compactMap(\.system)
         if contents.allSatisfy({ ["member_joined", "member_left"].contains($0.type) }),
            let membership = ChannelSystemContent.membership(contents, agents: context.agents) {
-            return Text("\(membership.prefix)\(Text(verbatim: membership.names).foregroundStyle(ink))\(membership.suffix)")
+            return Text("\(membership.prefix)\(Text(membership.names).foregroundStyle(ink))\(membership.suffix)")
         }
         if let group = ChannelArtifactGroup(messages, agents: context.agents) {
             let utf16 = group.sentence.utf16
@@ -357,13 +357,13 @@ private struct SystemLine: View {
             var rest = utf16[...]
             if group.sentence.hasPrefix(group.actor) {
                 let end = utf16.index(utf16.startIndex, offsetBy: group.actor.utf16.count)
-                text = Text(verbatim: group.actor).foregroundStyle(ink)
+                text = Text(group.actor).foregroundStyle(ink)
                 rest = utf16[end...]
             }
             for (index, entry) in group.entries.enumerated() {
                 let start = utf16.index(utf16.startIndex, offsetBy: group.titleOffset(at: index))
                 let end = utf16.index(start, offsetBy: entry.artifact.title.utf16.count)
-                let title = Text(verbatim: entry.artifact.title).underline().foregroundStyle(link)
+                let title = Text(entry.artifact.title).underline().foregroundStyle(link)
                 text = Text("\(text)\(String(rest[..<start]) ?? "")\(title)")
                 rest = utf16[end...]
             }
@@ -372,8 +372,8 @@ private struct SystemLine: View {
         guard let content = contents.first else { return Text("") }
         let sentence = content.rendered(agents: context.agents)
         let label = ChannelSystemContent.label(for: content)
-        guard sentence.hasPrefix(label), sentence.count > label.count else { return Text(verbatim: sentence) }
-        let value = Text(verbatim: String(sentence.dropFirst(label.count)))
+        guard sentence.hasPrefix(label), sentence.count > label.count else { return Text(sentence) }
+        let value = Text(String(sentence.dropFirst(label.count)))
         let isLink = content.type == "preview_changed" && content.preview?.url != nil
         return Text("\(label)\(isLink ? value.underline().foregroundStyle(link) : value.foregroundStyle(ink))")
     }

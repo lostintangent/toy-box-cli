@@ -40,7 +40,7 @@ struct Overview: View {
 
     /// The rows, with the open menu's actions under its row.
     static func lines(model: Model, app: ToyApp, store: ChannelStore, width: Int, accent: Color, theme: Theme, now: Date,
-                      copy: CopyAction) -> [Line] {
+                      copy: @escaping @MainActor (String) -> Void) -> [Line] {
         var context = Context(store: store, disclosure: model.disclosure,
                               cursor: app.focus.current == .overview ? model.cursor : nil, width: width, accent: accent,
                               theme: theme, now: now, locale: app.calendar.locale ?? .current)

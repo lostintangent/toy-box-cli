@@ -161,7 +161,7 @@ extension Composer {
         }
 
         /// Hands the draft to `$EDITOR`, or `vi` without one, and takes back what it saved.
-        func edit(running runInTerminal: RunInTerminalAction) async {
+        func edit(running runInTerminal: @MainActor ([String]) async -> Int32?) async {
             let file = URL.temporaryDirectory.appending(path: "toy-draft-\(UUID().uuidString).md")
             guard (try? Data(draft.text.utf8).write(to: file)) != nil else { return }
             defer { try? FileManager.default.removeItem(at: file) }

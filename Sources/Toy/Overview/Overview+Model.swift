@@ -86,7 +86,7 @@ extension Overview {
         /// ↑↓ or j and k move the cursor through the rows that do something. Enter does what its row does, or opens
         /// its actions when it has more than one, and each action's key does it from the row too. Esc closes the
         /// menu, or gives the keyboard back.
-        func press(_ key: Key, lines: [Line], app: ToyApp, copy: CopyAction) -> KeyPress.Result {
+        func press(_ key: Key, lines: [Line], app: ToyApp, copy: @escaping @MainActor (String) -> Void) -> KeyPress.Result {
             let line = lines.first { $0.id == cursor } ?? lines.first(where: \.holdsCursor)
             let actions = line.map { Overview.actions(for: $0, app: app, copy: copy) } ?? []
             if let menu {
@@ -110,7 +110,7 @@ extension Overview {
         }
 
         /// Puts the cursor on a row and does what Enter does there, as a click does.
-        func click(_ line: Line, app: ToyApp, copy: CopyAction) {
+        func click(_ line: Line, app: ToyApp, copy: @escaping @MainActor (String) -> Void) {
             if app.focus.current != .overview {
                 focusBefore = app.focus.current
                 app.focus.current = .overview
@@ -123,7 +123,7 @@ extension Overview {
         /// What Enter does on the cursor's row, as the status bar names it: the row's only action, or its actions.
         func enterWord(lines: [Line], app: ToyApp) -> String? {
             guard let line = lines.first(where: { $0.id == cursor }) else { return nil }
-            let actions = Overview.actions(for: line, app: app, copy: CopyAction { _ in })
+            let actions = Overview.actions(for: line, app: app, copy: { _ in })
             return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
         }
 
