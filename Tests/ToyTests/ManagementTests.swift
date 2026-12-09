@@ -12,7 +12,7 @@ struct ManagementTests {
     /// New Channel with a name typed, in dark at 140.
     @Test func newChannel() async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: Size(columns: 140, rows: 42), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 42), playing: .dark) {
             app.body
         }
         host.press(Key("n", .control))
@@ -24,8 +24,7 @@ struct ManagementTests {
     /// Add Agent at 96 in light, with a name another agent has, which ToyBoxKit says why, so it can't be sent.
     @Test func addAgentWithANameTaken() async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: Size(columns: 96, rows: 40), colorScheme: .light,
-                            capabilities: ChannelListSnapshots.capabilities(.light)) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 40), playing: .light) { app.body }
         host.press(Key("o", .control))
         host.advance(by: .milliseconds(200))
         app.overview.cursor = .addAgent
@@ -40,7 +39,7 @@ struct ManagementTests {
     /// Enter on an agent opens their actions under their row, and each action's key does it from the menu or the row.
     @Test func anAgentsActions() async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: Size(columns: 200, rows: 50), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 200, rows: 50), playing: .dark) {
             app.body
         }
         host.press(Key("o", .control))
@@ -61,7 +60,7 @@ struct ManagementTests {
     /// Removing an agent asks first, in the Mac's words, and Esc leaves them in the channel.
     @Test func removingAnAgentAsksFirst() async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: Size(columns: 58, rows: 34), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 58, rows: 34), playing: .dark) {
             app.body
         }
         host.press(Key("o", .control))

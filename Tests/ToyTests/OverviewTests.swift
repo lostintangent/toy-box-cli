@@ -96,8 +96,7 @@ struct OverviewTests {
     @Test(arguments: sizes, [ColorScheme.dark, .light])
     func theOverviewInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
         let app = try await Self.app()
-        let host = TestHost(size: size, colorScheme: colorScheme,
-                            capabilities: ChannelListSnapshots.capabilities(colorScheme)) { app.body }
+        let host = TestHost(size: size, playing: colorScheme) { app.body }
         if size.columns < 180 {
             host.press(Key("o", .control))
             host.advance(by: .milliseconds(200))

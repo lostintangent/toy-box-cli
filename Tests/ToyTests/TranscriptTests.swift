@@ -17,7 +17,7 @@ struct TranscriptTests {
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
         app.channelList.isOpenAsDrawer = false
-        let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
+        let host = TestHost(size: size, playing: .dark) { app.body }
         let store = transcript.store
         for await failed in Observations({ store.historyError != nil }) where failed { break }
         await app.outbox.send("Can we ship it tonight?", to: "gallery", on: store.api.baseURL)
@@ -29,7 +29,7 @@ struct TranscriptTests {
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         #expect(host.screen.contains("Press 1–3, or type a reply"))
@@ -49,7 +49,7 @@ struct TranscriptTests {
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) {
             app.body
         }
         host.press(Key(.pageUp))
@@ -72,7 +72,7 @@ struct TranscriptTests {
     @Test func browsingMovesByMessageAndBookmarksFromTheActions() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         host.press(Key(.escape))
@@ -107,7 +107,7 @@ struct TranscriptTests {
     @Test func controlRBrowsesOnTheRequest() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) {
             app.body
         }
         host.press(Key(.escape))
@@ -129,7 +129,7 @@ struct TranscriptTests {
     func findGoesBetweenMatchesAndGivesTheKeyboardBack(size: Size) async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
+        let host = TestHost(size: size, playing: .dark) { app.body }
         host.press(Key(.escape))
         host.press(Key("f", .control))
         #expect(app.focus.current == .find)
@@ -159,7 +159,7 @@ struct TranscriptTests {
     @Test func yourMessagesLeaveOutCoordinationAndSaySo() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 50), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 50), playing: .dark) {
             app.body
         }
         #expect(host.screen.contains("Signup works end to end"))
@@ -181,7 +181,7 @@ struct TranscriptTests {
         app.open(try #require(app.servers.catalogs.last?.target("holiday-season")))
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
-        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) {
             app.body
         }
         #expect(host.screen.contains("Your lead is getting started"))
@@ -191,7 +191,7 @@ struct TranscriptTests {
     @Test func oOpensTheMessagesPicture() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         let opened = Opened()

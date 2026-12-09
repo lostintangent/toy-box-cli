@@ -13,7 +13,7 @@ struct ComposerTests {
     @Test func aDraftSaysWhoItReachesAndSends() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -40,7 +40,7 @@ struct ComposerTests {
     @Test func aDigitAnswersTheRequestFromAnEmptyComposer() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -56,7 +56,7 @@ struct ComposerTests {
     @Test func enterRightAfterTypingSendsEveryWord() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -81,7 +81,7 @@ struct ComposerTests {
         let hero = folder.appending(path: "Hero shot.png"), pricing = folder.appending(path: "pricing-table.png")
         try #require(Data(base64Encoded: Studio.picture(of: [.a]))).write(to: hero)
         try #require(Data(base64Encoded: Studio.picture(of: [.a, .b]))).write(to: pricing)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -108,7 +108,7 @@ struct ComposerTests {
     @Test func underTwentyFiveRowsTheBarsFoldAndTheTrayLeaves() async throws {
         let app = try await OverviewTests.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 80, rows: 24), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 80, rows: 24), playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -128,7 +128,7 @@ struct ComposerTests {
     @Test func replyStartsTheDraftWithTheirMention() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
             app.body
         }
         composer.draft.text = ""

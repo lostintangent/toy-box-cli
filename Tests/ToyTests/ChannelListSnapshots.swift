@@ -19,7 +19,7 @@ struct ChannelListSnapshots {
     @Test(arguments: sizes, [ColorScheme.dark, .light])
     func theListInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: size, colorScheme: colorScheme, capabilities: Self.capabilities(colorScheme)) { app.body }
+        let host = TestHost(size: size, playing: colorScheme) { app.body }
         try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
     }
 
@@ -32,7 +32,7 @@ struct ChannelListSnapshots {
         for await isShown in Observations({ servers.shown.count == 2 && servers.shown.first?.connection == .connected })
         where isShown { break }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
-        let host = TestHost(size: Size(columns: 58, rows: 24), capabilities: Self.capabilities(.dark)) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 24), playing: .dark) { app.body }
         #expect(!host.screen.contains("▀"))
         host.advance(by: .milliseconds(300))
         try expectSnapshot(host.svg(), named: "channel-list-58-dark-loading")
@@ -58,11 +58,16 @@ struct ChannelListSnapshots {
         #expect(!host.screen.contains("⠋"))
     }
 
-    /// Ghostty's default dark, or Terminal.app's light, in truecolor.
-    static func capabilities(_ colorScheme: ColorScheme) -> Capabilities {
+}
+
+extension TestHost {
+    /// A host for Ghostty's default dark, or Terminal.app's light, in truecolor.
+    convenience init<Content: View>(size: Size, playing colorScheme: ColorScheme,
+                                    capabilities: Capabilities = Capabilities(colorDepth: .truecolor),
+                                    @ViewBuilder content: @escaping @MainActor () -> Content) {
         let (background, foreground): (UInt32, UInt32) = colorScheme == .dark ? (0x282C34, 0xFFFFFF) : (0xFFFFFF, 0x000000)
-        return Capabilities(colorDepth: .truecolor, foreground: Color(hex: foreground), background: Color(hex: background),
-                            colorScheme: colorScheme)
+        self.init(size: size, colorScheme: colorScheme, foreground: Color(hex: foreground),
+                  background: Color(hex: background), capabilities: capabilities, content: content)
     }
 }
 
@@ -71,11 +76,9 @@ extension ChannelListSnapshots {
     /// tiles' columns.
     @Test func avatarsDrawAsImagesWherePlaceholdersDo() async throws {
         let app = try await Studio.app()
-        let capabilities = Capabilities(kittyGraphics: true, colorDepth: .truecolor, foreground: Color(hex: 0xFFFFFF),
-                                        background: Color(hex: 0x282C34), colorScheme: .dark,
-                                        cellPixels: Size(columns: 8, rows: 17))
-        let images = TestHost(size: Size(columns: 140, rows: 30), capabilities: capabilities) { app.body }
-        let tiles = TestHost(size: Size(columns: 140, rows: 30), capabilities: Self.capabilities(.dark)) { app.body }
+        let images = TestHost(size: Size(columns: 140, rows: 30), playing: .dark,
+                              capabilities: Capabilities(kittyGraphics: true, colorDepth: .truecolor)) { app.body }
+        let tiles = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) { app.body }
         // A placeholder cell is U+10EEEE with diacritics after it, which a character holds as one.
         #expect(images.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!tiles.screen.unicodeScalars.contains("\u{10EEEE}"))
@@ -93,11 +96,9 @@ extension ChannelListSnapshots {
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
         for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
-        let capabilities = Capabilities(kittyGraphics: true, colorDepth: .truecolor, foreground: Color(hex: 0xFFFFFF),
-                                        background: Color(hex: 0x282C34), colorScheme: .dark,
-                                        cellPixels: Size(columns: 8, rows: 17))
-        let images = TestHost(size: Size(columns: 140, rows: 30), capabilities: capabilities) { app.body }
-        let tiles = TestHost(size: Size(columns: 140, rows: 30), capabilities: Self.capabilities(.dark)) { app.body }
+        let images = TestHost(size: Size(columns: 140, rows: 30), playing: .dark,
+                              capabilities: Capabilities(kittyGraphics: true, colorDepth: .truecolor)) { app.body }
+        let tiles = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) { app.body }
         #expect(tiles.svg().contains("#0891b2"))
         let api = try #require(servers.catalogs.first).api
         let picture = try #require(Tile.Picture(catalog.channels[index], api: api))

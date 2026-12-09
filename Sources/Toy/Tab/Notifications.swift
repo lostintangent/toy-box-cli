@@ -36,34 +36,11 @@ final class Notifications {
                 case .completion: ChannelNotification.Content.completionBody
                 }
                 let key = "\(server):\(event.channel.id):\(event.kind.rawValue)"
-                newest[key] = Notification(id: "\(key):\(event.sequence)", title: Self.clean(event.channel.name),
-                                           body: Self.clean(body))
+                newest[key] = Notification(id: "\(key):\(event.sequence)", title: event.channel.name, body: body)
             }
         }
         return newest.keys.sorted().compactMap { newest[$0] }
     }
-
-    /// Words an agent wrote, on one line: each run of spaces, line breaks and controls becomes one space, and marks
-    /// that reorder text go. Starling also drops any control a terminal would act on.
-    static func clean(_ text: String) -> String {
-        var cleaned = String.UnicodeScalarView()
-        var isSpaced = true
-        for scalar in text.unicodeScalars where !reordering.contains(scalar.value) {
-            if scalar.properties.isWhitespace || scalar.value < 0x20 || (0x7f...0x9f).contains(scalar.value) {
-                if !isSpaced { cleaned.append(" ") }
-                isSpaced = true
-            } else {
-                cleaned.append(scalar)
-                isSpaced = false
-            }
-        }
-        if cleaned.last == " " { cleaned.removeLast() }
-        return String(cleaned)
-    }
-
-    /// The marks that change the direction text reads in, which could make a title say something it doesn't.
-    private static let reordering: Set<UInt32> = [0x061c, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e,
-                                                  0x2066, 0x2067, 0x2068, 0x2069]
 
     struct Event: Equatable {
         let channel: Channel

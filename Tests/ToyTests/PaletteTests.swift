@@ -13,8 +13,7 @@ struct PaletteTests {
                       (Size(columns: 58, rows: 34), .dark, "")])
     func thePaletteOverTheFrame(size: Size, colorScheme: ColorScheme, query: String) async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: size, colorScheme: colorScheme,
-                            capabilities: ChannelListSnapshots.capabilities(colorScheme)) { app.body }
+        let host = TestHost(size: size, playing: colorScheme) { app.body }
         host.press(Key("k", .control))
         host.type(query)
         try expectSnapshot(host.svg(), named: "palette-\(size.columns)-\(colorScheme)\(query.isEmpty ? "" : "-\(query)")")
@@ -23,7 +22,7 @@ struct PaletteTests {
     @Test(arguments: [Size(columns: 140, rows: 42), Size(columns: 58, rows: 34)])
     func theKeys(size: Size) async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: size, capabilities: ChannelListSnapshots.capabilities(.dark)) { app.body }
+        let host = TestHost(size: size, playing: .dark) { app.body }
         host.press(Key("?"))
         try expectSnapshot(host.svg(), named: "keys-\(size.columns)-dark")
         // Any key closes them, and does nothing else.

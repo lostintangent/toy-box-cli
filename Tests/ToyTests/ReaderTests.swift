@@ -12,8 +12,7 @@ struct ReaderTests {
     @Test(arguments: [Size(columns: 140, rows: 42), Size(columns: 58, rows: 42)], [ColorScheme.light, .dark])
     func markdownReadsAtAReadingWidth(size: Size, colorScheme: ColorScheme) async throws {
         let app = try await OverviewTests.app()
-        let host = TestHost(size: size, colorScheme: colorScheme,
-                            capabilities: ChannelListSnapshots.capabilities(colorScheme)) { app.body }
+        let host = TestHost(size: size, playing: colorScheme) { app.body }
         try await read("copy", in: app, host: host)
         #expect(host.screen.contains("Why it's different"))
         try expectSnapshot(host.svg(), named: "reader-\(size.columns)-\(colorScheme)")
