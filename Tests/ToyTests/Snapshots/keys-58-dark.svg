@@ -451,14 +451,8 @@
 <rect x="0" y="540" width="297" height="18" fill="#2c3038"/>
 <rect x="297" y="540" width="9" height="18" fill="#2c3038"/>
 <path d="M301.5,540.0 L301.5,549.0 M301.5,549.0 L301.5,558.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<path d="M306.0,549.0 L310.5,549.0 M310.5,549.0 L315.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M315.0,549.0 L319.5,549.0 M319.5,549.0 L324.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M324.0,549.0 L328.5,549.0 M328.5,549.0 L333.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M333.0,549.0 L337.5,549.0 M337.5,549.0 L342.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M342.0,549.0 L346.5,549.0 M346.5,549.0 L351.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M351.0,549.0 L355.5,549.0 M355.5,549.0 L360.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M360.0,549.0 L364.5,549.0 M364.5,549.0 L369.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M369.0,549.0 L373.5,549.0 M373.5,549.0 L378.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
+<text x="306 315 324 333 342 351 360" y="554" fill="#39485c" text-decoration="underline">alhost:</text>
+<text x="369" y="554" fill="#54575d">…</text>
 <path d="M378.0,549.0 L382.5,549.0 M382.5,549.0 L387.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
 <path d="M387.0,549.0 L391.5,549.0 M391.5,549.0 L396.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
 <path d="M396.0,549.0 L400.5,549.0 M400.5,549.0 L405.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>

@@ -220,7 +220,7 @@ extension ChannelTranscript {
 
         /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on, where they move
         /// instead and Enter does the one you're on. Each action's key does it, open or not, and Esc closes them.
-        func press(_ key: Key, copy: CopyAction) -> KeyPress.Result {
+        func press(_ key: Key, copy: CopyAction, reply: (ChannelAgent) -> Void) -> KeyPress.Result {
             let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
             let actions = row.map(actions(for:)) ?? []
             if showsActions, let row {
@@ -229,10 +229,10 @@ extension ChannelTranscript {
                 case Key("j"), Key(.down): menuIndex = min(menuIndex + 1, actions.count - 1)
                 case Key("k"), Key(.up): menuIndex = max(menuIndex - 1, 0)
                 case Key(.enter) where actions.indices.contains(menuIndex):
-                    perform(actions[menuIndex], on: row, copy: copy)
+                    perform(actions[menuIndex], on: row, copy: copy, reply: reply)
                 default:
                     guard let action = actions.first(where: { $0.key == key }) else { return .ignored }
-                    perform(action, on: row, copy: copy)
+                    perform(action, on: row, copy: copy, reply: reply)
                 }
                 changed()
                 return .handled
@@ -249,7 +249,7 @@ extension ChannelTranscript {
                 guard let row, let action = actions.first(where: { $0.key == key && $0.key != Key(.enter) }) else {
                     return .ignored
                 }
-                perform(action, on: row, copy: copy)
+                perform(action, on: row, copy: copy, reply: reply)
             }
             return .handled
         }
@@ -292,6 +292,13 @@ extension ChannelTranscript {
                MessageParts.Collapsed.lines(of: entry.body, width: width) != nil {
                 actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))
             }
+            // Nobody's there to reply to for a removed agent.
+            if case .agent(let agentID, _) = item.content {
+                let agent = ChannelAgent(id: agentID, in: store.roster)
+                if agent.deleted != true {
+                    actions.append(Action(key: Key("r"), label: "r", title: "Reply to \(agent.name)", kind: .reply(agent)))
+                }
+            }
             if item.bookmarkable { actions.append(copy(message.text)) }
             let isBookmarked = store.bookmarks.contains(message.sequence)
             if item.bookmarkable {
@@ -304,9 +311,11 @@ extension ChannelTranscript {
             return actions
         }
 
-        private func perform(_ action: Action, on row: TranscriptListRow, copy: CopyAction) {
+        private func perform(_ action: Action, on row: TranscriptListRow, copy: CopyAction,
+                             reply: (ChannelAgent) -> Void) {
             switch action.kind {
             case .showAll: expanded.insert(row.id)
+            case .reply(let agent): reply(agent)
             case .copy(let text): copy(text)
             case .bookmark(let bookmarked, let sequence):
                 Task { await store.setBookmarked(bookmarked, sequence: sequence) }

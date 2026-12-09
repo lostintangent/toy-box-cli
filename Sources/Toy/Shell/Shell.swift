@@ -107,7 +107,12 @@ struct Shell: View {
                 ChannelTranscript(model: transcript, accent: accent).padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
-                        if transcript.press(key, copy: copy) == .handled { return .handled }
+                        let reply = { (agent: ChannelAgent) in
+                            transcript.stopBrowsing()
+                            app.composer?.reply(to: agent)
+                            app.focus.current = .composer
+                        }
+                        if transcript.press(key, copy: copy, reply: reply) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
                         // Esc goes back to writing.
                         transcript.stopBrowsing()
@@ -122,7 +127,12 @@ struct Shell: View {
                 }
                 if let composer = app.composer {
                     Composer(model: composer, focus: app.focus, accent: accent,
-                             columns: columns - 2 * (columns < 70 ? 1 : 2)) { key in
+                             columns: columns - 2 * (columns < 70 ? 1 : 2), locale: app.calendar.locale ?? .current,
+                             openArtifact: { app.reader.open($0, in: transcript.store, app: app) },
+                             showTasks: {
+                                 app.overview.show(.heading(.tasks),
+                                                   isDocked: Panes(columns: size.columns).isOverviewDocked, app: app)
+                             }) { key in
                         switch key {
                         case .escape:
                             // Esc leaves the composer to browse, on the newest message.

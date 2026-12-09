@@ -77,6 +77,8 @@ struct ChannelTranscript: View {
     struct Action: Equatable {
         enum Kind: Equatable {
             case showAll
+            /// Starts the draft with the agent's mention, and gives the composer the keyboard.
+            case reply(ChannelAgent)
             case copy(String)
             case bookmark(Bool, Int)
             /// Sends a message that didn't send again, by its ID in the outbox.

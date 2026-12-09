@@ -50,4 +50,21 @@ struct ComposerTests {
         for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
         #expect(composer.field.text.isEmpty)
     }
+
+    /// `r` on an agent's message while browsing starts a reply to them, and gives the composer the keyboard.
+    @Test func replyStartsTheDraftWithTheirMention() async throws {
+        let app = try await Studio.app()
+        let composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        composer.field.text = ""
+        host.press(.escape)
+        host.press(.escape)
+        host.press(Key("k"))
+        host.press(Key("r"))
+        #expect(app.focus.current == .composer)
+        #expect(composer.field.text == "@ada ")
+        #expect(host.screen.contains("To Ada"))
+    }
 }

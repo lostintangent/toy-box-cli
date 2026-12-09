@@ -448,13 +448,8 @@
 <rect x="99" y="522" width="423" height="18" fill="#2c3038"/>
 <path d="M13.5,558.0 Q13.5,549.0 18.0,549.0" stroke="#31353c" stroke-width="1" fill="none"/>
 <path d="M18.0,549.0 L22.5,549.0 M22.5,549.0 L27.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M27.0,549.0 L31.5,549.0 M31.5,549.0 L36.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M36.0,549.0 L40.5,549.0 M40.5,549.0 L45.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M45.0,549.0 L49.5,549.0 M49.5,549.0 L54.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M54.0,549.0 L58.5,549.0 M58.5,549.0 L63.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M63.0,549.0 L67.5,549.0 M67.5,549.0 L72.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M72.0,549.0 L76.5,549.0 M76.5,549.0 L81.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
-<path d="M81.0,549.0 L85.5,549.0 M85.5,549.0 L90.0,549.0 " stroke="#31353c" stroke-width="1" fill="none"/>
+<text x="36" y="554" fill="#44474e">▤</text>
+<text x="54 63 72 81" y="554" fill="#54575d">Hero</text>
 <rect x="90" y="540" width="432" height="18" fill="#2c3038"/>
 <path d="M94.5,540.0 L94.5,549.0 M94.5,549.0 L94.5,558.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M99.0,549.0 L103.5,549.0 M103.5,549.0 L108.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

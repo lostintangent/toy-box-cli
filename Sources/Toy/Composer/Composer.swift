@@ -1,17 +1,25 @@
+import Foundation
 import Starling
 import ToyBoxClient
 import ToyBoxKit
 
 /// The composer under the transcript: a field of 1 to 6 lines inside a rounded border, the server's accent while it
-/// has the keyboard and the rule's color otherwise. Its bottom edge says who the message goes to, from the same rule
-/// delivery uses, or warns that its mentions match no one, and ends with `? Input needed` while a request waits on you.
-/// The mention menu opens above it as you type `@`.
+/// has the keyboard and the rule's color otherwise. The tray rides its top edge: the newest artifact with a count of
+/// the rest, the tasks done with their diff, and the preview's address, each opening its thing. Its bottom edge says
+/// who the message goes to, from the same rule delivery uses, or warns that its mentions match no one, and ends with
+/// `? Input needed` while a request waits on you. The mention menu opens above it as you type `@`.
 struct Composer: View {
     let model: Model
     let focus: Focus<ToyApp.Focused>
     let accent: Color
     /// The columns it spans, border to border.
     let columns: Int
+    /// The locale the tray's numbers are written in.
+    let locale: Locale
+    /// Opens the newest artifact in the reader, from the tray.
+    let openArtifact: (ChannelArtifact) -> Void
+    /// Shows the tasks in the overview, from the tray.
+    let showTasks: () -> Void
     /// The keys the composer leaves alone, such as Esc.
     let onKey: (Key) -> KeyPress.Result
 
@@ -21,11 +29,7 @@ struct Composer: View {
         let border = focus.current == .composer ? accent : theme.rule
         let mention = focus.current == .composer ? model.mention : nil
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Text("╭").foregroundStyle(border)
-                Rule().foregroundStyle(border)
-                Text("╮").foregroundStyle(border)
-            }
+            topEdge(border: border)
             TextEditor(model.field, prompt: Text(placeholder).foregroundStyle(theme.secondary))
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .focused(focus, equals: .composer)
@@ -52,6 +56,43 @@ struct Composer: View {
     private var placeholder: String {
         if model.request != nil, let lead = model.store.roster.first { return "Reply to \(lead.name), or @mention an agent" }
         return "Message #\(model.store.state?.channel.name.lowercased().replacing(" ", with: "-") ?? model.store.id), or @mention an agent"
+    }
+
+    private func topEdge(border: Color) -> some View {
+        let store = model.store
+        let artifacts = store.artifacts.newestFirst
+        let progress = store.tasks.progress
+        let preview = Self.preview(store)
+        return HStack(spacing: 0) {
+            Text("╭─").foregroundStyle(border)
+            if let newest = artifacts.first {
+                Text(" \(Text("▤").foregroundStyle(theme.secondary)) \(newest.title)\(artifacts.count > 1 ? Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) : Text("")) ")
+                    .lineLimit(1).truncationMode(.tail)
+                    .onTapGesture { openArtifact(newest) }
+                Text("─").foregroundStyle(border)
+            }
+            if progress.total > 0 {
+                let diff = store.tasks.diff.map { Text(" \(Overview.Diff($0, locale: locale).text(theme))") } ?? Text("")
+                Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(diff) ")
+                    .lineLimit(1)
+                    .onTapGesture { showTasks() }
+                Text("─").foregroundStyle(border)
+            }
+            if let preview {
+                Text(" \(Text(preview.title).underline().foregroundStyle(theme.link).link(preview.url.absoluteString)) ")
+                    .lineLimit(1).truncationMode(.tail)
+                Text("─").foregroundStyle(border)
+            }
+            Rule().foregroundStyle(border)
+            Text("╮").foregroundStyle(border)
+        }
+    }
+
+    /// The preview's address as the Mac names it, by its host, port and path.
+    private static func preview(_ store: ChannelStore) -> (title: String, url: URL)? {
+        guard let url = store.details?.preview.flatMap({ $0.kind == "url" ? $0.url.flatMap(store.api.resourceURL) : nil }),
+              let host = url.host() else { return nil }
+        return (host + (url.port.map { ":\($0)" } ?? "") + (url.path() == "/" ? "" : url.path()), url)
     }
 
     private func bottomEdge(border: Color) -> some View {
