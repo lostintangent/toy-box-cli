@@ -60,7 +60,7 @@ Version one is everything the workflows need, and nothing they don't.
 - Channels by server: pinned ones first, then the rest by their latest activity, then a collapsed Archived, with no Pinned or Recent headings. A row shows the channel's tile, its initial on its color, then its name, a pin before its time when it's pinned, its time, its purpose or folder, a spinner in each working agent's color, and its attention: an amber `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
 - Attention follows the Apple apps' rules exactly, including that the channel you're in shows only waiting.
 - `/` filters. Alt+↑ and Alt+↓ move between channels, and Alt+N goes to the next one that needs you.
-- The top bar totals what needs you and who's working across every server.
+- The top bar totals what needs you across every server. Who's working shows above the composer, so the top bar doesn't count it.
 
 ### The transcript
 
@@ -87,7 +87,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The overview
 
-- The channel's purpose, folder and preview link; the team, with each agent's avatar, name, status and how long it's waited; the tasks, with how many are done, a progress bar, the tree with its status marks, each task's diff, owner and artifact; the artifacts, with their kind, who shared them and when; and the routines, with their schedule in words and the cron line, as the Apple apps show them.
+- The channel's purpose, folder and preview link; the team, with each agent's avatar, name, status and how long it's waited; the tasks, with how many are done, the tree with its status marks, each task's diff, its owner's avatar and its artifact; the artifacts, with their kind, who shared them and when; and the routines, with their schedule in words and the cron line, as the Apple apps show them.
 - It docks beside the transcript when there's room, or slides over it as a drawer with ⌃O. Every row does something: open an artifact, write to an agent, run a routine.
 
 ### The reader
