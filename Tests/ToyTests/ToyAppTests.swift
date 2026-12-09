@@ -1,4 +1,6 @@
 import Foundation
+import Starling
+import StarlingTesting
 import Testing
 import ToyBoxClient
 @testable import Toy
@@ -48,6 +50,26 @@ final class ToyAppTests {
         #expect(empty.openChannel == nil)
         #expect(empty.focus.current == .channelList)
         #expect(empty.drawer == .channelList)
+    }
+
+    /// Dragging a docked pane's edge resizes it within its limits, and the width you leave outlives quitting. A
+    /// terminal too narrow for it holds the pane back, so the transcript keeps 80 columns, without forgetting it.
+    @Test func aDraggedPaneKeepsItsWidth() async throws {
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: Studio.studio,
+                                     channels: [Studio.launchSite])
+        let app = try ToyApp.scratch(studio, defaults: defaults, saves: true, now: Studio.now)
+        try await app.connect()
+        await app.land()
+        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
+        // The docked list is 32 columns at 200, its edge's rule in its last.
+        host.drag(from: Point(column: 31, row: 10), to: Point(column: 39, row: 10))
+        #expect(app.widths[.channelList] == 40)
+        host.drag(from: Point(column: 39, row: 10), to: Point(column: 90, row: 10))
+        #expect(app.widths[.channelList] == 48)
+        #expect(Panes(columns: 120, widths: app.widths).channelList == 40)
+        #expect(Panes(columns: 200, widths: app.widths).channelList == 48)
+        let reopened = try ToyApp.scratch(studio, defaults: defaults, saves: true, now: Studio.now)
+        #expect(reopened.widths[.channelList] == 48)
     }
 
     @Test func theSavedServerReopensWithoutACheckWhileItsAway() async throws {

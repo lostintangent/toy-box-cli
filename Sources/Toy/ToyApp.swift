@@ -63,6 +63,42 @@ public final class ToyApp: App {
                                  session: session, outbox: outbox, connections: connections,
                                  isActive: true, streamsInBackground: true)
         unchecked = checks ? address : nil
+        settings = saves ? defaults : nil
+        widths = (defaults.dictionary(forKey: Self.widthsKey) as? [String: Int] ?? [:])
+            .reduce(into: [:]) { widths, saved in Pane(rawValue: saved.key).map { widths[$0] = saved.value } }
+    }
+
+    /// Where `toy` keeps what it remembers across launches, or nil for a run that saves nothing.
+    @ObservationIgnored private let settings: UserDefaults?
+
+    // MARK: Panes
+
+    /// The panes beside the transcript, which dock where there's room and slide over it as drawers where there isn't.
+    enum Pane: String {
+        case channelList, overview
+    }
+
+    /// The width you dragged each docked pane to, which `Panes` holds back where a terminal is too narrow for it,
+    /// and which outlives quitting.
+    private(set) var widths: [Pane: Int]
+    /// The pane whose edge you're dragging, and its width when you pressed it.
+    private(set) var resizing: (pane: Pane, from: Int)?
+    private static let widthsKey = "paneWidths"
+
+    /// Follows a drag on a docked pane's edge, `columns` from where it began, from the width the pane had then.
+    func resize(_ pane: Pane, from width: Int, by columns: Int) {
+        if resizing?.pane != pane { resizing = (pane, width) }
+        let from = resizing?.from ?? width
+        let range = pane == .channelList ? Panes.listWidths : Panes.overviewWidths
+        widths[pane] = min(max(from + (pane == .channelList ? columns : -columns), range.lowerBound), range.upperBound)
+    }
+
+    /// Ends a drag on a pane's edge, keeping the width it was left at.
+    func endResizing(at width: Int) {
+        guard let pane = resizing?.pane else { return }
+        resizing = nil
+        widths[pane] = width
+        settings?.set(Dictionary(uniqueKeysWithValues: widths.map { ($0.key.rawValue, $0.value) }), forKey: Self.widthsKey)
     }
 
     /// Where drafts save when it isn't `toy`'s own folder, and the drafts made there this run.
@@ -109,13 +145,8 @@ public final class ToyApp: App {
     /// The open channel, as its server's list has it.
     var openListedChannel: Channel? { openChannel.flatMap { servers.catalogs.listed($0) } }
 
-    /// The panes that slide over the transcript where they don't dock.
-    enum Drawer {
-        case channelList, overview
-    }
-
-    /// The drawer that's out, which only matters at widths where its pane doesn't dock. One at a time.
-    var drawer: Drawer?
+    /// The pane that's out as a drawer, which only matters at widths where it doesn't dock. One at a time.
+    var drawer: Pane?
 
     /// What had the keyboard before each surface took it: Find, the overview, the reader, the palette or a form,
     /// which each give it back to when they let go.

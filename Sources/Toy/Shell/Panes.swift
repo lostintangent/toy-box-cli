@@ -1,5 +1,6 @@
 /// Which panes dock beside the transcript and which slide over it as drawers, at a width. A pane docks only where
-/// the transcript keeps at least 80 columns.
+/// the transcript keeps at least 80 columns, and a docked pane takes the width you dragged it to, held back where
+/// that would leave the transcript less.
 struct Panes {
     /// The channel list's width, with the rule at its edge.
     let channelList: Int
@@ -8,11 +9,23 @@ struct Panes {
     let overview: Int
     let isOverviewDocked: Bool
 
-    init(columns: Int) {
+    /// The widths a docked list and overview can be dragged to.
+    static let listWidths = 24...48
+    static let overviewWidths = 36...64
+
+    init(columns: Int, widths: [ToyApp.Pane: Int] = [:]) {
         isChannelListDocked = columns >= 120
-        channelList = columns >= 180 ? 32 : columns >= 120 ? 30 : min(34, columns - 8)
         isOverviewDocked = columns >= 180
-        overview = columns >= 180 ? 46 : min(48, columns - 6)
+        let list = columns >= 180 ? 32 : columns >= 120 ? 30 : min(34, columns - 8)
+        let overview = columns >= 180 ? 46 : min(48, columns - 6)
+        guard isChannelListDocked else {
+            (channelList, self.overview) = (list, overview)
+            return
+        }
+        // The list gives way first, leaving the overview at least its narrowest where it docks too.
+        let room = columns - 80
+        channelList = min(widths[.channelList] ?? list, room - (isOverviewDocked ? Self.overviewWidths.lowerBound : 0))
+        self.overview = isOverviewDocked ? min(widths[.overview] ?? overview, room - channelList) : overview
     }
 
     /// Under 70 columns the transcript and what's around it go compact: the avatar column goes, presence and Find

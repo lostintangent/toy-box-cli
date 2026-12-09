@@ -13,7 +13,7 @@ struct Shell: View {
     @Environment(\.runInTerminal) private var runInTerminal
 
     var body: some View {
-        let panes = Panes(columns: size.columns)
+        let panes = Panes(columns: size.columns, widths: app.widths)
         let list = app.channelList
         let overview = app.overview
         let store = app.transcript?.store
@@ -23,11 +23,13 @@ struct Shell: View {
             HStack(alignment: .top, spacing: 0) {
                 if panes.isChannelListDocked && !list.isHiddenWhenDocked {
                     ChannelList(app: app, width: panes.channelList, isDrawer: false)
+                        .overlay(alignment: .trailing) { PaneEdge(app: app, pane: .channelList, width: panes.channelList) }
                 }
                 transcript(columns: panes.transcript(columns: size.columns, showsChannelList: !list.isHiddenWhenDocked,
                                                      showsOverview: showsOverview))
                 if panes.isOverviewDocked && showsOverview, let store {
                     Overview(app: app, store: store, width: panes.overview)
+                        .overlay(alignment: .leading) { PaneEdge(app: app, pane: .overview, width: panes.overview) }
                 }
             }
             .drawer(isPresented: !panes.isChannelListDocked && app.drawer == .channelList, edge: .leading,
@@ -149,5 +151,29 @@ struct Shell: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// A docked pane's inner edge, the rule you drag to resize it. While you drag it takes the server's accent, and the
+/// pane follows the pointer on every frame. Letting go keeps the width it's left at.
+private struct PaneEdge: View {
+    let app: ToyApp
+    let pane: ToyApp.Pane
+    /// The pane's width as it's laid out now.
+    let width: Int
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let isDragged = app.resizing?.pane == pane
+        Canvas { region in
+            for row in 0..<region.size.rows { _ = region.draw("│", at: Point(column: 0, row: row)) }
+        }
+        .foregroundStyle(isDragged ? theme.accent(app.openCatalog?.accentColor) : theme.rule)
+        .frame(width: 1)
+        .background(theme.panel)
+        .gesture(DragGesture()
+            .onChanged { app.resize(pane, from: width, by: $0.translation.columns) }
+            .onEnded { _ in app.endResizing(at: width) })
     }
 }
