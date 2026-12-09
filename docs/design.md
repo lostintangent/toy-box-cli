@@ -436,7 +436,8 @@ The spinner and the shimmer are the only motions that last. A shimmer frame chan
 
 ## The details
 
-- **The tab's title** is `? 2 · Launch site` while two channels wait on you, and `Launch site` otherwise. The terminal's progress indicator (OSC 9;4) runs while agents work in the open channel.
+- **The tab's title** is `? 2 · Launch site` while two channels wait on you, counted as the top bar counts them, and `Launch site` otherwise, or `toy` with no channel open. A reader or form doesn't change it. The terminal's progress indicator (OSC 9;4) spins while agents work in the open channel and clears when they stop.
+- **Notifications** follow the Mac's rules and ToyBoxKit's words. They fire only while the terminal isn't focused, for any channel, the open one included, since you aren't reading it. Each one's title is the channel's name. A new request's body is `ChannelNotification.Content(request:)`: the request's words as plain text without its leading mentions, or "Your team is waiting for your reply." when it has none. Finished tasks read "All tasks completed", and only while the channel has unread messages past them. A channel notifies once for each new request or completion, as the Mac's policy keeps it: never for what it held when its server first loaded, and after a reconnect only for what arrived while `toy` was away. Names and text are cleaned of controls before they go out.
 - **An empty channel** reads "Your lead is getting started" over "Send a message or type @ to add a member", the web's words.
 - **Times** are ToyBoxKit's `ChannelActivityTime` in the channel list, and the clock time, "8:30 PM", in a transcript header, as the Apple apps show them.
 - **Words** are the web's and the Apple apps' throughout, including "Needs your reply", "Replied", "Input needed", "No one will be notified", "Team members", "Task list", "Add an agent", and "Status unavailable while disconnected".
