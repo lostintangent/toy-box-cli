@@ -160,7 +160,7 @@ const ARTIFACTS = [
   { title: "Hero directions", kind: "SVG", by: "Pixel", when: "5 min ago" },
   { title: "Launch copy", kind: "Markdown", by: "Kit", when: "40 min ago" },
 ];
-const ROUTINES = [{ title: "Daily standup", words: "Weekdays at 9:00 AM", next: "tomorrow", cron: "0 9 * * 1-5" }];
+const ROUTINES = [{ title: "Daily standup", words: "Weekdays at 9:00 AM", cron: "0 9 * * 1-5" }];
 const LAUNCH_COPY = `# Launch copy
 
 **toy** is Toy Box in your terminal. It's the channels you already use, drawn in your terminal's own colors.
@@ -551,7 +551,7 @@ function drawOverview(g, L, T) {
   if (y > L.bottom - 6) return;
   section("Routines", String(ROUTINES.length));
   for (const r of ROUTINES) { g.text(x, y, "◷", { fg: T.secondary, bg: P }); g.text(x + 2, y, r.title, { fg: T.fg, bg: P });
-    g.text(x + 2, y + 1, `${r.words} · next ${r.next}`, { fg: T.secondary, bg: P }); g.text(x + 2, y + 2, r.cron, { fg: T.secondary, bg: P }); y += 3; }
+    g.text(x + 2, y + 1, r.words, { fg: T.secondary, bg: P }); g.text(x + 2, y + 2, r.cron, { fg: T.secondary, bg: P }); y += 3; }
 }
 
 // ─── The transcript ───

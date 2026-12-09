@@ -356,7 +356,7 @@ Statuses keep the case the agents wrote them in, and they shimmer. A compact tra
 | Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
 | Task list | Done over total and the diff, then a progress bar in eighth blocks on the raise. Then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink) and its owner's initial at the row's end. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. |
 | Artifacts | `▤` and the title, underlined, then the kind, who shared it and when |
-| Routines | `◷` and the title, then the schedule in words with the next run, then the cron line |
+| Routines | `◷` and the title, then the schedule in words, as in "Weekdays at 9:00 AM", then the cron line. Like the other clients, it doesn't show the next run. |
 
 A rule separates the sections. The empty states are the web's: "No tasks yet.", "No artifacts shared yet." and "No routines scheduled yet." Every row does something on Enter. An agent starts a message to them, an artifact opens in the reader, and a routine offers Run and Delete.
 
