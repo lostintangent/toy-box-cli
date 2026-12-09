@@ -193,11 +193,3 @@ extension ChannelList {
         }
     }
 }
-
-extension ChannelCatalogStore {
-    /// The open channel's ID when it's on this server, which is all the Apple apps' listing needs of it.
-    func openChannelIDs(_ open: ChannelTarget?) -> Set<String> {
-        guard let open, open.serverURL == ChannelTarget.normalizedServer(api.baseURL) else { return [] }
-        return [open.channelID]
-    }
-}
