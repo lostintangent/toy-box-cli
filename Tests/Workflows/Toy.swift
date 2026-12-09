@@ -3,18 +3,34 @@ import Starling
 import StarlingTesting
 
 /// `toy` as a person runs it: the binary the tests built, or the one in `TOY`, full screen in a pseudo-terminal of
-/// the test's own. It keeps what it saves in a folder of its own, which goes when the test lets it go.
+/// the test's own, or inside tmux there. It keeps what it saves in a folder of its own, which goes when the test lets
+/// it go.
 final class Toy {
     let terminal: PseudoTerminal
     private let data = FileManager.default.temporaryDirectory.appending(path: "Workflows-\(UUID().uuidString)")
+    /// tmux's socket, short enough for a socket's path, which tmux leaves behind.
+    private let socket = "/tmp/toy-workflows-\(UUID().uuidString.prefix(8)).tmux"
 
-    init(_ arguments: [String], size: Size = Size(columns: 140, rows: 40)) throws {
-        terminal = try PseudoTerminal(Self.binary().path, arguments: arguments, environment: ["TOY_DATA": data.path],
-                                      size: size)
+    init(_ arguments: [String], size: Size = Size(columns: 140, rows: 40), insideTmux: Bool = false) throws {
+        guard insideTmux else {
+            terminal = try PseudoTerminal(Self.binary().path, arguments: arguments,
+                                          environment: ["TOY_DATA": data.path], size: size)
+            return
+        }
+        // A tmux server of the test's own, with tmux's defaults, which ends once the test's terminal lets it go, and
+        // ends toy with it. -u keeps it writing UTF-8 whatever the locale.
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        let configuration = data.appending(path: "tmux.conf")
+        try "set -g exit-unattached on\n".write(to: configuration, atomically: true, encoding: .utf8)
+        terminal = try PseudoTerminal(Self.tmux(), arguments: [
+            "-u", "-S", socket, "-f", configuration.path,
+            "new-session", "-e", "TOY_DATA=\(data.path)", Self.binary().path,
+        ] + arguments, size: size)
     }
 
     deinit {
         try? FileManager.default.removeItem(at: data)
+        try? FileManager.default.removeItem(atPath: socket)
     }
 
     private static func binary() throws -> URL {
@@ -24,6 +40,14 @@ final class Toy {
             throw PseudoTerminal.Failure("There's no toy at \(toy.path).")
         }
         return toy
+    }
+
+    private static func tmux() throws -> String {
+        let folders = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
+        guard let tmux = folders.map({ "\($0)/tmux" }).first(where: FileManager.default.isExecutableFile(atPath:)) else {
+            throw PseudoTerminal.Failure("There's no tmux on the PATH.")
+        }
+        return tmux
     }
 }
 

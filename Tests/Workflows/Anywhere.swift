@@ -31,4 +31,26 @@ import Testing
         try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 0).contains("Release checklist") }
         #expect(try await toy.terminal.quit() == 0)
     }
+
+    /// Inside tmux, toy sits above tmux's status line, answers the request in one key, and brings the list out as a
+    /// drawer. ⌃B is tmux's prefix, so a person presses it twice to send it through.
+    @Test func answersAndBringsTheListOutInsideTmux() async throws {
+        let server = try await DemoServer()
+        let toy = try Toy([server.address], size: Size(columns: 58, rows: 30), insideTmux: true)
+        try await toy.terminal.wait(for: "the request above tmux's status line") { screen in
+            screen.screen.contains("Needs your reply") && screen.text(ofRow: 28).contains("⏎ send")
+                && screen.text(ofRow: 29).hasPrefix("[0]")
+        }
+        try await toy.terminal.press(Key("1"))
+        try await toy.terminal.wait(for: "the request, replied") { $0.screen.contains("Replied") }
+        try await server.waitForMessage("Near the entrance, so visitors can find it", in: "studio-demo")
+
+        try await toy.terminal.press(Key("b", .control), Key("b", .control))
+        try await toy.terminal.wait(for: "the list as a drawer") {
+            $0.screen.contains("Channels") && $0.text(ofRow: 28).contains("↑↓ move")
+        }
+        try await toy.terminal.press(.up, .enter)
+        try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 0).contains("Release checklist") }
+        #expect(try await toy.terminal.quit() == 0)
+    }
 }
