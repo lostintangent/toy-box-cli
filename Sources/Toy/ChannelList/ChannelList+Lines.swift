@@ -127,7 +127,7 @@ extension ChannelList {
                     Text("\(bar) ")
                     Text("\(bar) ")
                 }
-                Tile(row.channel, rows: 2)
+                Tile(row.channel, picture: row.picture, rows: 2)
                 Text(" ")
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {

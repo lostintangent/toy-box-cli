@@ -17,7 +17,8 @@ struct TopBar: View {
         HStack(spacing: 0) {
             Text(" ")
             if let channel {
-                Tile(channel)
+                Tile(channel, picture: app.openChannel.flatMap { app.servers.catalogs.first(at: $0.serverURL) }
+                    .flatMap { Tile.Picture(channel, api: $0.api) })
                 Text(" ")
                 Text(channel.name).bold().lineLimit(1).truncationMode(.tail).layoutPriority(1)
                 if app.transcript?.filter == .yours {

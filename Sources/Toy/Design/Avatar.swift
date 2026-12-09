@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 
 /// An avatar as `toy` rasterizes it with CoreGraphics, as the Apple apps' `AvatarFace` and `ChannelMark` draw them, for
 /// a terminal that draws Unicode placeholders: a circle or a rounded square of its fill, lit softly from the top, with
-/// its mark stroked or its letter in its ink. Outside its shape it's transparent, so the surface under it shows.
+/// its mark stroked or its letter in its ink, or a channel's uploaded image filling the shape inside a hairline. Outside
+/// its shape it's transparent, so the surface under it shows.
 struct Avatar: Hashable {
     enum Shape: Hashable {
         /// An agent's.
@@ -25,6 +26,10 @@ struct Avatar: Hashable {
     /// Drawn bold at 42% of the side where there's no mark.
     var letter: String?
     let ink: Color
+    /// A channel's uploaded image, which fills the shape in place of the fill and the mark.
+    var picture: CGImage?
+    /// The terminal's foreground, which outlines a picture in a hairline at 10%.
+    var outline: Color?
 
     /// The avatar centered in 3 columns by `rows` rows of `cell` pixels: a square `min(3w, 2h) − w/2` on a side
     /// heading two rows, or `h − 2` inline on one, at `opacity`. Each is made once and kept.
@@ -59,6 +64,29 @@ struct Avatar: Hashable {
         }
         context.setAlpha(opacity)
         context.beginTransparencyLayer(auxiliaryInfo: nil)
+
+        if let picture {
+            // The image scaled to fill the shape, cut at its longer side, as the Apple apps fill theirs.
+            context.saveGState()
+            context.addPath(outline)
+            context.clip()
+            context.interpolationQuality = .high
+            let scale = max(side / Double(picture.width), side / Double(picture.height))
+            let (pictureWidth, pictureHeight) = (Double(picture.width) * scale, Double(picture.height) * scale)
+            context.draw(picture, in: CGRect(x: rect.midX - pictureWidth / 2, y: rect.midY - pictureHeight / 2,
+                                             width: pictureWidth, height: pictureHeight))
+            context.restoreGState()
+            if let hairline = self.outline.flatMap(Self.components) {
+                let inset = rect.insetBy(dx: 0.5, dy: 0.5)
+                context.addPath(CGPath(roundedRect: inset, cornerWidth: inset.width * 0.26, cornerHeight: inset.width * 0.26,
+                                       transform: nil))
+                context.setStrokeColor(CGColor(srgbRed: hairline[0], green: hairline[1], blue: hairline[2], alpha: 0.1))
+                context.setLineWidth(1)
+                context.strokePath()
+            }
+            context.endTransparencyLayer()
+            return Self.image(of: context, rows: rows)
+        }
 
         // The fill, a little lighter at the top, as if lit from above.
         context.saveGState()
@@ -101,7 +129,11 @@ struct Avatar: Hashable {
             CTLineDraw(line, context)
         }
         context.endTransparencyLayer()
+        return Self.image(of: context, rows: rows)
+    }
 
+    /// What's drawn in `context`, as a PNG 3 columns wide and `rows` tall.
+    private static func image(of context: CGContext, rows: Int) -> TerminalImage? {
         guard let image = context.makeImage() else { return nil }
         let png = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)

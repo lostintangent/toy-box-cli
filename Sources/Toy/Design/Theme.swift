@@ -47,6 +47,9 @@ struct Theme: Equatable {
     /// White in a dark theme and black in a light one, which a hue moves toward to gain contrast.
     private let contrasting: RGB
 
+    /// The terminal's foreground, which outlines a channel's image in a hairline.
+    var outline: Color { (foreground ?? contrasting).color }
+
     /// The colors at `depth`, from the terminal's own where it answered, and otherwise from macOS's
     /// appearance.
     init(background: Color?, foreground: Color?, colorScheme: ColorScheme?, depth: ColorDepth) {

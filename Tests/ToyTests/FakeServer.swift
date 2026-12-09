@@ -17,6 +17,8 @@ nonisolated final class FakeServer: URLProtocol {
         var catalog: ChannelCatalog?
         var channels: [String: ChannelState]
         var historyFails = false
+        /// Files it serves by their paths, such as a channel's image.
+        var files: [String: Data] = [:]
         /// The channels a message has been posted to.
         var posted: Set<String> = []
     }
@@ -60,10 +62,12 @@ nonisolated final class FakeServer: URLProtocol {
 
     /// A new host's address, which answers as `server` with `catalog`, or never answers without a server.
     static func host(_ server: ServerInfo?, catalog: ChannelCatalog? = ChannelCatalog(lead: lead),
-                     channels: [ChannelState] = [], historyFails: Bool = false) -> String {
+                     channels: [ChannelState] = [], historyFails: Bool = false, files: [String: Data] = [:]) -> String {
         let host = "\(UUID().uuidString.lowercased()).test"
         let channels = Dictionary(channels.map { ($0.channel.id, $0) }, uniquingKeysWith: { first, _ in first })
-        hosts.withLock { $0[host] = Answers(server: server, catalog: catalog, channels: channels, historyFails: historyFails) }
+        hosts.withLock {
+            $0[host] = Answers(server: server, catalog: catalog, channels: channels, historyFails: historyFails, files: files)
+        }
         return "http://\(host)"
     }
 
@@ -88,6 +92,8 @@ nonisolated final class FakeServer: URLProtocol {
             return client!.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
         }
         switch url.path {
+        case let path where answers.files[path] != nil:
+            respond("image/png", answers.files[path]!, finishes: true)
         case "/api/v1/server":
             respond("application/json", try! JSONEncoder().encode(server), finishes: true)
         case "/api/v1/channels":

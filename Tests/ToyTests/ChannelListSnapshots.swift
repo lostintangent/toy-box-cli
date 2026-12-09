@@ -1,8 +1,11 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Starling
 import StarlingTesting
 import Testing
 import ToyBoxClient
+import UniformTypeIdentifiers
 @testable import Toy
 
 /// The channel list in its frame, at the four widths, in dark and light, against design.md's pictures. Each
@@ -77,5 +80,46 @@ extension ChannelListSnapshots {
         #expect(images.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!tiles.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!images.screen.contains("▐L▌"))
+    }
+
+    /// A channel whose avatar is an uploaded image draws the image where placeholders draw. Everywhere else its tile
+    /// takes the image's average color, with its initial on it, in place of the cyan it shows while the image loads.
+    @Test func aChannelsImageIsItsAvatarOrItsTilesColor() async throws {
+        var catalog = Studio.studio
+        let index = try #require(catalog.channels.firstIndex { $0.id == "recipe-box" })
+        catalog.channels[index].avatar = .image("/avatars/recipe-box.png")
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: catalog,
+                                     files: ["/avatars/recipe-box.png": Self.png(of: 0x7C3AED)])
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        let servers = app.servers
+        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        let capabilities = Capabilities(kittyGraphics: true, colorDepth: .truecolor, foreground: Color(hex: 0xFFFFFF),
+                                        background: Color(hex: 0x282C34), colorScheme: .dark,
+                                        cellPixels: Size(columns: 8, rows: 17))
+        let images = TestHost(size: Size(columns: 140, rows: 30), capabilities: capabilities) { app.body }
+        let tiles = TestHost(size: Size(columns: 140, rows: 30), capabilities: Self.capabilities(.dark)) { app.body }
+        #expect(tiles.svg().contains("#0891b2"))
+        let api = try #require(servers.catalogs.first).api
+        let picture = try #require(Tile.Picture(catalog.channels[index], api: api))
+        for await isIn in Observations({ ChannelImages.shared.image(picture) != nil }) where isIn { break }
+        #expect(tiles.screen.contains("▐R▌"))
+        #expect(tiles.svg().contains("#7c3aed"))
+        #expect(!tiles.svg().contains("#0891b2"))
+        #expect(!images.screen.contains("▐R▌"))
+    }
+
+    /// A PNG of one color.
+    private static func png(of hex: UInt32) -> Data {
+        let context = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(red: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255,
+                             blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        let png = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        CGImageDestinationFinalize(destination)
+        return png as Data
     }
 }

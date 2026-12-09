@@ -177,6 +177,8 @@ extension ChannelList {
         let attention: Channel.Attention?
         /// Lead first. None while the server's presence is unavailable.
         let working: [ChannelAgent]
+        /// The channel's uploaded image, when its avatar is one.
+        let picture: Tile.Picture?
 
         var id: ChannelTarget { target }
         var updatedAt: Date? { try? Date(channel.updatedAt, strategy: .iso8601) }
@@ -195,6 +197,7 @@ extension ChannelList {
             channel = listing.channel(listed)
             attention = listing.attention(listed)
             working = catalog.working.isEmpty ? [] : listing.working(listed, agents: listing.agents(listed))
+            picture = Tile.Picture(channel, api: catalog.api)
         }
     }
 }

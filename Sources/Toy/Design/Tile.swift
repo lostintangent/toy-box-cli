@@ -1,4 +1,5 @@
 import Starling
+import ToyBoxClient
 import ToyBoxKit
 
 /// An avatar in cells. Where the terminal draws Unicode placeholders it's the real avatar, heading `rows` rows of
@@ -13,6 +14,9 @@ struct Tile: View, Equatable {
     var avatar: Avatar?
     /// The rows the avatar heads: two beside a name and the line under it, or one inline.
     var rows = 1
+    /// A channel's uploaded image, which stands in for its avatar once it's loaded, and whose average color fills the
+    /// tile.
+    var picture: Picture?
 
     init(initial: String, fill: Color, ink: Color, avatar: Avatar? = nil, rows: Int = 1) {
         self.initial = initial
@@ -26,9 +30,12 @@ struct Tile: View, Equatable {
     static let channelFill = "#0891B2"
 
     /// A channel's tile: its initial on its avatar's fill, or `#` on the Apple apps' cyan without one. Its avatar is
-    /// its mark in a rounded square of its fill, or a white `#` on the cyan.
-    init(_ channel: Channel, rows: Int = 1) {
+    /// its mark in a rounded square of its fill, or a white `#` on the cyan. An uploaded image, its `picture`, is the
+    /// avatar itself once it's loaded, and its average color is the tile's fill, with the initial on the cyan until
+    /// then.
+    init(_ channel: Channel, picture: Picture? = nil, rows: Int = 1) {
         self.rows = rows
+        self.picture = picture
         switch channel.avatar {
         case .mark(let avatar)?:
             initial = Self.initial(of: channel.name)
@@ -49,21 +56,26 @@ struct Tile: View, Equatable {
 
     @Environment(\.capabilities) private var capabilities
     @Environment(\.cellPixels) private var cellPixels
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let cell = cellPixels ?? MessageParts.Attachments.usualCell
+        let loaded = picture.flatMap { ChannelImages.shared.image($0) }
+        let avatar = loaded.map {
+            Avatar(shape: .roundedSquare, fill: $0.fill, ink: $0.ink, picture: $0.image, outline: theme.outline)
+        } ?? avatar
         if capabilities.kittyGraphics, capabilities.colorDepth > .ansi, let avatar,
            let image = avatar.image(rows: rows, cell: cell) {
             Image(image, faded: { avatar.image(rows: rows, cell: cell, opacity: $0) ?? image })
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                tile
+                tile(fill: loaded?.fill ?? fill, ink: loaded?.ink ?? ink)
                 if rows > 1 { Text("   ") }
             }
         }
     }
 
-    private var tile: Text {
+    private func tile(fill: Color, ink: Color) -> Text {
         if capabilities.colorDepth > .ansi {
             Text("\(Text("▐").foregroundStyle(fill))\(Text(initial).bold().foregroundStyle(ink).background(fill))\(Text("▌").foregroundStyle(fill))")
         } else {
@@ -73,6 +85,24 @@ struct Tile: View, Equatable {
 
     static func == (lhs: Tile, rhs: Tile) -> Bool {
         (lhs.initial, lhs.fill, lhs.ink, lhs.avatar, lhs.rows) == (rhs.initial, rhs.fill, rhs.ink, rhs.avatar, rhs.rows)
+            && lhs.picture == rhs.picture
+    }
+
+    /// A channel's uploaded image, at its address on its server.
+    struct Picture: Equatable {
+        let address: String
+        let api: ChannelAPI
+
+        /// The channel's image on `api`'s server, or nil when its avatar isn't one.
+        init?(_ channel: Channel, api: ChannelAPI) {
+            guard case .image(let address)? = channel.avatar else { return nil }
+            self.address = address
+            self.api = api
+        }
+
+        static func == (lhs: Picture, rhs: Picture) -> Bool {
+            lhs.address == rhs.address && lhs.api.baseURL == rhs.api.baseURL
+        }
     }
 
     /// A name's first letter, uppercased, as the Apple apps mark an avatar without a mark, or `#` for a
