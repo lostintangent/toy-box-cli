@@ -12,6 +12,7 @@ enum MessageText {
         let query: String
         let background: Color
         var foreground: Color?
+        var isBold = false
     }
 
     static func markdown(_ source: String, agents: [ChannelAgent], theme: Theme, highlight: Highlight? = nil) -> Markdown {
@@ -55,6 +56,7 @@ enum MessageText {
                     if isFound, let highlight {
                         part = part.background(highlight.background)
                         if let foreground = highlight.foreground { part = part.foregroundStyle(foreground) }
+                        if highlight.isBold { part = part.bold() }
                     }
                     text = Text("\(text)\(part)")
                 }

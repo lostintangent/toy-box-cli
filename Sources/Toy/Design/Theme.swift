@@ -36,12 +36,12 @@ struct Theme: Equatable {
     let accent: Color
     /// A request's edge.
     let requestEdge: Color
-    /// The canvas's own color as ink, for text on the accent, such as Find's current match.
-    let canvasInk: Color
 
     /// The terminal's background, which marks are held to contrast with, or nil at a depth that paints
     /// no surfaces.
     private let canvas: RGB?
+    /// The terminal's foreground, or nil at a depth that paints no surfaces.
+    private let foreground: RGB?
     /// The surfaces the accent marks where you are on.
     private let accentSurfaces: [RGB]
     /// White in a dark theme and black in a light one, which a hue moves toward to gain contrast.
@@ -65,11 +65,11 @@ struct Theme: Equatable {
             let ansi: (UInt8) -> Color = { depth == .none ? .default : .palette($0) }
             (waiting, finished, unread, error, link) = (ansi(3), ansi(2), ansi(12), ansi(1), ansi(12))
             (added, removed, self.accent, requestEdge) = (ansi(2), ansi(1), ansi(11), ansi(3))
-            canvasInk = ansi(0)
+            self.foreground = nil
             return
         }
         canvas = background
-        canvasInk = background.color
+        self.foreground = foreground
 
         let isDark = isDark, contrasting = contrasting
         func surface(dark: Double, light: Double) -> RGB { background.mixed(with: foreground, isDark ? dark : light) }
@@ -103,6 +103,15 @@ struct Theme: Equatable {
     func accent(_ hex: String?) -> Color {
         guard canvas != nil, let hue = RGB(hex: hex) else { return accent }
         return hue.legible(toward: contrasting, on: accentSurfaces, ratio: 3).color
+    }
+
+    /// Text on the accent, such as Find's current match: whichever of the canvas's color and the foreground contrasts
+    /// more with it, and the accent moved away from that ink until the text keeps 4.5:1.
+    func onAccent(_ accent: Color) -> (fill: Color, ink: Color) {
+        guard let canvas, let foreground, let hue = RGB(accent) else { return (accent, .default) }
+        let text = hue.contrast(with: canvas) >= hue.contrast(with: foreground) ? canvas : foreground
+        let away: RGB = text.luminance < hue.luminance ? .white : .black
+        return (hue.legible(toward: away, on: [text], ratio: 4.5).color, text.color)
     }
 
     /// An agent's or a channel's color as a mark, such as a spinner, held to 3:1 on `surface`, or on the

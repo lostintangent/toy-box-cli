@@ -31,6 +31,7 @@ nonisolated enum Studio {
             channel("Old launch", "#64748b", purpose: "The 0.9 launch", group: .archived, at: "2026-11-02T17:00:00Z"),
             channel("Q3 plans", "#64748b", purpose: "What we planned for the summer", group: .archived,
                     at: "2026-11-01T17:00:00Z"),
+            channel("Gallery", "#64748b", purpose: "Every row", group: .archived, at: "2026-10-30T17:00:00Z"),
         ],
         members: [
             agent("Ada", "#ea580c", in: "launch-site"), agent("Iris", "#0d9488", in: "launch-site"),

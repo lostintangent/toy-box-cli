@@ -79,13 +79,15 @@ struct TranscriptRow: View, Equatable {
             (try? Date(message.timestamp, strategy: .iso8601)).map { Times.time($0, calendar: calendar) } ?? ""
         }
 
-        /// How Find marks a message's matches: the current one on the accent in the canvas's ink, and the rest on the
-        /// selection's fill.
+        /// How Find marks a message's matches: the current one in bold on the accent, and the rest on the selection's
+        /// fill.
         func highlight(_ message: ChannelMessage) -> MessageText.Highlight? {
             guard let find, find.matches.contains(message.sequence) else { return nil }
-            return message.sequence == find.current
-                ? MessageText.Highlight(query: find.query, background: accent, foreground: theme.canvasInk)
-                : MessageText.Highlight(query: find.query, background: theme.selection)
+            guard message.sequence == find.current else {
+                return MessageText.Highlight(query: find.query, background: theme.selection)
+            }
+            let (fill, ink) = theme.onAccent(accent)
+            return MessageText.Highlight(query: find.query, background: fill, foreground: ink, isBold: true)
         }
     }
 
@@ -166,7 +168,9 @@ private struct AgentEntry: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
                 if !context.isCompact {
-                    if entry.startsRun { Tile(agent).frame(width: context.avatarColumn, alignment: .leading) }
+                    if entry.startsRun {
+                        Tile(agent, theme: context.theme).frame(width: context.avatarColumn, alignment: .leading)
+                    }
                     else { Text(" ").frame(width: context.avatarColumn) }
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -220,7 +224,7 @@ private struct AgentEntry: View {
         let theme = context.theme
         return HStack(spacing: 0) {
             if entry.startsRun, context.isCompact {
-                Tile(agent)
+                Tile(agent, theme: theme)
                 Text(" ")
             }
             if entry.startsRun {
@@ -309,22 +313,31 @@ private struct SystemLine: View {
         }
     }
 
-    /// ToyBoxKit's words for the group, with a changed value in ink and an artifact's title underlined in ink.
+    /// ToyBoxKit's words for the group, with names and a changed value in ink, and an artifact's title or a preview's
+    /// address underlined in the link blue.
     private var sentence: Text {
         let ink = Color.default
+        let link = context.theme.link
         let contents = messages.compactMap(\.system)
-        if contents.count > 1, let membership = ChannelSystemContent.membership(contents) {
-            return Text(verbatim: "\(membership.names) \(membership.action)")
+        if contents.allSatisfy({ ["member_joined", "member_left"].contains($0.type) }),
+           let membership = ChannelSystemContent.membership(contents) {
+            return Text("\(Text(verbatim: membership.names).foregroundStyle(ink)) \(membership.action)")
         }
         if let group = ChannelArtifactGroup(messages, agents: context.agents) {
+            let utf16 = group.sentence.utf16
             var text = Text("")
-            var rest = group.sentence.utf16[...]
+            var rest = utf16[...]
+            if group.sentence.hasPrefix(group.actor) {
+                let end = utf16.index(utf16.startIndex, offsetBy: group.actor.utf16.count)
+                text = Text(verbatim: group.actor).foregroundStyle(ink)
+                rest = utf16[end...]
+            }
             for (index, entry) in group.entries.enumerated() {
-                let start = group.sentence.utf16.index(group.sentence.utf16.startIndex, offsetBy: group.titleOffset(at: index))
-                let end = group.sentence.utf16.index(start, offsetBy: entry.artifact.title.utf16.count)
-                let title = Text(verbatim: entry.artifact.title).underline().foregroundStyle(ink)
+                let start = utf16.index(utf16.startIndex, offsetBy: group.titleOffset(at: index))
+                let end = utf16.index(start, offsetBy: entry.artifact.title.utf16.count)
+                let title = Text(verbatim: entry.artifact.title).underline().foregroundStyle(link)
                 text = Text("\(text)\(String(rest[..<start]) ?? "")\(title)")
-                rest = group.sentence.utf16[end...]
+                rest = utf16[end...]
             }
             return Text("\(text)\(String(rest) ?? "")")
         }
@@ -332,8 +345,9 @@ private struct SystemLine: View {
         let sentence = content.rendered(agents: context.agents)
         let phrase = ChannelSystemContent.phrase(for: content)
         guard sentence.hasPrefix(phrase), sentence.count > phrase.count else { return Text(verbatim: sentence) }
-        let value = sentence.dropFirst(phrase.count)
-        return Text("\(phrase)\(Text(verbatim: String(value)).foregroundStyle(ink))")
+        let value = Text(verbatim: String(sentence.dropFirst(phrase.count)))
+        let isLink = content.type == "preview_changed" && content.preview?.url != nil
+        return Text("\(phrase)\(isLink ? value.underline().foregroundStyle(link) : value.foregroundStyle(ink))")
     }
 
     static func icon(for type: String?) -> String {
@@ -356,11 +370,12 @@ private struct OlderHistory: View {
         let theme = context.theme
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            if let error = context.historyError {
-                Text("\(Text("!").bold().foregroundStyle(theme.error)) \(error)").foregroundStyle(theme.secondary)
+            if context.historyError != nil {
+                Text("Couldn't load older messages  \(Text("r").bold().foregroundStyle(.default)) retry")
+                    .foregroundStyle(theme.secondary)
             } else if context.isLoadingOlder {
                 ProgressView().foregroundStyle(theme.secondary)
-                Text(" Loading earlier messages").foregroundStyle(theme.secondary)
+                Text(" Loading history…").foregroundStyle(theme.secondary)
             } else {
                 Text(" ")
             }
@@ -369,25 +384,43 @@ private struct OlderHistory: View {
     }
 }
 
-/// What a channel with nothing in it yet says, in the web's words.
+/// What a channel with nothing in it yet says, in the web's words, under three dots that brighten in turn, one after
+/// another, every 1.2 s, and hold still under reduced motion.
 private struct EmptyChannel: View {
     let context: TranscriptRow.Context
 
+    @Environment(\.reduceMotion) private var reduceMotion
+
     var body: some View {
+        let theme = context.theme
         VStack(alignment: .center, spacing: 0) {
-            Text("Your lead is getting started")
-            Text("Send a message or type @ to add a member").foregroundStyle(context.theme.secondary)
+            TimelineView(.periodic(by: .milliseconds(400))) { timeline in
+                let bright = reduceMotion ? nil : Int(timeline.time / .milliseconds(400)) % 3
+                Text("\(dot(0, bright))\(" ")\(dot(1, bright))\(" ")\(dot(2, bright))")
+            }
+            Text(" ")
+            Text("Your lead is getting started").bold()
+            Text("Send a message or type @ to add a member").foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private func dot(_ index: Int, _ bright: Int?) -> Text {
+        Text("•").foregroundStyle(index == bright ? .default : context.theme.secondary)
     }
 }
 
 extension Tile {
-    /// An agent's tile: their initial on their avatar's fill, or on the Apple apps' cyan without one.
-    init(_ agent: ChannelAgent) {
-        self.init(initial: agent.deleted == true ? "×" : Self.initial(of: agent.name),
-                  fill: Color(hex: agent.avatar?.color) ?? Color(hex: Self.channelFill)!,
-                  ink: Color(hex: agent.avatar?.resolvedInk) ?? .rgb(255, 255, 255))
+    /// An agent's tile: their initial on their avatar's fill, or on the Apple apps' cyan without one. A removed
+    /// agent's is `×` on the raise in the secondary ink.
+    init(_ agent: ChannelAgent, theme: Theme) {
+        if agent.deleted == true {
+            self.init(initial: "×", fill: theme.raise, ink: theme.secondary)
+        } else {
+            self.init(initial: Self.initial(of: agent.name),
+                      fill: Color(hex: agent.avatar?.color) ?? Color(hex: Self.channelFill)!,
+                      ink: Color(hex: agent.avatar?.resolvedInk) ?? .rgb(255, 255, 255))
+        }
     }
 }
 

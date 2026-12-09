@@ -209,6 +209,7 @@ extension ChannelTranscript {
             switch key {
             case Key("j"), Key(.down): move(by: 1)
             case Key("k"), Key(.up): move(by: -1)
+            case Key("r") where store.historyError != nil && showsOlderHistory: retryOlder()
             case Key(.enter):
                 showsActions = !actions.isEmpty
                 menuIndex = 0
@@ -286,9 +287,12 @@ extension ChannelTranscript {
 
         // MARK: Find
 
-        /// Opens Find on what it last looked for, and follows what you type into it.
+        /// Opens Find on what it last looked for, and follows what you type into it. No message is selected while it's
+        /// open, so every match in view can show.
         func startFinding() {
             guard !find.isPresented else { return }
+            selected = nil
+            showsActions = false
             findField = EditableText(find.query)
             find.present()
             prepareFind()
@@ -296,12 +300,26 @@ extension ChannelTranscript {
             changed()
         }
 
-        func stopFinding() {
+        /// Closes Find, browsing on its current match's message if it had one, and says whether it did.
+        @discardableResult
+        func stopFinding() -> Bool {
+            let current = find.hasQuery ? find.selectedSequence : nil
             find.close()
             for task in finding { task.cancel() }
             finding = []
             findField = nil
-            changed()
+            let row = current.flatMap { sequence in
+                rows.first { row in
+                    guard case .item(let item) = row.content else { return false }
+                    return item.messages.contains { $0.sequence == sequence }
+                }
+            }
+            guard let row else {
+                changed()
+                return false
+            }
+            select(row.id)
+            return true
         }
 
         /// ↑ and ↓ go to the previous and next match, and Enter to the next.
@@ -417,6 +435,15 @@ extension ChannelTranscript {
             landing = .some(divider.map { "divider-\($0.id)" })
             place.open(at: landing ?? nil)
             isStale = true
+        }
+
+        /// Whether the paging row is in view, where `r` retries a page that couldn't load.
+        private var showsOlderHistory: Bool {
+            shown().contains { $0.row.id == TranscriptListRow.olderHistoryID }
+        }
+
+        private func retryOlder() {
+            Task { await store.loadOlder() }
         }
 
         func loadOlderIfWanted() {

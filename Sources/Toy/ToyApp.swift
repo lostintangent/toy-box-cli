@@ -79,22 +79,27 @@ public final class ToyApp: App {
         let store = catalog.channel(id: target.channelID)
         connections.hold(store)
         openChannel = target
-        if focus.current == .find { stopFinding() }
+        if focus.current == .find {
+            transcript?.stopFinding()
+            focus.current = focusBeforeFind ?? .channelList
+        }
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         channelList.show(target)
     }
 
-    /// ⌃F: Find in the open channel, which has the keyboard until Esc gives it back.
+    /// ⌃F: Find in the open channel, closing a drawer first so nothing covers it. It has the keyboard until Esc
+    /// leaves you browsing on its current match, or gives the keyboard back without one.
     func startFinding() {
         guard let transcript, focus.current != .find else { return }
         focusBeforeFind = focus.current
+        channelList.isOpenAsDrawer = false
         transcript.startFinding()
         focus.current = .find
     }
 
     func stopFinding() {
-        transcript?.stopFinding()
-        focus.current = focusBeforeFind ?? .transcript
+        let isBrowsing = transcript?.stopFinding() ?? false
+        focus.current = isBrowsing ? .transcript : focusBeforeFind ?? .transcript
         focusBeforeFind = nil
     }
 

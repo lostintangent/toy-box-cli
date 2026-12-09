@@ -10,8 +10,8 @@ struct ActionsMenu: View {
         let theme = context.theme
         let keys = menu.actions.map { ColumnWidth.of($0.label) }.max() ?? 1
         let titles = menu.actions.map { ColumnWidth.of($0.title) }.max() ?? 0
-        // The bar's column and a space, the key, two spaces, the title and a space.
-        let inner = 2 + keys + 2 + titles + 1
+        // The bar's column and a space, the key, two spaces, the title and two spaces.
+        let inner = 2 + keys + 2 + titles + 2
         VStack(alignment: .leading, spacing: 0) {
             Text("╭\(String(repeating: "─", count: inner))╮").foregroundStyle(theme.rule)
             ForEach(menu.actions.indices, id: \.self) { index in

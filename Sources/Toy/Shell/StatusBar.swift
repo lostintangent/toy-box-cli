@@ -32,7 +32,9 @@ struct StatusBar: View {
         var text = Text("")
         var width = 0
         let isDrawer = !Panes(columns: size.columns).isChannelListDocked
-        for (key, word) in Self.keys(for: app.focus.current, isDrawer: isDrawer) {
+        // While only your messages show, the way back leads, so a narrow bar never drops it.
+        let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
+        for (key, word) in back + Self.keys(for: app.focus.current, isDrawer: isDrawer) {
             let next = 3 + ColumnWidth.of(key) + 1 + ColumnWidth.of(word)
             guard width + next <= columns else { break }
             width += next
@@ -47,8 +49,7 @@ struct StatusBar: View {
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter")] + (isDrawer ? [("⎋", "close")] : [("⌃B", "hide")])
                 + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
-        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃F", "find"), ("⌃J", "latest"), ("F2", "all ⇄ yours"),
-                            ("⎋", "channels")]
+        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "channels")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         }

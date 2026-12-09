@@ -3,8 +3,9 @@ import ToyBoxClient
 import ToyBoxKit
 
 /// The top bar: the open channel's tile, name and purpose, then what needs you and who's working across every
-/// server. A total of zero leaves its part out, so a quiet day shows a bare bar. Under 70 columns the purpose
-/// goes and the totals keep only their numbers.
+/// server. While the transcript shows only your messages, "⇄ Your Messages" takes the purpose's place. A total of
+/// zero leaves its part out, so a quiet day shows a bare bar. Under 70 columns the purpose goes and the totals keep
+/// only their numbers.
 struct TopBar: View {
     let app: ToyApp
 
@@ -21,7 +22,9 @@ struct TopBar: View {
                 Tile(channel)
                 Text(" ")
                 Text(channel.name).bold().lineLimit(1).truncationMode(.tail).layoutPriority(1)
-                if !isCompact, let purpose = channel.purposePreview {
+                if app.transcript?.filter == .yours {
+                    Text("  \(Text("⇄").foregroundStyle(theme.secondary)) Your Messages").lineLimit(1).truncationMode(.tail)
+                } else if !isCompact, let purpose = channel.purposePreview {
                     Text("  ")
                     Text(purpose).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
                 }
