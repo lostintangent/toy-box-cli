@@ -21,6 +21,8 @@ struct Composer: View {
     let openArtifact: (ChannelArtifact) -> Void
     /// Shows the tasks in the overview, from the tray.
     let showTasks: () -> Void
+    /// Browses on the waiting request, from `? Input needed`, as ⌃R does.
+    let revealRequest: () -> Void
     /// The keys the composer leaves alone, such as Esc.
     let onKey: (Key) -> KeyPress.Result
 
@@ -164,6 +166,7 @@ struct Composer: View {
             Rule().foregroundStyle(border)
             if model.request != nil {
                 Text(" \(Text("? Input needed").foregroundStyle(theme.waiting))").lineLimit(1).layoutPriority(1)
+                    .onTapGesture { revealRequest() }
             }
             Text(" ╯").foregroundStyle(border)
         }

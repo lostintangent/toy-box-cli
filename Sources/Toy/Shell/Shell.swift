@@ -134,7 +134,8 @@ struct Shell: View {
                              showTasks: {
                                  app.overview.show(.heading(.tasks),
                                                    isDocked: Panes(columns: size.columns).isOverviewDocked, app: app)
-                             }) { key in
+                             },
+                             revealRequest: { app.browseRequest() }) { key in
                         switch key {
                         case .escape:
                             // Esc leaves the composer to browse, on the newest message.

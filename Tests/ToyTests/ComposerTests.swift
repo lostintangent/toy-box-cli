@@ -135,8 +135,8 @@ struct ComposerTests {
         #expect(draft.attachments.isEmpty)
     }
 
-    /// At 80 by 24 the top bar folds into the status bar, whose far end takes the totals, the tray leaves the
-    /// composer's top edge, and the field grows to 3 lines at most.
+    /// At 80 by 24 the top bar folds into the status bar, which names the open channel in its place and whose far
+    /// end takes the totals, the tray leaves the composer's top edge, and the field grows to 3 lines at most.
     @Test func underTwentyFiveRowsTheBarsFoldAndTheTrayLeaves() async throws {
         let app = try await Studio.busyApp()
         let composer = try #require(app.composer)
@@ -146,6 +146,7 @@ struct ComposerTests {
         app.focus.current = .composer
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         #expect(!rows[0].contains("Launch site"))
+        #expect(rows[23].contains("Launch site"))
         #expect(rows[23].contains("? 2"))
         #expect(!host.screen.contains("Tasks"))
         try expectSnapshot(host.svg(), named: "composer-80x24-dark")

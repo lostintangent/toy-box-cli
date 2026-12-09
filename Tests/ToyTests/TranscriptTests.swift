@@ -131,6 +131,26 @@ struct TranscriptTests {
         #expect(host.screen.contains("Needs your reply"))
     }
 
+    /// A click on the composer's `? Input needed` browses on the waiting request, as ⌃R does.
+    @Test func inputNeededRevealsTheRequest() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) { app.body }
+        app.focus.current = .composer
+        host.press(Key(.pageUp))
+        host.press(Key(.pageUp))
+        #expect(!host.screen.contains("Needs your reply"))
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.firstIndex { $0.contains("? Input needed") })
+        let words = try #require(rows[row].range(of: "Input needed"))
+        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<words.lowerBound])), row: row))
+        #expect(app.focus.current == .transcript)
+        for await selected in Observations({ _ = transcript.version; return transcript.selected }) where selected != nil {
+            #expect(selected == "message-9")
+            break
+        }
+    }
+
     /// ⌃F turns the presence row into Find's field, with no message selected. Typing finds the channel's matches and
     /// goes to the first, ↑ and ↓ move between them, and Esc leaves you browsing on the current one.
     @Test(arguments: [Size(columns: 140, rows: 40), Size(columns: 58, rows: 40)])

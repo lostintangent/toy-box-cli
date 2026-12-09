@@ -2,7 +2,8 @@ import Starling
 import ToyBoxClient
 
 /// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are,
-/// which drop from the end as the bar narrows. Under 25 rows it takes the top bar's totals at its far end.
+/// which drop from the end as the bar narrows. Under 25 rows it takes the top bar's place: while every server is
+/// connected, the open channel's tile and name follow the `●`, and its far end takes the totals.
 struct StatusBar: View {
     let app: ToyApp
 
@@ -11,7 +12,9 @@ struct StatusBar: View {
 
     var body: some View {
         let summary = Summary(app.servers)
-        let totals = Panes.isShort(rows: size.rows) ? TopBar.Totals(app.servers, open: app.openChannel) : nil
+        let isShort = Panes.isShort(rows: size.rows)
+        let channel = isShort && summary.connection == .connected ? app.openListedChannel : nil
+        let totals = isShort ? TopBar.Totals(app.servers, open: app.openChannel) : nil
         let totalsColumns = totals.map { $0.columns(isCompact: true) > 0 ? $0.columns(isCompact: true) + 2 : 0 } ?? 0
         HStack(spacing: 0) {
             Text(" ")
@@ -20,9 +23,15 @@ struct StatusBar: View {
             case .connecting, .reconnecting: HStack(spacing: 0) { ProgressView().foregroundStyle(theme.secondary); Text(" ") }
             case .cannotConnect: Text("\(Text("!").bold().foregroundStyle(theme.error)) ")
             }
-            Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
-                .lineLimit(1).truncationMode(.tail)
-            keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words) - totalsColumns)
+            if let channel {
+                Tile(channel, picture: app.openCatalog.flatMap { Tile.Picture(channel, api: $0.api) })
+                Text(" \(Text(channel.name).bold())").lineLimit(1).truncationMode(.tail)
+            } else {
+                Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+            let named = channel.map { 4 + ColumnWidth.of($0.name) } ?? ColumnWidth.of(summary.words)
+            keys(fitting: size.columns - 4 - named - totalsColumns)
             Spacer(minLength: 0)
             if let totals, totalsColumns > 0 {
                 totals.drawn(isCompact: true)
