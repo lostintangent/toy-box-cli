@@ -97,7 +97,7 @@ extension ChannelList {
                     lines.append(.group(GroupHeading(server: server.id, kind: group.kind, theme: theme)))
                 }
                 for row in group.rows {
-                    let time = row.updatedAt.map { Times.activity($0, now: now, calendar: calendar) } ?? ""
+                    let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now, calendar: calendar) } ?? ""
                     lines.append(.channel(ChannelRow(row: row, time: time, isOpen: row.target == open,
                                                      hasCursor: cursor == .channel(row.target), accent: accent,
                                                      theme: theme)))
