@@ -159,6 +159,21 @@ extension ChannelTranscript {
             }
         }
 
+        /// The newest message's sequence when you scrolled away from it, which what arrived below is counted from.
+        @ObservationIgnored private var leftLatestAt: Int?
+
+        /// While you're scrolled away from the newest message, how many have arrived below since you left it, and
+        /// otherwise nil.
+        func arrivedBelow() -> Int? {
+            guard hasLanded, !place.isAtEnd else {
+                leftLatestAt = nil
+                return nil
+            }
+            let mark = leftLatestAt ?? store.messages.last?.sequence ?? 0
+            leftLatestAt = mark
+            return store.messages.reversed().prefix { $0.sequence > mark }.count
+        }
+
         /// The actions open for the message you're on: under it, or above it when there's no room below.
         func menu() -> Menu? {
             guard showsActions, let index = selected.flatMap({ rowIndexes[$0] }), place.items.indices.contains(index)

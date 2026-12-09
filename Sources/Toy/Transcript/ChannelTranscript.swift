@@ -32,6 +32,30 @@ struct ChannelTranscript: View {
                 ActionsMenu(menu: menu, context: context)
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
+            if let arrived = model.arrivedBelow() {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        LatestPill(arrived: arrived, theme: theme)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+    }
+
+    /// On the transcript's last row while you're scrolled away from the newest message: how many arrived below, as in
+    /// `↓ 3 new`, or `↓ Latest ⌃J`.
+    private struct LatestPill: View {
+        let arrived: Int
+        let theme: Theme
+
+        var body: some View {
+            let words = arrived > 0
+                ? Text(" \(Text("↓").foregroundStyle(theme.unread)) \(arrived) new ").bold()
+                : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text("⌃J").foregroundStyle(theme.secondary)) ")
+            words.background(theme.raise)
         }
     }
 

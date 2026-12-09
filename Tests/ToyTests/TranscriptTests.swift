@@ -1,8 +1,8 @@
 import Foundation
 import Starling
-import Foundation
 import StarlingTesting
 import Testing
+import ToyBoxKit
 @testable import Toy
 
 @Suite(.timeLimit(.minutes(1)))
@@ -27,8 +27,31 @@ struct TranscriptTests {
         #expect(host.screen.contains("Press 1–3, or type a reply"))
         host.press(Key(.pageUp))
         #expect(!host.screen.contains("Press 1–3, or type a reply"))
+        #expect(host.screen.contains("↓ Latest ⌃J"))
         host.press(Key("j", .control))
         #expect(host.screen.contains("Press 1–3, or type a reply"))
+        #expect(!host.screen.contains("Latest ⌃J"))
+    }
+
+    /// Scrolled away from the newest message, the pill counts what arrives below.
+    @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 30), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(Key(.pageUp))
+        let address = transcript.store.api.baseURL.absoluteString
+        for (index, text) in ["Ada has the waitlist live.", "Iris checked it on a phone.", "Kit tightened the copy."].enumerated() {
+            let sequence = 10 + index
+            FakeServer.send(ChannelMessage(id: "message-\(sequence)", sequence: sequence, timestamp: "2026-12-08T19:4\(index):00Z",
+                                           sender: .agent("ada"), content: .text(text)),
+                            revision: sequence, in: "launch-site", on: address)
+        }
+        let store = transcript.store
+        for await count in Observations({ store.messages.count }) where count == 12 { break }
+        #expect(host.screen.contains("↓ 3 new"))
+        try expectSnapshot(host.svg(), named: "transcript-arrived-140")
     }
 
     /// Esc goes from the list into the transcript, on its newest message. k and j move by message, Enter opens what

@@ -8,7 +8,8 @@ import ToyBoxKit
 /// `host(_:catalog:)`, so tests never reach a real server. A host without a server is one that
 /// can't be reached. A server streams its catalog's snapshot and holds the stream open, or with no catalog, opens the
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
-/// way, has no history before it, and takes reads.
+/// way, has no history before it, and takes reads and bookmarks. `send(_:revision:in:on:)` streams a new message
+/// to a channel's open streams.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
@@ -27,7 +28,25 @@ nonisolated final class FakeServer: URLProtocol {
         let state: ChannelState
     }
 
+    private struct MessageEvent: Encodable {
+        let type = "message"
+        let revision: Int
+        let message: ChannelMessage
+    }
+
     private static let hosts = Mutex<[String: Answers]>([:])
+    /// Each channel's open streams, by its host and ID.
+    nonisolated(unsafe) private static var streams: [String: [FakeServer]] = [:]
+    private static let streamsLock = Mutex(())
+
+    /// Streams `message` to the channel's open streams, as a server does when it arrives.
+    static func send(_ message: ChannelMessage, revision: Int, in channel: String, on address: String) {
+        let event = try! JSONEncoder().encode(MessageEvent(revision: revision, message: message))
+        let open = streamsLock.withLock { _ in streams["\(URL(string: address)!.host!)/\(channel)"] ?? [] }
+        for stream in open {
+            stream.client?.urlProtocol(stream, didLoad: Data("data: ".utf8) + event + Data("\n\n".utf8))
+        }
+    }
 
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -78,6 +97,7 @@ nonisolated final class FakeServer: URLProtocol {
             case nil:
                 let snapshot = try! JSONEncoder().encode(ChannelSnapshot(revision: state.revision, state: state))
                 respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
+                Self.streamsLock.withLock { _ in Self.streams["\(url.host ?? "")/\(parts[3])", default: []].append(self) }
             case "messages":
                 respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
             case "read":
@@ -97,7 +117,11 @@ nonisolated final class FakeServer: URLProtocol {
         client!.urlProtocolDidFinishLoading(self)
     }
 
-    override func stopLoading() {}
+    override func stopLoading() {
+        Self.streamsLock.withLock { _ in
+            for key in Self.streams.keys { Self.streams[key]?.removeAll { $0 === self } }
+        }
+    }
 
     private func respond(_ type: String, _ body: Data, finishes: Bool) {
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,

@@ -259,8 +259,9 @@
 <rect x="90" y="378" width="207" height="18" fill="#31343c"/>
 <rect x="297" y="378" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,378.0 L301.5,387.0 M301.5,387.0 L301.5,396.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="306" y="378" width="126" height="18" fill="#313132"/>
-<text x="306 315 324 342 351 360 369 387 396 405 414 423" y="392" fill="#898b8f">opyfitsboth.</text>
+<rect x="306" y="378" width="9" height="18" fill="#2f333a"/>
+<rect x="315" y="378" width="117" height="18" fill="#313132"/>
+<text x="315 324 342 351 360 369 387 396 405 414 423" y="392" fill="#898b8f">pyfitsboth.</text>
 <rect x="432" y="378" width="72" height="18" fill="#313132"/>
 <rect x="0" y="396" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="396" width="9" height="18" fill="#31343c"/>
