@@ -8,7 +8,6 @@ struct StatusBar: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
-    @Environment(\.copy) private var copy
 
     var body: some View {
         let summary = Summary(app.servers)
@@ -45,11 +44,7 @@ struct StatusBar: View {
         // The reader's link opens with `o` too, since a click needs a modifier in some terminals.
         let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
         // In the overview, Enter's word says what it does on the row you're on.
-        let enter = app.focus.current == .overview ? app.transcript.flatMap { transcript in
-            app.overview.enterWord(lines: Overview.lines(model: app.overview, app: app, store: transcript.store,
-                                                         width: panes.overview, accent: theme.accent, theme: theme,
-                                                         now: app.now(), copy: copy), app: app)
-        } : nil
+        let enter = app.focus.current == .overview ? app.overview.enterWord(app: app) : nil
         var keys = back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter)
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }

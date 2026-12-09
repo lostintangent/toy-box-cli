@@ -75,14 +75,6 @@ extension Overview {
             }
         }
 
-        /// Whether the overview's cursor can rest on it: every row that does something.
-        var holdsCursor: Bool {
-            switch self {
-            case .purpose, .preview, .agent, .addAgent, .task, .artifact, .routine: true
-            case .folder, .heading, .empty, .gap: false
-            }
-        }
-
         var body: some View {
             switch self {
             case .purpose(let row): row
@@ -123,6 +115,8 @@ extension Overview {
     /// Every row of the overview, top to bottom.
     static func lines(_ context: Context) -> [Line] {
         let store = context.store
+        // Until the channel loads, its store would say it has no purpose, no team and no tasks, which isn't so.
+        guard store.isLoaded else { return [] }
         let theme = context.theme
         let accent = context.accent
         var lines: [Line] = [.gap(.top)]

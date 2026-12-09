@@ -122,7 +122,8 @@ struct OverviewTests {
         #expect(app.channelList.isOpenAsDrawer)
     }
 
-    /// j and k pass over headings and blanks, and Enter on a parent task folds its children away and brings them back.
+    /// j and k pass over headings, blanks and tasks that do nothing, and Enter on a parent task folds its children
+    /// away and brings them back.
     @Test func enterFoldsAParentTasksChildrenAway() async throws {
         let app = try await Self.app()
         let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
@@ -136,6 +137,33 @@ struct OverviewTests {
         #expect(host.screen.contains("▸ 1/2"))
         host.press(Key(.enter))
         #expect(host.screen.contains("Waitlist signup"))
+        // The parent's children, and Test on real phones and Ship it after Design the hero, have no artifact to open.
+        host.press(Key("j"))
+        #expect(app.overview.cursor == .task("design"))
+        host.press(Key("j"))
+        #expect(app.overview.cursor == .artifact("hero"))
+        host.press(Key("k"))
+        host.press(Key("k"))
+        #expect(app.overview.cursor == .task("build"))
+    }
+
+    /// Page Down scrolls the overview a page, and until a channel has loaded, it says nothing of it rather than that it
+    /// has no purpose, team or tasks.
+    @Test func pageDownScrollsAndNothingShowsBeforeTheChannelLoads() async throws {
+        let app = try await Self.app()
+        // Held still, so a page lands at once.
+        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
+        host.press(Key("o", .control))
+        #expect(!host.screen.contains("Daily standup"))
+        host.press(Key(.pageDown))
+        host.press(Key(.pageDown))
+        #expect(host.screen.contains("Daily standup"))
+
+        // mac-studio holds no history for Bug bash, so its channel never loads.
+        app.open(try #require(app.servers.catalogs.first?.target("bug-bash")))
+        host.update()
+        #expect(!host.screen.contains("Team members"))
+        #expect(!host.screen.contains("No purpose defined yet."))
     }
 
     @Test func onlyOneDrawerIsOutAtATime() async throws {
