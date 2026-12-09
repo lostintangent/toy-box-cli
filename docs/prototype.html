@@ -410,11 +410,11 @@ const initial = (who, surface, T) => [who.initial, { fg: T.ink(who.fill, surface
 
 // ─── The frame ───
 // The transcript is the screen. The channel list docks from 120 columns and the overview from 180, and
-// otherwise each is a drawer that slides over the transcript. Under 25 rows the top bar folds into the status bar.
+// otherwise each is a drawer that slides over the transcript. There's no top bar: the status bar names the channel.
 function layout() {
   const { cols, rows } = S.size;
   const L = { cols, rows, short: rows < 25, compact: cols < 80 };
-  L.top = L.short ? 0 : 1; L.bottom = rows - 1;
+  L.top = 0; L.bottom = rows - 1;
   const listW = cols >= 180 ? 32 : 30, overW = 46;
   L.list = cols >= 120 && S.sidebar !== false ? { x: 0, w: listW, docked: true } : S.sidebar ? { x: 0, w: Math.min(34, cols - 8), docked: false } : null;
   L.over = cols >= 180 && S.overview !== false ? { w: overW, docked: true } : S.overview ? { w: Math.min(48, cols - 6), docked: false } : null;
@@ -430,20 +430,6 @@ function drawerOffset(which, w) {
   return Math.round(w * (d.open ? 1 - ease(p) : easeIn(p)));
 }
 
-// ─── The top bar ───
-function drawTopBar(g, L, T) {
-  if (L.short) return;
-  g.fill(0, 0, L.cols, 1, T.panel);
-  const totals = totalsSegs(T, T.panel, L.compact);
-  const tw = segLen(totals);
-  let x = tile(g, 1, 0, channelAvatar(CHANNELS[0]), T.panel, T) + 1;
-  x = g.text(x, 0, "Launch site", { fg: T.fg, bg: T.panel, b: true });
-  const room = L.cols - tw - x - 4;
-  // While F2 shows only your messages, the purpose gives way to saying so.
-  if (S.view === "yours") { if (room > 2) g.text(x + 2, 0, "⇄", { fg: T.secondary, bg: T.panel }); if (room > 16) g.text(x + 4, 0, "Your Messages", { fg: T.fg, bg: T.panel }); }
-  else if (room > 12) g.text(x + 2, 0, clip("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", room), { fg: T.secondary, bg: T.panel });
-  g.segs(L.cols - tw - 1, 0, totals);
-}
 // What needs you, across every server. Who's working is the presence row's, so the bar doesn't count it.
 function totalsSegs(T, bg, compact) {
   const out = [];
@@ -462,20 +448,26 @@ const KEYS = {
 };
 function drawStatusBar(g, L, T) {
   const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
-  let x = 1;
+  // The panes' toggles hold the bar's ends, each a picture of its pane beside its key, filled while the pane shows.
+  const toggle = (shows, glyph) => [shows ? glyph : "□", { fg: shows ? T.fg : T.secondary, bg: T.panel }];
+  const listToggle = [toggle(!!L.list, "◧"), [" ", { bg: T.panel }], ["⌃B", { fg: T.fg, bg: T.panel, b: true }]];
+  const overToggle = [["⌃O", { fg: T.fg, bg: T.panel, b: true }], [" ", { bg: T.panel }], toggle(!!L.over, "◨")];
+  let x = g.segs(1, y, listToggle) + 3;
   // The connection, in the Apple apps' words. A spinner shows only once a load has run 300 ms.
-  // Under 25 rows the top bar folds in, so a connected bar names the open channel where the server's name was.
-  if (S.connection === "live" && L.short) { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = tile(g, x + 1, y, channelAvatar(CHANNELS[0]), T.panel, T) + 1; x = g.text(x, y, "Launch site", { fg: T.fg, bg: T.panel, b: true }); }
-  else if (S.connection === "live") { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = g.text(x + 1, y, "mac-studio", { fg: T.secondary, bg: T.panel }); }
+  // A connected bar names the open channel. While F2 shows only your messages, it says so after the name.
+  if (S.connection === "live") { x = g.text(x, y, "●", { fg: T.finished, bg: T.panel }); x = tile(g, x + 1, y, channelAvatar(CHANNELS[0]), T.panel, T) + 1; x = g.text(x, y, "Launch site", { fg: T.fg, bg: T.panel, b: true });
+    if (S.view === "yours") { x = g.text(x + 2, y, "⇄", { fg: T.secondary, bg: T.panel }); x = g.text(x + 1, y, "Your Messages", { fg: T.fg, bg: T.panel }); } }
   else if (S.connection === "connecting" || S.connection === "reconnecting") { x = g.text(x, y, spinner(), { fg: T.secondary, bg: T.panel });
     x = g.text(x + 1, y, (S.connection === "connecting" ? "Connecting to" : "Reconnecting to") + " mac-studio…", { fg: S.connection === "connecting" ? T.secondary : T.fg, bg: T.panel }); }
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }
-  const totals = L.short ? totalsSegs(T, T.panel, true) : [];
-  const right = L.cols - segLen(totals) - 1;
+  const totals = totalsSegs(T, T.panel, L.cols < 100);
+  const overX = L.cols - 1 - segLen(overToggle), right = overX - (totals.length ? 3 + segLen(totals) : 0);
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
   if (S.view === "yours") keys = [["F2", "all messages"], ...keys];
+  // While the message you're on has pictures, v views them.
+  if (S.focus === "browse" && !S.layer && messageSource().find((m) => m.seq === S.selectedMessage && (m.image || m.images))) keys = [...keys.slice(0, 2), ["v", "view"], ...keys.slice(2)];
   // Narrow bars lose keys from the end as they run out of room, but Esc's way back holds its place at the end
   // and the keys before it drop instead.
   const last = keys[keys.length - 1], back = ["close", "back", "clear", "write"].includes(last[1]) ? last : null;
@@ -487,6 +479,7 @@ function drawStatusBar(g, L, T) {
   let kx = x + 3;
   for (const [k, v] of shown) { kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
   if (totals.length) g.segs(right, y, totals);
+  g.segs(overX, y, overToggle);
 }
 
 // ─── The channel list ───
@@ -496,7 +489,7 @@ function drawChannelList(g, L, T) {
   const off = s.docked ? 0 : drawerOffset("list", s.w); const x0 = s.x - off, y0 = L.top, h = L.bottom - L.top, w = s.w;
   g.fill(x0, y0, w, h, T.panel); g.vline(x0 + w - 1, y0, h, { fg: T.rule, bg: T.panel });
   const iw = w - 1, focused = S.focus === "list"; let y = y0 + 1;
-  g.text(x0 + 2, y, "Channels", { fg: T.fg, bg: T.panel, b: true });
+  g.text(x0 + 2, y, "Toy Box", { fg: T.fg, bg: T.panel, b: true });
   g.text(x0 + iw - 9, y, "/ filter", { fg: T.secondary, bg: T.panel }); y += 2;
   const servers = [...new Set(CHANNELS.map((c) => c.server))];
   // A blank row follows each channel, as each member in the overview, except under 25 rows, where every row counts.
@@ -674,10 +667,8 @@ function attachmentLines(m, add, x0, bw, T, fade, sel, rightEdge) {
   if (images.length && graphicsOK()) {
     const many = images.length > 1, cols = many ? Math.min(24, Math.floor((bw - 2 * (images.length - 1)) / images.length)) : Math.min(36, bw), rows = many ? 6 : 8;
     const total = images.length * cols + (images.length - 1) * 2, x = rightEdge === undefined ? x0 : rightEdge - total;
+    // Only the pictures: no name or size under them. Viewing them is the status bar's v.
     for (let r = 0; r < rows; r++) add({ x, images: images.map((im, i) => ({ dx: i * (cols + 2), row: r, rows, cols, u0: im.u0, u1: im.u1 })), fade, sel });
-    const cap = []; images.forEach((im, i) => { const text = clip(im.name, cols); cap.push([text, { fg: T.secondary }]); if (i < images.length - 1) cap.push([" ".repeat(Math.max(2, cols + 2 - len(text))), {}]); });
-    if (sel) cap.push(["  ", {}], ["v", { fg: T.fg, b: true }], [" view  ", { fg: T.secondary }], ["o", { fg: T.fg, b: true }], [" open", { fg: T.secondary }]);
-    add({ x, segs: cap, fade, sel });
   } else files.unshift(...images.map((im) => ({ name: im.name, kind: "PNG image" })));
   for (const f of files) {
     const chip = [[" ▤ ", { fg: T.secondary, bg: T.raise }], [f.name, { fg: T.fg, bg: T.raise }], ["  " + f.kind + " ", { fg: T.secondary, bg: T.raise }]];
@@ -985,7 +976,7 @@ function drawReader(g, L, T) {
 
 // ─── The viewer ───
 // A picture opens over everything above the status bar, which dims as under the palette. It sits on a raised panel
-// with the Mac's header, as large as fits, never past its own pixels where it draws as an image, centered, over its name.
+// with the Mac's header and its name, as large as fits, never past its own pixels where it draws as an image, centered.
 const VIEWED = {
   one: { from: "pixel", at: "Today at 8:25 PM", pictures: [{ name: "hero-directions.png", px: [1440, 640], u0: 0, u1: 1 }] },
   several: { from: "ada", at: "Today at 9:40 AM", pictures: [{ name: "signup-empty.png", px: [720, 640], u0: 0, u1: 0.5 }, { name: "signup-done.png", px: [720, 640], u0: 0.5, u1: 1 }] },
@@ -996,17 +987,16 @@ function drawViewer(g, L, T) {
   g.fill(x, y, w, h, R); g.box(x, y, w, h, { fg: T.rule, bg: R });
   const v = VIEWED[S.viewed || "one"], i = Math.min(S.viewerIndex || 0, v.pictures.length - 1), pic = v.pictures[i];
   let hx = g.text(x + 2, y + 1, AGENTS[v.from].name, { fg: T.fg, bg: R, b: true }) + 2;
-  g.text(hx, y + 1, v.at + (v.pictures.length > 1 ? ` · ${i + 1} of ${v.pictures.length}` : ""), { fg: T.secondary, bg: R });
+  g.text(hx, y + 1, clip([pic.name, v.at, ...(v.pictures.length > 1 ? [`${i + 1} of ${v.pictures.length}`] : [])].join(" · "), x + w - 10 - hx), { fg: T.secondary, bg: R });
   const close = [["⎋", { fg: T.fg, bg: R, b: true }], [" close", { fg: T.secondary, bg: R }]]; g.segs(x + w - 2 - segLen(close), y + 1, close);
   g.hline(x + 1, y + 2, w - 2, { fg: T.rule, bg: R });
-  // The space under the rule, less two columns a side, a row above, and the caption's row and one more below.
-  const ax = x + 3, aw = w - 6, ay = y + 4, ah = y + h - 3 - ay;
+  // The space under the rule, less two columns a side and a row above and below.
+  const ax = x + 3, aw = w - 6, ay = y + 4, ah = y + h - 2 - ay;
   const own = [pic.px[0] / (cellW * dpr), pic.px[1] / (cellH * dpr)];
   let k = Math.min(aw / own[0], ah / own[1]); if (graphicsProtocol()) k = Math.min(k, 1);
   const cols = Math.max(1, Math.floor(own[0] * k)), rows = Math.max(1, Math.floor(own[1] * k));
   const cx = ax + Math.floor((aw - cols) / 2), cy = ay + Math.floor((ah - rows) / 2);
   for (let r = 0; r < rows; r++) drawImage(g, cx, cy + r, { row: r, rows, cols, u0: pic.u0, u1: pic.u1 }, T);
-  g.text(cx, cy + rows, clip(pic.name, aw), { fg: T.secondary, bg: R });
 }
 
 // ─── The palette ───
@@ -1256,7 +1246,7 @@ function build(L, T) {
     g.dim(0, L.top, L.cols, L.bottom - L.top, T, 1 - 0.55 * p);
     if (drawerList) drawChannelList(g, L, T); if (drawerOver) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   }
-  drawTopBar(g, L, T); drawStatusBar(g, L, T);
+  drawStatusBar(g, L, T);
   if (S.layer === "viewer") drawViewer(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
   if (S.layer === "help") drawHelp(g, L, T);

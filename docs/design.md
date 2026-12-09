@@ -1,8 +1,8 @@
 # toy's design
 
-**`toy` is the channel, drawn in your terminal's own colors.** One transcript fills the screen, with a top bar above it, the composer pinned under it and a status bar at the foot. The channel list and the overview dock beside the transcript when there's room and slide over it as drawers when there isn't. [The spec](README.md) says what `toy` does, and this document says how it looks and moves.
+**`toy` is the channel, drawn in your terminal's own colors.** One transcript fills the screen, with the composer pinned under it and a status bar at the foot, and no bar above it. The channel list and the overview dock beside the transcript when there's room and slide over it as drawers when there isn't. [The spec](README.md) says what `toy` does, and this document says how it looks and moves.
 
-![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. Ghostty draws real avatars and Terminal.app their tiles. The top bar holds Launch site's avatar, name and purpose, then "? 2 need you" in amber. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, the presence row with Ada's and Iris's avatars stacked, and the composer, whose top edge carries the newest artifact and the preview on the left and the tasks in its far corner, and whose bottom edge says "To Lead" and "? Input needed".](window.png)
+![toy at 140 columns, in Ghostty's default dark theme and in Terminal.app's light one. Ghostty draws real avatars and Terminal.app their tiles. The channel list is docked on the left with the open channel selected. The transcript shows Ada's run with a code block, a New divider in blue, Pixel's message with a picture of two hero directions and two reactions, a shared artifact, and Lead's request on an amber wash with three numbered quick replies. Under it, the presence row with Ada's and Iris's avatars stacked, and the composer, whose top edge carries the newest artifact and the preview on the left and the tasks in its far corner, and whose bottom edge says "To Lead" and "? Input needed". The status bar names Launch site after its green dot and ends with "? 2 need you" in amber.](window.png)
 
 Every picture here is drawn by [the living mock](prototype.html). The mock builds a real grid of cells each frame, diffs it with the last frame and paints only the cells that changed, so it can't show anything a terminal can't. It draws box-drawing characters and blocks as shapes, as Ghostty and iTerm2 do. Its widths and glyphs are the ones Starling uses. Its timings are the mock's and haven't yet been stepped through in a recording of `toy`.
 
@@ -19,13 +19,12 @@ Four rules shape the rest.
 
 | Part | Where | Holds |
 | --- | --- | --- |
-| The top bar | The first row, on the panel | The open channel's tile, its name in bold and its purpose. At the far end: what needs you, across every server. A click on the channel opens the overview. |
 | The channel list | The left edge | Docked at 32 columns from 180 columns, and at 30 from 120. Below that it's a drawer, 34 columns wide or the width less 8. |
 | The transcript | Between the panes | The messages, with 2 columns of margin on each side, or 1 when the transcript is narrower than 70. |
 | Presence | The row above the composer | Who's working and on what |
 | The composer | Above the status bar | A field of 1 to 6 lines in a rounded border. The tray rides its top edge and the audience its bottom edge. |
 | The overview | The right edge | Docked at 46 columns from 180 columns. Below that it's a drawer, 48 columns wide or the width less 6. |
-| The status bar | The last row, on the panel | The connection, then the keys that matter where you are |
+| The status bar | The last row, on the panel | The channel list's toggle, the connection and the open channel, the keys that matter where you are, what needs you across every server, and the overview's toggle |
 
 A docked pane sits on the panel surface, with one column of rule at its inner edge. That edge is what you drag to resize the pane: the list from 24 to 48 columns and the overview from 36 to 64, never leaving the transcript under 80. While you drag, the rule takes the accent, and the pane follows the pointer on every frame. The width you leave is remembered across launches. A narrower terminal holds the pane to what it leaves the transcript without forgetting it, so widening the terminal brings it back. ⌃B moves focus into a docked channel list, and Esc gives it back to the composer. Hide Channels and Hide Overview in the palette hide a docked pane until you show it again or the terminal crosses a breakpoint.
 
@@ -36,25 +35,27 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | 96 | A drawer | A drawer | 96 columns |
 | 58 | A drawer | A drawer | 58 columns, compact |
 
-![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the top bar has folded into the status bar, which names Launch site after its green dot and ends with "? 2".](widths-narrow.png)
+![toy at 96 by 40, 58 by 34 and 80 by 24. At 96 nothing is docked. At 58 the transcript is compact, with each sender's avatar beside their name. At 80 by 24 the channel list's channels sit line under line, and the composer has no tray.](widths-narrow.png)
 
-**Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what. The top bar keeps the channel's name and gives up its words to the count: `? 2`.
+**Compact.** Under 70 columns the transcript drops its avatar column. A run's tile moves into its header beside the name, a system line's icon moves to the edge, and presence names who's working without saying on what.
 
-**Under 25 rows** the top bar folds into the status bar, whose far end takes the total. The channel comes with it: while every server is connected, the status bar's `●` is followed by the open channel's tile and its name in bold where the server's name was. A server that's connecting, reconnecting or can't connect still names itself, since that's the fact that matters then. The tray leaves the composer's top edge, and the field grows to 3 lines at most. An 80 by 24 terminal keeps 18 rows of transcript.
+**There's no top bar.** The channel list shows which channel is open, the overview leads with its purpose, and the status bar names it, so a row above the transcript would only repeat them. The frame's first row is a margin: the panes' headings and the transcript's first line start on the second.
+
+**Under 25 rows** the tray leaves the composer's top edge, the field grows to 3 lines at most, and the channel list and the overview's team drop the blank rows between their entries. An 80 by 24 terminal keeps 18 rows of transcript.
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time.
 
 ### The bars
 
-![The top bar at 140 columns, then the status bar three ways: connected, with a green dot and the server's name; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio". Last, both bars while Your Messages is on: the top bar reads "⇄ Your Messages" in place of the purpose, and the status bar's keys begin with "F2 all messages".](bars.png)
+![The status bar four ways at 140 columns: connected, with a green dot, Launch site's tile and name, the composer's keys and "? 2 need you" in amber at its end; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio"; and while Your Messages is on, with "⇄ Your Messages" after the channel's name and the keys beginning with "F2 all messages".](bars.png)
 
-The top bar puts the channel's tile in columns 1 to 3, its name in bold from column 5, and its purpose in the secondary ink two columns after the name, cut short with `…` where the total begins. While F2 shows only your messages, the purpose gives way to `⇄` in the secondary ink and "Your Messages" in ink, the words the iPhone puts under the channel's name, and the name is cut short before they are. The total ends one column before the right edge. It reads `? 2 need you` in amber, or `? 1 needs you`, and a quiet day shows a bare bar. Who's working isn't counted here, since [presence](#presence) says so above the composer. A click on the channel's tile or name opens the overview, as ⌃O does, and under 25 rows the status bar's channel does the same.
+**The panes' toggles hold the status bar's two ends,** each at the edge where its pane lives: `◧ ⌃B` at the left for the channel list and `⌃O ◨` at the right for the overview. Each is a picture of its pane beside its key, which is how you find the key without the keys panel. The pane's half is filled, in ink, while the pane shows, docked or as a drawer. While it's hidden the picture is an empty `□` in the secondary ink, so the two states differ in shape, not only in color. A click does what the key does: it hides or shows a docked pane, remembered as the key remembers it, so a wide terminal can keep the overview tucked away, or it slides a drawer in or out. Inside tmux the list's reads `◧ ⌃B⌃B`. The toggles never drop as the bar narrows.
 
-The status bar opens with the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
+After the list's toggle and three columns, the status bar names the connection, as a fact, never as a screen that replaces the channel. It follows ToyBoxUI's `SidebarFooter` rule and words, and it names the least healthy server when there are several:
 
 | State | When | Shows |
 | --- | --- | --- |
-| Connected | Every server is connected | `●` in the finished green, then the server's name, or "2 servers" |
+| Connected | Every server is connected | `●` in the finished green, then the open channel's tile and its name in bold. While F2 shows only your messages, `⇄` in the secondary ink and "Your Messages" in ink follow it, the words the iPhone puts under the channel's name. A click on the channel opens the overview, as ⌃O does. |
 | Connecting | A server's first load | A spinner and "Connecting to mac-studio…" in the secondary ink |
 | Reconnecting | A loaded server failed, and its channels stay | A spinner and "Reconnecting to mac-studio…" in ink |
 | Can't connect | It never loaded, or it refused `toy` with a 401 or 403 | `!` in bold red, then "Can't connect to mac-studio" in ink |
@@ -67,7 +68,9 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | Browsing | `j k move` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `⏎ open` `/ filter` `⌃N new` `⎋ close` |
 
-Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
+While the message you're on has pictures, `v view` follows `⏎ actions`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
+
+The total ends three columns before the overview's toggle. It reads `? 2 need you` in amber, or `? 1 needs you`, and `? 2` under 100 columns, and a quiet day leaves it out. Who's working isn't counted here, since [presence](#presence) says so above the composer. While a server isn't connected, its state takes the channel's place, since that's the fact that matters then.
 
 ## Themes
 
@@ -156,9 +159,10 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `▌` | The row you're on, and focus | Accent |
 | `▎` | A request's edge | Amber, at 3:1 |
 | `⇄` | Your Messages, and switching back to All Messages | Secondary |
+| `◧` `◨` `□` | The channel list and the overview showing, or hidden | Ink, or secondary when hidden |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
-SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ⎋`, which fall back to Menlo. CoreText confirms all of that.
+SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
 
@@ -185,7 +189,7 @@ Every pinned row shares one image, kept as an avatar's variants are, by the cell
 | Where | Cells | The avatar |
 | --- | --- | --- |
 | Heading a row: a channel in the list, an agent's run, a team member | The tile's 3 columns, on the row and the one under it | A square `min(3w, 2h) − w/2` pixels on a side, centered in the 3 by 2 box, for cells `w` by `h` pixels. With 8 by 17 cells that's 20. |
-| Inline: the top bar, the mention menu, the palette, a compact run's header | The tile's 3 columns, on one row | A square `h − 2` pixels on a side, centered |
+| Inline: the status bar, the mention menu, the palette, a compact run's header, a task's owner | The tile's 3 columns, on one row | A square `h − 2` pixels on a side, centered |
 
 | Avatar | Is drawn as |
 | --- | --- |
@@ -200,7 +204,7 @@ Outside its shape an avatar is transparent, so the surface under it shows throug
 
 | State | The avatar |
 | --- | --- |
-| Under a drawer, the palette or a menu | A variant at 45% opacity, so it dims as the text beside it does. Images in messages dim the same way. |
+| Under a drawer, the palette or a menu | A variant at 45% opacity, so it dims as the text beside it does. It steps there once, as the dimming starts, and back once as it ends, never through the fade's frames, and each variant is sent before the frame that uses it, so no frame shows an avatar missing. Images in messages dim the same way. |
 | Arriving | It steps through 25, 50, 75 and 100% opacity during its row's 240 ms fade. With reduced motion it appears at once. |
 | Covered | Whatever draws over its cells hides that part of it, as with text |
 
@@ -239,7 +243,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 
 | Part | Is |
 | --- | --- |
-| The heading | "Channels" in bold, with `/ filter` at its end in the secondary ink |
+| The heading | "Toy Box" in bold, as the iPhone titles its sidebar, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Enter on a server folds its section, and a folded section ends with `?` while any of its channels waits. |
 | The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into `▸ Archived 12` after its channels. |
 | A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the purpose in the secondary ink, or with no purpose the folder's name with a trailing `/`, as `ls -F` marks a folder (`api/`), then who's working as [a stack](#the-stack), then the attention mark in the last column. |
@@ -305,7 +309,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Blocks get a blank line between them,** as the Mac puts the same space between each of its blocks: paragraphs, headings, quotes, code, tables and rules, and a list before and after it. A list's items sit line under line while each fits on one, and when any of them wraps, every item in that list gets a blank line before it, so a long item never runs into the next. A nested list counts as part of its parent's list.
 
-**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. A caption under each gives its name, without its size. While the message is selected the caption adds `v view` and `o open`: `v` shows its pictures large in [the viewer](#the-viewer), and `o` opens the original in Preview. A click on a picture shows it in the viewer too. With 16 colors or none, images are files.
+**Images** draw at full fidelity with the kitty graphics protocol or iTerm2's inline images, in a box up to 36 columns by 8 rows that keeps their shape. Several sit side by side, each up to 24 by 6, two columns apart, wrapping when they don't fit. Elsewhere they're half-block thumbnails in the same boxes, each cell holding two pixels. Only the pictures show, with no name or size under them. While the message is selected, the status bar's `v view` shows them large in [the viewer](#the-viewer), and its actions' Open `o` opens the first in Preview. A click on a picture shows it in the viewer too. With 16 colors or none, images are files.
 
 **Files** are chips on the raise, one a line: `▤`, the name in ink, cut short in the middle, and its kind in the secondary ink, such as "PDF document". `o` opens one with Quick Look.
 
@@ -313,7 +317,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Landing.** A channel opens where ToyBoxClient's `TranscriptLanding` says, as the web and the Apple apps do: at the New line when more than eight messages are unread, otherwise at the end. A request below the fold is a click on the composer's `? Input needed` away, or ⌃R, as the Mac's Input Needed capsule reveals it.
 
-**Following.** The transcript follows the newest message. Scrolled away, a pill on the raise at the far end of the presence row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`. The Mac puts its Jump to Latest beside who's working in the same way, so the pill never covers a message, and presence is cut short two columns before it. A click or ⌃J goes to the newest message. A transcript shorter than the screen starts at the top, under the top bar, as the Apple apps and the web lay one out.
+**Following.** The transcript follows the newest message. Scrolled away, a pill on the raise at the far end of the presence row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`. The Mac puts its Jump to Latest beside who's working in the same way, so the pill never covers a message, and presence is cut short two columns before it. A click or ⌃J goes to the newest message. A transcript shorter than the screen starts at the top, on the frame's second row, as the Apple apps and the web lay one out.
 
 ### Browsing and finding
 
@@ -334,7 +338,7 @@ Reply puts `@ada ` at the start of the draft and gives the composer focus, keepi
 
 ⌃F turns the presence row into a field, closing a drawer first so nothing covers it. As you type, it lands on the first loaded match, as the Mac does, and counts it among every match in time order. A match that turns up in older history comes before it, so the count can read `2 of 11`. While it's open no message is selected, so every match in view can sit on the selection's fill. The current match sits on the accent in bold, in whichever of the canvas's color and the foreground contrasts more with it: the canvas's on a dark theme, and the foreground on a light one, where the accent deepens. If neither keeps 4.5:1, the accent moves away from that ink until it does. The field ends with `3 of 5`, the keys that move between matches, and `⎋ close`. Esc closes it and leaves you browsing on the current match's message.
 
-F2 switches between All Messages and Your Messages, the Apple apps' words. Your Messages keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All Messages. While it's on, the top bar says so in place of the purpose, and `F2 all messages` leads the status bar's keys.
+F2 switches between All Messages and Your Messages, the Apple apps' words. Your Messages keeps your messages, the agents' messages to you, and your bookmarks. Coordination between agents and system changes stay in All Messages. While it's on, the status bar says so after the channel's name, and `F2 all messages` leads its keys.
 
 ## The request
 
@@ -409,22 +413,21 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 
 ### The viewer
 
-![The viewer at 140 columns. In Ghostty's dark theme, Pixel's hero-directions.png large on a raised panel over the dimmed frame, under a header reading "Pixel", "Today at 8:25 PM" and "⎋ close", with its name under it and "o open" and "⎋ close" in the status bar. In Terminal.app's light theme, the second of Ada's two pictures as half blocks filling the panel, its header ending "2 of 2", and "←→ pictures" leading the status bar's keys.](viewer.png)
+![The viewer at 140 columns. In Ghostty's dark theme, Pixel's hero-directions.png large on a raised panel over the dimmed frame, under a header reading "Pixel", "hero-directions.png · Today at 8:25 PM" and "⎋ close", with "o open" and "⎋ close" in the status bar. In Terminal.app's light theme, the second of Ada's two pictures as half blocks filling the panel, its header ending "2 of 2", and "←→ pictures" leading the status bar's keys.](viewer.png)
 
 **The viewer** shows a picture as large as the terminal allows, over everything above the status bar, which dims as it does under the palette. A click on a picture opens it, and so does `v` on a message with pictures.
 
 | Part | Is |
 | --- | --- |
 | The panel | On the raise with a rounded rule border, two columns in from each side, a row below the top and a row above the status bar, so the dimmed frame rings it. A click outside it closes it. |
-| The header | The Mac's toolbar in a row: the sender's name in bold, then when it was sent and, with several pictures, which one, in the secondary ink, as in "Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. |
-| The picture | Centered in the space under the rule, less two columns a side, a row above and two below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
-| The caption | Its name under it in the secondary ink, as its caption reads in the transcript |
+| The header | The Mac's toolbar in a row: the sender's name in bold, then the picture's name, when it was sent and, with several, which one, in the secondary ink, as in "signup-done.png · Today at 9:40 AM · 2 of 2". `⎋ close` sits at its end, and a rule runs under it. |
+| The picture | Centered in the space under the rule, less two columns a side and a row above and below. It keeps its shape, worked out from the cell's size in pixels, and grows as large as the space allows. Where it draws as an image it never grows past its own pixels, as the Mac's never upscales. As half blocks it fills the space, since at two pixels a cell, that's where large helps most. |
 | Moving | ← and → move between the message's pictures, stopping at the first and the last |
 | Keys | `o` opens the picture in Preview, as the Mac's Open in Preview does. Esc, or `v` again, closes it, back where you were. The status bar stays bright and reads `←→ pictures` when there are several, then `o open` and `⎋ close`. |
 | Motion | The frame dims over 120 ms, as under the palette, and the panel appears at once. With reduced motion, both at once. |
 | Loading | A picture that takes longer than 300 ms shows a spinner and its name where it will go |
 
-With 16 colors or none there are no pictures to view, so `v` isn't offered, and a click on a picture's caption opens it in Preview, as `o` does.
+With 16 colors or none there are no pictures to view, so `v` isn't offered, and a click on a picture's file chip opens it in Preview, as `o` does.
 
 ## The palette
 
@@ -484,14 +487,14 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel�
 | **The palette, a menu, the keys, the viewer** | Everything under it dims | 120 ms | At once |
 | **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
 | **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
-| **Answering a request** | The chosen chip takes the selection's fill. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The top bar's count ticks down. | 120 ms, then 300 ms | All at once |
+| **Answering a request** | The chosen chip takes the selection's fill. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The status bar's count ticks down. | 120 ms, then 300 ms | All at once |
 | **The cursor** | The terminal blinks its own bar | The terminal's own rate | A steady bar |
 
 The spinner and the shimmer are the only motions that last. A shimmer frame changes about a dozen cells, which comes to a few hundred bytes. A spinner's frame changes one cell per agent, about seven times a second. Nothing else draws until something changes.
 
 ## The details
 
-- **The tab's title** is `? 2 · Launch site` while two channels wait on you, counted as the top bar counts them, and `Launch site` otherwise, or `toy` with no channel open. A reader or form doesn't change it. The terminal's progress indicator (OSC 9;4) spins while agents work in the open channel and clears when they stop.
+- **The tab's title** is `? 2 · Launch site` while two channels wait on you, counted as the status bar counts them, and `Launch site` otherwise, or `toy` with no channel open. A reader or form doesn't change it. The terminal's progress indicator (OSC 9;4) spins while agents work in the open channel and clears when they stop.
 - **Notifications** follow the Mac's rules and ToyBoxKit's words. They fire only while the terminal isn't focused, for any channel, the open one included, since you aren't reading it. Each one's title is the channel's name. A new request's body is `ChannelNotification.Content(request:)`: the request's words as plain text without its leading mentions, or "Your team is waiting for your reply." when it has none. Finished tasks read "All tasks completed", and only while the channel has unread messages past them. A channel notifies once for each new request or completion, as the Mac's policy keeps it: never for what it held when its server first loaded, and after a reconnect only for what arrived while `toy` was away. Names and text are cleaned of controls before they go out.
 - **An empty channel** reads "Your lead is getting started" over "Send a message or type @ to add a member", the web's words.
 - **Times** are ToyBoxKit's `ChannelActivityTime` in the channel list, and the clock time, "8:30 PM", in a transcript header, as the Apple apps show them.
