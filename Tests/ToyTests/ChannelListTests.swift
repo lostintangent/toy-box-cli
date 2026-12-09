@@ -62,6 +62,27 @@ struct ChannelListTests {
         #expect(ChannelList.sections(waiting.servers, open: nil).first?.waits == true)
     }
 
+    /// A server's heading ends with `▾` while it's open and `▸` while it's folded, with `?` before it while a folded
+    /// server's channel waits, and a click on it folds or opens it, as Enter does, which the status bar names.
+    @Test func aServersHeadingMarksItsFoldAndAClickFoldsIt() async throws {
+        let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
+        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
+        func heading() throws -> (row: Int, text: Substring) {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains("Studio") })
+            return (row, rows[row])
+        }
+        #expect(try heading().text.hasSuffix("▾ │"))
+        host.click(at: Point(column: 4, row: try heading().row))
+        #expect(try heading().text.hasSuffix("? ▸ │"))
+        #expect(!host.screen.contains("Plans"))
+        #expect(host.statusBar.contains("⏎ show"))
+        host.press(Key(.enter))
+        #expect(try heading().text.hasSuffix("▾ │"))
+        #expect(host.screen.contains("Plans"))
+        #expect(host.statusBar.contains("⏎ hide"))
+    }
+
     /// Who's working stacks up to three faces with how many more, and gives up faces, never the purpose's 10
     /// columns, as the list narrows. A blank row follows each channel.
     @Test func whoIsWorkingStacksAndGivesUpFacesAsTheListNarrows() async throws {

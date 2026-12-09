@@ -45,14 +45,14 @@ struct OverviewTests {
         #expect(app.drawer == .channelList)
     }
 
-    /// j and k pass over headings, blanks and tasks that do nothing, and Enter on a parent task folds its children
-    /// away and brings them back.
+    /// j and k stop on headings and pass over blanks and tasks that do nothing, and Enter on a parent task folds its
+    /// children away and brings them back.
     @Test func enterFoldsAParentTasksChildrenAway() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
         host.moveToTheOverview()
-        // Five agents and Add an agent, then the first task and the parent.
-        for _ in 0..<7 { host.press(Key("j")) }
+        // Five agents and Add an agent, then the Task list's heading, the first task and the parent.
+        for _ in 0..<8 { host.press(Key("j")) }
         #expect(app.overview.cursor == .task("build"))
         #expect(host.screen.contains("Waitlist signup"))
         host.press(Key(.enter))
@@ -64,10 +64,44 @@ struct OverviewTests {
         host.press(Key("j"))
         #expect(app.overview.cursor == .task("design"))
         host.press(Key("j"))
+        #expect(app.overview.cursor == .heading(.artifacts))
+        host.press(Key("j"))
         #expect(app.overview.cursor == .artifact("hero"))
-        host.press(Key("k"))
-        host.press(Key("k"))
+        for _ in 0..<3 { host.press(Key("k")) }
         #expect(app.overview.cursor == .task("build"))
+    }
+
+    /// Each section's heading ends with `▾`, and Enter or a click collapses it to its heading, with `▸`, so `j` and `k`
+    /// pass over its rows. Collapsed sections stay so in another channel, and the palette opens one to show its row.
+    @Test func headingsCollapseTheirSections() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
+        func heading(_ title: String) throws -> (row: Int, text: Substring) {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains(title) })
+            return (row, rows[row])
+        }
+        #expect(try heading("Team members").text.hasSuffix("▾"))
+        host.moveToTheOverview()
+        host.press(Key("k"))
+        #expect(app.overview.cursor == .heading(.team))
+        #expect(host.statusBar.contains("⏎ hide"))
+        host.press(Key(.enter))
+        #expect(try heading("Team members").text.hasSuffix("▸"))
+        #expect(!host.screen.contains("Add an agent"))
+        #expect(host.statusBar.contains("⏎ show"))
+        host.press(Key("j"))
+        #expect(app.overview.cursor == .heading(.tasks))
+
+        let artifacts = try heading("Artifacts")
+        host.click(at: Point(column: artifacts.text.count - 6, row: artifacts.row))
+        #expect(app.overview.collapsed == [.team, .artifacts])
+        #expect(try heading("Artifacts").text.hasSuffix("▸"))
+
+        app.open(try #require(app.servers.catalogs.first?.target("gallery")))
+        #expect(app.overview.collapsed == [.team, .artifacts])
+        app.overview.show(.agent("ada"), isDocked: true, app: app)
+        #expect(app.overview.collapsed == [.artifacts])
     }
 
     /// Page Down scrolls the overview a page, and until a channel has loaded, it says nothing of it rather than that it

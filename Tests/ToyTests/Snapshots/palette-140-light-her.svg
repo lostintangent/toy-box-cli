@@ -38,7 +38,10 @@
 <rect x="9" y="54" width="9" height="18" fill="#fbfbfb"/>
 <rect x="18" y="54" width="90" height="18" fill="#fbfbfb"/>
 <text x="18 27 36 45 54 63 72 81 90 99" y="68" fill="#bcbcbc" font-weight="bold">mac-studio</text>
-<rect x="108" y="54" width="153" height="18" fill="#fbfbfb"/>
+<rect x="108" y="54" width="135" height="18" fill="#fbfbfb"/>
+<rect x="243" y="54" width="9" height="18" fill="#fbfbfb"/>
+<text x="243" y="68" fill="#bcbcbc">▾</text>
+<rect x="252" y="54" width="9" height="18" fill="#fbfbfb"/>
 <rect x="261" y="54" width="9" height="18" fill="#fbfbfb"/>
 <path d="M265.5,54.0 L265.5,63.0 M265.5,63.0 L265.5,72.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <rect x="0" y="72" width="9" height="18" fill="#f6f6f6"/>
@@ -687,9 +690,12 @@
 <text x="324 333 351 360 369 378 396 405 414 432 441 450 468 477 486 495 504 522 531 540 549 567 576 594 603 612 621 630 639 648 657 675 684 693 711 720 729 738 747 756 774 783 792 810 819 828 846 855 864 873 882 891 900 909 918 927 936 954 963 972 981 999 1008 1017 1026 1035 1044 1053 1062 1080 1089 1098 1107 1116 1125 1143 1152 1161 1179 1188 1197" y="392" fill="#8c8c8c">wehaveoneandfallsbackto"there".ThefooterhastheunsubscribelinkPostmarkwants,andI'd</text>
 <rect x="0" y="396" width="9" height="18" fill="#fbfbfb"/>
 <rect x="9" y="396" width="9" height="18" fill="#fbfbfb"/>
-<rect x="18" y="396" width="108" height="18" fill="#fbfbfb"/>
-<text x="18 36 45 54 63 72 81 90 99 117" y="410" fill="#bcbcbc">▸Archived3</text>
-<rect x="126" y="396" width="135" height="18" fill="#fbfbfb"/>
+<rect x="18" y="396" width="90" height="18" fill="#fbfbfb"/>
+<text x="18 27 36 45 54 63 72 81 99" y="410" fill="#bcbcbc">Archived3</text>
+<rect x="108" y="396" width="135" height="18" fill="#fbfbfb"/>
+<rect x="243" y="396" width="9" height="18" fill="#fbfbfb"/>
+<text x="243" y="410" fill="#bcbcbc">▸</text>
+<rect x="252" y="396" width="9" height="18" fill="#fbfbfb"/>
 <rect x="261" y="396" width="9" height="18" fill="#fbfbfb"/>
 <path d="M265.5,396.0 L265.5,405.0 M265.5,405.0 L265.5,414.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>
 <text x="324 333 342 351 369 378 387 405 414 423 432 441 450 459 477 486 495 504 522 531 540 549 558 576 585 603 612 621 630 639 648 657 666 675 684 702 711 729 738 747 756 765 783 792 801 810 819 828 837 855 864 873 891 900 909 927 936 945 954 972 981 999 1008 1017 1026 1044 1053 1062 1071 1089 1098 1116 1125 1134 1152 1161 1170 1179" y="410" fill="#8c8c8c">keepthepreviewpropunder90characterssoGmaildoesn'tcutit.Pingmewhenit'sinandI'll</text>

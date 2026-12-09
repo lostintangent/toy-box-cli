@@ -9,7 +9,7 @@ enum MessageParts {}
 
 extension MessageParts {
     /// A request that waits on you: its words on the amber wash with an amber edge, a blank row above and below,
-    /// then its quick replies as numbered chips and how to answer.
+    /// then its quick replies as numbered chips and how to answer. A click on a chip sends it, as its number does.
     struct Request: View {
         let message: ChannelMessage
         /// Its words, less the mentions that lead them.
@@ -29,7 +29,7 @@ extension MessageParts {
                     Chips(labels: replies.enumerated().map { index, label in
                         Text("\(Text("\(index + 1)").bold().foregroundStyle(theme.waiting)) \(label)")
                     }, widths: replies.enumerated().map { ColumnWidth.of("\($0.offset + 1) \($0.element)") }, width: width,
-                          theme: theme)
+                          theme: theme, choose: { context.answer(replies[$0]) })
                     Text(replies.count == 1 ? "Press 1, or type a reply" : "Press 1–\(replies.count), or type a reply")
                         .foregroundStyle(theme.secondary)
                     Text(" ")

@@ -489,7 +489,10 @@
 <rect x="567" y="180" width="18" height="18" fill="#fbfbfb"/>
 <rect x="585" y="180" width="9" height="18" fill="#fbfbfb"/>
 <text x="585" y="194" fill="#bcbcbc">5</text>
-<rect x="594" y="180" width="270" height="18" fill="#fbfbfb"/>
+<rect x="594" y="180" width="243" height="18" fill="#fbfbfb"/>
+<rect x="837" y="180" width="9" height="18" fill="#fbfbfb"/>
+<text x="837" y="194" fill="#bcbcbc">▾</text>
+<rect x="846" y="180" width="18" height="18" fill="#fbfbfb"/>
 <rect x="54" y="198" width="9" height="18" fill="#fcfbf9"/>
 <rect x="54.0" y="198.0" width="9.0" height="9.0" fill="#fdfbf9"/>
 <rect x="63" y="198" width="9" height="18" fill="#f5f5f4"/>
@@ -928,12 +931,15 @@
 <rect x="540" y="558" width="18" height="18" fill="#fbfbfb"/>
 <rect x="558" y="558" width="27" height="18" fill="#fbfbfb"/>
 <text x="558 567 576" y="572" fill="#bcbcbc">1/5</text>
-<rect x="585" y="558" width="189" height="18" fill="#fbfbfb"/>
-<rect x="774" y="558" width="36" height="18" fill="#fbfbfb"/>
-<text x="774 783 792 801" y="572" fill="#94c3a5">+686</text>
-<rect x="810" y="558" width="9" height="18" fill="#fbfbfb"/>
-<rect x="819" y="558" width="27" height="18" fill="#fbfbfb"/>
-<text x="819 828 837" y="572" fill="#e99c9c">−59</text>
+<rect x="585" y="558" width="171" height="18" fill="#fbfbfb"/>
+<rect x="756" y="558" width="36" height="18" fill="#fbfbfb"/>
+<text x="756 765 774 783" y="572" fill="#94c3a5">+686</text>
+<rect x="792" y="558" width="9" height="18" fill="#fbfbfb"/>
+<rect x="801" y="558" width="27" height="18" fill="#fbfbfb"/>
+<text x="801 810 819" y="572" fill="#e99c9c">−59</text>
+<rect x="828" y="558" width="9" height="18" fill="#fbfbfb"/>
+<rect x="837" y="558" width="9" height="18" fill="#fbfbfb"/>
+<text x="837" y="572" fill="#bcbcbc">▾</text>
 <rect x="846" y="558" width="18" height="18" fill="#fbfbfb"/>
 <rect x="432" y="576" width="9" height="18" fill="#fbfbfb"/>
 <path d="M436.5,576.0 L436.5,585.0 M436.5,585.0 L436.5,594.0 " stroke="#eeeeee" stroke-width="1" fill="none"/>

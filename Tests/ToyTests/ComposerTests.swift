@@ -78,6 +78,23 @@ struct ComposerTests {
         #expect(composer.draft.text.isEmpty)
     }
 
+    /// A click on a quick reply sends it, even with a draft, which it leaves alone along with the keyboard.
+    @Test func aClickOnAQuickReplySendsIt() async throws {
+        let app = try await Studio.app()
+        let composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        app.focus.current = .composer
+        composer.draft.text = "Not yet"
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.lastIndex { $0.contains("2 Ship B") })
+        let column = rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: "2 Ship B")!.lowerBound)
+        host.click(at: Point(column: column + 2, row: row))
+        let store = composer.store
+        for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
+        #expect(composer.draft.text == "Not yet")
+        #expect(app.focus.current == .composer)
+    }
+
     /// Keys that arrive together, as a fast typist's last word and Enter do, send the whole draft, and a digit inside
     /// it is part of the sentence rather than a quick reply.
     @Test func enterRightAfterTypingSendsEveryWord() async throws {

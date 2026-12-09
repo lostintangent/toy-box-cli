@@ -105,7 +105,10 @@
 <rect x="225" y="180" width="18" height="18" fill="#31343c"/>
 <rect x="243" y="180" width="9" height="18" fill="#31343c"/>
 <text x="243" y="194" fill="#b1b2b5">5</text>
-<rect x="252" y="180" width="270" height="18" fill="#31343c"/>
+<rect x="252" y="180" width="243" height="18" fill="#31343c"/>
+<rect x="495" y="180" width="9" height="18" fill="#31343c"/>
+<text x="495" y="194" fill="#b1b2b5">▾</text>
+<rect x="504" y="180" width="18" height="18" fill="#31343c"/>
 <text x="9 18 27 36 45 54 72 81" y="212" fill="#898b8f">Here'sth</text>
 <rect x="90" y="198" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,198.0 L94.5,207.0 M94.5,207.0 L94.5,216.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -370,12 +373,15 @@
 <rect x="198" y="558" width="18" height="18" fill="#31343c"/>
 <rect x="216" y="558" width="27" height="18" fill="#31343c"/>
 <text x="216 225 234" y="572" fill="#b1b2b5">1/5</text>
-<rect x="243" y="558" width="189" height="18" fill="#31343c"/>
-<rect x="432" y="558" width="36" height="18" fill="#31343c"/>
-<text x="432 441 450 459" y="572" fill="#4ade80">+686</text>
-<rect x="468" y="558" width="9" height="18" fill="#31343c"/>
-<rect x="477" y="558" width="27" height="18" fill="#31343c"/>
-<text x="477 486 495" y="572" fill="#fa9696">−59</text>
+<rect x="243" y="558" width="171" height="18" fill="#31343c"/>
+<rect x="414" y="558" width="36" height="18" fill="#31343c"/>
+<text x="414 423 432 441" y="572" fill="#4ade80">+686</text>
+<rect x="450" y="558" width="9" height="18" fill="#31343c"/>
+<rect x="459" y="558" width="27" height="18" fill="#31343c"/>
+<text x="459 468 477" y="572" fill="#fa9696">−59</text>
+<rect x="486" y="558" width="9" height="18" fill="#31343c"/>
+<rect x="495" y="558" width="9" height="18" fill="#31343c"/>
+<text x="495" y="572" fill="#b1b2b5">▾</text>
 <rect x="504" y="558" width="18" height="18" fill="#31343c"/>
 <text x="9 18 27 45 54 63 81" y="590" fill="#898b8f">theappi</text>
 <rect x="90" y="576" width="9" height="18" fill="#31343c"/>
@@ -735,7 +741,10 @@
 <rect x="198" y="864" width="18" height="18" fill="#31343c"/>
 <rect x="216" y="864" width="9" height="18" fill="#31343c"/>
 <text x="216" y="878" fill="#b1b2b5">2</text>
-<rect x="225" y="864" width="297" height="18" fill="#31343c"/>
+<rect x="225" y="864" width="270" height="18" fill="#31343c"/>
+<rect x="495" y="864" width="9" height="18" fill="#31343c"/>
+<text x="495" y="878" fill="#b1b2b5">▾</text>
+<rect x="504" y="864" width="18" height="18" fill="#31343c"/>
 <text x="9 27 45 54 63 72" y="896" fill="#66686e" font-style="italic">…4more</text>
 <rect x="90" y="882" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,882.0 L94.5,891.0 M94.5,891.0 L94.5,900.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -864,7 +873,10 @@
 <rect x="189" y="1044" width="18" height="18" fill="#31343c"/>
 <rect x="207" y="1044" width="9" height="18" fill="#31343c"/>
 <text x="207" y="1058" fill="#b1b2b5">1</text>
-<rect x="216" y="1044" width="306" height="18" fill="#31343c"/>
+<rect x="216" y="1044" width="279" height="18" fill="#31343c"/>
+<rect x="495" y="1044" width="9" height="18" fill="#31343c"/>
+<text x="495" y="1058" fill="#b1b2b5">▾</text>
+<rect x="504" y="1044" width="18" height="18" fill="#31343c"/>
 <rect x="90" y="1062" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,1062.0 L94.5,1071.0 M94.5,1071.0 L94.5,1080.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="1062" width="423" height="18" fill="#31343c"/>

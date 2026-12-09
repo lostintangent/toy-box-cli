@@ -20,6 +20,12 @@ extension Overview {
         guard let store = app.transcript?.store, let target = store.target else { return [] }
         let management = app.management
         switch row {
+        case .heading(let section):
+            // The Mac's Hide and Show.
+            let isCollapsed = app.overview.collapsed.contains(section)
+            return [Action(key: "⏎", title: isCollapsed ? "Show" : "Hide", word: isCollapsed ? "show" : "hide") { _ in
+                if isCollapsed { app.overview.collapsed.remove(section) } else { app.overview.collapsed.insert(section) }
+            }]
         case .purpose:
             return [Action(key: "e", title: "Edit Channel…", word: "edit") {
                 management.present(.editChannel(target), app: $0)

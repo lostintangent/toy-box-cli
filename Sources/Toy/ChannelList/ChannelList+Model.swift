@@ -103,6 +103,16 @@ extension ChannelList {
                 .flatMap { $0.groups ?? [] }.flatMap(\.rows)
         }
 
+        /// What Enter does on the cursor's line, as the status bar names it: opens a channel, or folds or opens a
+        /// server's section or its Archived row, the Mac's Hide and Show.
+        var enterWord: String {
+            switch cursor {
+            case .server(let server)?: folded.contains(server) ? "show" : "hide"
+            case .archived(let server)?: openArchives.contains(server) ? "hide" : "show"
+            default: "open"
+            }
+        }
+
         private func activate(app: ToyApp) {
             switch cursor {
             case .channel(let target)?:

@@ -5,8 +5,8 @@ import ToyBoxKit
 
 extension Overview {
     /// What the overview keeps of its own for the channel on screen: where its cursor is, which parent tasks are
-    /// folded, and where it's scrolled, all of which start over with each channel, and whether it's hidden where it
-    /// docks or out where it's a drawer.
+    /// folded, and where it's scrolled, all of which start over with each channel, and which sections are collapsed and
+    /// whether it's hidden where it docks, which hold while `toy` runs.
     @Observable
     final class Model {
         /// The row the cursor is on, which starts on the first row that does something.
@@ -14,6 +14,8 @@ extension Overview {
         var disclosure = ChannelTask.Disclosure()
         /// Whether ⌃O hid the overview where it docks. Where it's a drawer, `ToyApp.drawer` says whether it's out.
         var isHiddenWhenDocked = false
+        /// The sections collapsed to their headings, across channels, until `toy` quits.
+        var collapsed: Set<Section> = []
         @ObservationIgnored let scroll = ScrollPosition()
 
         /// Starts the overview over for a channel just opened.
@@ -55,10 +57,25 @@ extension Overview {
             app.give(.overview)
         }
 
-        /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task.
+        /// Shows the overview with the keyboard and its cursor on a row, as the palette does for an agent or a task,
+        /// opening the row's section first if it's collapsed.
         func show(_ row: Line.ID, isDocked: Bool, app: ToyApp) {
             if app.focus.current != .overview { enter(isDocked: isDocked, app: app) }
+            if let section = Self.section(of: row) { collapsed.remove(section) }
             select(row)
+        }
+
+        /// The section a row sits in, under its heading.
+        static func section(of row: Line.ID) -> Section? {
+            switch row {
+            case .heading(let section), .empty(let section): section
+            case .agent, .addAgent: .team
+            case .task: .tasks
+            case .artifact: .artifacts
+            case .routine: .routines
+            case .gap(let row): section(of: row)
+            case .top, .purpose, .folder, .preview: nil
+            }
         }
 
         /// Puts the cursor on a row, as the list's keys and a click do, closing the menu of the row it was on.

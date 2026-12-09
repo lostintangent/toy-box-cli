@@ -1,13 +1,14 @@
 import Starling
 
 /// Chips on the raise, each a space wider than its label at both ends, flowing onto as many lines as `width` needs,
-/// two columns apart: a request's quick replies and a message's reactions.
+/// two columns apart, as a request's quick replies are. A click on one does `choose` with its index.
 struct Chips: View {
     let labels: [Text]
     /// Each label's columns, without its spaces.
     let widths: [Int]
     let width: Int
     let theme: Theme
+    var choose: (@MainActor (Int) -> Void)?
 
     var body: some View {
         let lines = Self.lines(widths.map { $0 + 2 }, within: width)
@@ -16,6 +17,7 @@ struct Chips: View {
                 HStack(spacing: 2) {
                     ForEach(lines[line], id: \.self) { index in
                         Text(" \(labels[index]) ").background(theme.raise).lineLimit(1)
+                            .onTapGesture { choose?(index) }
                     }
                 }
             }

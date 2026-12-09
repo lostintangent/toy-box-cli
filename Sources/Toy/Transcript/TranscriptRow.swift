@@ -52,6 +52,8 @@ struct TranscriptRow: View, Equatable {
         let view: @MainActor (ChannelMessage, Int) -> Void
         /// Opens an attachment in its own app, as a click on a picture's file chip does where pictures are files.
         let open: @MainActor (ChannelAttachment) -> Void
+        /// Sends a quick reply as the answer to the waiting request, as a click on its chip does.
+        let answer: @MainActor (String) -> Void
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -64,7 +66,8 @@ struct TranscriptRow: View, Equatable {
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, rows: Int,
              now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind,
              view: @escaping @MainActor (ChannelMessage, Int) -> Void,
-             open: @escaping @MainActor (ChannelAttachment) -> Void) {
+             open: @escaping @MainActor (ChannelAttachment) -> Void,
+             answer: @escaping @MainActor (String) -> Void) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -83,6 +86,7 @@ struct TranscriptRow: View, Equatable {
                 ? (find.query, Set(find.matches.map(\.sequence)), find.selectedSequence) : nil
             self.view = view
             self.open = open
+            self.answer = answer
         }
 
         static func == (lhs: Context, rhs: Context) -> Bool {

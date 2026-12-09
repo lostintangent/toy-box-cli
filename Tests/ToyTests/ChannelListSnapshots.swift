@@ -109,6 +109,8 @@ struct ChannelListSnapshots {
         #expect(!host.press(Key(.left)))
         #expect(host.statusBar.contains("→ panes"))
         host.press(Key(.enter))
+        // An open menu's bar says only how to choose and close.
+        #expect(host.statusBar.contains("↑↓ choose   ⎋ close"))
         host.press(Key(.right))
         #expect(app.focus.current == .transcript)
         host.press(.escape)

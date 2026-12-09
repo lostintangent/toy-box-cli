@@ -15,6 +15,8 @@ struct ChannelTranscript: View {
     let reply: (ChannelAgent) -> Void
     /// Shows a message's picture at an index in the viewer, or nil where pictures are files.
     let view: ((ChannelMessage, Int) -> Void)?
+    /// Sends a quick reply as the answer to the waiting request.
+    let answer: (String) -> Void
 
     @Environment(\.theme) private var theme
 
@@ -25,7 +27,8 @@ struct ChannelTranscript: View {
         let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme, accent: accent,
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
-                                            find: model.find, view: { view?($0, $1) }, open: { model.open($0) })
+                                            find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
+                                            answer: { answer($0) })
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },

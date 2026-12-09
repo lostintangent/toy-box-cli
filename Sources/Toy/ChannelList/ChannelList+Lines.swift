@@ -77,7 +77,7 @@ extension ChannelList {
             if !lines.isEmpty, case .space? = lines.last {} else if !lines.isEmpty { lines.append(.gap(server.id)) }
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
-                                               waits: server.isFolded && server.waits,
+                                               isFolded: server.isFolded, waits: server.isFolded && server.waits,
                                                isLoadingLong: showsPlaceholders && server.isLoading,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
             if server.isLoading, showsPlaceholders {
@@ -179,12 +179,14 @@ extension ChannelList {
     }
 
     /// A server's heading: its name in bold secondary ink, led by `!` while it can't connect, or a spinner while
-    /// it reconnects or its first load has run long, saying so after its name. A folded section ends with `?`
-    /// while one of its channels waits on you.
+    /// it reconnects or its first load has run long, saying so after its name. It ends with its mark in the attention
+    /// column, `▾` while it's open and `▸` while it's folded, and a folded one has `?` two columns before the mark
+    /// while one of its channels waits on you, so the mark never moves.
     struct ServerHeading: View, Equatable {
         let server: URL
         let name: String
         let connection: ChannelCatalogStore.Connection
+        let isFolded: Bool
         let waits: Bool
         let isLoadingLong: Bool
         let hasCursor: Bool
@@ -208,8 +210,8 @@ extension ChannelList {
                 case .connecting, .connected: EmptyView()
                 }
                 Spacer(minLength: 1)
-                waits ? Glyphs.attention(.waiting, theme: theme) : Text(" ")
-                Text(" ")
+                if waits { Text("\(Glyphs.attention(.waiting, theme: theme)) ") }
+                Text("\(Text(isFolded ? "▸" : "▾").foregroundStyle(theme.secondary)) ")
             }
         }
     }
@@ -234,7 +236,8 @@ extension ChannelList {
         }
     }
 
-    /// Archived, closed with `▸` and how many channels it holds, or open over them.
+    /// Archived and how many channels it holds, in the secondary ink, with the server's mark at its end: `▸` while
+    /// it's closed and `▾` while it's open over them.
     struct ArchivedHeading: View, Equatable {
         let server: URL
         let count: Int
@@ -244,8 +247,12 @@ extension ChannelList {
         let theme: Theme
 
         var body: some View {
-            let bar = Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)
-            Text("\(bar) \(Text(isOpen ? "Archived" : "▸ Archived \(count)").foregroundStyle(theme.secondary))")
+            HStack(spacing: 0) {
+                Text("\(Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)) \(Text("Archived \(count)").foregroundStyle(theme.secondary))")
+                    .lineLimit(1)
+                Spacer(minLength: 1)
+                Text("\(Text(isOpen ? "▾" : "▸").foregroundStyle(theme.secondary)) ")
+            }
         }
     }
 }

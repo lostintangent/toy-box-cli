@@ -109,6 +109,8 @@ extension Overview {
         let locale: Locale
         /// Whether every row counts, under 25 rows, where the team's members sit without blank rows between them.
         var isShort = false
+        /// The sections collapsed to their headings.
+        var collapsed: Set<Section> = []
 
         /// The columns between the margins: the rule, the cursor's column and a space before them, and two after.
         var columns: Int { max(1, width - 5) }
@@ -131,17 +133,21 @@ extension Overview {
                                              accent: accent, theme: theme)))
         }
         lines.append(.gap(.preview))
-        func heading(_ section: Section, count: String, diff: DiffStats? = nil) {
+        /// A section's heading, and whether its rows follow it, which they don't while it's collapsed.
+        func heading(_ section: Section, count: String, diff: DiffStats? = nil) -> Bool {
+            let isCollapsed = context.collapsed.contains(section)
             lines.append(.heading(Heading(section: section, count: count,
-                                          diff: diff.map { Diff($0, locale: context.locale) }, theme: theme)))
+                                          diff: diff.map { Diff($0, locale: context.locale) }, isCollapsed: isCollapsed,
+                                          hasCursor: hasCursor(.heading(section)), accent: accent, theme: theme)))
+            return !isCollapsed
         }
         func hasCursor(_ id: Line.ID) -> Bool { context.cursor == id }
         func menu(_ id: Line.ID) -> ActionMenu? { context.menu?.row == id ? context.menu?.view : nil }
 
         let roster = store.roster
-        heading(.team, count: "\(roster.count)")
+        let showsTeam = heading(.team, count: "\(roster.count)")
         let isAvailable = !store.phase.isUnavailable
-        for agent in roster.teamOrder {
+        for agent in showsTeam ? roster.teamOrder : [] {
             let presence = store.presence[agent.id]
             let countdown = ChannelAgent.Countdown.wake(for: presence, isAvailable: isAvailable).map {
                 ChannelAgent.Countdown(wake: $0, now: context.now, locale: context.locale).text
@@ -152,13 +158,16 @@ extension Overview {
                                          accent: accent, theme: theme)))
             if !context.isShort { lines.append(.gap(.agent(agent.id))) }
         }
-        lines.append(.addAgent(AddAgentRow(hasCursor: hasCursor(.addAgent), accent: accent, theme: theme)))
-        lines.append(.gap(.addAgent))
+        if showsTeam {
+            lines.append(.addAgent(AddAgentRow(hasCursor: hasCursor(.addAgent), accent: accent, theme: theme)))
+            lines.append(.gap(.addAgent))
+        }
 
         let tasks = store.tasks
         let progress = tasks.progress
-        heading(.tasks, count: progress.total == 0 ? "0" : "\(progress.done)/\(progress.total)", diff: tasks.diff)
-        if tasks.isEmpty { lines.append(.empty(EmptyRow(section: .tasks, theme: theme))) }
+        let showsTasks = heading(.tasks, count: progress.total == 0 ? "0" : "\(progress.done)/\(progress.total)",
+                                 diff: tasks.diff)
+        if showsTasks, tasks.isEmpty { lines.append(.empty(EmptyRow(section: .tasks, theme: theme))) }
         func add(_ task: ChannelTask, key: String, depth: Int) {
             let isExpanded = context.disclosure.isExpanded(task, key: key)
             let artifact = task.artifactId.map { id in store.artifacts.first { $0.id == id }?.title }
@@ -169,13 +178,17 @@ extension Overview {
             guard isExpanded else { return }
             for child in task.children ?? [] { add(child, key: "\(key)/\(child.id)", depth: depth + 1) }
         }
-        for task in tasks { add(task, key: task.id, depth: 0) }
-        lines.append(.gap(.heading(.tasks)))
+        if showsTasks {
+            for task in tasks { add(task, key: task.id, depth: 0) }
+            lines.append(.gap(.heading(.tasks)))
+        }
 
         let artifacts = store.artifacts.newestFirst
-        heading(.artifacts, count: "\(artifacts.count)")
-        if artifacts.isEmpty { lines += [.empty(EmptyRow(section: .artifacts, theme: theme)), .gap(.empty(.artifacts))] }
-        for artifact in artifacts {
+        let showsArtifacts = heading(.artifacts, count: "\(artifacts.count)")
+        if showsArtifacts, artifacts.isEmpty {
+            lines += [.empty(EmptyRow(section: .artifacts, theme: theme)), .gap(.empty(.artifacts))]
+        }
+        for artifact in showsArtifacts ? artifacts : [] {
             let detail = ArtifactRow.detail(artifact, share: store.artifactShares[artifact.file.id], agents: roster,
                                             now: context.now, locale: context.locale)
             lines.append(.artifact(ArtifactRow(artifact: artifact, detail: detail,
@@ -185,9 +198,11 @@ extension Overview {
         }
 
         let routines = store.routines
-        heading(.routines, count: "\(routines.count)")
-        if routines.isEmpty { lines += [.empty(EmptyRow(section: .routines, theme: theme)), .gap(.empty(.routines))] }
-        for routine in routines {
+        let showsRoutines = heading(.routines, count: "\(routines.count)")
+        if showsRoutines, routines.isEmpty {
+            lines += [.empty(EmptyRow(section: .routines, theme: theme)), .gap(.empty(.routines))]
+        }
+        for routine in showsRoutines ? routines : [] {
             let schedule = RoutineSchedule(routine.schedule).summary(locale: context.locale)
             lines.append(.routine(RoutineRow(routine: routine, schedule: schedule,
                                              hasCursor: hasCursor(.routine(routine.id)), menu: menu(.routine(routine.id)),
@@ -274,23 +289,27 @@ extension Overview {
     }
 
     /// A section's heading under a rule across the pane: its title in bold and its count in the secondary ink, with
-    /// the tasks' diff at its end.
+    /// the tasks' diff and then its mark at its end, `▾` while it's open and `▸` while it's collapsed, both in the
+    /// secondary ink. Enter or a click collapses or opens it.
     struct Heading: View, Equatable {
         let section: Section
         let count: String
         let diff: Diff?
+        let isCollapsed: Bool
+        let hasCursor: Bool
+        let accent: Color
         let theme: Theme
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
                 Divider().foregroundStyle(theme.rule)
                 Text(" ")
-                HStack(spacing: 0) {
+                Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: HStack(spacing: 0) {
                     Text("\(Text(section.title).bold())  \(Text(count).foregroundStyle(theme.secondary))").lineLimit(1)
                     Spacer(minLength: 1)
-                    if let diff { diff.text(theme).lineLimit(1).layoutPriority(1) }
-                }
-                .padding(.horizontal, 2)
+                    if let diff { Text("\(diff.text(theme)) ").lineLimit(1).layoutPriority(1) }
+                    Text(isCollapsed ? "▸" : "▾").foregroundStyle(theme.secondary).layoutPriority(1)
+                })
                 Text(" ")
             }
         }

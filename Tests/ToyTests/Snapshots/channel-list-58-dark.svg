@@ -40,7 +40,10 @@
 <rect x="9" y="54" width="9" height="18" fill="#31343c"/>
 <rect x="18" y="54" width="90" height="18" fill="#31343c"/>
 <text x="18 27 36 45 54 63 72 81 90 99" y="68" fill="#b1b2b5" font-weight="bold">mac-studio</text>
-<rect x="108" y="54" width="189" height="18" fill="#31343c"/>
+<rect x="108" y="54" width="171" height="18" fill="#31343c"/>
+<rect x="279" y="54" width="9" height="18" fill="#31343c"/>
+<text x="279" y="68" fill="#b1b2b5">▾</text>
+<rect x="288" y="54" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="54" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,54.0 L301.5,63.0 M301.5,63.0 L301.5,72.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="72" width="9" height="18" fill="#42454c"/>
@@ -265,9 +268,12 @@
 <path d="M301.5,270.0 L301.5,279.0 M301.5,279.0 L301.5,288.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="288" width="9" height="18" fill="#31343c"/>
 <rect x="9" y="288" width="9" height="18" fill="#31343c"/>
-<rect x="18" y="288" width="108" height="18" fill="#31343c"/>
-<text x="18 36 45 54 63 72 81 90 99 117" y="302" fill="#b1b2b5">▸Archived3</text>
-<rect x="126" y="288" width="171" height="18" fill="#31343c"/>
+<rect x="18" y="288" width="90" height="18" fill="#31343c"/>
+<text x="18 27 36 45 54 63 72 81 99" y="302" fill="#b1b2b5">Archived3</text>
+<rect x="108" y="288" width="171" height="18" fill="#31343c"/>
+<rect x="279" y="288" width="9" height="18" fill="#31343c"/>
+<text x="279" y="302" fill="#b1b2b5">▸</text>
+<rect x="288" y="288" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="288" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,288.0 L301.5,297.0 M301.5,297.0 L301.5,306.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="306" width="297" height="18" fill="#31343c"/>
@@ -278,7 +284,10 @@
 <rect x="9" y="324" width="9" height="18" fill="#31343c"/>
 <rect x="18" y="324" width="72" height="18" fill="#31343c"/>
 <text x="18 27 36 45 54 63 72 81" y="338" fill="#b1b2b5" font-weight="bold">mac-mini</text>
-<rect x="90" y="324" width="207" height="18" fill="#31343c"/>
+<rect x="90" y="324" width="189" height="18" fill="#31343c"/>
+<rect x="279" y="324" width="9" height="18" fill="#31343c"/>
+<text x="279" y="338" fill="#b1b2b5">▾</text>
+<rect x="288" y="324" width="9" height="18" fill="#31343c"/>
 <rect x="297" y="324" width="9" height="18" fill="#31343c"/>
 <path d="M301.5,324.0 L301.5,333.0 M301.5,333.0 L301.5,342.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="306 324 333 351 360 369 387 396 405 414 423 441 450 459" y="338" fill="#898b8f">eonthelist"and</text>

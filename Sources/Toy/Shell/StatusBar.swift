@@ -89,8 +89,12 @@ struct StatusBar: View {
         let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
         // The reader's link opens with `o` too, since a click needs a modifier in some terminals.
         let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
-        // In the overview, Enter's word says what it does on the row you're on.
-        let enter = app.focus.current == .overview ? app.overview.enterWord(app: app) : nil
+        // In the overview and the list, Enter's word says what it does on the row you're on.
+        let enter = switch app.focus.current {
+        case .overview?: app.overview.enterWord(app: app)
+        case .channelList?: app.channelList.enterWord
+        default: String?.none
+        }
         // Browsing names what the message you're on has: pictures to view, and an agent to reply to.
         let actions = app.focus.current == .transcript
             ? app.transcript?.selectedActions(views: capabilities.colorDepth > .ansi).map(\.kind) ?? [] : []
@@ -98,9 +102,13 @@ struct StatusBar: View {
                        replies: actions.contains { if case .reply = $0 { true } else { false } })
         // The arrows name only the panes they reach.
         let reaches = (list: app.reaches(.channelList, panes: panes), overview: app.reaches(.overview, panes: panes))
-        var keys = (back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
-                                             pictures: app.viewer.shown?.pictures.count ?? 0,
-                                             writes: app.composer != nil, reaches: reaches))
+        // An open menu's rows show their own keys, and Enter does the one you're on.
+        let showsMenu = app.focus.current == .transcript && app.transcript?.showsMenu == true
+            || app.focus.current == .overview && app.overview.menu != nil
+        var keys = (back + open + (showsMenu ? [("↑↓", "choose"), ("⎋", "close")]
+                                             : Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
+                                                         pictures: app.viewer.shown?.pictures.count ?? 0,
+                                                         writes: app.composer != nil, reaches: reaches)))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
@@ -123,7 +131,7 @@ struct StatusBar: View {
         return switch focused {
         case .channelList?, nil:
             // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
-            [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
+            [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", enter ?? "open"), ("/", "filter"), ("⌃N", "new")]
                 + (!panes.isChannelListDocked ? [("⎋", "close")] : writes ? [("⎋", "write")] : [])
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?:

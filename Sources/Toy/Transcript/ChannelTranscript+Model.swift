@@ -388,6 +388,12 @@ extension ChannelTranscript {
             message.attachments?.filter(\.isImage) ?? []
         }
 
+        /// Whether the actions of the message you're on are open in a menu, which the status bar follows.
+        var showsMenu: Bool {
+            _ = version
+            return showsActions
+        }
+
         /// What you can do with the message you're on, which the status bar names some of, and draws again as you move.
         func selectedActions(views: Bool) -> [Action] {
             _ = version

@@ -47,7 +47,8 @@ struct Overview: View {
                       isShort: Bool = false) -> [Line] {
         var context = Context(store: store, disclosure: model.disclosure,
                               cursor: app.focus.current == .overview ? model.cursor : nil, width: width, accent: accent,
-                              theme: theme, now: now, locale: app.calendar.locale ?? .current, isShort: isShort)
+                              theme: theme, now: now, locale: app.calendar.locale ?? .current, isShort: isShort,
+                              collapsed: model.collapsed)
         if let open = model.menu {
             let actions = Self.actions(for: open.row, app: app).map { ($0.key, $0.title, $0.isDestructive) }
             context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme,
