@@ -57,7 +57,7 @@ Version one is everything the workflows need, and nothing they don't.
 
 ### The channel list
 
-- Channels by server: pinned ones first, then the rest by their latest activity, then a collapsed Archived, with no Pinned or Recent headings. A row shows the channel's tile, its initial on its color, then its name, a pin before its time when it's pinned, its time, its purpose or folder, a spinner in each working agent's color, and its attention: an amber `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
+- Channels by server: pinned ones first, then the rest by their latest activity, then a collapsed Archived, with no Pinned or Recent headings. A row shows the channel's tile, its initial on its color, then its name, a pin before its time when it's pinned, its time, its purpose or folder, who's working as a small stack of avatars with `+N` past a few, and its attention: an amber `?` when it's waiting for you, a green `✓` when its tasks finished since you read it, and a blue `•` when it's unread.
 - Attention follows the Apple apps' rules exactly, including that the channel you're in shows only waiting.
 - `/` filters. Alt+↑ and Alt+↓ move between channels, and Alt+N goes to the next one that needs you.
 - The top bar totals what needs you across every server. Who's working shows above the composer, so the top bar doesn't count it.
