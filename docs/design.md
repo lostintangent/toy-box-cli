@@ -344,10 +344,10 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 Presence takes the row above the composer:
 
 - First, a spinner for each working agent, in their color, all turning in step.
-- With one agent working, their name in bold, then `路` and their status: `Ada 路 Wiring the waitlist form`.
-- With more, `Ada and Iris are working`, or `3 agents are working`, then each status after a `路` until the row runs out.
+- Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the spinners do. This phrase shimmers.
+- Then each status a working agent wrote, after a `路`, in the same order, until the row runs out: `Ada and Iris are working 路 Wiring the waitlist form 路 Testing signup on an iPhone`. An agent that hasn't written one adds nothing, so the row never says "Working" again.
 
-Statuses keep the case the agents wrote them in, and they shimmer. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
+Statuses keep the case the agents wrote them in, and stay still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
 
 ## The overview
 
@@ -424,7 +424,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel鈥
 | Moment | What moves | Timing | Reduced motion |
 | --- | --- | --- | --- |
 | **Working** | The spinner steps through ten braille frames | One turn every 1.5 s, 150 ms a frame | `鈰痐, held still |
-| **A status shimmers** | A highlight five cells wide sweeps along the status, from the secondary ink to ink and back | A cell every 50 ms, resting 18 cells' worth between sweeps | None: the status stays in the secondary ink |
+| **Working shimmers** | A highlight five cells wide sweeps from the secondary ink to ink and back, along who's working above the composer and along a working agent's status in the overview | A cell every 50 ms, resting 18 cells' worth between sweeps | None: the text stays in the secondary ink |
 | **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
 | **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
