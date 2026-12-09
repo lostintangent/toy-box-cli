@@ -444,6 +444,7 @@ const KEYS = {
   overview: [["↑↓", "move"], ["←", "messages"], ["⏎", "actions"], ["⎋", "back"]],
   overviewDrawer: [["↑↓", "move"], ["←", "messages"], ["⏎", "actions"], ["⎋", "close"]],
   viewer: [["←→", "pictures"], ["o", "open"], ["⎋", "close"]],
+  menu: [["↑↓", "choose"], ["⎋", "close"]],
 };
 function drawStatusBar(g, L, T) {
   const y = L.rows - 1; g.fill(0, y, L.cols, 1, T.panel);
@@ -461,7 +462,7 @@ function drawStatusBar(g, L, T) {
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }
   const totals = totalsSegs(T, T.panel, L.cols < 100);
   const overX = L.cols - 1 - segLen(overToggle), right = overX - (totals.length ? 3 + segLen(totals) : 0);
-  let keys = KEYS[S.layer === "viewer" ? "viewer" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
+  let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);

@@ -98,6 +98,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | Browsing | `↑↓ move` `←→ panes` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `→ messages` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
 | The overview | `↑↓ move` `← messages`, `⏎` with what Enter does there, then `⎋ back` where it's docked or `⎋ close` in a drawer |
+| A menu | `↑↓ choose` `⎋ close`. Its rows show their own keys and Enter does the one selected, so neither is repeated, and the arrows to other panes leave the bar, since the menu holds the keyboard until it closes. |
 
 While the message you're on has pictures, `v view` follows `⏎ actions`. Where the pane an arrow leads to is hidden, that arrow leaves the keys, so with the list hidden, browsing reads `→ panes`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
 
