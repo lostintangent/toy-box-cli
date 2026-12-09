@@ -160,13 +160,17 @@ public final class ToyApp: App {
     }
 
     /// Opens the channel that needs you most once the server `toy` connected through has its channels: the
-    /// newest request waiting on you, or else the first channel in the list.
+    /// newest request waiting on you, or else the first channel in the list. The composer takes the keyboard, so a
+    /// digit answers the request at once, and the list stays out of the way until ⌃B. With no channel to open, the
+    /// list has the keyboard.
     func land() async {
         await live(within: .seconds(10))
         guard openChannel == nil else { return }
         let waiting = servers.catalogs.waitingRequests().first { $0.channel.group != .archived }?.target
         let first = ChannelList.sections(servers, open: nil).lazy.compactMap { $0.groups?.first?.rows.first?.target }.first
-        if let target = waiting ?? first { open(target) }
+        guard let target = waiting ?? first else { return channelList.isOpenAsDrawer = true }
+        open(target)
+        if focus.current == .channelList { focus.current = .composer }
     }
 
     /// Checks the launch address that isn't the saved server's, which opens and saves it once a server

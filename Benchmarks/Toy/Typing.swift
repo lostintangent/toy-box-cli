@@ -9,10 +9,7 @@ extension ToyBench {
     /// `toy` spends on a key, which the Mac's load doesn't stretch.
     static func typing(_ toy: String, server: String, data: String, keys: Int) async throws -> [Measurement] {
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data])
-        // Once the channel toy lands on shows its composer, Esc gives the composer the keyboard from the channel list.
-        // A key straight after Esc would read as Alt.
-        try await terminal.wait(for: "the open channel's composer") { draft(on: $0) != nil }
-        try await terminal.press(.escape)
+        // toy lands on a channel with its composer taking the keyboard.
         try await terminal.wait(for: "the composer's keys") { $0.text(ofRow: $0.size.rows - 1).contains("⏎ send") }
         try await terminal.type("s")
         try await terminal.wait(for: "the draft “s”") { draft(on: $0) == "s" }

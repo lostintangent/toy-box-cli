@@ -32,6 +32,24 @@ final class ToyAppTests {
         #expect(saved == studio)
     }
 
+    /// `toy` lands on the channel waiting for your reply with the composer taking the keyboard and no drawer out, so
+    /// a digit answers at once. With no channel to open, the list comes out and has the keyboard.
+    @Test func landingGivesTheComposerTheKeyboard() async throws {
+        let studio = FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: Studio.studio,
+                                     channels: [Studio.launchSite])
+        let app = try ToyApp.scratch(studio, now: Studio.now)
+        await app.land()
+        #expect(app.openChannel?.channelID == "launch-site")
+        #expect(app.focus.current == .composer)
+        #expect(!app.channelList.isOpenAsDrawer)
+
+        let empty = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "Empty")))
+        await empty.land()
+        #expect(empty.openChannel == nil)
+        #expect(empty.focus.current == .channelList)
+        #expect(empty.channelList.isOpenAsDrawer)
+    }
+
     @Test func theSavedServerReopensWithoutACheckWhileItsAway() async throws {
         let studio = FakeServer.host(FakeServer.server(named: "Studio"))
         try await app(studio).connect()

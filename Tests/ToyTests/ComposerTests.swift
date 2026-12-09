@@ -111,9 +111,7 @@ struct ComposerTests {
         let host = TestHost(size: Size(columns: 80, rows: 24), playing: .dark) {
             app.body
         }
-        host.press(.escape)
-        host.advance(by: .milliseconds(300))
-        #expect(app.focus.current == .composer)
+        app.focus.current = .composer
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         #expect(!rows[0].contains("Launch site"))
         #expect(rows[23].contains("? 2"))

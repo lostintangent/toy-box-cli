@@ -13,9 +13,9 @@ extension ChannelList {
         /// The filter being typed, from `/` until Esc or opening a channel.
         var filter: String?
         /// Whether ⌃B hid the list where it docks, and whether it's out where it's a drawer. Each holds for its
-        /// own widths.
+        /// own widths. The drawer starts in, since `toy` lands on a channel, and comes out only when there's none.
         var isHiddenWhenDocked = false
-        var isOpenAsDrawer = true
+        var isOpenAsDrawer = false
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
@@ -48,10 +48,18 @@ extension ChannelList {
             if let cursor { scroll.scrollTo(id: cursor) }
         }
 
-        /// Hides the list or brings it back, giving it the keyboard when it comes back.
+        /// ⌃B: gives a docked list the keyboard, and hides it once it has it, or slides the drawer out and back.
+        /// Hiding the list gives the keyboard back to the composer.
         func toggle(isDocked: Bool, app: ToyApp) {
-            if isDocked { isHiddenWhenDocked.toggle() } else { isOpenAsDrawer.toggle() }
-            if isDocked ? !isHiddenWhenDocked : isOpenAsDrawer { app.focus.current = .channelList }
+            let hasKeyboard = [.channelList, .channelListFilter].contains(app.focus.current)
+            let isShown = isDocked ? !isHiddenWhenDocked : isOpenAsDrawer
+            guard isShown, hasKeyboard || !isDocked else {
+                if isDocked { isHiddenWhenDocked = false } else { isOpenAsDrawer = true }
+                app.focus.current = filter == nil ? .channelList : .channelListFilter
+                return
+            }
+            if isDocked { isHiddenWhenDocked = true } else { isOpenAsDrawer = false }
+            if hasKeyboard, app.composer != nil { app.focus.current = .composer }
         }
 
         /// Puts the cursor on a channel and brings its row into view.

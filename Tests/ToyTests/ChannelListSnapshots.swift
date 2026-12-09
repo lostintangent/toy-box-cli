@@ -19,6 +19,7 @@ struct ChannelListSnapshots {
     @Test(arguments: sizes, [ColorScheme.dark, .light])
     func theListInItsFrame(size: Size, colorScheme: ColorScheme) async throws {
         let app = try await Studio.app()
+        app.channelList.isOpenAsDrawer = true
         let host = TestHost(size: size, playing: colorScheme) { app.body }
         try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
     }
@@ -32,6 +33,7 @@ struct ChannelListSnapshots {
         for await isShown in Observations({ servers.shown.count == 2 && servers.shown.first?.connection == .connected })
         where isShown { break }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
+        app.channelList.isOpenAsDrawer = true
         let host = TestHost(size: Size(columns: 58, rows: 24), playing: .dark) { app.body }
         #expect(!host.screen.contains("▀"))
         host.advance(by: .milliseconds(300))
@@ -40,6 +42,7 @@ struct ChannelListSnapshots {
 
     @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
         let app = try await Studio.app()
+        app.channelList.isOpenAsDrawer = true
         let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         host.press(Key("/"))
         host.type("holi")
@@ -49,6 +52,27 @@ struct ChannelListSnapshots {
         #expect(app.openChannel?.channelID == "holiday-season")
         #expect(app.channelList.filter == nil)
         #expect(host.screen.contains("Recipe box"))
+    }
+
+    /// ⌃B from the composer gives a docked list the keyboard, and a second ⌃B hides it and gives the keyboard back.
+    /// Where the list is a drawer, ⌃B slides it out with the keyboard and back again.
+    @Test func controlBFocusesTheListThenHidesIt() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
+        app.focus.current = .composer
+        host.press(Key("b", .control))
+        #expect(app.focus.current == .channelList)
+        #expect(host.screen.contains("Recipe box"))
+        host.press(Key("b", .control))
+        #expect(app.focus.current == .composer)
+        #expect(!host.screen.contains("Recipe box"))
+        host.resize(to: Size(columns: 96, rows: 30))
+        host.press(Key("b", .control))
+        #expect(app.channelList.isOpenAsDrawer)
+        #expect(app.focus.current == .channelList)
+        host.press(Key("b", .control))
+        #expect(!app.channelList.isOpenAsDrawer)
+        #expect(app.focus.current == .composer)
     }
 
     @Test func reducedMotionHoldsTheSpinnersStill() async throws {
