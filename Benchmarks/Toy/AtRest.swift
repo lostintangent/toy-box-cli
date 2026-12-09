@@ -6,7 +6,8 @@ import Synchronization
 extension ToyBench {
     /// `toy` full screen on the channel it opens, first at rest and then with one agent at work, each sampled for a
     /// few seconds once it has settled:
-    /// - At rest: nobody works in any channel, so nothing on screen moves, and `toy` should spend no CPU at all.
+    /// - At rest: nobody works in any channel, so nothing on screen moves. `toy` should draw no frames and do no work
+    ///   beyond reading the server's keepalives, so the bar judges the frames and the CPU sits beside them.
     /// - One agent working: its spinners turn in the top bar, the list and presence, and presence's words shimmer.
     ///   The bar judges the share of a core `toy` spends on it, and the bytes it writes a frame.
     static func atRest(_ toy: String, server: String, data: String) async throws -> [Measurement] {
@@ -30,7 +31,7 @@ extension ToyBench {
         _ = try await terminal.quit()
 
         return [
-            Measurement(name: "CPU at rest", unit: "% of a core", value: rest.cpu, bar: 0),
+            Measurement(name: "CPU at rest", unit: "% of a core", value: rest.cpu, bar: nil),
             Measurement(name: "Frames at rest", unit: "frames", value: Double(rest.frames.count), bar: 0),
             Measurement(name: "CPU with an agent working", unit: "% of a core", value: working.cpu, bar: 1),
             Measurement(name: "Bytes a frame with an agent working", unit: "KB",
