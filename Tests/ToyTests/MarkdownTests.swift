@@ -12,7 +12,7 @@ import TranscriptKit
                               depth: .truecolor)
 
     private func host(_ source: String, columns: Int, rows: Int) -> TestHost {
-        let markdown = Markdown(source, agents: [], theme: theme)
+        let markdown = Markdown(source, agents: [], theme: theme, width: columns)
         return TestHost(size: Size(columns: columns, rows: rows)) { markdown }
     }
 
@@ -31,6 +31,32 @@ import TranscriptKit
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == [.bold, .underline])
         #expect(host.terminal.style(at: Point(column: 9, row: 2)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 0, row: 4)).foreground == theme.secondary)
+    }
+
+    /// A list whose items each fit on a line sits line under line, and once one wraps, each item gets a blank line
+    /// before it.
+    @Test func aListGetsAirOnceAnItemWraps() {
+        #expect(host("- one\n- two", columns: 20, rows: 4).screen == "• one\n• two")
+        #expect(host("- one long item\n- two", columns: 10, rows: 5).screen == """
+            • one long
+              item
+
+            • two
+            """)
+    }
+
+    /// A fold shows the message as it reads in full, cut where a line ends, never on a blank line, and counts the
+    /// rows it hides, blank ones included.
+    @Test func aFoldCutsTheRealRendering() {
+        let source = "aaaa bbbb cccc dddd\n\nx\n\ny\n\nz"
+        let markdown = Markdown(source, agents: [], theme: theme, width: 9)
+        let fold = try! #require(markdown.fold(at: 5))
+        #expect(fold.shown == 4 && fold.hidden == 4)
+        let folded = Markdown(source, agents: [], theme: theme, width: 9, rows: fold.shown)
+        #expect(TestHost(size: Size(columns: 9, rows: 6)) { folded }.screen == "aaaa bbbb\ncccc dddd\n\nx")
+        let cut = Markdown("aaaa bbbb cccc dddd eeee ffff", agents: [], theme: theme, width: 9, rows: 2)
+        #expect(TestHost(size: Size(columns: 9, rows: 3)) { cut }.screen == "aaaa bbbb\ncccc dddd")
+        #expect(Markdown("a\n\nb\n\nc", agents: [], theme: theme, width: 9).fold(at: 5) == nil)
     }
 
     @Test func quotesHaveABarAndCodeIsRaisedAndHighlighted() {
@@ -52,7 +78,7 @@ import TranscriptKit
     /// A mention is bold, and one inside code is code, as TranscriptKit finds them.
     @Test func aMentionInCodeIsCode() {
         let ada = ChannelAgent(id: "ada", name: "Ada")
-        let markdown = Markdown("@Ada and `@ada`", agents: [ada], theme: theme)
+        let markdown = Markdown("@Ada and `@ada`", agents: [ada], theme: theme, width: 16)
         let host = TestHost(size: Size(columns: 16, rows: 1)) { markdown }
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).attributes == [])

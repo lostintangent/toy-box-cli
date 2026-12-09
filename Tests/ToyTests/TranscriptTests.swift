@@ -73,6 +73,18 @@ struct TranscriptTests {
         #expect(!ada.contains("·"))
     }
 
+    /// A click on how many more lines a folded message has shows it whole.
+    @Test func aClickUnfoldsAMessage() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 58, rows: 40)) { app.body }
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.firstIndex { $0.contains("more lines") })
+        let column = try #require(rows[row].range(of: "more lines")).lowerBound.utf16Offset(in: rows[row])
+        host.click(at: Point(column: column, row: row))
+        #expect(!host.screen.contains("more lines"))
+        #expect(host.screen.contains("preview prop under 90 characters"))
+    }
+
     @Test func pageUpLeavesTheLatestMessageAndControlJComesBack() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)

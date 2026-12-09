@@ -12,6 +12,13 @@ struct TranscriptRow: View, Equatable {
     var isSelected = false
     /// Whether a collapsed message shows all its lines.
     var isExpanded = false
+    /// Shows a collapsed message whole, as a click on how many more lines it has does.
+    var expand: () -> Void = {}
+
+    static func == (lhs: TranscriptRow, rhs: TranscriptRow) -> Bool {
+        lhs.row == rhs.row && lhs.context == rhs.context && lhs.isSelected == rhs.isSelected
+            && lhs.isExpanded == rhs.isExpanded
+    }
 
     /// What every row draws with. It's a value, so a row whose row and context haven't changed doesn't draw again.
     struct Context: Equatable {
@@ -131,7 +138,7 @@ struct TranscriptRow: View, Equatable {
                 switch item.content {
                 case .agent(let agentID, let entry):
                     AgentEntry(agentID: agentID, entry: entry, isExpanded: isExpanded, isSelected: isSelected,
-                               context: context)
+                               context: context, expand: expand)
                 case .user(let message): YourMessage(text: message.text, time: context.time(of: message), note: nil,
                                                      message: message, isSelected: isSelected, context: context)
                 case .system(let messages): SystemLine(messages: messages, context: context)
@@ -173,6 +180,7 @@ private struct AgentEntry: View {
     let isExpanded: Bool
     let isSelected: Bool
     let context: TranscriptRow.Context
+    let expand: () -> Void
 
     var body: some View {
         let agent = ChannelAgent(id: agentID, in: context.agents)
@@ -211,14 +219,14 @@ private struct AgentEntry: View {
         }
     }
 
-    /// The words, collapsed to five lines when it's coordination that runs past six.
+    /// The words, collapsed to five rows when it's coordination that runs past six.
     @ViewBuilder private var content: some View {
-        let width = context.textWidth
-        if entry.collapsible, !isExpanded, let lines = MessageParts.Collapsed.lines(of: entry.body, width: width) {
-            MessageParts.Collapsed(lines: lines, context: context)
+        let markdown = Markdown(entry.body, agents: context.agents, theme: context.theme,
+                                highlight: context.highlight(entry.message), width: context.textWidth)
+        if entry.collapsible, !isExpanded, let fold = markdown.fold(at: MessageParts.Collapsed.rows) {
+            MessageParts.Collapsed(markdown: markdown.folded(to: fold.shown), fold: fold, context: context, expand: expand)
         } else {
-            Markdown(entry.body, agents: context.agents, theme: context.theme, highlight: context.highlight(entry.message))
-                .frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
+            markdown.frame(maxWidth: TranscriptRow.readingWidth, alignment: .leading)
         }
     }
 
@@ -277,7 +285,9 @@ private struct YourMessage: View {
         VStack(alignment: .trailing, spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                Markdown(text, agents: context.agents, theme: theme, highlight: message.flatMap(context.highlight))
+                // A message's wash takes four fifths of the transcript at most, a column inside it at each side.
+                Markdown(text, agents: context.agents, theme: theme, highlight: message.flatMap(context.highlight),
+                         width: max(1, context.width * 4 / 5 - 2))
                     .padding(.horizontal, 1)
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }

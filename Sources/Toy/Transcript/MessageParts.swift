@@ -23,7 +23,7 @@ extension MessageParts {
             let width = max(1, context.textWidth - 4)
             VStack(alignment: .leading, spacing: 0) {
                 Text(" ")
-                Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message))
+                Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message), width: width)
                 Text(" ")
                 if !replies.isEmpty {
                     Chips(labels: replies.enumerated().map { index, label in
@@ -131,23 +131,23 @@ extension MessageParts {
         }
     }
 
-    /// An agent's message to another agent, which reads as five lines and how many more once it runs past six, as
-    /// the Apple apps collapse coordination.
+    /// An agent's message to another agent, which shows its first five rows as it reads in full, and how many
+    /// more, once it runs past six, as the Mac clips its collapsible body. A click on how many more shows it all.
     struct Collapsed: View {
-        let lines: [String]
+        let markdown: Markdown
+        let fold: (shown: Int, hidden: Int)
         let context: TranscriptRow.Context
+        let expand: () -> Void
+
+        /// The rows a fold shows at most.
+        static let rows = 5
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<5, id: \.self) { Text(lines[$0]) }
-                Text("… \(lines.count - 5) more lines").italic().foregroundStyle(context.theme.secondary)
+                markdown
+                Text("… \(fold.hidden) more lines").italic().foregroundStyle(context.theme.secondary)
+                    .onTapGesture { expand() }
             }
-        }
-
-        /// The message's lines at `width` when there are more than six, or nil when it shows whole.
-        static func lines(of markdown: String, width: Int) -> [String]? {
-            let lines = MarkdownBlock.plainText(markdown).wrapped(toWidth: width).map(String.init)
-            return lines.count > 6 ? lines : nil
         }
     }
 }

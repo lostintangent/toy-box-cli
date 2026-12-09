@@ -60,7 +60,7 @@ struct Reader: View {
             notice("Couldn't Load Artifact", error, retry: true)
         } else if case .markdown(let text)? = content?.payload {
             List {
-                Markdown(text, agents: store.roster, theme: theme)
+                Markdown(text, agents: store.roster, theme: theme, width: width)
                     .frame(width: width)
                     .padding(.vertical, 1)
                     .frame(maxWidth: .infinity)

@@ -29,7 +29,8 @@ struct ChannelTranscript: View {
                      onMeasure: { model.measure($0, height: $1) },
                      onResize: { model.resize(to: (columns: $0.columns, rows: $0.rows)) },
                      onScroll: { model.scroll(by: $0) }) { shown in
-                TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded)
+                TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded,
+                              expand: { model.expand(shown.row.id) })
             }
             if let menu = model.menu() {
                 ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) }, selected: menu.selected,

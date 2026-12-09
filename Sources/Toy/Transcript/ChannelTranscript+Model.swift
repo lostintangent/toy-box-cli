@@ -281,6 +281,12 @@ extension ChannelTranscript {
             return .handled
         }
 
+        /// Shows a collapsed message whole, as Show All does.
+        func expand(_ id: TranscriptListRow.ID) {
+            expanded.insert(id)
+            changed()
+        }
+
         /// Does the open menu's action at `index` for the message you're on, as a click on it does.
         func choose(_ index: Int, reply: (ChannelAgent) -> Void) {
             guard showsActions, let row = selected.flatMap({ rowIndexes[$0] }).map({ rows[$0] }) else { return }
@@ -322,7 +328,7 @@ extension ChannelTranscript {
             var actions: [Action] = []
             let width = TranscriptRow.textWidth(columns: Int(place.visibleSize.width))
             if case .agent(_, let entry) = item.content, entry.collapsible, !expanded.contains(row.id),
-               MessageParts.Collapsed.lines(of: entry.body, width: width) != nil {
+               Markdown.fold(entry.body, width: width, at: MessageParts.Collapsed.rows) != nil {
                 actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))
             }
             // Nobody's there to reply to for a removed agent.

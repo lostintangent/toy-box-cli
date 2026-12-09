@@ -683,6 +683,7 @@
 <rect x="90" y="828" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,828.0 L94.5,837.0 M94.5,837.0 L94.5,846.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="828" width="423" height="18" fill="#31343c"/>
+<rect x="9" y="846" width="81" height="18" fill="#2f333a"/>
 <text x="9 18 27 36 45 54 63 72 81" y="860" fill="#898b8f">emails/wa</text>
 <rect x="90" y="846" width="432" height="18" fill="#31343c"/>
 <path d="M94.5,846.0 L94.5,855.0 M94.5,855.0 L94.5,864.0 " stroke="#53565d" stroke-width="1" fill="none"/>

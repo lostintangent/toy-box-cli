@@ -411,6 +411,7 @@
 <rect x="27" y="378" width="468" height="18" fill="#373b42"/>
 <rect x="495" y="378" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,378.0 L499.5,387.0 M499.5,387.0 L499.5,396.0 " stroke="#53565d" stroke-width="1" fill="none"/>
+<rect x="9" y="396" width="9" height="18" fill="#2f333a"/>
 <text x="9" y="410" fill="#898b8f">e</text>
 <rect x="18" y="396" width="9" height="18" fill="#373b42"/>
 <path d="M22.5,396.0 L22.5,405.0 M22.5,405.0 L22.5,414.0 " stroke="#53565d" stroke-width="1" fill="none"/>

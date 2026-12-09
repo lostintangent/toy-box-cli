@@ -541,7 +541,9 @@
 <text x="9 18 27 45 54 63 72 81 90 99 108 117 126 135 144 162 171 180 189 198 216 225 234 243 252 270 279 288 306 315 324 333 342 351 360 378 387 396 414 432 441 450 459 468" y="356" fill="#ffffff">theconfirmationemailneedsitssubjectandafirst</text>
 <text x="9 18 27 36 45 63 72 81 90 108 117 126 135 144 153 162 180 189 198 207 225 234 252 261 270 279 288 297 306 324 333 351 360 369 387 396 405 414 423 441 450 459" y="374" fill="#ffffff">line.I'vestubbedthemas"You'reonthelist"and</text>
 <text x="9 18 27 36 45 54 72 81 90 99 108 126 135 144 153 171 180 189 207 216 225 234 243 252 261 279 288 297 315 324 333 342 351 360 369 378 396 405 414 423 432 450 459" y="392" fill="#ffffff">"We'llwritewhentoyships".Thetemplatelivesin</text>
-<text x="9 18 27 36 45 54 63 72 81 90 99 108 117 126 135 144 153 162 171 180 198 207 225 234 243 252 261 270 279 297 306 315 333 342 351 360 378 387 405 414 432 441 450 459 477 486 495" y="410" fill="#ffffff">emails/waitlist.tsx.Itrendersthenameifwehaveone</text>
+<rect x="9" y="396" width="171" height="18" fill="#373b42"/>
+<text x="9 18 27 36 45 54 63 72 81 90 99 108 117 126 135 144 153 162 171" y="410" fill="#ffffff">emails/waitlist.tsx</text>
+<text x="180 198 207 225 234 243 252 261 270 279 297 306 315 333 342 351 360 378 387 405 414 432 441 450 459 477 486 495" y="410" fill="#ffffff">.Itrendersthenameifwehaveone</text>
 <text x="9 18 27 45 54 63 72 81 99 108 117 126 144 153 171 180 189 198 207 216 225 234 252 261 270 288 297 306 315 324 333 351 360 369 387 396 405" y="428" fill="#ffffff">andfallsbackto"there".Thefooterhasthe</text>
 <text x="9 27 45 54 63 72 90 99 108 117 126" y="446" fill="#b1b2b5" font-style="italic">…4morelines</text>
 <rect x="13.5" y="468.0" width="4.5" height="18.0" fill="#6d28d9"/>
