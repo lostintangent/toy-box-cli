@@ -32,13 +32,10 @@ struct Avatar: Hashable {
     var isYou = false
 
     /// The avatar centered in 3 columns by `rows` rows of `cell` pixels: a square `min(3w, 2h) − w/2` on a side
-    /// heading two rows, or `h − 2` inline on one, at `opacity`. Each is made once and kept.
+    /// heading two rows, or `h − 2` inline on one, at `opacity`. Each is made once and kept while it's in use.
     func image(rows: Int, cell: Size, opacity: Double = 1) -> TerminalImage? {
         let key = Key(avatar: self, rows: rows, cell: cell, opacity: Int((opacity * 100).rounded()))
-        if let image = Self.made[key] { return image }
-        let image = draw(rows: rows, cell: cell, opacity: opacity)
-        Self.made[key] = image
-        return image
+        return Self.made.image(key) { draw(rows: rows, cell: cell, opacity: opacity) }
     }
 
     private struct Key: Hashable {
@@ -48,7 +45,7 @@ struct Avatar: Hashable {
         let opacity: Int
     }
 
-    private static var made: [Key: TerminalImage?] = [:]
+    private static let made = ImageCache<Key>(keeping: 256)
 
     private func draw(rows: Int, cell: Size, opacity: Double) -> TerminalImage? {
         let (width, height) = (3 * cell.columns, rows * cell.rows)

@@ -156,8 +156,8 @@ struct TranscriptTests {
     @Test func aChannelLeftBehindLetsGoOfItsTranscript() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
-        weak var left = app.transcript
-        weak var composer = app.composer
+        weak let left = app.transcript
+        weak let composer = app.composer
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
         host.update()
         #expect(left == nil)

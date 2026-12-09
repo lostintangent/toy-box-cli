@@ -34,4 +34,17 @@ struct ThemeTests {
         #expect([theme.panel, theme.selection, theme.request, theme.secondary] == [.default, .default, .default, .default])
         #expect([theme.waiting, theme.finished, theme.unread, theme.error] == [.palette(3), .palette(2), .palette(12), .palette(1)])
     }
+
+    /// An image is made once while it's used or still shown, and one nothing shows lets go of its bytes once others
+    /// have taken its place among the recently used.
+    @Test func imagesNothingShowsLetGoOfTheirBytes() {
+        let cache = ImageCache<Int>(keeping: 4)
+        let make = { TerminalImage(png: [0], size: Size(columns: 1, rows: 1)) }
+        let shown = cache.image(0, make: make)
+        weak let unshown = cache.image(1, make: make)
+        #expect(cache.image(0) { nil } === shown)
+        for key in 2..<20 { _ = cache.image(key, make: make) }
+        #expect(unshown == nil)
+        #expect(cache.image(0) { nil } === shown)
+    }
 }

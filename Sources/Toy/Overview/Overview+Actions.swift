@@ -83,7 +83,7 @@ extension Overview {
                     management.present(.deleteRoutine(target, routineId: id), app: $0)
                 },
             ]
-        case .top, .folder, .heading, .empty, .gap:
+        case .top, .folder, .empty, .gap:
             return []
         }
     }

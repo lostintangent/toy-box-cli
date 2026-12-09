@@ -37,10 +37,13 @@ struct Stack: View, Equatable {
 
     /// The faces in `2n + 1` columns of one row of `cell` pixels, as the iPhone draws them: `h − 2` pixels across, each
     /// overlapping the one before by a fifth of a face, with a gap 7.5% of a face cut around the one in front so the
-    /// surface shows through. Each is made once and kept.
+    /// surface shows through. Each is made once and kept while it's in use.
     static func image(_ avatars: [Avatar], cell: Size, opacity: Double = 1) -> TerminalImage? {
         let key = Key(avatars: avatars, cell: cell, opacity: Int((opacity * 100).rounded()))
-        if let image = made[key] { return image }
+        return made.image(key) { draw(avatars, cell: cell, opacity: opacity) }
+    }
+
+    private static func draw(_ avatars: [Avatar], cell: Size, opacity: Double) -> TerminalImage? {
         let columns = 2 * avatars.count + 1
         let side = Double(cell.rows - 2), step = side * 0.8, gap = side * 0.075
         guard side > 2, let context = Avatar.context(width: columns * cell.columns, height: cell.rows) else { return nil }
@@ -60,9 +63,7 @@ struct Stack: View, Equatable {
             avatar.draw(in: context, rect: rect)
         }
         context.endTransparencyLayer()
-        let image = TerminalImage(context, size: Size(columns: columns, rows: 1))
-        made[key] = image
-        return image
+        return TerminalImage(context, size: Size(columns: columns, rows: 1))
     }
 
     static func == (lhs: Stack, rhs: Stack) -> Bool { lhs.tiles == rhs.tiles }
@@ -82,5 +83,5 @@ struct Stack: View, Equatable {
         let opacity: Int
     }
 
-    private static var made: [Key: TerminalImage?] = [:]
+    private static let made = ImageCache<Key>(keeping: 64)
 }
