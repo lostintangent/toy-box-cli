@@ -11,17 +11,20 @@ import Testing
             $0.screen.contains("Channels") && $0.screen.contains("Needs your reply")
         }
 
-        // The list had the keyboard, so it stays open as a drawer, with its keys at the foot, until Esc closes it.
+        // The composer has the keyboard, so the list folds away and the request takes the width.
         try await toy.terminal.resize(to: Size(columns: 58, rows: 30))
-        try await toy.terminal.wait(for: "the list as a drawer at 58 columns") {
-            $0.screen.contains("Channels") && $0.text(ofRow: 29).contains("↑↓ move")
-        }
-        try await toy.terminal.press(.escape)
         try await toy.terminal.wait(for: "the request across the width, with no list") { screen in
             !screen.screen.contains("Channels") && screen.screen.contains("Needs your reply")
                 && screen.screen.contains("Where should the shared library sit")
         }
 
+        // ⌃B slides the list in as a drawer, with its keys at the foot, until Esc closes it.
+        try await toy.terminal.press(Key("b", .control))
+        try await toy.terminal.wait(for: "the list as a drawer at 58 columns") {
+            $0.screen.contains("Channels") && $0.text(ofRow: 29).contains("↑↓ move")
+        }
+        try await toy.terminal.press(.escape)
+        try await toy.terminal.wait(for: "the drawer closed") { !$0.screen.contains("Channels") }
         try await toy.terminal.press(Key("b", .control))
         try await toy.terminal.wait(for: "the list as a drawer") { $0.screen.contains("Channels") }
         try await toy.terminal.press(.up, .enter)

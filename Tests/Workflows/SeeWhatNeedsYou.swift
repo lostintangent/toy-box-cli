@@ -18,6 +18,9 @@ import Testing
         let server = try await DemoServer()
         let toy = try Toy([server.address])
         try await toy.terminal.wait(for: "Studio demo open") { $0.text(ofRow: 0).contains("Studio demo") }
+        // ⌃B gives the docked list the keyboard from the composer.
+        try await toy.terminal.press(Key("b", .control))
+        try await toy.terminal.wait(for: "the list's keys") { $0.text(ofRow: $0.size.rows - 1).contains("↑↓ move") }
         try await toy.terminal.press(.up, .enter)
         try await toy.terminal.wait(for: "Release checklist open") { $0.text(ofRow: 0).contains("Release checklist") }
         try await toy.terminal.press(Key("n", .alt))

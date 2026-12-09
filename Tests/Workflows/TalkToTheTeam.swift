@@ -30,12 +30,11 @@ import Testing
         #expect(try await toy.terminal.quit() == 0)
     }
 
-    /// Opens on the channel that waits on you, then gives the composer the keyboard from the channel list. Esc alone
-    /// reaches `toy` only after a pause, since a key after it would read as Alt, so the test waits for the composer's
-    /// keys as a person waits for the cursor.
+    /// Opens on the channel that waits on you, with the keyboard in its composer, so a person can type or press 1 at
+    /// once.
     private func writing(_ toy: Toy) async throws {
-        try await toy.terminal.wait(for: "Needs your reply")
-        try await toy.terminal.press(.escape)
-        try await toy.terminal.wait(for: "the composer's keys") { $0.text(ofRow: $0.size.rows - 1).contains("⏎ send") }
+        try await toy.terminal.wait(for: "the request, with the composer's keys") { screen in
+            screen.screen.contains("Needs your reply") && screen.text(ofRow: screen.size.rows - 1).contains("⏎ send")
+        }
     }
 }
