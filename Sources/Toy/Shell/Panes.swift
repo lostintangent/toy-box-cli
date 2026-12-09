@@ -15,6 +15,9 @@ struct Panes {
         overview = columns >= 180 ? 46 : min(48, columns - 6)
     }
 
+    /// Under 25 rows the top bar folds into the status bar, and the composer gives up its tray and grows to 3 lines.
+    static func isShort(rows: Int) -> Bool { rows < 25 }
+
     /// The transcript's width, beside whichever panes show docked.
     func transcript(columns: Int, showsChannelList: Bool, showsOverview: Bool) -> Int {
         columns - (isChannelListDocked && showsChannelList ? channelList : 0) - (isOverviewDocked && showsOverview ? overview : 0)

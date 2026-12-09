@@ -2,7 +2,7 @@ import Starling
 import ToyBoxClient
 
 /// The status bar: the connection, as a fact rather than a screen, then the keys that matter where you are,
-/// which drop from the end as the bar narrows.
+/// which drop from the end as the bar narrows. Under 25 rows it takes the top bar's totals at its far end.
 struct StatusBar: View {
     let app: ToyApp
 
@@ -12,6 +12,8 @@ struct StatusBar: View {
 
     var body: some View {
         let summary = Summary(app.servers)
+        let totals = Panes.isShort(rows: size.rows) ? TopBar.Totals(app.servers, open: app.openChannel, isCompact: true) : nil
+        let totalsColumns = totals.map { $0.compactColumns > 0 ? $0.compactColumns + 2 : 0 } ?? 0
         HStack(spacing: 0) {
             Text(" ")
             switch summary.connection {
@@ -21,8 +23,12 @@ struct StatusBar: View {
             }
             Text(summary.words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                 .lineLimit(1).truncationMode(.tail)
-            keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words))
+            keys(fitting: size.columns - 4 - ColumnWidth.of(summary.words) - totalsColumns)
             Spacer(minLength: 0)
+            if let totals, totalsColumns > 0 {
+                totals
+                Text(" ")
+            }
         }
         .background(theme.panel)
     }

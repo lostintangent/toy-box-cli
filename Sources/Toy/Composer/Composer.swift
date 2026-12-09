@@ -7,7 +7,8 @@ import ToyBoxKit
 /// has the keyboard and the rule's color otherwise. The tray rides its top edge: the newest artifact with a count of
 /// the rest, the tasks done with their diff, and the preview's address, each opening its thing. Its bottom edge says
 /// who the message goes to, from the same rule delivery uses, or warns that its mentions match no one, and ends with
-/// `? Input needed` while a request waits on you. The mention menu opens above it as you type `@`.
+/// `? Input needed` while a request waits on you. The mention menu opens above it as you type `@`. Under 25 rows the
+/// tray leaves and the field grows to 3 lines at most.
 struct Composer: View {
     let model: Model
     let focus: Focus<ToyApp.Focused>
@@ -24,6 +25,7 @@ struct Composer: View {
     let onKey: (Key) -> KeyPress.Result
 
     @Environment(\.theme) private var theme
+    @Environment(\.size) private var size
 
     var body: some View {
         let border = focus.current == .composer ? accent : theme.rule
@@ -112,14 +114,14 @@ struct Composer: View {
         return rows
     }
 
-    /// The draft's lines at the field's width, or the placeholder's while it's empty, from 1 to 6. A longer draft
-    /// scrolls inside the field.
+    /// The draft's lines at the field's width, or the placeholder's while it's empty, from 1 to 6, or to 3 under 25
+    /// rows. A longer draft scrolls inside the field.
     private var lines: Int {
         let width = max(1, columns - 4)
         let text = model.field.text.isEmpty ? placeholder : model.field.text
         let wrapped = text.split(separator: "\n", omittingEmptySubsequences: false)
             .reduce(0) { $0 + max(1, (ColumnWidth.of($1) + width - 1) / width) }
-        return min(6, max(1, wrapped))
+        return min(Panes.isShort(rows: size.rows) ? 3 : 6, max(1, wrapped))
     }
 
     /// The web's words for what to write, naming the lead while a request waits on you.
@@ -133,22 +135,23 @@ struct Composer: View {
         let artifacts = store.artifacts.newestFirst
         let progress = store.tasks.progress
         let preview = Self.preview(store)
+        let showsTray = !Panes.isShort(rows: size.rows)
         return HStack(spacing: 0) {
             Text("╭─").foregroundStyle(border)
-            if let newest = artifacts.first {
+            if showsTray, let newest = artifacts.first {
                 Text(" \(Text("▤").foregroundStyle(theme.secondary)) \(newest.title)\(artifacts.count > 1 ? Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) : Text("")) ")
                     .lineLimit(1).truncationMode(.tail)
                     .onTapGesture { openArtifact(newest) }
                 Text("─").foregroundStyle(border)
             }
-            if progress.total > 0 {
+            if showsTray, progress.total > 0 {
                 let diff = store.tasks.diff.map { Text(" \(Overview.Diff($0, locale: locale).text(theme))") } ?? Text("")
                 Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(diff) ")
                     .lineLimit(1)
                     .onTapGesture { showTasks() }
                 Text("─").foregroundStyle(border)
             }
-            if let preview {
+            if showsTray, let preview {
                 Text(" \(Text(preview.title).underline().foregroundStyle(theme.link).link(preview.url.absoluteString)) ")
                     .lineLimit(1).truncationMode(.tail)
                 Text("─").foregroundStyle(border)

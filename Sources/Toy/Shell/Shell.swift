@@ -19,7 +19,7 @@ struct Shell: View {
         let store = app.transcript?.store
         let showsOverview = store != nil && !overview.isHiddenWhenDocked
         VStack(alignment: .leading, spacing: 0) {
-            TopBar(app: app)
+            if !Panes.isShort(rows: size.rows) { TopBar(app: app) }
             HStack(alignment: .top, spacing: 0) {
                 if panes.isChannelListDocked && !list.isHiddenWhenDocked {
                     ChannelList(app: app, width: panes.channelList, isDrawer: false)

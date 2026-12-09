@@ -103,6 +103,27 @@ struct ComposerTests {
         #expect(draft.attachments.isEmpty)
     }
 
+    /// At 80 by 24 the top bar folds into the status bar, whose far end takes the totals, the tray leaves the
+    /// composer's top edge, and the field grows to 3 lines at most.
+    @Test func underTwentyFiveRowsTheBarsFoldAndTheTrayLeaves() async throws {
+        let app = try await OverviewTests.app()
+        let composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 80, rows: 24), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(.escape)
+        host.advance(by: .milliseconds(300))
+        #expect(app.focus.current == .composer)
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        #expect(!rows[0].contains("Launch site"))
+        #expect(rows[23].contains("? 2"))
+        #expect(!host.screen.contains("Tasks"))
+        try expectSnapshot(host.svg(), named: "composer-80x24-dark")
+        composer.field.text = "One\nTwo\nThree\nFour\nFive"
+        #expect(host.screen.contains("Three"))
+        #expect(!host.screen.contains("Four"))
+    }
+
     /// `r` on an agent's message while browsing starts a reply to them, and gives the composer the keyboard.
     @Test func replyStartsTheDraftWithTheirMention() async throws {
         let app = try await Studio.app()
