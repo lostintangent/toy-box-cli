@@ -40,6 +40,8 @@ struct Shell: View {
             }
             StatusBar(app: app)
         }
+        // The tab's title and progress, and the notifications, which take no cells of their own.
+        .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
         // click outside closes the palette or the keys.
         .opacity(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil ? 0.45 : 1)

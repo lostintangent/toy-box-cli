@@ -30,6 +30,8 @@ public final class ToyApp: App {
     let reader: Reader.Model
     let palette = Palette.Model()
     let management = Management.Model()
+    /// What each server last held, for the notifications.
+    @ObservationIgnored let notifications = Notifications()
     @ObservationIgnored let connections: ChannelConnections
     /// The time that times on screen are told from, which tests set.
     @ObservationIgnored let now: () -> Date

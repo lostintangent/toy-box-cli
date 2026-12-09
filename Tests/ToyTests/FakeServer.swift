@@ -10,7 +10,8 @@ import ToyBoxKit
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
 /// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
 /// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
-/// `send(_:revision:in:on:)` streams a new message to a channel's open streams.
+/// `send(_:revision:in:on:)` streams a new message to a channel's open streams, and `update(_:on:)` a new catalog to
+/// the server's.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
         var server: ServerInfo?
@@ -51,6 +52,18 @@ nonisolated final class FakeServer: URLProtocol {
         let open = streamsLock.withLock { _ in streams["\(URL(string: address)!.host!)/\(channel)"] ?? [] }
         for stream in open {
             stream.client?.urlProtocol(stream, didLoad: Data("data: ".utf8) + event + Data("\n\n".utf8))
+        }
+    }
+
+    /// Streams `catalog` to the server's open catalog streams and answers with it from now on, as a server does when
+    /// its channels change.
+    static func update(_ catalog: ChannelCatalog, on address: String) {
+        let host = URL(string: address)!.host!
+        hosts.withLock { $0[host]?.catalog = catalog }
+        let snapshot = try! JSONEncoder().encode(Snapshot(catalog: catalog))
+        let open = streamsLock.withLock { _ in streams[host] ?? [] }
+        for stream in open {
+            stream.client?.urlProtocol(stream, didLoad: Data("data: ".utf8) + snapshot + Data("\n\n".utf8))
         }
     }
 
@@ -100,6 +113,7 @@ nonisolated final class FakeServer: URLProtocol {
             guard let catalog = answers.catalog else { return respond("text/event-stream", Data(), finishes: false) }
             let snapshot = try! JSONEncoder().encode(Snapshot(catalog: catalog))
             respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
+            Self.streamsLock.withLock { _ in Self.streams[url.host ?? "", default: []].append(self) }
         case let path where path.hasPrefix("/api/v1/channels/"):
             let parts = path.split(separator: "/").map(String.init)
             guard parts.count >= 4, let state = answers.channels[parts[3]] else { return notFound() }
