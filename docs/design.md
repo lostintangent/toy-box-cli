@@ -59,7 +59,7 @@ The status bar opens with the connection, as a fact, never as a screen that repl
 | Reconnecting | A loaded server failed, and its channels stay | A spinner and "Reconnecting to mac-studio…" in ink |
 | Can't connect | It never loaded, or it refused `toy` with a 401 or 403 | `!` in bold red, then "Can't connect to mac-studio" in ink |
 
-A spinner shows only once a load has run for 300 ms, as the Mac's does, so a quick reconnect shows nothing. Reconnecting isn't amber, since amber means a request waits on you. After the connection come the keys that matter where you are: the key in bold ink and its word in the secondary ink, three columns apart. Keys drop from the end as the bar narrows.
+A spinner shows only once a load has run for 300 ms, as the Mac's does, so a quick reconnect shows nothing. Reconnecting isn't amber, since amber means a request waits on you. After the connection come the keys that matter where you are: the key in bold ink and its word in the secondary ink, three columns apart. Keys drop from the end as the bar narrows. Inside tmux, a key that's tmux's prefix, as ⌃B is by default, is written twice, `⌃B⌃B`, here and in the keys panel, since tmux passes the prefix on only when it's pressed twice. The palette reaches the same thing with ⌃K either way.
 
 | Focus | Keys |
 | --- | --- |
