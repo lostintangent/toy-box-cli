@@ -1296,16 +1296,22 @@
 <text x="243 252 261 279 288 297 306" y="716" fill="#b1b2b5">newline</text>
 <rect x="315" y="702" width="27" height="18" fill="#31343c"/>
 <rect x="342" y="702" width="18" height="18" fill="#31343c"/>
-<text x="342 351" y="716" fill="#ffffff" font-weight="bold">⌃G</text>
+<text x="342 351" y="716" fill="#ffffff" font-weight="bold">⌃K</text>
 <rect x="360" y="702" width="9" height="18" fill="#31343c"/>
-<rect x="369" y="702" width="54" height="18" fill="#31343c"/>
-<text x="369 378 387 396 405 414" y="716" fill="#b1b2b5">editor</text>
-<rect x="423" y="702" width="27" height="18" fill="#31343c"/>
-<rect x="450" y="702" width="9" height="18" fill="#31343c"/>
-<text x="450" y="716" fill="#ffffff" font-weight="bold">⎋</text>
-<rect x="459" y="702" width="9" height="18" fill="#31343c"/>
-<rect x="468" y="702" width="54" height="18" fill="#31343c"/>
-<text x="468 477 486 495 504 513" y="716" fill="#b1b2b5">browse</text>
-<rect x="522" y="702" width="738" height="18" fill="#31343c"/>
+<rect x="369" y="702" width="72" height="18" fill="#31343c"/>
+<text x="369 378 387 396 405 414 423 432" y="716" fill="#b1b2b5">commands</text>
+<rect x="441" y="702" width="27" height="18" fill="#31343c"/>
+<rect x="468" y="702" width="18" height="18" fill="#31343c"/>
+<text x="468 477" y="716" fill="#ffffff" font-weight="bold">⌃G</text>
+<rect x="486" y="702" width="9" height="18" fill="#31343c"/>
+<rect x="495" y="702" width="54" height="18" fill="#31343c"/>
+<text x="495 504 513 522 531 540" y="716" fill="#b1b2b5">editor</text>
+<rect x="549" y="702" width="27" height="18" fill="#31343c"/>
+<rect x="576" y="702" width="9" height="18" fill="#31343c"/>
+<text x="576" y="716" fill="#ffffff" font-weight="bold">⎋</text>
+<rect x="585" y="702" width="9" height="18" fill="#31343c"/>
+<rect x="594" y="702" width="54" height="18" fill="#31343c"/>
+<text x="594 603 612 621 630 639" y="716" fill="#b1b2b5">browse</text>
+<rect x="648" y="702" width="612" height="18" fill="#31343c"/>
 </g>
 </svg>

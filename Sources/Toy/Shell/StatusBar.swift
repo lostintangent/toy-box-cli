@@ -59,7 +59,7 @@ struct StatusBar: View {
                 + (panes.isChannelListDocked ? [("⌃B", "hide")] : [("⎋", "close")]) + [("⌃C", "quit")]
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "write")]
-        case .composer?: [("⏎", "send"), ("⇧⏎", "new line"), ("⌃G", "editor"), ("⎋", "browse")]
+        case .composer?: [("⏎", "send"), ("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]

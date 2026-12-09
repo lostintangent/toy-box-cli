@@ -30,10 +30,16 @@ struct Composer: View {
         let mention = focus.current == .composer ? model.mention : nil
         VStack(alignment: .leading, spacing: 0) {
             topEdge(border: border)
-            TextEditor(model.field, prompt: Text(placeholder).foregroundStyle(theme.secondary))
+            VStack(alignment: .leading, spacing: 0) {
+                attachments
+                if let error = model.draft.error {
+                    Text("\(Text("!").bold()) \(error)").foregroundStyle(theme.error).lineLimit(2)
+                }
+                TextEditor(model.field, prompt: Text(placeholder).foregroundStyle(theme.secondary))
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .focused(focus, equals: .composer)
                 .frame(height: lines)
+            }
                 .padding(.horizontal, 2)
                 .overlay(alignment: .leading) { SideRule().foregroundStyle(border) }
                 .overlay(alignment: .trailing) { SideRule().foregroundStyle(border) }
@@ -44,10 +50,74 @@ struct Composer: View {
         }
     }
 
-    /// The draft's lines at the field's width, from 1 to 6. A longer draft scrolls inside the field.
+    /// The draft's pictures above it as the transcript's file chips, two columns apart and wrapping, with
+    /// `⌫ remove` after the last while the cursor is at the draft's start, where ⌫ removes it. A click removes any.
+    @ViewBuilder private var attachments: some View {
+        let attachments = model.draft.attachments
+        if !attachments.isEmpty {
+            let width = max(1, columns - 4)
+            let removes = focus.current == .composer && model.field.cursor == 0
+            let chips = attachments.map { (attachment: $0, width: min(width, Self.chipWidth($0))) }
+            let rows = Self.wrapped(chips.map(\.width) + (removes ? [Self.removeWidth] : []), within: width)
+            ForEach(rows.indices, id: \.self) { row in
+                HStack(spacing: 2) {
+                    ForEach(rows[row], id: \.self) { index in
+                        if index < chips.count {
+                            chip(chips[index].attachment).frame(width: chips[index].width)
+                        } else {
+                            Text("\(Text("⌫").bold()) \(Text("remove").foregroundStyle(theme.secondary))")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A picture attached to the draft, as a chip on the raise: `▤`, its name cut short in the middle, and its size.
+    /// One that can't be read is red and led by `!`.
+    private func chip(_ attachment: ComposerAttachment) -> some View {
+        let unreadable = model.draft.isUnreadable(attachment)
+        return HStack(spacing: 0) {
+            Text(" \(Text(unreadable ? "!" : "▤").foregroundStyle(unreadable ? theme.error : theme.secondary)) ")
+            Text(attachment.name).foregroundStyle(unreadable ? theme.error : .default).lineLimit(1).truncationMode(.middle)
+            Text("  \(Self.size(attachment)) ").foregroundStyle(unreadable ? theme.error : theme.secondary).lineLimit(1)
+        }
+        .background(theme.raise)
+        .onTapGesture { model.draft.removeAttachment(id: attachment.id) }
+    }
+
+    private static func size(_ attachment: ComposerAttachment) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(attachment.data.count), countStyle: .file)
+    }
+
+    private static func chipWidth(_ attachment: ComposerAttachment) -> Int {
+        3 + ColumnWidth.of(attachment.name) + 2 + ColumnWidth.of(size(attachment)) + 1
+    }
+
+    private static let removeWidth = ColumnWidth.of("⌫ remove")
+
+    /// The indices of items of these widths in rows no wider than `width`, two columns apart.
+    static func wrapped(_ widths: [Int], within width: Int) -> [[Int]] {
+        var rows: [[Int]] = []
+        var used = 0
+        for (index, itemWidth) in widths.enumerated() {
+            if let last = rows.indices.last, used + 2 + itemWidth <= width {
+                rows[last].append(index)
+                used += 2 + itemWidth
+            } else {
+                rows.append([index])
+                used = itemWidth
+            }
+        }
+        return rows
+    }
+
+    /// The draft's lines at the field's width, or the placeholder's while it's empty, from 1 to 6. A longer draft
+    /// scrolls inside the field.
     private var lines: Int {
         let width = max(1, columns - 4)
-        let wrapped = model.field.text.split(separator: "\n", omittingEmptySubsequences: false)
+        let text = model.field.text.isEmpty ? placeholder : model.field.text
+        let wrapped = text.split(separator: "\n", omittingEmptySubsequences: false)
             .reduce(0) { $0 + max(1, (ColumnWidth.of($1) + width - 1) / width) }
         return min(6, max(1, wrapped))
     }

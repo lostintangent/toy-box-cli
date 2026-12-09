@@ -70,7 +70,9 @@ public final class ToyApp: App {
     /// The channel's draft, which saves as you type and outlives quitting: in `toy`'s own folder, as the Apple apps
     /// keep theirs, or in the folder `TOY_DATA` or a test names.
     private func draft(for store: ChannelStore) -> ComposerDraft {
-        let isReadable: @MainActor (Data) -> Bool = { CGImageSourceCreateWithData($0 as CFData, nil) != nil }
+        let isReadable: @MainActor (Data) -> Bool = {
+            CGImageSourceCreateWithData($0 as CFData, nil).map { CGImageSourceGetCount($0) > 0 } ?? false
+        }
         guard let draftsFolder else {
             return .shared(serverURL: store.api.baseURL, channelID: store.id, imageIsReadable: isReadable)
         }

@@ -64,6 +64,7 @@ extension Composer {
         /// nothing written, 1 to 4 answer the waiting request with that quick reply.
         func press(_ key: Key) -> KeyPress.Result {
             settle()
+            if draft.error != nil { draft.error = nil }
             if let mention {
                 switch key {
                 case .tab, .enter:
@@ -80,7 +81,14 @@ extension Composer {
             }
             switch key {
             case .enter:
-                send()
+                if !attachNamedFiles() { send() }
+                return .handled
+            case Key("v", .control):
+                return pasteImage() ? .handled : .ignored
+            case .backspace where field.cursor == 0:
+                // Backspace at the draft's start takes off the last attachment.
+                guard let last = draft.attachments.last else { return .ignored }
+                draft.removeAttachment(id: last.id)
                 return .handled
             case Key("1"), Key("2"), Key("3"), Key("4"):
                 guard !draft.hasContent, let replies = request?.suggestedReplies, case .character(let digit) = key.code,
@@ -111,6 +119,48 @@ extension Composer {
         /// would send the draft without its last characters, or read a digit in a sentence as a quick reply.
         private func settle() {
             if draft.text != field.text { draft.text = field.text }
+        }
+
+        /// `/attach` and a path, or several, attaches those files to the draft in place of sending it. A path can be
+        /// quoted, or have its spaces escaped, as a terminal types a dropped file's.
+        private func attachNamedFiles() -> Bool {
+            let text = field.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard text.hasPrefix("/attach ") else { return false }
+            let paths = Self.paths(in: String(text.dropFirst("/attach ".count)))
+            guard !paths.isEmpty else { return false }
+            field.text = ""
+            draft.attachFiles(paths.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }, allowingLocalPaths: true)
+            return true
+        }
+
+        /// The paths in what a person typed or a terminal typed for dropped files: each quoted, or with its spaces
+        /// escaped by a backslash.
+        static func paths(in text: String) -> [String] {
+            var paths: [String] = []
+            var current = ""
+            var quote: Character?
+            var escaped = false
+            for character in text {
+                if escaped { current.append(character); escaped = false; continue }
+                switch character {
+                case "\\" where quote != "'": escaped = true
+                case "'" where quote == nil, "\"" where quote == nil: quote = character
+                case let mark where mark == quote: quote = nil
+                case " " where quote == nil:
+                    if !current.isEmpty { paths.append(current); current = "" }
+                default: current.append(character)
+                }
+            }
+            if !current.isEmpty { paths.append(current) }
+            return paths
+        }
+
+        /// ⌃V attaches the picture on this Mac's clipboard, when `toy` runs on the Mac you're at rather than over SSH.
+        private func pasteImage() -> Bool {
+            guard ProcessInfo.processInfo.environment["SSH_CONNECTION"] == nil,
+                  let png = Clipboard.image() else { return false }
+            draft.append(ComposerAttachment(name: "Pasted Image.png", mimeType: "image/png", data: png))
+            return true
         }
 
         /// Sends a quick reply as the answer to the waiting request.

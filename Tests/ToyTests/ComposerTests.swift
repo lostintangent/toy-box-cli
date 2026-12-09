@@ -70,6 +70,39 @@ struct ComposerTests {
         }
     }
 
+    /// `/attach` takes paths as a terminal types dropped files', with their spaces escaped or quoted, and attaches the
+    /// pictures there as chips over the draft. Backspace at the draft's start takes off the last, and a click any.
+    @Test func attachAddsPicturesThatBackspaceAndAClickTakeOff() async throws {
+        let app = try await Studio.app()
+        let composer = try #require(app.composer)
+        let folder = URL.temporaryDirectory.appending(path: "Screen Shots \(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let hero = folder.appending(path: "Hero shot.png"), pricing = folder.appending(path: "pricing-table.png")
+        try #require(Data(base64Encoded: Studio.picture(of: [.a]))).write(to: hero)
+        try #require(Data(base64Encoded: Studio.picture(of: [.a, .b]))).write(to: pricing)
+        let host = TestHost(size: Size(columns: 140, rows: 40), capabilities: ChannelListSnapshots.capabilities(.dark)) {
+            app.body
+        }
+        host.press(.escape)
+        composer.field.text = ""
+        host.type("/attach \(hero.path.replacing(" ", with: "\\ ")) '\(pricing.path)'")
+        host.press(.enter)
+        let draft = composer.draft
+        for await names in Observations({ draft.attachments.map(\.name) })
+        where names == ["Hero shot.png", "pricing-table.png"] { break }
+        host.update()
+        #expect(composer.field.text.isEmpty)
+        try expectSnapshot(host.svg(), named: "composer-attachments-140")
+        host.press(.backspace)
+        #expect(draft.attachments.map(\.name) == ["Hero shot.png"])
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let row = try #require(rows.firstIndex { $0.contains("Hero shot.png") })
+        let name = try #require(rows[row].range(of: "Hero shot.png"))
+        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<name.lowerBound])), row: row))
+        #expect(draft.attachments.isEmpty)
+    }
+
     /// `r` on an agent's message while browsing starts a reply to them, and gives the composer the keyboard.
     @Test func replyStartsTheDraftWithTheirMention() async throws {
         let app = try await Studio.app()
