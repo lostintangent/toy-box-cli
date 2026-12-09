@@ -70,9 +70,10 @@ struct ComposerTests {
         }
     }
 
-    /// `/attach` takes paths as a terminal types dropped files', with their spaces escaped or quoted, and attaches the
-    /// pictures there as chips over the draft. Backspace at the draft's start takes off the last, and a click any.
-    @Test func attachAddsPicturesThatBackspaceAndAClickTakeOff() async throws {
+    /// `/attach` anywhere in a draft takes paths as a terminal types dropped files', with their spaces escaped or
+    /// quoted, attaches the pictures there as chips over the draft and leaves the words. A pasted path, as a dropped
+    /// file arrives, attaches too. Backspace at the draft's start takes off the last chip, and a click any.
+    @Test func attachOrADroppedFileAddsPicturesThatBackspaceAndAClickTakeOff() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
         let folder = URL.temporaryDirectory.appending(path: "Screen Shots \(UUID())")
@@ -86,13 +87,17 @@ struct ComposerTests {
         }
         host.press(.escape)
         composer.draft.text = ""
-        host.type("/attach \(hero.path.replacing(" ", with: "\\ ")) '\(pricing.path)'")
+        host.type("Here's the hero /attach \(hero.path.replacing(" ", with: "\\ "))")
         host.press(.enter)
         let draft = composer.draft
+        for await names in Observations({ draft.attachments.map(\.name) }) where names == ["Hero shot.png"] { break }
+        #expect(draft.text == "Here's the hero")
+        host.paste("'\(pricing.path)'")
         for await names in Observations({ draft.attachments.map(\.name) })
         where names == ["Hero shot.png", "pricing-table.png"] { break }
+        #expect(draft.text == "Here's the hero")
+        draft.text = ""
         host.update()
-        #expect(composer.draft.text.isEmpty)
         try expectSnapshot(host.svg(), named: "composer-attachments-140")
         host.press(.backspace)
         #expect(draft.attachments.map(\.name) == ["Hero shot.png"])

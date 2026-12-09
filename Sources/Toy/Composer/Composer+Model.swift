@@ -105,16 +105,44 @@ extension Composer {
             Task { await session.send() }
         }
 
-        /// `/attach` and a path, or several, attaches those files to the draft in place of sending it. A path can be
-        /// quoted, or have its spaces escaped, as a terminal types a dropped file's.
+        /// `/attach` and a path, or several, anywhere in the draft attaches those files and takes the command out of
+        /// the words, in place of sending, so a draft never posts a path from this Mac. The paths run to the end of the
+        /// command's line, each quoted or with its spaces escaped, as a terminal types a dropped file's.
         private func attachNamedFiles() -> Bool {
-            let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.hasPrefix("/attach ") else { return false }
-            let paths = Self.paths(in: String(text.dropFirst("/attach ".count)))
+            var paths: [String] = []
+            let lines = draft.text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> Substring in
+                guard let command = line.ranges(of: /(^|\s)\/attach\s+/).first else { return line }
+                paths += Self.paths(in: String(line[command.upperBound...]))
+                return line[..<command.lowerBound]
+            }
             guard !paths.isEmpty else { return false }
-            draft.text = ""
-            draft.attachFiles(paths.map { URL(filePath: ($0 as NSString).expandingTildeInPath) }, allowingLocalPaths: true)
+            draft.text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            cursor = draft.text.count
+            attach(paths)
             return true
+        }
+
+        private func attach(_ paths: [String]) {
+            draft.attachFiles(paths.map(Self.file(at:)), allowingLocalPaths: true)
+        }
+
+        /// A paste of nothing but files on this Mac, as a terminal types their paths when they're dropped on it,
+        /// attaches them rather than typing the paths.
+        func paste(_ text: String) -> KeyPress.Result {
+            let paths = Self.paths(in: text)
+            guard !paths.isEmpty, paths.allSatisfy({ path in
+                var isFolder: ObjCBool = false
+                return FileManager.default.fileExists(atPath: Self.file(at: path).path, isDirectory: &isFolder)
+                    && !isFolder.boolValue
+            }) else { return .ignored }
+            attach(paths)
+            return .handled
+        }
+
+        /// A path as typed, with `~` for home, or a `file://` address, as some terminals drop a file.
+        private static func file(at path: String) -> URL {
+            if path.hasPrefix("file://"), let url = URL(string: path) { return url }
+            return URL(filePath: (path as NSString).expandingTildeInPath)
         }
 
         /// The paths in what a person typed or a terminal typed for dropped files: each quoted, or with its spaces
@@ -130,7 +158,7 @@ extension Composer {
                 case "\\" where quote != "'": escaped = true
                 case "'" where quote == nil, "\"" where quote == nil: quote = character
                 case let mark where mark == quote: quote = nil
-                case " " where quote == nil:
+                case let space where space.isWhitespace && quote == nil:
                     if !current.isEmpty { paths.append(current); current = "" }
                 default: current.append(character)
                 }

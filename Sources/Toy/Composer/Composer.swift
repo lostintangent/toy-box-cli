@@ -40,6 +40,7 @@ struct Composer: View {
                 TextEditor(text: Bindable(model.draft).text, cursor: Bindable(model).cursor,
                            prompt: Text(placeholder).foregroundStyle(theme.secondary))
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
+                .onPaste { model.paste($0) }
                 .focused(focus, equals: .composer)
                 .frame(height: lines)
             }
