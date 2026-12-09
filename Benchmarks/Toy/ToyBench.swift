@@ -69,6 +69,7 @@ struct ToyBench {
         measurements += try await typing(toy, server: server, data: data, keys: max(100, runs * 4))
         measurements += try await atRest(toy, server: server, data: data)
         measurements += try await memory(toy, server: server, data: data)
+        measurements += try await dayOfUse(toy, server: server, data: data)
         for measurement in measurements {
             guard let wall = measurement.wall, let slowest = measurement.slowestWall else {
                 print("\(measurement.name): \(format(measurement.value)) \(measurement.unit)")
@@ -112,10 +113,15 @@ struct ToyBench {
         Double(usage(of: process)?.ri_phys_footprint ?? 0) / 1_000_000
     }
 
-    private static func usage(of process: pid_t) -> rusage_info_v2? {
-        var usage = rusage_info_v2()
+    /// The most memory a process has held since it started, as Activity Monitor counts it, in megabytes.
+    static func peakFootprint(of process: pid_t) -> Double {
+        Double(usage(of: process)?.ri_lifetime_max_phys_footprint ?? 0) / 1_000_000
+    }
+
+    private static func usage(of process: pid_t) -> rusage_info_v4? {
+        var usage = rusage_info_v4()
         let result = withUnsafeMutablePointer(to: &usage) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V2, $0) }
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V4, $0) }
         }
         return result == 0 ? usage : nil
     }
