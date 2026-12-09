@@ -286,7 +286,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 **Reactions** are chips on the raise. Each has the emoji, up to three reactors' initials, and `+2` for the rest.
 
-**Landing.** A channel opens where ToyBoxClient's `TranscriptLanding` says: at the New line when more than eight messages are unread, otherwise at the end. While a request waits on you and is the newest message, it opens at the end instead, so the request and its numbered replies are on screen and `1` means what it says. The New line stays where it is, above. Otherwise ⌃R, or a click on the composer's `? Input needed`, brings the request into view, as the Mac's Input Needed capsule does.
+**Landing.** A channel opens where ToyBoxClient's `TranscriptLanding` says, as the web and the Apple apps do: at the New line when more than eight messages are unread, otherwise at the end. A request below the fold is a click on the composer's `? Input needed` away, or ⌃R, as the Mac's Input Needed capsule reveals it.
 
 **Following.** The transcript follows the newest message. Scrolled away, a pill on the raise at the far end of the presence row counts what arrived below, as in `↓ 3 new`, or offers `↓ Latest ⌃J`. The Mac puts its Jump to Latest beside who's working in the same way, so the pill never covers a message, and presence is cut short two columns before it. A click or ⌃J goes to the newest message. A transcript shorter than the screen starts at the top, under the top bar, as the Apple apps and the web lay one out.
 
