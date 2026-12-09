@@ -212,26 +212,18 @@ extension Overview {
         }
     }
 
-    /// What the top says, from the channel's details: its purpose, its folder in full, and its preview's address as
-    /// the Mac names it, by its host, port and path. A server's home isn't this Mac's, so the folder is never
-    /// shortened to `~`.
+    /// What the top says, from the channel's details: its purpose, its folder in full, and its preview. A server's home
+    /// isn't this Mac's, so the folder is never shortened to `~`.
     struct About {
         let purpose: String?
         let folder: String?
-        let preview: (title: String, url: URL)?
+        let preview: Preview?
 
         init(_ details: ChannelDetails?, api: ChannelAPI) {
             let purpose = details?.purpose?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             self.purpose = purpose.isEmpty ? nil : purpose
             folder = details?.directory.flatMap { $0.isEmpty ? nil : $0 }
-            if let url = details?.preview.flatMap({ $0.kind == "url" ? $0.url.flatMap(api.resourceURL) : nil }),
-               let host = url.host() {
-                let port = url.port.map { ":\($0)" } ?? ""
-                let path = url.path() == "/" ? "" : url.path()
-                preview = (host + port + path, url)
-            } else {
-                preview = nil
-            }
+            preview = Preview(details, api: api)
         }
     }
 
@@ -538,12 +530,7 @@ extension Overview {
                            locale: Locale) -> String {
             var parts = [ArtifactContentKind(artifact).label(for: artifact)] + [sharer(share, agents: agents)].compactMap(\.self)
             if let shared = (share?.sharedAt ?? artifact.sharedAt).flatMap({ try? Date($0, strategy: .iso8601) }) {
-                let formatter = RelativeDateTimeFormatter()
-                formatter.dateTimeStyle = .named
-                formatter.unitsStyle = .short
-                formatter.locale = locale
-                // Anything newer than a minute reads "now" rather than a count of seconds.
-                parts.append(formatter.localizedString(for: now.timeIntervalSince(shared) < 60 ? now : shared, relativeTo: now))
+                parts.append(Times.age(shared, now: now, locale: locale))
             }
             return parts.joined(separator: " · ")
         }

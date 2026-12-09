@@ -136,7 +136,7 @@ struct Composer: View {
         let store = model.store
         let artifacts = store.artifacts.newestFirst
         let progress = store.tasks.progress
-        let preview = Self.preview(store)
+        let preview = Preview(store.details, api: store.api)
         let showsTray = !Panes.isShort(rows: size.rows)
         return HStack(spacing: 0) {
             Text("╭─").foregroundStyle(border)
@@ -161,13 +161,6 @@ struct Composer: View {
             Rule().foregroundStyle(border)
             Text("╮").foregroundStyle(border)
         }
-    }
-
-    /// The preview's address as the Mac names it, by its host, port and path.
-    private static func preview(_ store: ChannelStore) -> (title: String, url: URL)? {
-        guard let url = store.details?.preview.flatMap({ $0.kind == "url" ? $0.url.flatMap(store.api.resourceURL) : nil }),
-              let host = url.host() else { return nil }
-        return (host + (url.port.map { ":\($0)" } ?? "") + (url.path() == "/" ? "" : url.path()), url)
     }
 
     private func bottomEdge(border: Color) -> some View {
