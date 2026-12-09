@@ -45,6 +45,18 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time. A docked pane that has the keyboard when the terminal narrows past where it docks becomes a drawer and keeps the keyboard, so a key never goes to a pane you can't see.
 
+**A click gives the keyboard to what it lands on,** as a click on a Mac text field does, so Esc is never the only way back to writing.
+
+| A click on | Does |
+| --- | --- |
+| The composer's field | Gives it the keyboard from anywhere: the docked list or overview, browsing, or find. The caret goes to the cell clicked, or to the end of that line when the click is past it, or to the end of the draft below its last line or on its border. The list's `▌` and the overview's selection go, since they only show where the keyboard is. |
+| The composer's edges | The tray's items, `? Input needed` and an attachment's chip do their own thing and leave the keyboard where it was. The rest of the edge counts as the field. |
+| The dim under a drawer, the palette, the keys or a menu | Closes it. When the click lands on the composer's field, the same click gives it the keyboard too, with the caret where it landed. |
+| A row in the channel list or overview | Gives that pane the keyboard with the cursor on that row, and does what ⏎ does there. A channel that opens hands the keyboard to the composer, as ⏎ does. |
+| The transcript | A link, a picture, a folded message or the pill does its thing. Anywhere else, the keyboard stays where it was. |
+
+A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
+
 ### The bars
 
 ![The status bar four ways at 140 columns: connected, with a green dot, Launch site's tile and name, the composer's keys and "? 2 need you" in amber at its end; reconnecting, with a spinner and "Reconnecting to mac-studio…"; failed, with a red exclamation mark and "Can't connect to mac-studio"; and while Your Messages is on, with "⇄ Your Messages" after the channel's name and the keys beginning with "F2 all messages".](bars.png)
@@ -360,7 +372,7 @@ F2 switches between All Messages and Your Messages, the Apple apps' words. Your 
 | --- | --- |
 | The field | 1 to 6 lines inside a rounded border, which is the accent while the field has focus and the rule's color otherwise. A longer draft scrolls inside it. |
 | The placeholder | "Message #launch-site, or @mention an agent", or "Reply to Lead, or @mention an agent" while a request is open. Both are the web's words, in the secondary ink. |
-| The cursor | The terminal's own cursor, set to a bar with DECSCUSR, so it blinks without `toy` drawing a frame |
+| The cursor | The terminal's own cursor, set to a bar with DECSCUSR, so it blinks without `toy` drawing a frame. A click in the field puts it where you clicked. |
 | The tray | On the top edge. The newest artifact with a count of the rest and the preview's address start at the left, and the tasks done with their diff hold the far corner, as `? Input needed` holds the bottom's. Each one is a link and opens its thing. |
 | The audience | On the bottom edge, as the Apple apps' audience pill: up to three recipients as [the stack](#the-stack), then "To" in the secondary ink and the names in bold ink, from the same rule delivery uses. When the mentions match no one, it reads `! No one will be notified` in amber, as the Apple apps do while a mention is still being typed. |
 | Attachments | Pictures attached to the draft sit inside the field above it, side by side as the transcript's file chips, two columns apart and wrapping: `▤`, the name in ink and the size in the secondary ink, on the raise. They don't count toward the field's 6 lines. While the cursor is at the draft's start, `⌫ remove` follows the last chip, and ⌫ removes it. A click on a chip removes that one. One that can't be read is red, led by `!`, as the Mac's "must be reattached". A file that can't be attached says why on a red line led by `!` above the draft, where the Mac puts its notices, until the next key. |
