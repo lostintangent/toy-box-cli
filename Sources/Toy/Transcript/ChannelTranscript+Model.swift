@@ -209,11 +209,12 @@ extension ChannelTranscript {
             return store.messages.reversed().prefix { $0.sequence > mark }.count
         }
 
-        /// The actions open for the message you're on: under it, or above it when there's no room below.
-        func menu() -> Menu? {
+        /// The actions open for the message you're on: under it, or above it when there's no room below. With
+        /// `views`, pictures draw, so a message's can be viewed.
+        func menu(views: Bool) -> Menu? {
             guard showsActions, let index = selected.flatMap({ rowIndexes[$0] }), place.items.indices.contains(index)
             else { return nil }
-            let actions = actions(for: rows[index])
+            let actions = actions(for: rows[index], views: views)
             guard !actions.isEmpty else { return nil }
             let frame = place.items[index].frame
             let top = place.contentOffset.y
@@ -259,19 +260,20 @@ extension ChannelTranscript {
 
         /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on, where they move
         /// instead and Enter does the one you're on. Each action's key does it, open or not, and Esc closes them.
-        func press(_ key: Key, reply: (ChannelAgent) -> Void) -> KeyPress.Result {
+        /// `view` shows a message's picture in the viewer, and is nil where pictures are files.
+        func press(_ key: Key, reply: (ChannelAgent) -> Void, view: ((ChannelMessage, Int) -> Void)?) -> KeyPress.Result {
             let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
-            let actions = row.map(actions(for:)) ?? []
+            let actions = row.map { self.actions(for: $0, views: view != nil) } ?? []
             if showsActions, let row {
                 switch key {
                 case Key(.escape): showsActions = false
                 case Key("j"), Key(.down): menuIndex = min(menuIndex + 1, actions.count - 1)
                 case Key("k"), Key(.up): menuIndex = max(menuIndex - 1, 0)
                 case Key(.enter) where actions.indices.contains(menuIndex):
-                    perform(actions[menuIndex], on: row, reply: reply)
+                    perform(actions[menuIndex], on: row, reply: reply, view: view)
                 default:
                     guard let action = actions.first(where: { $0.key == key }) else { return .ignored }
-                    perform(action, on: row, reply: reply)
+                    perform(action, on: row, reply: reply, view: view)
                 }
                 changed()
                 return .handled
@@ -288,7 +290,7 @@ extension ChannelTranscript {
                 guard let row, let action = actions.first(where: { $0.key == key && $0.key != Key(.enter) }) else {
                     return .ignored
                 }
-                perform(action, on: row, reply: reply)
+                perform(action, on: row, reply: reply, view: view)
             }
             return .handled
         }
@@ -300,10 +302,10 @@ extension ChannelTranscript {
         }
 
         /// Does the open menu's action at `index` for the message you're on, as a click on it does.
-        func choose(_ index: Int, reply: (ChannelAgent) -> Void) {
+        func choose(_ index: Int, reply: (ChannelAgent) -> Void, view: ((ChannelMessage, Int) -> Void)?) {
             guard showsActions, let row = selected.flatMap({ rowIndexes[$0] }).map({ rows[$0] }) else { return }
-            let actions = actions(for: row)
-            if actions.indices.contains(index) { perform(actions[index], on: row, reply: reply) }
+            let actions = actions(for: row, views: view != nil)
+            if actions.indices.contains(index) { perform(actions[index], on: row, reply: reply, view: view) }
         }
 
         private func move(by step: Int) {
@@ -327,9 +329,10 @@ extension ChannelTranscript {
             changed()
         }
 
-        /// What you can do with a message: show all of a collapsed one, copy it, and bookmark it or remove its bookmark.
-        /// One that didn't send can be sent again, copied or deleted.
-        func actions(for row: TranscriptListRow) -> [Action] {
+        /// What you can do with a message: show all of a collapsed one, copy it, bookmark it or remove its bookmark,
+        /// view its pictures where `views` says they draw, and open its first attachment. One that didn't send can be
+        /// sent again, copied or deleted.
+        func actions(for row: TranscriptListRow, views: Bool) -> [Action] {
             let copy = { (text: String) in Action(key: Key("c"), label: "c", title: "Copy Message", kind: .copy(text)) }
             if case .sending(let id) = row.content, let message = store.sending.first(where: { $0.id == id }) {
                 guard message.state == .notSent else { return [copy(message.text)] }
@@ -356,13 +359,38 @@ extension ChannelTranscript {
                 actions.append(Action(key: Key("b"), label: "b", title: isBookmarked ? "Remove Bookmark" : "Bookmark",
                                       kind: .bookmark(!isBookmarked, message.sequence)))
             }
+            let pictures = Self.pictures(of: message)
+            if views, !pictures.isEmpty {
+                actions.append(Action(key: Key("v"), label: "v", title: pictures.count == 1 ? "View Picture" : "View Pictures",
+                                      kind: .view(message)))
+            }
             if let attachment = message.attachments?.first {
                 actions.append(Action(key: Key("o"), label: "o", title: "Open", kind: .open(attachment)))
             }
             return actions
         }
 
-        private func perform(_ action: Action, on row: TranscriptListRow, reply: (ChannelAgent) -> Void) {
+        /// The pictures a message carries, which the viewer pages through.
+        static func pictures(of message: ChannelMessage) -> [ChannelAttachment] {
+            message.attachments?.filter(\.isImage) ?? []
+        }
+
+        /// What you can do with the message you're on, which the status bar names some of, and draws again as you move.
+        func selectedActions(views: Bool) -> [Action] {
+            _ = version
+            return selected.flatMap { rowIndexes[$0] }.map { actions(for: rows[$0], views: views) } ?? []
+        }
+
+        /// Opens an attachment once it's loaded: a picture in Preview, and any other file with Quick Look.
+        func open(_ attachment: ChannelAttachment) {
+            Task {
+                guard let file = await pictures.file(attachment) else { return }
+                opens(file, attachment.isImage)
+            }
+        }
+
+        private func perform(_ action: Action, on row: TranscriptListRow, reply: (ChannelAgent) -> Void,
+                             view: ((ChannelMessage, Int) -> Void)?) {
             switch action.kind {
             case .showAll: expanded.insert(row.id)
             case .reply(let agent): reply(agent)
@@ -371,11 +399,8 @@ extension ChannelTranscript {
                 Task { await store.setBookmarked(bookmarked, sequence: sequence) }
             case .sendAgain(let id): store.outbox?.sendAgain(id)
             case .withdraw(let id): store.outbox?.withdraw(id)
-            case .open(let attachment):
-                Task {
-                    guard let file = await pictures.file(attachment) else { return }
-                    opens(file, attachment.isImage)
-                }
+            case .view(let message): view?(message, 0)
+            case .open(let attachment): open(attachment)
             }
             showsActions = false
             changed()

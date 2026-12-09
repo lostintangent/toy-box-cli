@@ -90,7 +90,14 @@ struct StatusBar: View {
         let open = app.focus.current == .reader && app.reader.opensElsewhere ? [(key: "o", word: "open")] : []
         // In the overview, Enter's word says what it does on the row you're on.
         let enter = app.focus.current == .overview ? app.overview.enterWord(app: app) : nil
-        var keys = (back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter))
+        // Browsing names what the message you're on has: pictures to view, and an agent to reply to.
+        let actions = app.focus.current == .transcript
+            ? app.transcript?.selectedActions(views: capabilities.colorDepth > .ansi).map(\.kind) ?? [] : []
+        let message = (views: actions.contains { if case .view = $0 { true } else { false } },
+                       replies: actions.contains { if case .reply = $0 { true } else { false } })
+        var keys = (back + open + Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
+                                             pictures: app.viewer.shown?.pictures.count ?? 0,
+                                             writes: app.composer != nil))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
@@ -106,14 +113,19 @@ struct StatusBar: View {
         return text
     }
 
-    private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?) -> [(key: String, word: String)] {
+    private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
+                             message: (views: Bool, replies: Bool), pictures: Int,
+                             writes: Bool) -> [(key: String, word: String)] {
         switch focused {
         case .channelList?, nil:
-            // The list's toggle shows ⌃B, so the keys leave it out.
+            // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
             [("↑↓", "move"), ("⏎", "open"), ("/", "filter"), ("⌃N", "new")]
-                + (panes.isChannelListDocked ? [] : [("⎋", "close")]) + [("⌃C", "quit")]
+                + (!panes.isChannelListDocked ? [("⎋", "close")] : writes ? [("⎋", "write")] : [])
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
-        case .transcript?: [("j k", "move"), ("⏎", "actions"), ("⌃J", "latest"), ("⎋", "write")]
+        case .transcript?:
+            [("j k", "move"), ("⏎", "actions")] + (message.views ? [("v", "view")] : [])
+                + (message.replies ? [("r", "reply")] : []) + [("⌃J", "latest"), ("⎋", "write")]
+        case .viewer?: (pictures > 1 ? [("←→", "pictures")] : []) + [("o", "open"), ("⎋", "close")]
         // Enter sends, which everyone knows, so it isn't listed.
         case .composer?: [("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.

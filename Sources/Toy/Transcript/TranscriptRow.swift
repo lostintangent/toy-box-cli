@@ -48,6 +48,10 @@ struct TranscriptRow: View, Equatable {
         let pictures: Pictures
         /// What Find looks for while it's open, the messages it matches, and the one it's on.
         let find: (query: String, matches: Set<Int>, current: Int?)?
+        /// Shows a message's picture at an index in the viewer, as a click on it does.
+        let view: @MainActor (ChannelMessage, Int) -> Void
+        /// Opens an attachment in its own app, as a click on a picture's file chip does where pictures are files.
+        let open: @MainActor (ChannelAttachment) -> Void
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -58,7 +62,9 @@ struct TranscriptRow: View, Equatable {
         var textWidth: Int { TranscriptRow.textWidth(columns: width + 2 * margin) }
 
         init(store: ChannelStore, agents: [ChannelAgent], theme: Theme, accent: Color, columns: Int, rows: Int,
-             now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind) {
+             now: Date, calendar: Calendar, pictures: Pictures, find: TranscriptFind,
+             view: @escaping @MainActor (ChannelMessage, Int) -> Void,
+             open: @escaping @MainActor (ChannelAttachment) -> Void) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -75,6 +81,8 @@ struct TranscriptRow: View, Equatable {
             self.calendar = calendar
             self.find = find.isPresented && find.hasQuery
                 ? (find.query, Set(find.matches.map(\.sequence)), find.selectedSequence) : nil
+            self.view = view
+            self.open = open
         }
 
         static func == (lhs: Context, rhs: Context) -> Bool {
@@ -233,7 +241,7 @@ private struct AgentEntry: View {
     @ViewBuilder private var parts: some View {
         let message = entry.message
         if let attachments = message.attachments, !attachments.isEmpty {
-            MessageParts.Attachments(attachments: attachments, context: context)
+            MessageParts.Attachments(message: message, attachments: attachments, context: context)
         }
         let reactions = context.reactions(for: message)
         if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
@@ -289,8 +297,8 @@ private struct YourMessage: View {
                     .padding(.horizontal, 1)
                     .background(wash ?? theme.yours).frame(maxWidth: max(1, context.width * 4 / 5), alignment: .trailing)
             }
-            if let attachments = message?.attachments, !attachments.isEmpty {
-                MessageParts.Attachments(attachments: attachments, context: context)
+            if let message, let attachments = message.attachments, !attachments.isEmpty {
+                MessageParts.Attachments(message: message, attachments: attachments, context: context)
             }
             // One line ending at the right margin: its reactions, its bookmark, then its time.
             HStack(alignment: .top, spacing: 0) {

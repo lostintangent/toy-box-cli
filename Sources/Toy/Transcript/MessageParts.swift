@@ -68,6 +68,7 @@ extension MessageParts {
     /// A message's pictures, with nothing under them, and its other files: a `▤` and each one's name, cut short in
     /// the middle.
     struct Attachments: View {
+        let message: ChannelMessage
         let attachments: [ChannelAttachment]
         let context: TranscriptRow.Context
 
@@ -92,7 +93,8 @@ extension MessageParts {
             ForEach(rows.indices, id: \.self) { row in
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(rows[row].indices, id: \.self) { index in
-                        picture(rows[row][index], box: box)
+                        // A click shows it in the viewer.
+                        picture(rows[row][index], box: box).onTapGesture { context.view(message, row * perRow + index) }
                     }
                 }
             }
@@ -108,16 +110,22 @@ extension MessageParts {
             }
         }
 
-        /// A file as a chip on the raise: `▤`, its name cut short in the middle, and its kind.
-        private func file(_ attachment: ChannelAttachment) -> some View {
+        /// A file as a chip on the raise: `▤`, its name cut short in the middle, and its kind. A picture's opens in
+        /// Preview with a click, since with no pictures to view that's the way to see it.
+        @ViewBuilder private func file(_ attachment: ChannelAttachment) -> some View {
             let theme = context.theme
             let kind = attachment.contentType?.localizedDescription.map { "  \($0)" } ?? ""
-            return HStack(spacing: 0) {
+            let chip = HStack(spacing: 0) {
                 Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
                 Text(attachment.displayName).lineLimit(1).truncationMode(.middle)
                 Text("\(kind) ").foregroundStyle(theme.secondary).lineLimit(1)
             }
             .background(theme.raise)
+            if attachment.isImage {
+                chip.onTapGesture { context.open(attachment) }
+            } else {
+                chip
+            }
         }
     }
 

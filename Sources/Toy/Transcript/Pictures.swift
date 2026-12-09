@@ -19,6 +19,8 @@ final class Pictures {
         let box: Size
         /// A cell's size in pixels.
         let cell: Size
+        /// Whether it grows past its own pixels to fill the box.
+        let fills: Bool
     }
 
     /// Moves each time a picture that loaded in the background is ready, which is all a view observes of them.
@@ -31,15 +33,16 @@ final class Pictures {
         self.api = api
     }
 
-    /// A picture fitted to `box` cells of `cell` pixels, or nil while it loads or if it can't.
-    func picture(_ attachment: ChannelAttachment, box: Size, cell: Size) -> TerminalImage? {
+    /// A picture fitted to `box` cells of `cell` pixels, or nil while it loads or if it can't. With `fills`, it grows
+    /// past its own pixels to fill the box, as half blocks do in the viewer.
+    func picture(_ attachment: ChannelAttachment, box: Size, cell: Size, fills: Bool = false) -> TerminalImage? {
         _ = arrivals
         guard let identity = ChannelAttachmentCache.identity(for: attachment, api: api) else { return nil }
-        let key = Key(identity: identity, box: box, cell: cell)
+        let key = Key(identity: identity, box: box, cell: cell, fills: fills)
         if let picture = made[key] { return picture }
         if let data = attachment.base64.flatMap({ Data(base64Encoded: $0) }) {
             let picture = Self.image(ChannelImageDecoder.thumbnail(data: data, maxPixelSize: Self.longest(box, cell)),
-                                     box: box, cell: cell)
+                                     box: box, cell: cell, fills: fills)
             made[key] = picture
             return picture
         }
@@ -47,7 +50,7 @@ final class Pictures {
             let api = api
             Task { [weak self] in
                 guard let file = try? await ChannelAttachmentCache.shared.file(for: attachment, api: api),
-                      let image = await Self.image(file, box: box, cell: cell) else { return }
+                      let image = await Self.image(file, box: box, cell: cell, fills: fills) else { return }
                 self?.made[key] = image
                 self?.arrivals += 1
             }
@@ -66,17 +69,19 @@ final class Pictures {
     }
 
     @concurrent
-    private static func image(_ file: URL, box: Size, cell: Size) async -> TerminalImage? {
-        image(ChannelImageDecoder.thumbnail(file: file, maxPixelSize: longest(box, cell))?.image, box: box, cell: cell)
+    private static func image(_ file: URL, box: Size, cell: Size, fills: Bool) async -> TerminalImage? {
+        image(ChannelImageDecoder.thumbnail(file: file, maxPixelSize: longest(box, cell))?.image, box: box, cell: cell,
+              fills: fills)
     }
 
-    /// The picture scaled to keep its shape inside `box`, never past its own size, centered on transparent pixels
-    /// that fill whole cells, and written as a PNG.
-    nonisolated static func image(_ source: CGImage?, box: Size, cell: Size) -> TerminalImage? {
+    /// The picture scaled to keep its shape inside `box`, never past its own size unless it `fills` the box, centered
+    /// on transparent pixels that fill whole cells, and written as a PNG.
+    nonisolated static func image(_ source: CGImage?, box: Size, cell: Size, fills: Bool = false) -> TerminalImage? {
         guard let source else { return nil }
         let width = Double(source.width), height = Double(source.height)
         guard width > 0, height > 0 else { return nil }
-        let scale = min(Double(box.columns * cell.columns) / width, Double(box.rows * cell.rows) / height, 1)
+        let scale = min(Double(box.columns * cell.columns) / width, Double(box.rows * cell.rows) / height,
+                        fills ? .infinity : 1)
         let size = Size(columns: max(1, Int((width * scale / Double(cell.columns)).rounded(.up))),
                         rows: max(1, Int((height * scale / Double(cell.rows)).rounded(.up))))
         let pixels = (width: size.columns * cell.columns, height: size.rows * cell.rows)

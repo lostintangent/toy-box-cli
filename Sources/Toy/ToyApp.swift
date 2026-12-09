@@ -30,6 +30,7 @@ public final class ToyApp: App {
     let reader: Reader.Model
     let palette = Palette.Model()
     let management = Management.Model()
+    let viewer = Viewer.Model()
     /// What each server last held, for the notifications.
     @ObservationIgnored let notifications = Notifications()
     @ObservationIgnored let connections: ChannelConnections
@@ -134,6 +135,8 @@ public final class ToyApp: App {
         case find
         case overview
         case reader
+        /// The viewer, over everything above the status bar.
+        case viewer
         /// The palette's field, or the keys panel.
         case palette
         /// A form or a question that manages a channel.
@@ -204,6 +207,7 @@ public final class ToyApp: App {
             giveBack(from: .find, or: .channelList)
         }
         reader.close(app: self)
+        viewer.close(app: self)
         transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar)
         composer = Composer.Model(store: store, draft: draft(for: store))
         channelList.show(target)

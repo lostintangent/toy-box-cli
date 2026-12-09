@@ -13,6 +13,8 @@ struct ChannelTranscript: View {
     let accent: Color
     /// Starts a reply to an agent, as the menu's Reply does.
     let reply: (ChannelAgent) -> Void
+    /// Shows a message's picture at an index in the viewer, or nil where pictures are files.
+    let view: ((ChannelMessage, Int) -> Void)?
 
     @Environment(\.theme) private var theme
 
@@ -23,7 +25,7 @@ struct ChannelTranscript: View {
         let context = TranscriptRow.Context(store: model.store, agents: model.store.roster, theme: theme, accent: accent,
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
-                                            find: model.find)
+                                            find: model.find, view: { view?($0, $1) }, open: { model.open($0) })
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },
@@ -32,9 +34,10 @@ struct ChannelTranscript: View {
                 TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded,
                               expand: { model.expand(shown.row.id) })
             }
-            if let menu = model.menu() {
+            if let menu = model.menu(views: view != nil) {
                 ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) }, selected: menu.selected,
-                           accent: context.accent, theme: context.theme, choose: { model.choose($0, reply: reply) })
+                           accent: context.accent, theme: context.theme,
+                           choose: { model.choose($0, reply: reply, view: view) })
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
         }
@@ -94,6 +97,8 @@ struct ChannelTranscript: View {
             case sendAgain(UUID)
             /// Deletes a message that didn't send.
             case withdraw(UUID)
+            /// Shows the message's pictures in the viewer, from the first.
+            case view(ChannelMessage)
             /// Opens an attachment: a picture in Preview, and any other file with Quick Look.
             case open(ChannelAttachment)
         }

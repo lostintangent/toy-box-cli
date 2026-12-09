@@ -2,15 +2,16 @@ import Starling
 import ToyBoxKit
 
 /// The frame around a channel: the channel list and the overview each docked beside the transcript or sliding over it
-/// as a drawer, and the status bar under them, with the palette and the keys over it when they're open. There's no
-/// bar above, so the frame's first row is the panes' margin. ⌃B hides the list and brings it back, and ⌃O does the
-/// same for the overview, as the status bar's toggles do.
+/// as a drawer, and the status bar under them, with the viewer over everything above the status bar, and the palette
+/// and the keys over it all when they're open. There's no bar above, so the frame's first row is the panes' margin.
+/// ⌃B hides the list and brings it back, and ⌃O does the same for the overview, as the status bar's toggles do.
 struct Shell: View {
     let app: ToyApp
 
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
     @Environment(\.runInTerminal) private var runInTerminal
+    @Environment(\.capabilities) private var capabilities
 
     var body: some View {
         let panes = Panes(columns: size.columns, widths: app.widths)
@@ -38,6 +39,14 @@ struct Shell: View {
             .drawer(isPresented: !panes.isOverviewDocked && app.drawer == .overview && store != nil, edge: .trailing,
                     width: panes.overview, onDismiss: { overview.leave(app: app) }) {
                 if let store { Overview(app: app, store: store, width: panes.overview) }
+            }
+            // The viewer floats over everything above the status bar, which dims under it, and the status bar stays
+            // bright with the viewer's keys. A click outside it closes it.
+            .opacity(app.viewer.shown != nil ? 0.45 : 1)
+            .overlay {
+                if let shown = app.viewer.shown {
+                    floating(onOutside: { app.viewer.close(app: app) }) { Viewer(app: app, shown: shown) }
+                }
             }
             StatusBar(app: app)
         }
@@ -92,6 +101,10 @@ struct Shell: View {
     /// keeps two columns of margin at each side, or one where the transcript is narrower than 70.
     private func transcript(columns: Int) -> some View {
         let accent = theme.accent(app.openCatalog?.accentColor)
+        // With 16 colors or none, pictures are files, so there are none to view.
+        let view = capabilities.colorDepth > .ansi ? { (message: ChannelMessage, index: Int) in
+            if let transcript = app.transcript { app.viewer.open(message, at: index, in: transcript, app: app) }
+        } : nil
         return VStack(spacing: 0) {
             if let transcript = app.transcript, app.reader.session.isPresented {
                 // The reader takes the transcript's place until Esc puts it back as it was.
@@ -104,11 +117,11 @@ struct Shell: View {
                 }
                 // The frame's first row is a margin, as the panes' is. Each channel's transcript is a view of its own,
                 // so nothing it kept of the last channel, such as its size or its rows' heights, carries over.
-                ChannelTranscript(model: transcript, accent: accent, reply: reply).id(app.openChannel)
+                ChannelTranscript(model: transcript, accent: accent, reply: reply, view: view).id(app.openChannel)
                     .padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
-                        if transcript.press(key, reply: reply) == .handled { return .handled }
+                        if transcript.press(key, reply: reply, view: view) == .handled { return .handled }
                         guard key == Key(.escape) else { return .ignored }
                         // Esc goes back to writing.
                         transcript.stopBrowsing()

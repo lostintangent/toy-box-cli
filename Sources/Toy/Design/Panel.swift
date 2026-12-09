@@ -1,7 +1,7 @@
 import Starling
 
-/// A raised panel in a rounded rule border, which floats over the frame: the palette, the keys and the forms that
-/// manage a channel. A title can sit in its top border.
+/// A raised panel in a rounded rule border, which floats over the frame: the palette, the keys, the forms that manage
+/// a channel and the viewer. A title can sit in its top border.
 struct Panel<Content: View>: View {
     let width: Int
     let title: String?
