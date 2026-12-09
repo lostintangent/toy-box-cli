@@ -6,46 +6,29 @@ import ToyBoxKit
 
 extension Management {
     /// The flow on screen, which ToyBoxClient's `ManagementPresenter` holds as the Apple apps' sheets do: its entries,
-    /// its one write and whether it failed. Beside it, what the form needs of its own: the field you're on, the text
-    /// you're typing, the server's models, and an open choice's menu.
+    /// its one write and whether it failed. Beside it, what the form needs of its own: the field you're on and the
+    /// server's models.
     @Observable
     final class Model {
         let presenter = ManagementPresenter()
         /// The field you're on.
-        var field: Field = .name
+        let field = Focus<Field>(.name)
         /// The server's models for the form, once they've loaded, or why they couldn't.
         private(set) var models: ModelCatalog?
         private(set) var modelsError: String?
-        /// A choice field's choices open in a menu, narrowed by what's typed, and the one Enter takes.
-        private(set) var menu: Menu?
         @ObservationIgnored private var loading: Task<Void, Never>?
 
         enum Field: Hashable {
             case server, name, purpose, model, reasoning, context
-
-            var isChoice: Bool { ![.name, .purpose].contains(self) }
-        }
-
-        struct Menu {
-            let field: Field
-            var query = ""
-            var selected: Int
         }
 
         var flow: ManagementFlow? { presenter.flow }
-
-        /// What's typed in the open menu, which narrows its choices.
-        var menuQuery: String {
-            get { menu?.query ?? "" }
-            set { menu?.query = newValue }
-        }
 
         /// Opens a form or a question over the frame, with the keyboard, which closing gives back to what asked.
         func present(_ flow: ManagementFlow, app: ToyApp) {
             app.palette.close(app: app)
             presenter.present(flow)
-            field = .name
-            menu = nil
+            field.current = .name
             app.give(.management)
             guard !flow.isDeletion else { return }
             if let store = store(app) { presenter.load(from: store) }
@@ -63,7 +46,6 @@ extension Management {
         func close(app: ToyApp) {
             loading?.cancel()
             presenter.flow = nil
-            menu = nil
             models = nil
             modelsError = nil
             app.giveBack(from: .management)
@@ -142,74 +124,44 @@ extension Management {
             }
         }
 
-        /// A choice field's choices in words, and which one is chosen.
-        func choices(_ field: Field, app: ToyApp) -> (labels: [String], chosen: Int?) {
-            let selected = selection.selected
-            switch field {
-            case .server:
-                let servers = app.servers.shown
-                return (servers.map(\.name), servers.firstIndex { $0.api.baseURL.absoluteString == flow?.server })
-            case .model:
-                let choices = selection.choices
-                return (choices.map(\.name), choices.firstIndex { $0.provider == model?.provider && $0.id == model?.name })
-            case .reasoning:
-                let values = selected?.supportedReasoningEfforts ?? []
-                let chosen = selected?.resolvedReasoningEffort(requested: model?.options["reasoningEffort"]?.string)
-                return (values.map(Self.label), values.firstIndex { $0 == chosen })
-            case .context:
-                let tiers = selected?.supportedContextTiers ?? []
-                let chosen = selected?.resolvedContextTier(requested: model?.options["contextTier"]?.string)
-                return (tiers.map(\.label), tiers.firstIndex { $0.name == chosen })
-            case .name, .purpose:
-                return ([], nil)
-            }
+        /// New Channel on another server, whose models load fresh.
+        func choose(server: String, app: ToyApp) {
+            presenter.flow = .newChannel(server: server)
+            setModel(nil)
+            loadModels(app: app)
         }
 
-        /// Chooses the choice at `index` for a choice field.
-        func choose(_ index: Int, for field: Field, app: ToyApp) {
-            switch field {
-            case .server:
-                let servers = app.servers.shown
-                guard servers.indices.contains(index) else { return }
-                presenter.flow = .newChannel(server: servers[index].api.baseURL.absoluteString)
-                setModel(nil)
-                loadModels(app: app)
-            case .model:
-                let choices = selection.choices
-                guard choices.indices.contains(index) else { return }
-                setModel(selection.selecting("\(choices[index].provider)/\(choices[index].id)"))
-            case .reasoning:
-                guard let values = selection.selected?.supportedReasoningEfforts, values.indices.contains(index) else {
-                    return
-                }
-                var model = model
-                model?.options["reasoningEffort"] = .string(values[index])
-                setModel(model)
-            case .context:
-                guard let tiers = selection.selected?.supportedContextTiers, tiers.indices.contains(index) else { return }
-                var model = model
-                model?.options["contextTier"] = .string(tiers[index].name)
-                setModel(model)
-            case .name, .purpose:
-                break
-            }
+        /// The chosen model as its picker tags it, `provider/id`.
+        var modelKey: String {
+            get { selection.key }
+            set { setModel(selection.selecting(newValue)) }
         }
 
-        /// A reasoning effort as Edit Agent words it, such as "Extra High".
-        private static func label(_ effort: String) -> String { ModelConfiguration.reasoningLabel(effort) }
+        /// What the model's picker shows while none of its choices is chosen.
+        var modelStatus: String {
+            if let model { "\(model.name) (current)" }
+            else if modelsError != nil { "Couldn't Load" }
+            else { models == nil ? "Loading…" : "Choose a Model" }
+        }
+
+        /// The chosen model's reasoning effort and context tier, as their pickers tag them.
+        var reasoning: String {
+            get { selection.selected?.resolvedReasoningEffort(requested: model?.options["reasoningEffort"]?.string) ?? "" }
+            set { setOption("reasoningEffort", to: newValue) }
+        }
+
+        var context: String {
+            get { selection.selected?.resolvedContextTier(requested: model?.options["contextTier"]?.string) ?? "" }
+            set { setOption("contextTier", to: newValue) }
+        }
+
+        private func setOption(_ key: String, to value: String) {
+            guard var model else { return }
+            model.options[key] = .string(value)
+            setModel(model)
+        }
 
         // MARK: Keys
-
-        /// The fields the flow shows, in order. New Channel shows Server only with more than one, and Reasoning and
-        /// Context show when the chosen model offers them.
-        func fields(app: ToyApp) -> [Field] {
-            var fields: [Field] = []
-            if case .newChannel? = flow, app.servers.shown.count > 1 { fields.append(.server) }
-            fields += [.name, .purpose, .model]
-            if !(selection.selected?.supportedReasoningEfforts ?? []).isEmpty { fields.append(.reasoning) }
-            if !(selection.selected?.supportedContextTiers ?? []).isEmpty { fields.append(.context) }
-            return fields
-        }
 
         /// Whether the form can be sent now: its entries are complete and valid, an edit changes something, nothing's
         /// on its way, and its channel is connected.
@@ -221,55 +173,17 @@ extension Management {
                 : presenter.channelForm.isSubmittable
         }
 
-        /// The form's keys: ⇥ and ⇧⇥ move between fields, ← and → step through a choice, Space opens its menu, Enter
-        /// sends the form from any field, and Esc cancels it. A question takes Enter to delete and Esc to cancel.
+        /// Enter sends the form from any field, and Esc cancels it, as the form's fields pass both on. A question takes
+        /// Enter to delete and Esc to cancel.
         func press(_ key: Key, app: ToyApp) -> KeyPress.Result {
             guard let flow else { return .ignored }
             if flow.isDeletion { return pressInQuestion(key, flow: flow, app: app) }
-            if let menu { return pressInMenu(key, menu: menu, app: app) }
-            let fields = fields(app: app)
-            let index = fields.firstIndex(of: field) ?? 0
             switch key {
-            case Key(.tab),
-                 Key(.down) where field.isChoice:
-                field = fields[(index + 1) % fields.count]
-            case Key(.tab, .shift),
-                 Key(.up) where field.isChoice:
-                field = fields[(index - 1 + fields.count) % fields.count]
-            case Key(.left) where field.isChoice, Key(.right) where field.isChoice:
-                let (labels, chosen) = choices(field, app: app)
-                guard !labels.isEmpty else { break }
-                let step = key == Key(.left) ? -1 : 1
-                choose(((chosen ?? (step > 0 ? -1 : 0)) + step + labels.count) % labels.count, for: field, app: app)
-            case Key(" ") where field.isChoice:
-                menu = Menu(field: field, selected: choices(field, app: app).chosen ?? 0)
             case Key(.enter): send(app: app)
             case Key(.escape) where !presenter.isPending: close(app: app)
             default: return .ignored
             }
             return .handled
-        }
-
-        private func pressInMenu(_ key: Key, menu: Menu, app: ToyApp) -> KeyPress.Result {
-            let shown = menuChoices(app: app)
-            switch key {
-            case Key(.down): self.menu?.selected = min(menu.selected + 1, max(0, shown.count - 1))
-            case Key(.up): self.menu?.selected = max(menu.selected - 1, 0)
-            case Key(.enter):
-                if shown.indices.contains(menu.selected) { choose(shown[menu.selected].index, for: menu.field, app: app) }
-                self.menu = nil
-            case Key(.escape): self.menu = nil
-            default: return .ignored
-            }
-            return .handled
-        }
-
-        /// The open menu's choices that match what's typed, best first, each with where it is among all of them.
-        func menuChoices(app: ToyApp) -> [(index: Int, label: String, match: TextMatch)] {
-            guard let menu else { return [] }
-            return Array(choices(menu.field, app: app).labels.enumerated())
-                .ranked(matching: menu.query, by: \.element)
-                .map { ($0.element.offset, $0.element.element, $0.match) }
         }
 
         private func pressInQuestion(_ key: Key, flow: ManagementFlow, app: ToyApp) -> KeyPress.Result {

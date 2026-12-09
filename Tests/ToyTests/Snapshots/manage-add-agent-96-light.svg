@@ -600,9 +600,9 @@
 <path d="M130.5,288.0 L130.5,297.0 M130.5,297.0 L130.5,306.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="135" y="288" width="9" height="18" fill="#f4f4f4"/>
 <rect x="135.0" y="288.0" width="4.5" height="18.0" fill="#a0830d"/>
-<rect x="144" y="288" width="108" height="18" fill="#f4f4f4"/>
+<rect x="144" y="288" width="99" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171" y="302" fill="#000000">Name</text>
-<text x="261 270 279 288" y="302" fill="#000000">Iris</text>
+<text x="252 261 270 279" y="302" fill="#000000">Iris</text>
 <rect x="720" y="288" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="288" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,288.0 L733.5,297.0 M733.5,297.0 L733.5,306.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
@@ -615,12 +615,12 @@
 <text x="90 108 117" y="320" fill="#e1e1e1">→Ki</text>
 <rect x="126" y="306" width="9" height="18" fill="#f4f4f4"/>
 <path d="M130.5,306.0 L130.5,315.0 M130.5,315.0 L130.5,324.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
-<rect x="135" y="306" width="117" height="18" fill="#f4f4f4"/>
-<rect x="252" y="306" width="9" height="18" fill="#f4f4f4"/>
-<text x="252" y="320" fill="#cd2323" font-weight="bold">!</text>
-<rect x="261" y="306" width="405" height="18" fill="#f4f4f4"/>
-<text x="270 279 288 297 306 315 324 342 351 360 369 378 396 405 423 432 441 450 459 468 477 495 504 513 522 531 540 549 558 567 585 594 612 621 630 639 648 657" y="320" fill="#cd2323">Anotheragentisalreadymentionedas@iris.</text>
-<rect x="666" y="306" width="63" height="18" fill="#f4f4f4"/>
+<rect x="135" y="306" width="108" height="18" fill="#f4f4f4"/>
+<rect x="243" y="306" width="9" height="18" fill="#f4f4f4"/>
+<text x="243" y="320" fill="#cd2323" font-weight="bold">!</text>
+<rect x="252" y="306" width="405" height="18" fill="#f4f4f4"/>
+<text x="261 270 279 288 297 306 315 333 342 351 360 369 387 396 414 423 432 441 450 459 468 486 495 504 513 522 531 540 549 558 576 585 603 612 621 630 639 648" y="320" fill="#cd2323">Anotheragentisalreadymentionedas@iris.</text>
+<rect x="657" y="306" width="72" height="18" fill="#f4f4f4"/>
 <rect x="729" y="306" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,306.0 L733.5,315.0 M733.5,315.0 L733.5,324.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="738" y="306" width="126" height="18" fill="#fbfbfb"/>
@@ -630,8 +630,8 @@
 <rect x="135" y="324" width="9" height="18" fill="#f4f4f4"/>
 <rect x="144" y="324" width="36" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171" y="338" fill="#6a6a6a">Role</text>
-<rect x="180" y="324" width="72" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 288 306 315 324 333 351 360 369 378 387 405 414 423 432 450 459 468 486 495 504 522 531 549 558 567 576 585 594 612 621 630 639 648 657 666 675 684" y="338" fill="#6a6a6a">Whatthisagentownsandhowitworks,including</text>
+<rect x="180" y="324" width="63" height="18" fill="#f4f4f4"/>
+<text x="252 261 270 279 297 306 315 324 342 351 360 369 378 396 405 414 423 441 450 459 477 486 495 513 522 540 549 558 567 576 585 603 612 621 630 639 648 657 666 675" y="338" fill="#6a6a6a">Whatthisagentownsandhowitworks,including</text>
 <rect x="720" y="324" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="324" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,324.0 L733.5,333.0 M733.5,333.0 L733.5,342.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
@@ -639,8 +639,8 @@
 <text x="54 63 81 90 99 117" y="356" fill="#cbcbcb">onthel</text>
 <rect x="126" y="342" width="9" height="18" fill="#f4f4f4"/>
 <path d="M130.5,342.0 L130.5,351.0 M130.5,351.0 L130.5,360.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
-<rect x="135" y="342" width="117" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 297 306 315 324 333 342 351 360" y="356" fill="#6a6a6a">anypersona.</text>
+<rect x="135" y="342" width="108" height="18" fill="#f4f4f4"/>
+<text x="252 261 270 288 297 306 315 324 333 342 351" y="356" fill="#6a6a6a">anypersona.</text>
 <rect x="720" y="342" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="342" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,342.0 L733.5,351.0 M733.5,351.0 L733.5,360.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
@@ -649,7 +649,7 @@
 <text x="54 63 72 81 90 99 108 117" y="374" fill="#cbcbcb">emails/w</text>
 <rect x="126" y="360" width="9" height="18" fill="#f4f4f4"/>
 <path d="M130.5,360.0 L130.5,369.0 M130.5,369.0 L130.5,378.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
-<rect x="135" y="360" width="117" height="18" fill="#f4f4f4"/>
+<rect x="135" y="360" width="108" height="18" fill="#f4f4f4"/>
 <rect x="720" y="360" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="360" width="9" height="18" fill="#f4f4f4"/>
 <path d="M733.5,360.0 L733.5,369.0 M733.5,369.0 L733.5,378.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
@@ -669,8 +669,8 @@
 <rect x="135" y="396" width="9" height="18" fill="#f4f4f4"/>
 <rect x="144" y="396" width="45" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171 180" y="410" fill="#6a6a6a">Model</text>
-<rect x="189" y="396" width="63" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 288 297 306 324 333 342 351 369 378 387" y="410" fill="#000000">ClaudeOpus5.5</text>
+<rect x="189" y="396" width="54" height="18" fill="#f4f4f4"/>
+<text x="252 261 270 279 288 297 315 324 333 342 360 369 378" y="410" fill="#000000">ClaudeOpus5.5</text>
 <text x="702" y="410" fill="#6a6a6a">▾</text>
 <rect x="720" y="396" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="396" width="9" height="18" fill="#f4f4f4"/>
@@ -682,8 +682,8 @@
 <rect x="135" y="414" width="9" height="18" fill="#f4f4f4"/>
 <rect x="144" y="414" width="81" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171 180 189 198 207 216" y="428" fill="#6a6a6a">Reasoning</text>
-<rect x="225" y="414" width="27" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 288" y="428" fill="#000000">High</text>
+<rect x="225" y="414" width="18" height="18" fill="#f4f4f4"/>
+<text x="252 261 270 279" y="428" fill="#000000">High</text>
 <text x="702" y="428" fill="#6a6a6a">▾</text>
 <rect x="720" y="414" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="414" width="9" height="18" fill="#f4f4f4"/>
@@ -694,8 +694,8 @@
 <rect x="135" y="432" width="9" height="18" fill="#f4f4f4"/>
 <rect x="144" y="432" width="63" height="18" fill="#f4f4f4"/>
 <text x="144 153 162 171 180 189 198" y="446" fill="#6a6a6a">Context</text>
-<rect x="207" y="432" width="45" height="18" fill="#f4f4f4"/>
-<text x="261 270 279 288 297 306 315" y="446" fill="#000000">Default</text>
+<rect x="207" y="432" width="36" height="18" fill="#f4f4f4"/>
+<text x="252 261 270 279 288 297 306" y="446" fill="#000000">Default</text>
 <text x="702" y="446" fill="#6a6a6a">▾</text>
 <rect x="720" y="432" width="9" height="18" fill="#f4f4f4"/>
 <rect x="729" y="432" width="9" height="18" fill="#f4f4f4"/>

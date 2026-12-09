@@ -4,8 +4,7 @@ import ToyBoxKit
 
 extension Management {
     /// New Channel, Edit Channel, Add Agent and Edit Agent as one form, in the Mac's words: a title with its subtitle,
-    /// then each field's label in a column as wide as the longest, beside a well of the canvas's color. The field
-    /// you're on has its label in ink and the accent's bar at the panel's edge. Under a field, ToyBoxKit's violation
+    /// then Starling's form of the fields, in the accent of the channel's server. Under a field, ToyBoxKit's violation
     /// reads in red, or else its help. The footer sends, moves and cancels, and dims its send while the form can't be
     /// sent.
     struct Form: View {
@@ -16,37 +15,89 @@ extension Management {
 
         @Environment(\.theme) private var theme
 
-        private static let labelColumn = 12
-
         var body: some View {
-            let accent = theme.accent(app.servers.catalogs.first(at: flow.server)?.accentColor)
             let store = model.store(app)
-            let fields = model.fields(app: app)
             Panel(width: width) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(" ")
                     header(store: store).padding(.horizontal, 1)
                     Text(" ")
-                    ForEach(fields.indices, id: \.self) { index in
-                        let field = fields[index]
-                        if field == .model { Text(" ") }
-                        row(field, store: store, accent: accent)
-                    }
-                    if case .editChannel = flow {
-                        let directory = model.presenter.channelForm.channel?.directory ?? ""
-                        Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(directory))")
-                            .lineLimit(1).truncationMode(.middle).padding(.horizontal, 1)
-                    }
-                    if let help = modelHelp {
-                        Text(help).foregroundStyle(theme.secondary).padding(.leading, Self.labelColumn + 1)
-                            .padding(.trailing, 1)
-                    }
+                    fields(store: store)
+                        .tint(theme.accent(app.servers.catalogs.first(at: flow.server)?.accentColor))
                     Text(" ")
                     notices(store: store)
                     footer.padding(.horizontal, 1)
                     Text(" ")
                 }
             }
+        }
+
+        /// The fields, with the model's a section of their own. The labels' column fits Reasoning and Context, which
+        /// show only when the chosen model offers them, so the wells hold still when they come.
+        private func fields(store: ChannelStore?) -> some View {
+            let bindable = Bindable(model)
+            let servers = app.servers.shown
+            let choices = model.selection.choices
+            let selected = model.selection.selected
+            let purposePrompt = model.isMember ? "What this agent owns and how it works, including any persona."
+                : "What should this team work toward? The lead reads this first."
+            return Starling.Form(fitting: "Reasoning", "Context") {
+                Section {
+                    if showsServers {
+                        Picker("Server", selection: Binding(get: { flow.server },
+                                                            set: { model.choose(server: $0, app: app) })) {
+                            ForEach(servers.indices, id: \.self) { Text(servers[$0].name).tag(servers[$0].api.baseURL.absoluteString) }
+                        }
+                        .focused(model.field, equals: .server)
+                    }
+                    LabeledContent("Name") {
+                        TextField("Name", text: bindable.name, prompt: Text("Required").foregroundStyle(theme.secondary))
+                        if let note = note(.name, store: store) { note.lineLimit(2) }
+                    }
+                    .focused(model.field, equals: .name)
+                    LabeledContent(model.isMember ? "Role" : "Purpose") {
+                        // Three lines, growing with what's typed to six, then scrolling.
+                        TextField("Purpose", text: bindable.purpose, prompt: Text(purposePrompt).foregroundStyle(theme.secondary),
+                                  axis: .vertical)
+                            .lineLimit(3...6)
+                        if let note = note(.purpose, store: store) { note.lineLimit(2) }
+                    }
+                    .focused(model.field, equals: .purpose)
+                }
+                Section {
+                    Picker(model.isMember ? "Model" : "Lead model", selection: bindable.modelKey) {
+                        ForEach(choices.indices, id: \.self) { Text(choices[$0].name).tag("\(choices[$0].provider)/\(choices[$0].id)") }
+                    } currentValueLabel: {
+                        Text(model.modelStatus)
+                    }
+                    .focused(model.field, equals: .model)
+                    if let efforts = selected?.supportedReasoningEfforts, !efforts.isEmpty {
+                        Picker("Reasoning", selection: bindable.reasoning) {
+                            ForEach(efforts, id: \.self) { Text(ModelConfiguration.reasoningLabel($0)).tag($0) }
+                        }
+                        .focused(model.field, equals: .reasoning)
+                    }
+                    if let tiers = selected?.supportedContextTiers, !tiers.isEmpty {
+                        Picker("Context", selection: bindable.context) {
+                            ForEach(tiers.indices, id: \.self) { Text(tiers[$0].label).tag(tiers[$0].name) }
+                        }
+                        .focused(model.field, equals: .context)
+                    }
+                    if case .editChannel = flow {
+                        let directory = model.presenter.channelForm.channel?.directory ?? ""
+                        Text("\(Text("Working directory").foregroundStyle(theme.secondary))  \(directory.isEmpty ? Text("None").foregroundStyle(theme.secondary) : Text(directory))")
+                            .lineLimit(1).truncationMode(.middle).padding(.horizontal, 1)
+                    }
+                } footer: {
+                    if let help = modelHelp { Text(help).foregroundStyle(theme.secondary) }
+                }
+            }
+        }
+
+        /// New Channel offers a server only when there's more than one.
+        private var showsServers: Bool {
+            guard case .newChannel = flow else { return false }
+            return app.servers.shown.count > 1
         }
 
         private func header(store: ChannelStore?) -> some View {
@@ -75,112 +126,6 @@ extension Management {
                 }
                 if let subtitle { Text(subtitle).foregroundStyle(theme.secondary) }
             }
-        }
-
-        /// A field's row: the accent's bar while it has the keyboard, its label, its well, and under it what's wrong
-        /// with it or what it means.
-        private func row(_ field: Model.Field, store: ChannelStore?, accent: Color) -> some View {
-            let isOn = model.field == field
-            let note = note(field, store: store)
-            return VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 0) {
-                    Text(isOn ? Glyphs.cursor : " ").foregroundStyle(accent)
-                    Text(label(field)).foregroundStyle(isOn ? .default : theme.secondary)
-                        .frame(width: Self.labelColumn, alignment: .leading)
-                    well(field, isOn: isOn, accent: accent)
-                    Text(" ")
-                }
-                if let note {
-                    HStack(spacing: 0) {
-                        Text(String(repeating: " ", count: Self.labelColumn + 1))
-                        note.lineLimit(2)
-                        Text(" ")
-                    }
-                }
-            }
-            .onTapGesture { model.field = field }
-        }
-
-        private func label(_ field: Model.Field) -> String {
-            switch field {
-            case .server: "Server"
-            case .name: "Name"
-            case .purpose: model.isMember ? "Role" : "Purpose"
-            case .model: model.isMember ? "Model" : "Lead model"
-            case .reasoning: "Reasoning"
-            case .context: "Context"
-            }
-        }
-
-        /// A text field to type in, or a choice with `▾` at its end, on the canvas's color.
-        @ViewBuilder
-        private func well(_ field: Model.Field, isOn: Bool, accent: Color) -> some View {
-            switch field {
-            case .name:
-                editor(Bindable(model).name, prompt: "Required", isOn: isOn)
-                    .background(.default)
-            case .purpose:
-                let prompt = model.isMember ? "What this agent owns and how it works, including any persona."
-                    : "What should this team work toward? The lead reads this first."
-                // Three lines, growing with what's typed to six, then scrolling.
-                editor(Bindable(model).purpose, prompt: prompt, isOn: isOn)
-                    .lineLimit(3...6)
-                    .background(.default)
-            default:
-                HStack(spacing: 0) {
-                    Text(" " + choice(field)).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 1)
-                    Text("▾ ").foregroundStyle(theme.secondary)
-                }
-                .background(.default)
-                .popover(isPresented: model.menu?.field == field, arrowEdge: .bottom) { menu(field, accent: accent) }
-            }
-        }
-
-        private func editor(_ text: Binding<String>, prompt: String, isOn: Bool) -> some View {
-            let prompt = Text(prompt).foregroundStyle(theme.secondary)
-            return HStack(spacing: 0) {
-                Text(" ")
-                if isOn {
-                    TextEditor(text: text, prompt: prompt).focused(app.focus, equals: .management)
-                } else {
-                    TextEditor(text: text, prompt: prompt)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-
-        /// What a choice field shows: the chosen one, or why there's none.
-        private func choice(_ field: Model.Field) -> String {
-            let (labels, chosen) = model.choices(field, app: app)
-            if let chosen { return labels[chosen] }
-            if field == .model {
-                if let model = model.model { return "\(model.name) (current)" }
-                if model.modelsError != nil { return "Couldn't Load" }
-                return model.models == nil ? "Loading…" : "Choose a Model"
-            }
-            return ""
-        }
-
-        /// A choice's menu, under its well, narrowed by what's typed.
-        private func menu(_ field: Model.Field, accent: Color) -> some View {
-            let choices = model.menuChoices(app: app)
-            let selected = model.menu?.selected ?? 0
-            return Panel(width: max(24, width - Self.labelColumn - 4)) {
-                HStack(spacing: 0) {
-                    Text(" ")
-                    TextEditor(text: Bindable(model).menuQuery, prompt: Text("Filter").foregroundStyle(theme.secondary))
-                        .focused(app.focus, equals: .management)
-                }
-                ForEach(choices.indices, id: \.self) { index in
-                    let isSelected = index == selected
-                    Text("\(Text(isSelected ? Glyphs.cursor : " ").foregroundStyle(accent)) \(Text(choices[index].label, highlighting: choices[index].match))")
-                        .lineLimit(1).truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(isSelected ? theme.selection : theme.raise)
-                }
-            }
-            .padding(.leading, Self.labelColumn + 1)
         }
 
         /// What's wrong with a field, in red after `!`, or else what it means, in the secondary ink.
@@ -234,9 +179,9 @@ extension Management {
             default: ("save", "Saving…")
             }
             let canSend = model.canSend(app: app)
-            let fieldKeys = switch model.field {
-            case .name: [("⇥", "next")]
-            case .purpose: [("⇧⏎", "new line"), ("⇥", "next")]
+            let fieldKeys = switch model.field.current {
+            case .name?: [("⇥", "next")]
+            case .purpose?: [("⇧⏎", "new line"), ("⇥", "next")]
             default: [("← →", "choose"), ("space", "list")]
             }
             var keys = Text("")

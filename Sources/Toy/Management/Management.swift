@@ -10,6 +10,7 @@ struct Management: View {
     let flow: ManagementFlow
 
     @Environment(\.size) private var size
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let model = app.management
@@ -20,6 +21,8 @@ struct Management: View {
                 Form(app: app, model: model, flow: flow, width: min(68, size.columns - 4))
             }
         }
+        .foregroundStyle(.default, theme.secondary)
+        .menuColors(fill: theme.raise, selection: theme.selection, rule: theme.rule)
         .focused(app.focus, equals: .management)
         .onKeyPress { key in model.press(key, app: app) }
     }

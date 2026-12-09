@@ -91,6 +91,29 @@ struct ManagementTests {
         #expect(app.management.flow == nil)
     }
 
+    /// The model's pickers change the model the form sends: → steps to the next model, whose rows replace the last
+    /// one's, ← steps its reasoning, and the menu chooses the one typed.
+    @Test func thePickersChooseTheModel() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
+        let management = app.management
+        host.press(Key("n", .control))
+        try await models(app)
+        host.press(Key(.tab))
+        host.press(Key(.tab))
+        host.press(Key(.right))
+        #expect(management.model?.name == "claude-sonnet-5.5")
+        #expect(!host.screen.contains("Context"))
+        host.press(Key(.tab))
+        host.press(Key(.left))
+        #expect(management.model?.options["reasoningEffort"]?.string == "low")
+        host.press(Key(.up))
+        host.press(Key(" "))
+        host.type("opus")
+        host.press(Key(.enter))
+        #expect(management.model?.name == "claude-opus-5.5")
+    }
+
     /// Waits for the open form's models to load.
     private func models(_ app: ToyApp) async throws {
         let management = app.management
