@@ -1,13 +1,19 @@
 import Starling
 import Testing
 
-/// `toy` at 58 columns, as over SSH from a phone or in a split beside an editor: the transcript fills the width, and
-/// the channel list comes and goes as a drawer.
+/// `toy` narrowed to 58 columns, as in a split beside an editor or over SSH from a phone: the transcript fills the
+/// width, and the channel list comes and goes as a drawer.
 @Suite struct Anywhere {
-    @Test func fillsTheWidthWithTheTranscriptAndBringsTheListAsADrawer() async throws {
+    @Test func narrowsToTheTranscriptAndBringsTheListBackAsADrawer() async throws {
         let server = try DemoServer()
-        let toy = try Toy([server.address], size: Size(columns: 58, rows: 30))
-        try await toy.terminal.wait(for: "Studio demo open") { $0.text(ofRow: 0).contains("Studio demo") }
+        let toy = try Toy([server.address])
+        try await toy.terminal.wait(for: "the list docked beside the request") {
+            $0.screen.contains("Channels") && $0.screen.contains("Needs your reply")
+        }
+
+        // The list had the keyboard, so it stays open as a drawer until Esc closes it.
+        try await toy.terminal.resize(to: Size(columns: 58, rows: 30))
+        try await toy.terminal.wait(for: "the list as a drawer at 58 columns") { $0.text(ofRow: 29).contains("⎋ close") }
         try await toy.terminal.press(.escape)
         try await toy.terminal.wait(for: "the request across the width, with no list") { screen in
             !screen.screen.contains("Channels") && screen.screen.contains("Needs your reply")

@@ -9,7 +9,8 @@ extension ToyBench {
     /// - A status: the fixture changes how many agents work in the channel, timed from asking for the change to the
     ///   first whole frame whose top bar shows it.
     /// - A message: the fixture streams an agent's message, timed to the first frame that shows its text.
-    /// - A burst: 5,000 messages stream in as fast as the fixture sends them, timed to the frame that shows the last.
+    /// - A burst: 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends
+    ///   until the frame that shows the last, and then a message again, now in 5,000.
     /// - Scrolling: once they're in, the wheel scrolls up a notch every 60th of a second, each timed to the frame
     ///   that shows it. The bar judges the slowest, since a notch slower than a 60th of a second drops a frame.
     ///
@@ -45,34 +46,43 @@ extension ToyBench {
 
         // The fixture numbers the messages it streams into a channel from 1, and each one's text names its number.
         var streamed = 0
-        var messages: [Double] = []
-        for run in 0..<(runs + warmUp) {
-            streamed += 1
-            let shown = Moment()
-            let start = ContinuousClock.now
-            try await post(server, "/perf/messages?channel=\(channel)&count=1")
-            try await terminal.wait(for: "message \(streamed)") { [streamed] screen in
-                guard showsMessage(streamed, on: screen) else { return false }
-                shown.mark()
-                return true
+        /// Streams `runs` messages one at a time, each timed to the frame that shows it.
+        func message() async throws -> [Double] {
+            var times: [Double] = []
+            for run in 0..<(runs + warmUp) {
+                streamed += 1
+                let shown = Moment()
+                let start = ContinuousClock.now
+                try await post(server, "/perf/messages?channel=\(channel)&count=1")
+                try await terminal.wait(for: "message \(streamed)") { [streamed] screen in
+                    guard showsMessage(streamed, on: screen) else { return false }
+                    shown.mark()
+                    return true
+                }
+                if run >= warmUp { times.append(start.duration(to: shown.instant) / .milliseconds(1)) }
             }
-            if run >= warmUp { messages.append(start.duration(to: shown.instant) / .milliseconds(1)) }
+            return times
         }
+        let messages = try await message()
 
         // 5,000 messages, in the fixture's batches of 500 at most.
         let batch = 500
-        let burst = ContinuousClock.now
+        let burst = ContinuousClock.now, burstCPU = cpuTime(of: terminal.processIdentifier)
         while streamed < 5_000 {
             let count = min(batch, 5_000 - streamed)
             try await post(server, "/perf/messages?channel=\(channel)&count=\(count)")
             streamed += count
         }
         let caughtUp = Moment()
-        var shownText = try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] in
+        try await terminal.wait(for: "message \(streamed)", timeout: .seconds(600)) { [streamed] in
             guard showsMessage(streamed, on: $0) else { return false }
             caughtUp.mark()
             return true
         }
+        let burstWall = burst.duration(to: caughtUp.instant) / .milliseconds(1)
+        let burstCPUTime = (cpuTime(of: terminal.processIdentifier) - burstCPU) / .milliseconds(1)
+        let messagesAtLength = try await message()
+        var shownText = try await terminal.wait(for: "a whole frame") { _ in true }
 
         // A wheel notch over the transcript's middle, in SGR's encoding.
         let notch = "\u{1b}[<64;\(size.columns * 2 / 3);\(size.rows / 2)M"
@@ -96,8 +106,10 @@ extension ToyBench {
         return [
             Measurement(name: "A status to its frame", median: statuses, bar: 16),
             Measurement(name: "A message to its frame", median: messages, bar: 16),
-            Measurement(name: "5,000 messages streamed in",
-                        median: [burst.duration(to: caughtUp.instant) / .milliseconds(1)], bar: nil),
+            Measurement(name: "A message to its frame in 5,000 messages", median: messagesAtLength, bar: 16),
+            // Only toy's CPU time is its own, since a terminal that reads slowly holds up its writes.
+            Measurement(name: "5,000 messages streamed in", judges: .cpu, value: burstCPUTime, wall: burstWall,
+                        slowestWall: burstWall, runs: 1, bar: nil),
             Measurement(name: "A wheel notch to its frame in 5,000 messages", slowest: notches,
                         bar: (sixtieth * 10).rounded() / 10),
         ]

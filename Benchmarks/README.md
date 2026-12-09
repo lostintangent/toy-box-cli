@@ -15,7 +15,7 @@ scripts/bench.sh --no-build      # play what the last build left
 | The first frame draws within 30 ms of launch | ToyBench, launch to the first frame |
 | The channel list is live within 150 ms over loopback | ToyBench, launch to a live channel list |
 | A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred | ToyBench, not yet |
-| A server event draws within 16 ms of its last byte | ToyBench, a status and a message to their frames |
+| A server event draws within 16 ms of its last byte | ToyBench, a status and a message to their frames, and a message in 5,000 |
 | Building and diffing a full 200 by 60 frame takes under 4 ms | StarlingBench |
 | Scrolling a channel of 5,000 messages holds 60 frames a second without dropping one | ToyBench, a wheel notch to its frame, and StarlingBench, scrolling by a line |
 | With nothing moving, `toy` uses no CPU | ToyBench, not yet |
@@ -25,7 +25,8 @@ scripts/bench.sh --no-build      # play what the last build left
 
 **The benchmarks.** StarlingBench, in `Starling`, measures the framework alone: widths, wrapping, layout, diffing and writing a frame. ToyBench, in `Toy`, measures the app as a person meets it. It runs the release `toy` full screen in StarlingTesting's pseudo-terminal, which reads every frame into a test terminal, and times:
 - **Launch:** to `toy`'s first output, to its first frame, and to a live channel list with `toy --once`. These judge the CPU time `toy` spent, since the shared Mac's load counts against the wall clock.
-- **The open channel:** the fixture changes who's working in it, timed to the frame whose top bar shows it, then streams an agent's message, timed to the frame that shows its text. Then 5,000 messages stream in as fast as the fixture sends them, timed to the frame that shows the last, and the wheel scrolls up a notch every 60th of a second, each timed to its frame. These judge the wall clock a person waits, from the moment the bench asks the fixture for the event, and the scrolling bar judges the slowest notch.
+- **The open channel:** the fixture changes who's working in it, timed to the frame whose top bar shows it, then streams an agent's message, timed to the frame that shows its text. These judge the wall clock a person waits, from the moment the bench asks the fixture for the event.
+- **A long channel:** 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends until the frame that shows the last, since the bench's terminal reads more slowly than a real one and holds up `toy`'s writes. Then a message streams in again, now in 5,000, and the wheel scrolls up a notch every 60th of a second, each timed to its frame. The scrolling bar judges the slowest notch.
 
 Each is an executable target in this folder, which `bench.sh` finds in the package, so a new one needs no change to the script.
 
@@ -49,22 +50,23 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-One run at 892d745 on the reference Mac with macOS 27.2.1, shared with the team's builds at one-minute load averages between 250 and 400. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, and event times the median of 30 events on the wall clock, with the slowest beside each.
+One run at 61c731f on the reference Mac with macOS 27.2.1, shared with the team's builds at a one-minute load average near 460, with StarlingBench's from 892d745 at loads between 250 and 400. StarlingBench's times are the 99th percentile of 400 samples. Launch times are the median of 30 launches in CPU time, and event times the median of 30 events on the wall clock, with the slowest beside each.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
-| The first frame | **40 ms** of CPU, slowest 185 ms on the wall clock | 30 ms |
-| A live channel list | 50 ms of CPU | 150 ms |
-| A status to its frame | 6.6 ms, slowest 28 ms | 16 ms |
-| A message to its frame | 6.6 ms, slowest 13 ms | 16 ms |
-| A wheel notch to its frame in 5,000 messages | 3.3 ms median, **11 ms** slowest | 16.7 ms |
+| The first frame | **31 ms** of CPU, slowest 95 ms on the wall clock | 30 ms |
+| A live channel list | 40 ms of CPU | 150 ms |
+| A status to its frame | 9.4 ms, slowest 26 ms | 16 ms |
+| A message to its frame | 7.7 ms, slowest 16 ms | 16 ms |
+| A message to its frame in 5,000 messages | **36 ms**, slowest 51 ms | 16 ms |
+| A wheel notch to its frame in 5,000 messages | 3.7 ms median, **42 ms** slowest | 16.7 ms |
 | Build and diff a full 200 by 60 frame | 1.0 ms | 4 ms |
 | Scroll a 5,000-message transcript by a line | 3.0 ms | 4 ms |
-| The binary | 4.73 MB | 15 MB |
+| The binary | 4.79 MB | 15 MB |
 
 **The first frame misses only at this load.** Runs at loads near 185 measured 25 ms of CPU, and the CPU time stretches too when every core is busy.
 
-**A burst of messages costs time with the square of the channel's length.** 5,000 messages streamed in took **109 s** to draw, which no bar judges yet. `toy` rebuilds every row of the transcript and draws a frame for each message, so the message thousands in costs thousands of times the first. Its own CPU time took 2.5 s for 500 messages, 6.0 s for 1,000 and 18 s for 2,000. Rebuilding the rows once a frame would make a burst of 500 one rebuild rather than 500.
+**A long channel costs every frame what the whole channel costs.** 5,000 messages streamed in took **43 s** of `toy`'s CPU time, and a message arriving among them takes 36 ms to draw. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message, which at 5,000 messages takes about 15 ms before Starling draws anything. ToyBoxClient is getting a pipeline that appends, after which a frame should cost what its visible rows cost.
 
 StarlingBench measured these besides, which no bar judges:
 
