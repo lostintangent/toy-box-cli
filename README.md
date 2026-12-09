@@ -23,7 +23,7 @@ Simply run the following script in your terminal, which will install the latest 
 curl -fsSL https://raw.githubusercontent.com/lostintangent/toy-box-cli/main/scripts/install.sh | sh
 ```
 
-Moving forward, you can simply run `toy update` to update it as new releases come out 🚀
+Moving forward, you can simply run `toy update`, or pick Check for Updates… in toy's command palette (⌃K), to update it as new releases come out 🚀
 
 ## Basic Usage
 
@@ -33,7 +33,7 @@ Once installed, simply run `toy` in your terminal, which will auto-detect your l
 | --- | --- |
 | ⏎, ⇧⏎ | Send, new line |
 | 1 to 4 | Answer the request, from an empty composer |
-| ⎋ | Browse messages, where j and k move and ⏎ offers actions |
+| ⎋, or ↑ from an empty composer | Browse messages, where j and k move, ⏎ offers actions and ↓ past the newest comes back |
 | ⌃K | Commands |
 | ←, → | Move between the channel list, the messages and the overview, from an empty composer or when you're not typing |
 | ⌃B, ⌃O | Show or hide the channel list, the overview |

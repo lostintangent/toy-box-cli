@@ -67,7 +67,7 @@ Version one is everything the workflows need, and nothing they don't.
 - The rows the Apple apps build: an agent's run with its avatar, its sender, who it's to, and the time; your own messages on the right, on a neutral wash; grouped system lines; Today and New dividers; a request on an amber wash, headed Needs your reply, with its quick replies numbered; reactions as small chips; attachments; and shared artifacts as links that open in the reader.
 - Messages render their Markdown: emphasis, code, lists, tables, quotes and links, with code highlighted.
 - The transcript follows the latest message and holds your place when you scroll away, with a pill that counts what arrived below. History pages back a hundred messages at a time as you scroll.
-- Esc leaves the composer to browse: j and k move by message, and Enter offers Reply, Copy, Bookmark and Open for the one you're on. ⌃F finds, and F2 switches between All and Yours.
+- Esc leaves the composer to browse, and so does ↑ from an empty composer, on the newest message: j and k move by message, ↓ past the newest returns to the composer, and Enter offers Reply, Copy, Bookmark and Open for the one you're on. ⌃F finds, and F2 switches between All and Yours.
 - Whenever you're not typing, and from an empty composer, ← and →, or h and l outside it, move between the channel list, the transcript and the overview, sliding a drawer in or out where a pane is one. ⌃B and ⌃O only show and hide their panes, and a click on a pane's toggle does the same.
 - Only reading a channel or sending to it marks it read.
 
@@ -144,7 +144,7 @@ Version one is everything the workflows need, and nothing they don't.
 ### Installing and updating
 
 - `toy` is one arm64 binary for macOS 27 and nothing older, which runs only on Apple silicon. It ships ad hoc signed, which Homebrew, the install script and `toy update` need nothing more than, and the release signs it with a Developer ID and notarizes it once the repository has the Mac app's signing secrets.
-- Each release is on GitHub. A Homebrew tap and an install script fetch it, and `toy update` updates it, leaving Homebrew's copies to Homebrew.
+- Each release is on GitHub. A Homebrew tap and an install script fetch it, and `toy update` updates it, leaving Homebrew's copies to Homebrew. Check for Updates… in the palette does the same from inside `toy`, then offers to restart into the new version on the same channel, with the draft kept. `toy` never checks unless asked.
 - Shell completions for zsh, bash and fish.
 - `toy --once` prints the channel list with its totals and exits, saving nothing and sending nothing, so a script or a benchmark can check a server.
 
