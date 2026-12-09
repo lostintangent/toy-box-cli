@@ -50,6 +50,19 @@ struct ComposerTests {
         }
     }
 
+    /// Until the channel loads, the composer doesn't know who a draft reaches, so its edge says nothing rather than
+    /// that no one will be notified.
+    @Test func aLoadingChannelsComposerSaysNothingOfItsAudience() async throws {
+        let app = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: Studio.studio),
+                                     now: Studio.now)
+        let servers = app.servers
+        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        app.open(try #require(servers.catalogs.first?.target("launch-site")))
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        #expect(host.screen.contains("Message #launch-site"))
+        #expect(!host.screen.contains("No one will be notified"))
+    }
+
     /// With nothing written, a digit answers the waiting request with that quick reply.
     @Test func aDigitAnswersTheRequestFromAnEmptyComposer() async throws {
         let app = try await Studio.app()

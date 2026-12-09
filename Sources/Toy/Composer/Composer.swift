@@ -173,15 +173,19 @@ struct Composer: View {
     private func bottomEdge(border: Color) -> some View {
         let audience = model.audience
         return HStack(spacing: 0) {
-            Text("╰ ").foregroundStyle(border)
-            if audience.isEmpty {
-                Text("\(Text("!").bold()) No one will be notified").foregroundStyle(theme.waiting).lineLimit(1)
-            } else {
-                let names = AgentMentions.audienceLabel(for: audience, reachableCount: model.store.roster.count)
-                Text("\(Text("To").foregroundStyle(theme.secondary)) \(Text(names).bold())").lineLimit(1)
-                    .truncationMode(.tail)
+            Text("╰").foregroundStyle(border)
+            // Until the channel loads, nobody is known to reach, so the edge says nothing of who a draft goes to.
+            if !model.store.roster.isEmpty {
+                Text(" ").foregroundStyle(border)
+                if audience.isEmpty {
+                    Text("\(Text("!").bold()) No one will be notified").foregroundStyle(theme.waiting).lineLimit(1)
+                } else {
+                    let names = AgentMentions.audienceLabel(for: audience, reachableCount: model.store.roster.count)
+                    Text("\(Text("To").foregroundStyle(theme.secondary)) \(Text(names).bold())").lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                Text(" ").foregroundStyle(border)
             }
-            Text(" ").foregroundStyle(border)
             Rule().foregroundStyle(border)
             if model.request != nil {
                 Text(" \(Text("? Input needed").foregroundStyle(theme.waiting))").lineLimit(1).layoutPriority(1)
