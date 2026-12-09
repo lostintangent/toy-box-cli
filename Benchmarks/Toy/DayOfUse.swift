@@ -3,21 +3,28 @@ import Starling
 import StarlingTesting
 
 extension ToyBench {
-    /// The memory `toy` holds after a day of use, as Activity Monitor counts it: three servers, as in the memory
-    /// benchmark, and a person going through the fixture's channels at 200 columns, 24 visits in all, each opened from
-    /// the palette, paged back through its history and walked down its overview, then leaving `toy` to sit. So a
-    /// channel kept after you leave it shows as growth. It measures the footprint once `toy` has been idle a few
-    /// seconds, and the most it held along the way.
+    /// The probe's answers as Ghostty gives them, with its kitty images and 20 by 44 pixel cells, so the avatars, the
+    /// pin and the pictures are images, as they are for most of the people who use `toy`.
+    static let ghostty = "\u{1b}[?2026;2$y\u{1b}[?2031;2$y\u{1b}[?2048;2$y\u{1b}_Gi=31;OK\u{1b}\\"
+        + "\u{1b}_Gi=32,e=T,U=1;OK\u{1b}\\\u{1b}P>|ghostty 1.2.0\u{1b}\\"
+        + "\u{1b}]10;rgb:ffff/ffff/ffff\u{1b}\\\u{1b}]11;rgb:2828/2c2c/3434\u{1b}\\\u{1b}[6;44;20t\u{1b}[?62;22c"
+
+    /// The memory `toy` holds after a day of use, as Activity Monitor counts it, in a terminal that answers as Ghostty
+    /// does: three servers, as in the memory benchmark, and a person going through the fixture's channels at 200
+    /// columns, 24 visits in all, each opened from the palette, paged back through its history and walked down its
+    /// overview, then leaving `toy` to sit. So a channel kept after you leave it shows as growth. It measures the
+    /// footprint once `toy` has been idle a few seconds, and the most it held along the way.
     static func dayOfUse(_ toy: String, server: String, data: String) async throws -> [Measurement] {
         let channels = try await catalog(server)
         let other = try await StandInServer(named: "studio", channels: 99, peers: [])
         let hub = try await StandInServer(named: "mini", channels: 98, peers: [server, other.address])
-        let terminal = try PseudoTerminal(toy, arguments: [hub.address], environment: ["TOY_DATA": data],
-                                          size: Size(columns: 200, rows: 50))
-        // toy lands on the fixture's channel that needs you once every server is live.
-        try await terminal.wait(for: "three servers live, and a fixture's channel open") { screen in
+        let terminal = try PseudoTerminal(toy, arguments: [hub.address],
+                                          environment: ["TOY_DATA": data, "COLORTERM": "truecolor"],
+                                          size: Size(columns: 200, rows: 50), answers: ghostty)
+        // Every server is live, the fixture's requests are counted, and toy has landed, with the composer's keys.
+        try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need") && channels.contains { bar.contains($0.name) }
+            return bar.contains("●") && bar.contains("need") && bar.contains("new line")
         }
         // Each key waits for what it shows, since an Esc sent right before another key reads as Alt with it.
         func press(_ key: Key, until what: String, _ shows: @escaping @Sendable (TestTerminal) -> Bool) async throws {
