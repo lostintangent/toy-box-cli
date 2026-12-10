@@ -17,7 +17,7 @@ scripts/bench.sh --no-build      # play what the last build left
 | A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred | ToyBench, a key to its frame while typing |
 | A server event draws within 16 ms of its last byte | ToyBench, a status and a message to their frames, and a message in 5,000 |
 | Building and diffing a full 200 by 60 frame takes under 4 ms | StarlingBench, in Starling |
-| Scrolling a channel of 5,000 messages holds 60 frames a second without dropping one | ToyBench, a wheel notch to its frame, and StarlingBench, in Starling, scrolling by a line |
+| Scrolling a channel of 5,000 messages holds 60 frames a second without dropping one | ToyBench, a wheel notch, in instructions, and StarlingBench, in Starling, scrolling by a line |
 | With nothing moving, `toy` draws no frames and does no work beyond reading the server's keepalives | ToyBench, at rest |
 | A shimmer costs under 1% of a core and under 2 KB a frame | ToyBench, an agent working, in instructions, and StarlingBench, in Starling, a shimmer's diff |
 | Three servers with 200 channels and a 5,000-message channel open take under 60 MB | ToyBench, memory |
@@ -28,12 +28,16 @@ scripts/bench.sh --no-build      # play what the last build left
 - **Launch:** to `toy`'s first output, to its first frame, and to a live channel list with `toy --once`. These judge the CPU time `toy` spent, since the shared Mac's load counts against the wall clock.
 - **The open channel:** the fixture changes who's working in it, timed to the frame whose presence row above the composer shows it, then streams an agent's message, timed to the frame that shows its text. These judge the wall clock a person waits, from the moment the bench asks the fixture for the event.
 - **Typing:** with the composer taking the keyboard, the bench types a letter and deletes it, a hundred times or more, each key timed on the wall clock from the moment `toy` could read it to the first frame that shows it. The bar judges the median and the slowest in a hundred, and the CPU time a key costs sits beside them.
-- **A long channel:** 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends until the frame that shows the last, since the bench's terminal reads more slowly than a real one and holds up `toy`'s writes. Then a message streams in again, now in 5,000, and the wheel scrolls up a notch every 60th of a second, each timed to its frame. The scrolling bar judges the slowest notch.
+- **A long channel:** 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends until the frame that shows the last, since the bench's terminal reads more slowly than a real one and holds up `toy`'s writes. Then a message streams in again, now in 5,000, and the wheel scrolls up a notch every 60th of a second, each counted in the instructions `toy` retires from that notch to the next and timed on the wall clock to its frame. The scrolling bar judges the instructions of the notch that takes the most, and the wall clock sits beside it, judging nothing.
 - **At rest, and an agent working:** on the channel `toy` opens, first with nobody working anywhere, then with one agent working, whose spinners turn and whose words shimmer. After a second to settle, each samples five seconds of the frames `toy` draws, the instructions it retires and the share of a core it spends. At rest the bar judges the frames, and with an agent working it judges the instructions and the bytes a frame. The share of a core sits beside them, judging nothing, since it depends on where macOS runs `toy`.
 - **Memory:** two stand-in servers of quiet channels join the fixture, for three servers and 200 channels, and `toy` opens the fixture's channel that needs you. 5,000 messages stream into it, and two seconds after the last one shows, the bench reads `toy`'s footprint as Activity Monitor counts it.
 - **A day of use:** with the same three servers, at 200 columns, a person visits the fixture's channels 24 times, opening each from the palette, paging back through its history and walking down its overview. Then `toy` sits idle for five seconds. The bar judges the footprint once it's idle, and the most it held along the way sits beside it, so a channel kept after you leave it shows as growth.
 
-**1% of a core, in instructions.** macOS runs light, steady work like a shimmer mostly on the efficiency cores, where the same instructions take about four times the CPU time they take on a performance core, and which cores it chooses changes from run to run. So the share of a core a shimmer costs read 0.4% in one run and 2% in the next, with the same frames and bytes, and the bar judges the instructions `toy` retires instead, which `proc_pid_rusage` counts wherever they run. 1% of a performance core on the reference Mac is **25M instructions a second**: `toy`'s shimmer retires 0.79 instructions a cycle on the M1 Max's performance cores over a minute of `proc_pid_rusage`'s split by core type, and those cores run at up to 3.2 GHz. Stretches that stay on the performance cores run nearer one instruction a cycle, which would allow 31M, so 25M is the stricter of the two.
+**Work, in instructions.** Two bars judge the instructions `toy` retires, which `proc_pid_rusage` counts wherever they run, rather than the time they take, which on a shared Mac depends on the cores macOS picks.
+
+**1% of a core.** macOS runs light, steady work like a shimmer mostly on the efficiency cores, where the same instructions take about four times the CPU time they take on a performance core, and which cores it chooses changes from run to run. So the share of a core a shimmer costs read 0.4% in one run and 2% in the next, with the same frames and bytes. 1% of a performance core on the reference Mac is **25M instructions a second**: `toy`'s shimmer retires 0.79 instructions a cycle on the M1 Max's performance cores over a minute of `proc_pid_rusage`'s split by core type, and those cores run at up to 3.2 GHz. Stretches that stay on the performance cores run nearer one instruction a cycle, which would allow 31M, so 25M is the stricter of the two.
+
+**A 60th of a second.** A wheel notch in 5,000 messages takes the same work every time, a median of 7.5M instructions and about 10M at the most, but not the same time. Across six passes of 120 notches, `toy` retired about 5M instructions a millisecond whenever macOS ran it on a performance core, and the slowest notch drew in 2.3 to 3.4 ms. When the Mac was busy it ran partly on the efficiency cores at 1.4M to 2M a millisecond, and the slowest notch took 16 to 21 ms. Held to the efficiency cores by `taskpolicy -c utility`, it ran at 1.6M a millisecond and its slowest notch took 23 to 31 ms. So the bar judges the notch's instructions against a 60th of a second on a performance core: the notch's work retired 1.57 to 2.02 instructions a cycle on the M1 Max's performance cores across the six passes, and at the stricter 1.5 a cycle and 3.2 GHz, a 60th of a second is **80M instructions**.
 
 Each is an executable target in this folder, which `bench.sh` finds in the package, so a new one needs no change to the script.
 
@@ -57,34 +61,34 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-ToyBench ran three times at 57b7a49, a release build with cross-module optimization, with toy-box-apple at 60eae5e and Starling at 4e89f5f, on the reference Mac with macOS 27.2.1, at a one-minute load average near 5, and each number is the median of the three. StarlingBench ran three times at 4e89f5f, and its times are the median of three 99th percentiles of 400 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, and typing more than a hundred keys in the composer.
+ToyBench ran three times at dd05c43, a release build with cross-module optimization, with toy-box-apple at 9878d83 and Starling at 93a5fa5, on the reference Mac with macOS 27.2.1, at a one-minute load average of 4 to 7, and each number is the median of the three. StarlingBench ran three times at 93a5fa5, and its times are the median of three 99th percentiles of 200 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, typing more than a hundred keys in the composer, and scrolling 120 notches.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
 | The first frame | 17 ms of CPU | 30 ms |
-| A live channel list | 24 ms of CPU | 150 ms |
-| A status to its frame | 8.0 ms | 16 ms |
-| A message to its frame | 8.2 ms | 16 ms |
-| A message to its frame in 5,000 messages | 15.5 ms | 16 ms |
-| A wheel notch to its frame in 5,000 messages, the slowest | 2.8 ms | 16.7 ms |
-| A key to its frame while typing | 0.92 ms | 2 ms |
-| A key to its frame, the slowest in a hundred | 1.2 ms | 8 ms |
+| A live channel list | 21 ms of CPU | 150 ms |
+| A status to its frame | 8.1 ms | 16 ms |
+| A message to its frame | 8.4 ms | 16 ms |
+| A message to its frame in 5,000 messages | 14.5 ms | 16 ms |
+| A wheel notch in 5,000 messages, the most it takes | 10.1M instructions | 80M instructions |
+| A key to its frame while typing | 0.75 ms | 2 ms |
+| A key to its frame, the slowest in a hundred | 1.1 ms | 8 ms |
 | Frames at rest | 0 | 0 |
-| Instructions with an agent working | 11.5M a second | 25M a second |
+| Instructions with an agent working | 11.8M a second | 25M a second |
 | Bytes a frame with an agent working | 0.09 KB | 2 KB |
-| Memory with 3 servers, 200 channels and 5,000 messages open | **184 MB**, tracked by toy-box-apple's t1509 | 60 MB |
-| Memory after a day of use, idle | **40.2 MB** | 40 MB |
-| Memory after a day of use, at its most | 52 MB | |
-| Build and diff a full 200 by 60 frame | 0.27 ms | 4 ms |
-| Scroll a 5,000-message transcript by a line | 0.41 ms | 4 ms |
-| The binary | 6.74 MB | 15 MB |
+| Memory with 3 servers, 200 channels and 5,000 messages open | **207 MB**, tracked by toy-box-apple's t1509 | 60 MB |
+| Memory after a day of use, idle | 35.4 MB | 40 MB |
+| Memory after a day of use, at its most | 49 MB | |
+| Build and diff a full 200 by 60 frame | 0.22 ms | 4 ms |
+| Scroll a 5,000-message transcript by a line | 0.33 ms | 4 ms |
+| The binary | 6.72 MB | 15 MB |
 
-**Everything meets its bar but a long channel's memory, and a day of use sits on its line.** A key costs 0.92 ms of `toy`'s CPU, now that the shared core writes a draft at most once a second. At rest, `toy` retires 0.28M instructions a second, 0.02% of a core, all of it reading the server's keepalive on its two streams every 5 s. With an agent working, it draws 12 frames a second for 11.5M instructions a second, under half the bar, which was 0.4% to 0.8% of a core across the three runs.
+**Everything meets its bar but a long channel's memory.** A key costs 0.76 ms of `toy`'s CPU. At rest, `toy` retires 0.18M instructions a second, 0.02% of a core, all of it reading the server's keepalive on its two streams every 5 s. With an agent working, it draws 12 frames a second for 11.8M instructions a second, under half the bar, which was 1% to 1.5% of a core across the three runs. A wheel notch takes an eighth of its bar, and on the wall clock its median was 1.8 to 6.2 ms across the three runs and its slowest 2.3 to 19 ms, depending on where macOS ran `toy`.
 
-**A day of use holds about 15 MB.** The rest of its 40 MB is memory `toy` has freed that macOS 27's allocator keeps until the Mac needs it, and Activity Monitor counts it. Nothing in `toy` or Starling holds more than 2 MB, and leaving a channel frees what it held.
+**A day of use holds about 15 MB.** The rest of its 35 MB is memory `toy` has freed that macOS 27's allocator keeps until the Mac needs it, and Activity Monitor counts it. Nothing in `toy` or Starling holds more than 2 MB, and leaving a channel frees what it held.
 
-**A long channel costs every frame what the whole channel costs.** 5,000 messages streamed in took **22 s** of `toy`'s CPU time, and a message arriving among them takes 15.5 ms to draw, just inside its bar. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
+**A long channel costs every frame what the whole channel costs.** 5,000 messages streamed in took **22 s** of `toy`'s CPU time, and a message arriving among them takes 14.5 ms to draw, inside its bar. Each frame runs the shared core's row builder, items, list rows and `Transcript.apply` over every message before Starling draws anything. toy-box-apple's t1509 makes TranscriptKit's transcript update incrementally, with a bar of a new message under 16 ms with 20,000 loaded, and `toy` takes it from there rather than working around it. A channel loads 100 messages at a time, so only paging far back reaches these lengths.
 
-**A long channel's memory is a known miss.** Three servers and 200 channels take 18 MB before the burst. After it, most of what's alive is the shared core's transcript: copies of the message array, its list rows, run entries and rows. The rest of the 184 MB is memory the burst freed that malloc keeps, from rebuilding the whole pipeline on every frame. t1509's bar covers memory at 5,000 messages as well as time.
+**A long channel's memory is a known miss.** Three servers and 200 channels take 18 MB before the burst. After it, most of what's alive is the shared core's transcript: copies of the message array, its list rows, run entries and rows. The rest of the 207 MB is memory the burst freed that malloc keeps, from rebuilding the whole pipeline on every frame. t1509's bar covers memory at 5,000 messages as well as time.
 
 [Starling's own numbers](https://github.com/lostintangent/starling#benchmarks) cover the rest of what a frame costs, which no bar of toy's judges.
