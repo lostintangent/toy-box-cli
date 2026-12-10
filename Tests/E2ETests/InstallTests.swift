@@ -34,8 +34,28 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: home.toy.deletingLastPathComponent().path) == ["toy"])
     }
 
-    /// As `toy update` runs it, in the running toy's folder.
-    @Test func updatesARunningToyToTheNewestReleaseThenSaysItsUpToDate() async throws {
+    /// A toy that Homebrew installed, linked from the Cellar, is left to `brew upgrade`, whether the script finds it
+    /// where it installs or `toy update` names the folder its binary is in, with links resolved, inside the Cellar.
+    @Test func leavesAToyThatHomebrewInstalledToHomebrew() async throws {
+        let home = try await Home()
+        let cellar = home.folder.appending(path: "Cellar/toy/0.1.0/bin/toy")
+        try Release.script(saying: "toy 0.1.0", at: cellar)
+        try FileManager.default.createDirectory(at: home.toy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: home.toy, withDestinationURL: cellar)
+        let run = try await home.install(from: [])
+        #expect(run.status == 1)
+        #expect(run.output == "toy wasn't installed: Homebrew installed the toy at \(home.toy.path), so it updates it too: "
+                + "brew upgrade toy\n")
+        let update = try await home.install(from: [], updating: "0.1.0", into: cellar.deletingLastPathComponent())
+        #expect(update.status == 1)
+        #expect(update.output.hasSuffix("so it updates it too: brew upgrade toy\n"))
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: home.toy.path) == cellar.path)
+        #expect(try await home.installed() == "toy 0.1.0")
+    }
+
+    /// As `toy update` runs it, in the running toy's folder. A prerelease updates only to a newer release, such as the
+    /// one it led to, and never to a prerelease, which only a pin installs.
+    @Test func updatesARunningToyOrPrereleaseOnlyToANewerRelease() async throws {
         let home = try await Home()
         let releases = [Release("v0.1.0"), Release("v0.2.0"), Release("v0.3.0-beta.1", prerelease: true)]
         #expect(try await home.install(from: [Release("v0.1.0")]).status == 0)
@@ -51,6 +71,10 @@ import Testing
         let again = try await home.install(from: releases, updating: "0.2.0")
         #expect(again.status == 0)
         #expect(again.output == "toy 0.2.0 is up to date.\n")
+        let ahead = try await home.install(from: releases, updating: "0.3.0-beta.1")
+        #expect(ahead.output == "toy 0.3.0-beta.1 is up to date.\n")
+        let behind = try await home.install(from: releases, updating: "0.2.0-beta.2")
+        #expect(behind.output.contains("Updated toy from 0.2.0-beta.2 to 0.2.0.\n"))
     }
 
     /// The built toy updates itself with the copy of this script it holds.
