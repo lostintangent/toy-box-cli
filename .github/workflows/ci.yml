@@ -42,6 +42,19 @@ jobs:
       # One cooperative thread, so a task that blocks it hangs the tests rather than passing by luck.
       LIBDISPATCH_COOPERATIVE_POOL_STRICT: "1"
     steps:
+      # A fresh runner reads the toolchain from a cold disk, which cost the first build half a minute, so a build of an
+      # empty package reads it while the checkout and the cache come down.
+      - name: Warm the toolchain
+        run: |
+          warm="$RUNNER_TEMP/warm"
+          mkdir -p "$warm/Sources/Warm"
+          echo 'public let warm = 1' > "$warm/Sources/Warm/Warm.swift"
+          cat > "$warm/Package.swift" <<'SWIFT'
+          // swift-tools-version: 6.4
+          import PackageDescription
+          let package = Package(name: "Warm", targets: [.target(name: "Warm")])
+          SWIFT
+          (cd "$warm" && swift build > /dev/null 2>&1 || true) &
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -113,6 +126,19 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
+      # A fresh runner reads the toolchain from a cold disk, which cost the first build half a minute, so a build of an
+      # empty package reads it while the checkout and the cache come down.
+      - name: Warm the toolchain
+        run: |
+          warm="$RUNNER_TEMP/warm"
+          mkdir -p "$warm/Sources/Warm"
+          echo 'public let warm = 1' > "$warm/Sources/Warm/Warm.swift"
+          cat > "$warm/Package.swift" <<'SWIFT'
+          // swift-tools-version: 6.4
+          import PackageDescription
+          let package = Package(name: "Warm", targets: [.target(name: "Warm")])
+          SWIFT
+          (cd "$warm" && swift build > /dev/null 2>&1 || true) &
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
