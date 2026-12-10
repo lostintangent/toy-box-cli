@@ -7,9 +7,14 @@ extension ToyBench {
     /// `toy` full screen on the channel it opens, first at rest and then with one agent at work, each sampled for a
     /// few seconds once it has settled:
     /// - At rest: nobody works in any channel, so nothing on screen moves. `toy` should draw no frames and do no work
-    ///   beyond reading the server's keepalives, so the bar judges the frames and the CPU sits beside them.
-    /// - One agent working: its spinner turns in the list, and presence's words shimmer.
-    ///   The bar judges the share of a core `toy` spends on it, and the bytes it writes a frame.
+    ///   beyond reading the server's keepalives, so the bar judges the frames, and the work sits beside them.
+    /// - One agent working: its spinner turns in the list, and presence's words shimmer. The bars judge the
+    ///   instructions `toy` retires a second, against what 1% of a performance core retires, and the bytes it writes
+    ///   a frame.
+    ///
+    /// The work is counted in instructions, since its CPU time depends on where macOS runs it. Low-duty work like this
+    /// mostly lands on efficiency cores, where the same instructions take about four times as long. The share of a
+    /// core sits beside them as information.
     static func atRest(_ toy: String, server: String, data: String) async throws -> [Measurement] {
         let channels = try await catalog(server)
         let terminal = try PseudoTerminal(toy, arguments: [server], environment: ["TOY_DATA": data])
@@ -31,9 +36,15 @@ extension ToyBench {
         _ = try await terminal.quit()
 
         return [
+            Measurement(name: "Instructions at rest", unit: "M instructions a second", value: rest.instructions,
+                        bar: nil),
             Measurement(name: "CPU at rest", unit: "% of a core", value: rest.cpu, bar: nil),
             Measurement(name: "Frames at rest", unit: "frames", value: Double(rest.frames.count), bar: 0),
-            Measurement(name: "CPU with an agent working", unit: "% of a core", value: working.cpu, bar: 1),
+            // 1% of a performance core on the reference Mac, an M1 Max, which retires toy's work at about 0.79
+            // instructions a cycle at 3.2 GHz.
+            Measurement(name: "Instructions with an agent working", unit: "M instructions a second",
+                        value: working.instructions, bar: 25),
+            Measurement(name: "CPU with an agent working", unit: "% of a core", value: working.cpu, bar: nil),
             Measurement(name: "Bytes a frame with an agent working", unit: "KB",
                         value: working.frames.bytesAFrame / 1_000, bar: 2),
             Measurement(name: "Frames a second with an agent working", unit: "frames",
@@ -41,20 +52,24 @@ extension ToyBench {
         ]
     }
 
-    /// The share of a core `toy` spends over `duration`, and the frames it draws, once a second has passed for
-    /// anything easing to finish. The terminal reads throughout, as a terminal does, so `toy` never waits to write.
+    /// The millions of instructions `toy` retires a second over `duration`, the share of a core it spends, and the
+    /// frames it draws, once a second has passed for anything easing to finish. The terminal reads throughout, as a
+    /// terminal does, so `toy` never waits to write.
     private static func sample(_ terminal: PseudoTerminal, for duration: Duration) async throws
-        -> (cpu: Double, frames: Frames) {
+        -> (instructions: Double, cpu: Double, frames: Frames) {
         let settled = ContinuousClock.now.advanced(by: .seconds(1))
         try await terminal.wait(for: "a second to settle", timeout: .seconds(3)) { _ in .now >= settled }
         let frames = Frames()
-        let cpu = cpuTime(of: terminal.processIdentifier)
+        let process = terminal.processIdentifier
+        let retired = instructions(of: process), cpu = cpuTime(of: process)
         let start = ContinuousClock.now
         try await terminal.wait(for: "\(duration) of frames", timeout: duration * 2) { screen in
             frames.count(screen.bytesRead)
             return start.duration(to: .now) >= duration
         }
-        return ((cpuTime(of: terminal.processIdentifier) - cpu) / start.duration(to: .now) * 100, frames)
+        let elapsed = start.duration(to: .now)
+        return (Double(instructions(of: process) - retired) / 1_000_000 / (elapsed / .seconds(1)),
+                (cpuTime(of: process) - cpu) / elapsed * 100, frames)
     }
 
     /// The frames a terminal read while a sample ran, each told by the bytes it had read when a whole frame was on

@@ -118,10 +118,17 @@ struct ToyBench {
         Double(usage(of: process)?.ri_lifetime_max_phys_footprint ?? 0) / 1_000_000
     }
 
-    private static func usage(of process: pid_t) -> rusage_info_v4? {
-        var usage = rusage_info_v4()
+    /// The instructions a process has retired so far, on any core. Unlike its CPU time, the count doesn't depend on
+    /// whether macOS ran it on a performance core or an efficiency core, where the same work takes about four times
+    /// as long.
+    static func instructions(of process: pid_t) -> UInt64 {
+        usage(of: process)?.ri_instructions ?? 0
+    }
+
+    private static func usage(of process: pid_t) -> rusage_info_v6? {
+        var usage = rusage_info_v6()
         let result = withUnsafeMutablePointer(to: &usage) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V4, $0) }
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V6, $0) }
         }
         return result == 0 ? usage : nil
     }
