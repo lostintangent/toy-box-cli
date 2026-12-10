@@ -1,5 +1,5 @@
 {
-  "originHash" : "49f0f85880dccc00ed4bd5334e1772877cf409c599a639c4382bd2004f461d47",
+  "originHash" : "de86b4e25d784776c8249e78e122988485804c71dc84d9d041a8e5b25db78dec",
   "pins" : [
     {
       "identity" : "sparkle",
@@ -16,7 +16,7 @@
       "location" : "https://github.com/lostintangent/starling",
       "state" : {
         "branch" : "main",
-        "revision" : "93a5fa5456d6a902a1f71d4d303ee71ae22e5172"
+        "revision" : "dcc87332454cf034e7a1940ebf00c8462f9559d5"
       }
     },
     {

@@ -224,10 +224,12 @@ private struct PaneEdge: View {
 
     var body: some View {
         let isDragged = app.resizing?.pane == pane
+        let accent = theme.accent(app.openCatalog?.accentColor)
         Canvas { region in
             for row in 0..<region.size.rows { _ = region.draw("│", at: Point(column: 0, row: row)) }
         }
-        .foregroundStyle(isDragged ? theme.accent(app.openCatalog?.accentColor) : theme.rule)
+        // It takes the accent under the pointer as it does while dragged, so it reads as a handle.
+        .foregroundStyle(isDragged ? accent : theme.rule, hovered: accent)
         .frame(width: 1)
         .background(theme.panel)
         .gesture(DragGesture()

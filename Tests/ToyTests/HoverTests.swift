@@ -7,7 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct HoverTests {
     /// The channel under the pointer lights a step past the panel, across both its lines, and a quiet control turns to
-    /// ink, while the composer's field, which the pointer only crosses, doesn't light.
+    /// ink, while the composer's field, which the pointer only crosses, doesn't light. A pane's edge takes the accent.
     @Test func whatThePointerIsOverLights() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
@@ -24,6 +24,14 @@ struct HoverTests {
         let field = try #require(rows.firstIndex { $0.contains("Reply to Lead") })
         host.move(to: Point(column: 60, row: field))
         #expect(host.svg() == before)
+
+        // A docked pane's edge takes the accent under the pointer, as it does while dragged, and lets it go after.
+        let edge = Point(column: Panes(columns: 140, widths: app.widths).channelList - 1, row: 10)
+        let rule = host.terminal.style(at: edge).foreground
+        host.move(to: edge)
+        #expect(host.terminal.style(at: edge).foreground != rule)
+        host.move(to: Point(column: 60, row: field))
+        #expect(host.terminal.style(at: edge).foreground == rule)
     }
 
     /// In the palette and a message's menu, the selection follows the pointer, so there's one highlight.
