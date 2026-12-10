@@ -101,6 +101,32 @@ struct RequestPopoverTests {
         #expect(!host.screen.contains("narrowed it to two windows"))
     }
 
+    /// A request answered elsewhere while you're typing a reply to it holds until you're done, and going back from
+    /// the reply then closes it and gives the keyboard back to the list, since the request has gone.
+    @Test func aRequestAnsweredElsewhereClosesOnceYourReplyEnds() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        app.focus.current = .channelList
+        host.press(Key(" "))
+        host.press(Key("r"))
+        #expect(host.screen.contains("› Reply to"))
+
+        var catalog = Studio.studio
+        let lisbon = try #require(catalog.channels.firstIndex { $0.id == "trip-to-lisbon" })
+        catalog.channels[lisbon].requestSequence = nil
+        catalog.channels[lisbon].request = nil
+        let address = try #require(app.servers.catalogs.first?.api.baseURL.absoluteString)
+        FakeServer.update(catalog, on: address)
+        let catalogs = app.servers.catalogs
+        for await waits in Observations({ catalogs.first?.channels.first { $0.id == "trip-to-lisbon" }?.requestSequence != nil })
+        where !waits { break }
+        #expect(host.screen.contains("› Reply to"))
+
+        host.press(.escape)
+        #expect(app.channelList.requests.open == nil)
+        #expect(app.focus.current == .channelList)
+    }
+
     /// A request past 15 lines scrolls with ↑ and ↓ while the popover has the keyboard, with `↓` in its right border
     /// while there's more below and `↑` while there's more above.
     @Test func aLongRequestScrollsWithItsMarks() async throws {

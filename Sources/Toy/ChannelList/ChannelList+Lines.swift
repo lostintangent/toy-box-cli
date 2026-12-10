@@ -163,7 +163,7 @@ extension ChannelList {
                         Spacer(minLength: 1)
                         HStack(spacing: 0) {
                             if isPinned {
-                                Pin(ink: theme.secondary)
+                                Symbol(name: .pin, ink: theme.secondary, fallback: Glyphs.pin)
                                 Text(" ")
                             }
                             Text(time).foregroundStyle(theme.secondary).lineLimit(1)
