@@ -698,7 +698,7 @@ const graphicsOK = () => S.depth === "truecolor" || S.depth === "256";
 function reactionSegs(reactions, T) {
   const segs = [];
   for (const [kind, who] of reactions) {
-    const P = S.hover === "reaction:" + kind ? T.hover(T.raise) : T.raise;
+    const P = T.raise;
     segs.push([" " + REACTIONS[kind], { bg: P }]);
     const faces = who.slice(0, 3).map((id) => AGENTS[id]);
     segs.push(["▐" + "x▌".repeat(faces.length), { stack: faces, bg: P, T }]);
