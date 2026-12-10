@@ -12,7 +12,11 @@ extension ToyBench {
     /// - A burst: 5,000 messages stream in as fast as the fixture sends them, timed in the CPU time `toy` spends
     ///   until the frame that shows the last, and then a message again, now in 5,000.
     /// - Scrolling: once they're in, the wheel scrolls up a notch every 60th of a second, each timed to the frame
-    ///   that shows it. The bar judges the slowest, since a notch slower than a 60th of a second drops a frame.
+    ///   that shows it and counted in the instructions `toy` retires until the next. The bar judges the most a notch
+    ///   takes against what a performance core retires in a 60th of a second, since a notch slower than that drops a
+    ///   frame. It judges instructions rather than time because macOS runs `toy` on an efficiency core now and then
+    ///   on a busy Mac, where the same work takes about four times as long. Its median and slowest on the wall clock
+    ///   sit beside it.
     ///
     /// Each event is timed from the moment the bench asks the fixture for it, so the request's round trip on loopback
     /// counts beside the event's last byte.
@@ -87,22 +91,26 @@ extension ToyBench {
         // A wheel notch over the transcript's middle, in SGR's encoding.
         let notch = "\u{1b}[<64;\(size.columns * 2 / 3);\(size.rows / 2)M"
         let frame = Duration.seconds(1) / 60
-        var notches: [Double] = []
+        var notches: [Double] = [], work: [Double] = []
         for run in 0..<(runs * 4 + warmUp) {
             let shown = Moment()
-            let start = ContinuousClock.now
+            let start = ContinuousClock.now, retired = instructions(of: terminal.processIdentifier)
             try await terminal.type(notch)
             shownText = try await terminal.wait(for: "the transcript scrolled") { [shownText] screen in
                 guard withoutSpinners(screen.screen) != withoutSpinners(shownText) else { return false }
                 shown.mark()
                 return true
             }
-            if run >= warmUp { notches.append(start.duration(to: shown.instant) / .milliseconds(1)) }
             try await Task.sleep(until: start.advanced(by: frame))
+            // What toy does after the frame counts too, until the next notch.
+            if run >= warmUp {
+                notches.append(start.duration(to: shown.instant) / .milliseconds(1))
+                work.append(Double(instructions(of: terminal.processIdentifier) - retired) / 1_000_000)
+            }
         }
         _ = try await terminal.quit()
 
-        let sixtieth = frame / .milliseconds(1)
+        let walls = notches.sorted()
         return [
             Measurement(name: "A status to its frame", median: statuses, bar: 16),
             Measurement(name: "A message to its frame", median: messages, bar: 16),
@@ -110,8 +118,11 @@ extension ToyBench {
             // Only toy's CPU time is its own, since a terminal that reads slowly holds up its writes.
             Measurement(name: "5,000 messages streamed in", judges: .cpu, value: burstCPUTime, wall: burstWall,
                         slowestWall: burstWall, runs: 1, bar: nil),
-            Measurement(name: "A wheel notch to its frame in 5,000 messages", slowest: notches,
-                        bar: (sixtieth * 10).rounded() / 10),
+            // A 60th of a second on a performance core of the reference Mac, an M1 Max, which retires this work at
+            // about 1.5 instructions a cycle at 3.2 GHz.
+            Measurement(name: "A wheel notch to its frame in 5,000 messages", unit: "M instructions",
+                        judges: .instructions, value: work.max() ?? 0, wall: walls[walls.count / 2],
+                        slowestWall: walls.last ?? 0, runs: walls.count, bar: 80),
         ]
     }
 
@@ -189,13 +200,6 @@ extension ToyBench.Measurement {
     init(name: String, slowestInAHundred times: [Double], bar: Double) {
         let times = times.sorted()
         self.init(name: name, judges: .wall, value: times[(times.count - 1) * 99 / 100], wall: times[times.count / 2],
-                  slowestWall: times.last ?? 0, runs: times.count, bar: bar)
-    }
-
-    /// Times on the wall clock whose slowest the bar judges.
-    init(name: String, slowest times: [Double], bar: Double) {
-        let times = times.sorted()
-        self.init(name: name, judges: .wall, value: times.last ?? 0, wall: times[times.count / 2],
                   slowestWall: times.last ?? 0, runs: times.count, bar: bar)
     }
 }

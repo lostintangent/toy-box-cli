@@ -18,9 +18,10 @@ struct ToyBench {
 
     struct Measurement: Encodable {
         /// The clock a measurement's bar judges: for a launch, the CPU time `toy` spent, since the shared Mac's load
-        /// counts against the wall clock, and for an event, the wall clock a person waits.
+        /// counts against the wall clock, for an event, the wall clock a person waits, and for a wheel notch, the
+        /// instructions `toy` retires, since its time depends on the core macOS runs it on.
         enum Clock: String, Encodable {
-            case cpu, wall
+            case cpu, wall, instructions
         }
 
         let name: String
@@ -75,8 +76,13 @@ struct ToyBench {
                 print("\(measurement.name): \(format(measurement.value)) \(measurement.unit)")
                 continue
             }
-            let cpu = measurement.judges == .cpu ? "\(format(measurement.value)) ms of CPU, " : ""
-            print("\(measurement.name): \(cpu)\(format(wall)) ms on the wall clock, \(format(slowest)) ms at the slowest")
+            let judged = switch measurement.judges {
+            case .cpu: "\(format(measurement.value)) ms of CPU, "
+            case .instructions: "\(format(measurement.value)) \(measurement.unit) at the most, "
+            default: ""
+            }
+            print("\(measurement.name): \(judged)\(format(wall)) ms on the wall clock, "
+                + "\(format(slowest)) ms at the slowest")
         }
         if let report {
             let encoder = JSONEncoder()
