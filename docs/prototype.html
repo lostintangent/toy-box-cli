@@ -408,6 +408,15 @@ function pin(g, x, y, surface, T) {
 }
 // Where avatars draw as images, a folder's name follows the Mac's folder.fill in one cell, in its ink.
 const FOLDER = "M0 2.4C0 1.1 1.1 0 2.4 0H7.1C7.8 0 8.4 0.3 8.9 0.8L10.5 2.6H17.6C18.9 2.6 20 3.7 20 5V13.6C20 14.9 18.9 16 17.6 16H2.4C1.1 16 0 14.9 0 13.6Z";
+// A member waiting on a wake command has the Mac's terminal symbol where the countdown goes, filled with its >_ cut
+// out, in one cell. Without images it's $, a shell's prompt.
+const TERMINAL = "M2.4 0H17.6C18.9 0 20 1.1 20 2.4V13.6C20 14.9 18.9 16 17.6 16H2.4C1.1 16 0 14.9 0 13.6V2.4C0 1.1 1.1 0 2.4 0ZM3.7 5.4L6.5 8.2L3.7 11L5 12.3L9.1 8.2L5 4.1ZM10 10.6V12.4H16V10.6Z";
+function terminalMark(g, x, y, surface, ink) {
+  if (!avatarsDrawn()) { g.text(x, y, "$", { fg: ink, bg: surface }); return; }
+  const p = { id: "terminal", folder: true, path: TERMINAL, x, y, rows: 1, visible: 1, cols: 1, alpha: 1, surface, ink };
+  g.placements.push(p);
+  const c = g.at(x, y); if (c) { c.ch = " "; c.fg = undefined; c.img = p; c.imgPart = "0,0"; }
+}
 function folder(g, x, y, surface, ink) {
   if (!avatarsDrawn()) return false;
   const p = { id: "folder", folder: true, x, y, rows: 1, visible: 1, cols: 1, alpha: 1, surface, ink };
@@ -695,7 +704,8 @@ function agentLines(id, iw) {
 function drawAgentRow(g, id, ix, iy, iw, P, T) {
   const a = AGENTS[id], st = S.status[id];
   tile(g, ix, iy, a, P, T, 1, 2); g.text(ix + 4, iy, a.name, { fg: T.fg, bg: P, b: true });
-  if (st.state === "waiting" && st.since) g.text(ix + iw - len(st.since) - 2, iy, "◷ " + st.since, { fg: T.secondary, bg: P });
+  if (st.wakeCommand) terminalMark(g, ix + iw - 1, iy, P, T.secondary);
+  else if (st.state === "waiting" && st.since) g.text(ix + iw - len(st.since) - 2, iy, "◷ " + st.since, { fg: T.secondary, bg: P });
   const lines = agentLines(id, iw - 4);
   lines.forEach((l, i) => {
     const ly = iy + 1 + i, lx = ix + 4;
@@ -703,11 +713,14 @@ function drawAgentRow(g, id, ix, iy, iw, P, T) {
     else if (st.state === "error") { if (!i) g.text(lx, ly, "!", { fg: T.error, bg: P, b: true }); g.text(lx + 2, ly, l, { fg: T.error, bg: P }); }
     else g.text(lx, ly, l, { fg: st.state === "waiting" ? T.waiting : T.secondary, bg: P });
   });
-  return 1 + lines.length;
+  // The command it waits on, in ink after the mark, as the Mac's details show it.
+  const cmd = st.wakeCommand ? wrap([[st.wakeCommand, {}]], iw - 6).map((l) => l.map(([t]) => t).join("")) : [];
+  cmd.forEach((l, i) => { const ly = iy + 1 + lines.length + i; if (!i) terminalMark(g, ix + 4, ly, P, T.secondary); g.text(ix + 6, ly, l, { fg: T.fg, bg: P }); });
+  return 1 + lines.length + cmd.length;
 }
 function drawAgentsPanel(g, L, T, ids, place) {
   const P = T.raise, w = place.w, iw = w - 4;
-  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length));
+  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length + (S.status[id].wakeCommand ? wrap([[S.status[id].wakeCommand, {}]], iw - 6).length : 0)));
   const h = 4 + heights.reduce((n, k) => n + k, 0) + (ids.length - 1);
   const { x, y } = place.at(h);
   g.fill(x, y, w, h, P); g.box(x, y, w, h, { fg: T.rule, bg: P });
@@ -768,7 +781,8 @@ function drawOverview(g, L, T) {
     if (bg !== P) g.fill(ox + 1, y, o.w - 1, 2, bg);
     if (sel) { g.vline(ox + 1, y, 2, { fg: T.accent, bg }, "▌"); if (S.overMenu) overMenuAt = { x, y: y + 2, id, name: a.name }; }
     tile(g, x, y, a, bg, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg, b: true });
-    if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg });
+    if (st.wakeCommand) terminalMark(g, x + w - 1, y, bg, T.secondary);
+    else if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg });
     const dx = x + 4, dw = w - 4;
     if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, bg), bg }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, bg); }
     else if (st.state === "waiting") g.text(dx, y + 1, clip("Waiting for " + st.text, dw), { fg: T.waiting, bg });
@@ -1562,7 +1576,7 @@ function drawPin(p) {
 function drawFolder(p) {
   const wid = cellW * 0.9, k = wid / 20, hgt = 16 * k;
   ctx.globalAlpha = p.alpha; ctx.translate(p.x * cellW + (cellW - wid) / 2, p.y * cellH + (cellH - hgt) / 2 + cellH * 0.04); ctx.scale(k, k);
-  ctx.fillStyle = p.ink; ctx.fill(new Path2D(FOLDER));
+  ctx.fillStyle = p.ink; ctx.fill(new Path2D(p.path || FOLDER), "evenodd");
 }
 function drawStack(p, T) {
   const side = cellH - 2, r = side / 2, step = side * 0.8, gap = side * 0.075, n = p.stack.length;

@@ -200,6 +200,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
 | `❐` | Copy Code | Secondary |
 | `↻` | Check for Updates…, and Restart | Secondary, or ink when it restarts |
+| `$` | An agent waiting on a command, where avatars aren't images. Where they are, it's [the terminal](#the-folder). | Secondary |
 | `⍒` | A pinned channel, where avatars aren't images. Where they are, it's [the pin](#the-pin). | Secondary |
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
@@ -238,6 +239,14 @@ M0 2.4C0 1.1 1.1 0 2.4 0H7.1C7.8 0 8.4 0.3 8.9 0.8L10.5 2.6H17.6C18.9 2.6 20 3.7
 ```
 
 The Mac draws the outline `folder`, but at one cell an outline's strokes fall under a pixel, so `toy` fills it, as the pin is `pin.fill`. Every folder shares one image, kept as the pin's is. With the icon there's no trailing `/`, since the icon says it's a folder. Everywhere else, the name keeps its `/`.
+
+**An agent waiting on a command has the Mac's terminal symbol,** `terminal`, drawn the same way: a filled rounded rectangle with its `>_` cut out, one cell, 90% of the cell wide, in the secondary ink, from this path on the same 20 by 16 grid, filled even-odd:
+
+```
+M2.4 0H17.6C18.9 0 20 1.1 20 2.4V13.6C20 14.9 18.9 16 17.6 16H2.4C1.1 16 0 14.9 0 13.6V2.4C0 1.1 1.1 0 2.4 0ZM3.7 5.4L6.5 8.2L3.7 11L5 12.3L9.1 8.2L5 4.1ZM10 10.6V12.4H16V10.6Z
+```
+
+Where avatars aren't images, it's `$`, a shell's prompt, in the secondary ink.
 
 ## Avatars
 
@@ -481,7 +490,7 @@ A status keeps the case its agent wrote it in, and stays still in the secondary 
 | Section | Holds |
 | --- | --- |
 | The top | The purpose, clamped to three lines, then the folder in full, cut short in the middle when it's too long, and the preview's address as a link. A server's home isn't this Mac's, so `toy` never shortens a path to `~`. With no purpose, it reads "No purpose defined yet." |
-| Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
+| Team members | The count, then each agent's tile and bold name with their status under them. A working agent has a spinner and a shimmering status. A waiting one has "Waiting for your pick" in amber, with `◷ 8m` at the row's end. One waiting on a wake command has [the terminal](#the-folder) at the row's end instead of the countdown, as the Mac does, since it wakes when the command exits rather than at a time. An agent with an error has `!` and the error in red. An idle one has its role in the secondary ink. `+ Add an agent` ends the list. |
 | Task list | Done over total and the diff, then the tree, indented 2 columns a level. Each task has its mark, its title (done tasks in the secondary ink), cut short a column before its owner's inline avatar at the row's end. Your own tasks end with yours. A detail line under it gives its children done, its time as `◷ 42m / 18m` with the check-in, its diff, and its artifact as a link. A parent follows ToyBoxKit's disclosure, so one with nothing in progress starts folded, and its detail line begins `▸ 1/2`. |
 | Artifacts | `▤` and the title, underlined, then the kind, who shared it and when, in the Mac's words, as in `5 min. ago` |
 | Routines | `◷` and the title, then the schedule in words, as in "Weekdays at 9:00 AM", then the cron line. Like the other clients, it doesn't show the next run. |
@@ -497,7 +506,7 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 - **The collapsed set** holds while `toy` runs, across channels, servers and the drawer, as the Mac keeps one set for its window. Nothing is saved, so every launch starts with all four open. In a drawer and under 25 rows the sections collapse the same way, and a collapsed one is how to fit the Task list under a long team.
 - **Collapsing and opening happen at once,** as a parent task's fold does, and the sections below move up or down in the same frame.
 
-**Resting the pointer on a team member shows them whole,** since a long status is cut short in the row. It's a raised panel with a rounded rule border, 40 columns wide at most, with a column and a blank row inside each edge, and it holds the row as it is, unclipped: the avatar, the name in bold with `◷ 8m` at its end while they wait, then the status wrapped under the name, a working one with its spinner and shimmer, a waiting one in amber, an error with `!` in red, and an idle one's role in the secondary ink. It updates as the status does.
+**Resting the pointer on a team member shows them whole,** since a long status is cut short in the row. It's a raised panel with a rounded rule border, 40 columns wide at most, with a column and a blank row inside each edge, and it holds the row as it is, unclipped: the avatar, the name in bold with `◷ 8m`, or the terminal, at its end while they wait, then the status wrapped under the name, a working one with its spinner and shimmer, a waiting one in amber, an error with `!` in red, and an idle one's role in the secondary ink. Waiting on a command, the command itself follows, as the Mac's details show it: the terminal, a space, and the command in ink, wrapped. It updates as the status does.
 
 - **Where:** beside the overview, a column left of its edge, its top border on the member's first line and moved up as far as it needs to stay above the status bar. Where fewer than 30 columns are free there, as in a 58-column drawer, it opens under the row inside the overview, or over it without room under it.
 - **The pointer:** it opens after the pointer rests half a second, and crossing into it within 0.3 s keeps it open, as [the request popover](#answering-from-the-list) does. It holds nothing to click, so it takes no clicks, and its rows don't light.
