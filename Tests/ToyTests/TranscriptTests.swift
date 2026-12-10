@@ -147,7 +147,8 @@ struct TranscriptTests {
     }
 
     /// A click on a reaction chip names who reacted under it, in ToyBoxKit's words, without taking the keyboard, and
-    /// the bar says Esc closes it. A second click on the chip closes it, and so does Esc, which then does nothing more.
+    /// the bar says Esc closes it. A second click on the chip closes it, and so do Esc and a click elsewhere, which
+    /// then do nothing more, except that a click on another chip opens that one's.
     @Test func aReactionChipNamesWhoReacted() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 44)) { app.body }
@@ -168,6 +169,20 @@ struct TranscriptTests {
         host.press(.escape)
         #expect(!host.screen.contains("👍 Agreed"))
         #expect(app.focus.current == .composer)
+
+        // A click elsewhere closes it and does nothing more, and one on another chip opens that one's.
+        host.click(at: try chip())
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let bugBash = try #require(rows.firstIndex { $0.contains("Bug bash") })
+        host.click(at: Point(column: 10, row: bugBash))
+        #expect(!host.screen.contains("👍 Agreed"))
+        #expect(app.openChannel?.channelID == "launch-site")
+        host.click(at: try chip())
+        let love = try #require(host.screen.split(separator: "\n", omittingEmptySubsequences: false).firstIndex { $0.contains("❤️") })
+        let heart = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[love]
+        host.click(at: Point(column: ColumnWidth.of(String(heart[..<heart.range(of: "❤️")!.lowerBound])), row: love))
+        #expect(!host.screen.contains("👍 Agreed"))
+        #expect(host.screen.contains("Loved this"))
     }
 
     /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.

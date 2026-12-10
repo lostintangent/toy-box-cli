@@ -79,7 +79,10 @@ extension MessageParts {
                             // The raise goes under what's tapped, so the pointer's fill shows over it.
                             .onTapGesture { context.showReactors(chip) }
                             .background(theme.raise)
-                            .popover(isPresented: context.reactors == chip, arrowEdge: .bottom) {
+                            // A click elsewhere only closes it, unless it lands on the composer's field or another
+                            // chip, which take it too.
+                            .popover(isPresented: context.reactors == chip, arrowEdge: .bottom,
+                                     onDismiss: { context.showReactors(nil) }) {
                                 ReactorsPanel(group: group, theme: theme)
                             }
                         }
