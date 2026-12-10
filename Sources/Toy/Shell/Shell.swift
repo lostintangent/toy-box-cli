@@ -113,6 +113,8 @@ struct Shell: View {
         }
         // What the pointer is over lights a step past the surface under it, as the Mac's rows and controls do.
         .hoverHighlight(theme.hover)
+        // A field's selected words keep their ink on the selection's fill, as the row you're on does.
+        .textSelectionColor(theme.selection)
     }
 
     /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,

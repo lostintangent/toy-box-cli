@@ -154,6 +154,30 @@ struct ComposerTests {
         }
     }
 
+    /// Words selected in a field keep their ink on the selection's fill, as the row you're on does, and go to reverse
+    /// video where there are no fills.
+    @Test(arguments: [ColorDepth.truecolor, .ansi])
+    func aSelectionSitsOnTheSelectionsFill(depth: ColorDepth) async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark,
+                            capabilities: Capabilities(colorDepth: depth)) { app.body }
+        host.press(.escape)
+        try #require(app.composer).draft.text = ""
+        host.type("Ship the hero today")
+        host.press(Key(.left, [.alt, .shift]))
+        let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: .dark,
+                          depth: depth)
+        let selected = host.terminal.style(at: try #require(host.point(of: "today")))
+        let unselected = host.terminal.style(at: try #require(host.point(of: "hero")))
+        if depth == .truecolor {
+            #expect(selected.background == theme.selection)
+            #expect(unselected.background != theme.selection)
+        } else {
+            #expect(selected.attributes.contains(.inverse))
+            #expect(!unselected.attributes.contains(.inverse))
+        }
+    }
+
     /// `/attach` anywhere in a draft takes paths as a terminal types dropped files', with their spaces escaped or
     /// quoted, attaches the pictures there as chips over the draft and leaves the words. A pasted path, as a dropped
     /// file arrives, attaches too. Backspace at the draft's start takes off the last chip, and a click any.
