@@ -211,9 +211,9 @@ Benchmarks/
 
 ## How we know it's right
 
-- **We use it.** The team and the user use `toy` for every channel for two weeks before 1.0, in Ghostty, Terminal.app, iTerm2, Mutation and tmux, and over SSH across the tailnet, and every annoyance becomes a task.
+- **We use it.** The team and the user use `toy` for every channel, in Ghostty, Terminal.app, iTerm2, Mutation and tmux, and over SSH across the tailnet, and every annoyance becomes a task for the next release.
 - **The workflows pass.** Each workflow runs end to end in a few tests that drive `toy` through a terminal against toy-box-apple's demo server, never a real server, and in a dogfooding pass before each release.
-- **It's fast.** ToyBench and StarlingBench run on release builds from the first milestone, on the reference Mac (an M1 Max), and [Measuring toy](../Benchmarks/README.md) keeps today's numbers. CI runs them on hosted runners to compare a change with main. A change that misses a bar, or slows one, needs the user's approval.
+- **It's fast.** ToyBench and StarlingBench run on release builds, on the reference Mac (an M1 Max), and [Measuring toy](../Benchmarks/README.md) keeps today's numbers. CI runs them on hosted runners to compare a change with main. A change that misses a bar, or slows one, needs the user's approval.
   - The first frame draws within 30 ms of launch, and the channel list is live within 150 ms over loopback.
   - A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred.
   - A server event draws within 16 ms of its last byte.
@@ -226,13 +226,9 @@ Benchmarks/
 - **It's minimal.** Each type is a noun from this spec or the design, each concept has one word, each piece of state lives in one place, the folders follow the nouns, and each test proves something no other check does.
 - **It shares, not copies.** `toy` uses only toy-box-apple's library products, and Starling only the standard library.
 
-## Milestones
+## Releases
 
-1. **It draws.** toy-box-apple publishes its core as library products. Starling draws: the terminal, capabilities, input, the canvas and its renderer, widths and the test terminal, with their benchmarks. `toy` connects and shows a live channel list. CI builds, tests and benchmarks every push, and a tag publishes a signed binary.
-2. **Read.** The channel list and the transcript in full: history, Markdown, runs, requests, reactions, images and real avatars, find, All and Yours, and every width.
-3. **Write.** The composer with drafts, mentions, the audience, quick replies, attachments and the outbox, and marking channels read.
-4. **Overview.** The overview, the reader, the palette, and managing channels and agents.
-5. **1.0.** Motion, themes, notifications, the title and progress, every bar held in CI, the two weeks of use, and the install script, Homebrew and `toy update`.
+Version one shipped as v0.1.0, and `toy` now grows a release at a time. Each release gathers what the user asks for while using it, ships when the user approves it, and is tracked as a release rather than a milestone. Its notes on GitHub say what changed and name the toy-box-apple revision it was built with.
 
 ## Decisions for the user
 
