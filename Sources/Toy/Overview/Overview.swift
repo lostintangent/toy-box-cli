@@ -51,7 +51,8 @@ struct Overview: View {
 
     /// A team member's row, which shows them whole while the pointer rests on it. The members share the one open, so
     /// one shows at a time. Where 30 columns or more are free beside the overview, it sits a column left of its edge
-    /// with its top on the member's first line, up to 40 wide. Otherwise it opens under the row, inside the overview.
+    /// with its top on the member's first line, up to 40 wide. Otherwise it opens under the row, as wide as the overview
+    /// less a column each side.
     @ViewBuilder private func member(_ member: Member, on row: some View) -> some View {
         let model = app.overview
         let id = member.agent.id
@@ -65,7 +66,7 @@ struct Overview: View {
             }
         } else {
             row.popover(isPresented: isShown, arrowEdge: .bottom, presentsOnHover: true) {
-                MemberPopover(members: [member], width: min(MemberPopover.widest, width - 2))
+                MemberPopover(members: [member], width: max(1, width - 2))
             }
         }
     }
