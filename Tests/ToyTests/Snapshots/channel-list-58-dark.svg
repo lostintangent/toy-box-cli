@@ -51,7 +51,7 @@
 <path d="M301.5,72.0 L301.5,81.0 M301.5,81.0 L301.5,90.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="315 324 333 351 360 369 378 387 396 405 414 423 441 459 468 477 486" y="86" fill="#898b8f">theheadline,Bwith</text>
 <rect x="0" y="90" width="207" height="18" fill="#42454c"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171 180 189" y="104" fill="#b1b2b5">Shipthelandin…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#b1b2b5">launch/</text>
 <rect x="207" y="90" width="9" height="18" fill="#42454c"/>
 <rect x="211.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="216" y="90" width="9" height="18" fill="#ea580c"/>
@@ -86,7 +86,7 @@
 <rect x="315.0" y="117.0" width="9.0" height="9.0" fill="#818181"/>
 <rect x="324.0" y="117.0" width="9.0" height="9.0" fill="#818181"/>
 <rect x="0" y="126" width="243" height="18" fill="#31343c"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189 198 207 225" y="140" fill="#b1b2b5">Atinyappforthe…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="140" fill="#b1b2b5">recipe-box/</text>
 <rect x="243" y="126" width="9" height="18" fill="#31343c"/>
 <rect x="247.5" y="126.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="252" y="126" width="9" height="18" fill="#db2777"/>

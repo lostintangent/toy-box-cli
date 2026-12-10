@@ -142,7 +142,7 @@
 <path d="M265.5,72.0 L265.5,81.0 M265.5,81.0 L265.5,90.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="324 333 342 360 369 378 387 405 414 423 432 441 450 459 468 477 486 495 513 531 540 549 558 567 585 594 603 612 630 639 648 666 675 684 693 702 711 720 729 738 756 774 783 792 801 819 828 837 855 864 873 891 900 909 918 927 936 945 963 981 990 999 1008 1026 1035" y="86" fill="#ffffff">Twoherodirections.Aleadswiththeheadline,Bwiththeappitself.IleanB.</text>
 <rect x="0" y="90" width="171" height="18" fill="#42454c"/>
-<text x="54 63 72 81 99 108 117 135 144 153" y="104" fill="#b1b2b5">Shipthela…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#b1b2b5">launch/</text>
 <rect x="171" y="90" width="9" height="18" fill="#42454c"/>
 <rect x="175.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="180" y="90" width="9" height="18" fill="#ea580c"/>
@@ -335,7 +335,7 @@
 <rect x="639" y="126" width="9" height="18" fill="#f0ebe1"/>
 <rect x="639.0" y="126.0" width="9.0" height="9.0" fill="#ede8de"/>
 <rect x="0" y="144" width="207" height="18" fill="#31343c"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189" y="158" fill="#b1b2b5">Atinyappfor…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="158" fill="#b1b2b5">recipe-box/</text>
 <rect x="207" y="144" width="9" height="18" fill="#31343c"/>
 <rect x="211.5" y="144.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="216" y="144" width="9" height="18" fill="#db2777"/>

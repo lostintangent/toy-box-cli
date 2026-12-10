@@ -126,13 +126,13 @@ extension ChannelList {
         let accent: Color
         let theme: Theme
 
-        /// How many faces the stack shows: as many as it may while the purpose keeps 10 columns, giving them up one
-        /// at a time as the Apple apps' `AgentAvatarStack.faceLimits` allows.
+        /// How many faces the stack shows: as many as it may while the folder or purpose keeps 10 columns, giving them
+        /// up one at a time as the Apple apps' `AgentAvatarStack.faceLimits` allows.
         private var faces: Int {
             let count = row.working.count
             let limits = Stack.faceLimits(for: count)
-            // The second line runs from column 6 to the edge: the purpose, a column, the stack and how many more, a
-            // column, the attention and a column.
+            // The second line runs from column 6 to the edge: the folder or purpose, a column, the stack and how many
+            // more, a column, the attention and a column.
             func room(_ faces: Int) -> Int {
                 let more = count > faces ? 2 + String(count - faces).count : 0
                 return width - 7 - 1 - (2 * faces + 1) - more - 3

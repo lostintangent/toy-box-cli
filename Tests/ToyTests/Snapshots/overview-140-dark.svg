@@ -99,7 +99,7 @@
 <rect x="828" y="72" width="432" height="18" fill="#31343c"/>
 <path d="M832.5,72.0 L832.5,81.0 M832.5,81.0 L832.5,90.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="90" width="189" height="18" fill="#34373f"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171" y="104" fill="#66686e">Shiptheland…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#66686e">launch/</text>
 <rect x="189" y="90" width="9" height="18" fill="#34373f"/>
 <rect x="193.5" y="90.0" width="4.5" height="18.0" fill="#7f4022"/>
 <rect x="198" y="90" width="9" height="18" fill="#7f4022"/>
@@ -145,7 +145,7 @@
 <rect x="828" y="126" width="432" height="18" fill="#31343c"/>
 <path d="M832.5,126.0 L832.5,135.0 M832.5,135.0 L832.5,144.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="144" width="261" height="18" fill="#2c3038"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189 198 207 216" y="158" fill="#66686e">Atinyappforthe…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="158" fill="#66686e">recipe-box/</text>
 <rect x="261" y="144" width="9" height="18" fill="#2c3038"/>
 <path d="M265.5,144.0 L265.5,153.0 M265.5,153.0 L265.5,162.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <rect x="292.5" y="144.0" width="4.5" height="18.0" fill="#472a7e"/>

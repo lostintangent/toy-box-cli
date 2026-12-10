@@ -224,12 +224,11 @@ extension ChannelList {
 
         var updatedAt: Date? { try? Date(channel.updatedAt, strategy: .iso8601) }
 
-        /// The first line of its purpose, or else its folder's name, marked as `ls -F` marks a folder. The server's
-        /// home isn't this Mac's, so the folder is never shortened to `~`.
+        /// Its folder's name, marked as `ls -F` marks a folder, or else the first line of its purpose, as the Mac's
+        /// sidebar and the web show them. The server's home isn't this Mac's, so the folder is never shortened to `~`.
         var detail: String? {
-            if let purpose = channel.purposePreview { return purpose }
-            guard let directory = channel.directory, !directory.isEmpty else { return nil }
-            return Channel.folderName(of: directory) + "/"
+            if let directory = channel.directory, !directory.isEmpty { return Channel.folderName(of: directory) + "/" }
+            return channel.purposePreview
         }
 
         init?(_ listed: Channel, in catalog: ChannelCatalogStore, listing: ChannelListing) {

@@ -130,7 +130,7 @@
 <rect x="261" y="72" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,72.0 L265.5,81.0 M265.5,81.0 L265.5,90.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="90" width="189" height="18" fill="#31343c"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171" y="104" fill="#b1b2b5">Shiptheland…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#b1b2b5">launch/</text>
 <rect x="189" y="90" width="9" height="18" fill="#31343c"/>
 <rect x="193.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="198" y="90" width="9" height="18" fill="#ea580c"/>
@@ -163,7 +163,7 @@
 <rect x="261" y="126" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,126.0 L265.5,135.0 M265.5,135.0 L265.5,144.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="144" width="207" height="18" fill="#31343c"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189" y="158" fill="#b1b2b5">Atinyappfor…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="158" fill="#b1b2b5">recipe-box/</text>
 <rect x="207" y="144" width="9" height="18" fill="#31343c"/>
 <rect x="211.5" y="144.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="216" y="144" width="9" height="18" fill="#db2777"/>
@@ -416,7 +416,7 @@
 <path d="M265.5,450.0 L265.5,459.0 M265.5,459.0 L265.5,468.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="324 333 342 360 369 378 387 396 405 423 432 450 459 468 477 486 504 513 531 549 558 567 576 585 594 612 621 630 648 657 666 675 684 693 702 711 720 738 747 756 765 774 783 801 810 819 837 846 855 864 873 891 900 909 927 936 945 954 963 972 990 999 1008 1026 1035 1044 1053 1062 1080 1089 1098 1107 1116 1125 1134 1152 1161 1170 1179" y="464" fill="#ffffff">thebuttoninreachofathumb.Thechecklistcoversthecopy,theemail,theerrorstates,slow</text>
 <rect x="0" y="468" width="207" height="18" fill="#31343c"/>
-<text x="54 63 81 90 99 117 126 135 144 162 171 180 189" y="482" fill="#b1b2b5">Myownmailcli…</text>
+<text x="54 63 72 81 90 99 108 117 126 135" y="482" fill="#b1b2b5">trail-mix/</text>
 <rect x="207" y="468" width="9" height="18" fill="#31343c"/>
 <rect x="211.5" y="468.0" width="4.5" height="18.0" fill="#6d28d9"/>
 <rect x="216" y="468" width="9" height="18" fill="#6d28d9"/>

@@ -44,7 +44,7 @@
 <rect x="261" y="72" width="9" height="18" fill="#f7f7f7"/>
 <path d="M265.5,72.0 L265.5,81.0 M265.5,81.0 L265.5,90.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="0" y="90" width="171" height="18" fill="#ebebeb"/>
-<text x="54 63 72 81 99 108 117 135 144 153" y="104" fill="#6a6a6a">Shipthela…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#6a6a6a">launch/</text>
 <rect x="171" y="90" width="9" height="18" fill="#ebebeb"/>
 <rect x="175.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="180" y="90" width="9" height="18" fill="#ea580c"/>
@@ -187,7 +187,7 @@
 <text x="324 333 342 351 360" y="140" fill="#000000" font-weight="bold">Pixel</text>
 <text x="378 396 405 414 423 441 450 459 468 477 486 495 504" y="140" fill="#6a6a6a">→Lead11:25 AM</text>
 <rect x="0" y="144" width="207" height="18" fill="#f7f7f7"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189" y="158" fill="#6a6a6a">Atinyappfor…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="158" fill="#6a6a6a">recipe-box/</text>
 <rect x="207" y="144" width="9" height="18" fill="#f7f7f7"/>
 <rect x="211.5" y="144.0" width="4.5" height="18.0" fill="#db2777"/>
 <rect x="216" y="144" width="9" height="18" fill="#db2777"/>
@@ -764,7 +764,7 @@
 <rect x="603" y="450" width="126" height="18" fill="#fef6e9"/>
 <path d="M724.5,450.0 L724.5,459.0 M724.5,459.0 L724.5,468.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="0" y="468" width="207" height="18" fill="#f7f7f7"/>
-<text x="54 63 81 90 99 117 126 135 144 162 171 180 189" y="482" fill="#6a6a6a">Myownmailcli…</text>
+<text x="54 63 72 81 90 99 108 117 126 135" y="482" fill="#6a6a6a">trail-mix/</text>
 <rect x="207" y="468" width="9" height="18" fill="#f7f7f7"/>
 <rect x="211.5" y="468.0" width="4.5" height="18.0" fill="#6d28d9"/>
 <rect x="216" y="468" width="9" height="18" fill="#6d28d9"/>

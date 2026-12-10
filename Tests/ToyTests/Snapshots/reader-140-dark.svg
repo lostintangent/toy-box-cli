@@ -147,7 +147,7 @@
 <text x="423 432 441 450 459 468 486 495 504 513" y="86" fill="#ffffff" font-weight="bold">Launchcopy</text>
 <rect x="423" y="88" width="99" height="1" fill="#ffffff"/>
 <rect x="0" y="90" width="189" height="18" fill="#42454c"/>
-<text x="54 63 72 81 99 108 117 135 144 153 162 171" y="104" fill="#b1b2b5">Shiptheland…</text>
+<text x="54 63 72 81 90 99 108" y="104" fill="#b1b2b5">launch/</text>
 <rect x="189" y="90" width="9" height="18" fill="#42454c"/>
 <rect x="193.5" y="90.0" width="4.5" height="18.0" fill="#ea580c"/>
 <rect x="198" y="90" width="9" height="18" fill="#ea580c"/>
@@ -180,7 +180,7 @@
 <path d="M265.5,126.0 L265.5,135.0 M265.5,135.0 L265.5,144.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <text x="423 432 441 450 468 477 486 495 504 513 522 531 540 549 567 576 585 603 612 621 630 639 648 657" y="140" fill="#ffffff">yourterminal'sowncolors.</text>
 <rect x="0" y="144" width="261" height="18" fill="#31343c"/>
-<text x="54 72 81 90 99 117 126 135 153 162 171 189 198 207 216" y="158" fill="#b1b2b5">Atinyappforthe…</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="158" fill="#b1b2b5">recipe-box/</text>
 <rect x="261" y="144" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,144.0 L265.5,153.0 M265.5,153.0 L265.5,162.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="0" y="162" width="270" height="18" fill="#31343c"/>

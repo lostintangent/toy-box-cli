@@ -24,9 +24,10 @@ nonisolated enum Studio {
     static let studio = ChannelCatalog(
         lead: FakeServer.lead,
         channels: [
-            channel("Launch site", "#6d4ee6", purpose: "Ship the landing page for 1.0", group: .pinned, waiting: true,
-                    at: "2026-12-08T19:30:00Z"),
-            channel("Recipe box", "#d9822b", purpose: "A tiny app for the family", at: "2026-12-08T19:27:00Z"),
+            channel("Launch site", "#6d4ee6", purpose: "Ship the landing page for 1.0", folder: "/Users/demo/Developer/launch",
+                    group: .pinned, waiting: true, at: "2026-12-08T19:30:00Z"),
+            channel("Recipe box", "#d9822b", purpose: "A tiny app for the family", folder: "/Users/demo/Developer/recipe-box",
+                    at: "2026-12-08T19:27:00Z"),
             channel("Trip to Lisbon", "#2f9e8f", purpose: "Plan four days in Lisbon", waiting: true,
                     at: "2026-12-08T19:18:00Z", request: message(9, "2026-12-08T19:18:00Z", .agent("trip-to-lisbon"), .text(
                         "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?"),
@@ -52,7 +53,8 @@ nonisolated enum Studio {
     static let mini = ChannelCatalog(
         lead: FakeServer.lead,
         channels: [
-            channel("Trail Mix", "#c2410c", purpose: "My own mail client", unread: true, at: "2026-12-08T01:02:00Z"),
+            channel("Trail Mix", "#c2410c", purpose: "My own mail client", folder: "/Users/demo/Developer/trail-mix", unread: true,
+                    at: "2026-12-08T01:02:00Z"),
             channel("Holiday season", "#0e7490", purpose: "Plan the family holidays", at: "2026-12-06T17:00:00Z"),
         ],
         working: ["trail-mix"]
