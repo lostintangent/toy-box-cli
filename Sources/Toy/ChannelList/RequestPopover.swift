@@ -29,14 +29,18 @@ struct RequestPopover: View {
         let markdown = Markdown(entry.markdown, agents: entry.request?.agents ?? [], theme: theme, width: inner,
                                 copies: app.copiedCode)
         let total = model.height ?? 0
-        let shown = min(max(total, 1), Self.rows)
+        let most = min(max(total, 1), Self.rows)
+        let shown = min(model.shown ?? most, most)
         let top = min(model.scrolled, max(0, total - shown))
         Panel(width: width, surface: theme.request, marks: Self.marks(top: top, shown: shown, total: total)) {
             Text(" ")
             Viewport([0], id: \.self, top: \.self, offset: top, onMeasure: { _, height in model.measured(height) },
-                     onResize: { _ in }, onScroll: { model.scroll(by: $0) }) { _ in markdown }
-                .frame(height: shown)
+                     onResize: { model.fitted($0.rows) }, onScroll: { model.scroll(by: $0) }) { _ in markdown }
+                .frame(minHeight: 1, maxHeight: most)
                 .padding(.horizontal, 1)
+                // Where the room under or over the row is short, the words give up rows first and scroll, so the
+                // pictures and the answers always show.
+                .layoutPriority(-1)
             if let catalog, let message = entry.request?.message, let attachments = message.attachments,
                !attachments.isEmpty {
                 Text(" ")
@@ -114,9 +118,10 @@ extension RequestPopover {
         private(set) var open: ChannelTarget?
         /// The quick reply chosen, which takes the selection's fill at once, before the outbox has it.
         private(set) var chosen: String?
-        /// The rows of the request's words scrolled past, and how many there are at the popover's width.
+        /// The rows of the request's words scrolled past, how many there are at the popover's width, and how many show.
         private(set) var scrolled = 0
         private(set) var height: Int?
+        private(set) var shown: Int?
         /// Each server's pictures, which its requests' pictures load through, by its address.
         @ObservationIgnored private var pictures: [URL: Pictures] = [:]
 
@@ -155,6 +160,7 @@ extension RequestPopover {
             chosen = nil
             scrolled = 0
             height = nil
+            shown = nil
         }
 
         /// Closes the popover, leaving a typed reply's words in the channel's draft, and gives the keyboard back to the
@@ -245,12 +251,17 @@ extension RequestPopover {
         /// Scrolls the request's words by `rows`, within them.
         func scroll(by rows: Int) {
             let total = height ?? 0
-            scrolled = min(max(0, scrolled + rows), max(0, total - RequestPopover.rows))
+            scrolled = min(max(0, scrolled + rows), max(0, total - (shown ?? RequestPopover.rows)))
         }
 
         /// The request's words measured at the popover's width.
         func measured(_ height: Int) {
             if self.height != height { self.height = height }
+        }
+
+        /// The rows the request's words have room for.
+        func fitted(_ rows: Int) {
+            if shown != rows { shown = rows }
         }
     }
 }

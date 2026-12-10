@@ -127,6 +127,22 @@ struct RequestPopoverTests {
         #expect(app.focus.current == .channelList)
     }
 
+    /// Where the room under the row is short of the whole request, its words give up rows and scroll, so its
+    /// pictures and its answers still show.
+    @Test func whereRoomIsShortTheWordsScrollAndTheAnswersShow() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 58, rows: 28), playing: .light) { app.body }
+        host.press(Key("b", .control))
+        host.advance(by: .milliseconds(200))
+        host.press(Key(" "))
+        #expect(host.screen.contains("1 May 8–11"))
+        #expect(host.screen.contains("r Reply"))
+        #expect(host.screen.contains("╰──"))
+        #expect(!host.screen.contains("Which should I book?"))
+        for _ in 0..<5 { host.press(.down) }
+        #expect(host.screen.contains("Which should I book?"))
+    }
+
     /// A request past 15 lines scrolls with ↑ and ↓ while the popover has the keyboard, with `↓` in its right border
     /// while there's more below and `↑` while there's more above.
     @Test func aLongRequestScrollsWithItsMarks() async throws {
