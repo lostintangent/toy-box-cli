@@ -41,6 +41,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The build folder keeps the packages, their manifests and what they built, by the revisions Package.resolved
+      # records, the toolchain and this workflow, so a push builds only toy. A restored build rebuilds what changed, as
+      # an incremental build does.
+      - name: Name the toolchain
+        id: toolchain
+        run: echo "hash=$(swift --version 2> /dev/null | head -1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: build
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          key: build-${{ steps.toolchain.outputs.hash }}-${{ hashFiles('Package.resolved', '.github/workflows/ci.yml') }}
+          restore-keys: build-${{ steps.toolchain.outputs.hash }}-
       - name: Resolve the toy-box-apple and Starling it builds with
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
@@ -49,18 +63,19 @@ jobs:
             swift package resolve --force-resolved-versions
           fi
           swift package show-dependencies
-      # The workflow tests run toy against toy-box-apple's demo server, which runs on bun.
+      # The E2E tests run toy against toy-box-apple's demo server, which runs on bun.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      # Anywhere runs toy inside tmux too.
-      - name: Install tmux
+      # Anywhere runs toy inside tmux too, which installs while toy builds.
+      - name: Build and test
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
-        run: command -v tmux || brew install tmux
-      - name: Build and test
         run: |
-          swift build
+          tmux=
+          if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
+          swift build --build-tests
+          if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
           scripts/test.sh
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
       - name: Record the snapshots this Mac draws
@@ -78,5 +93,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       # A hosted Mac judges no bars, so this only builds the benchmarks, to check they still build.
+      # A debug build makes the next release build in its folder start over, so the release builds in one of its own.
       - name: Build toy and the benchmarks for release, and check what they reach
+        env:
+          SCRATCH_PATH: .build/release-build
         run: scripts/bench.sh --build-only
+      # The daily run builds newer revisions than Package.resolved records, so it keeps nothing.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.build.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          key: ${{ steps.build.outputs.cache-primary-key }}
