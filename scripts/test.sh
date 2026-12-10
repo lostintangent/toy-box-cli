@@ -5,7 +5,8 @@
 #
 #   scripts/test.sh                        build, then run every test
 #   scripts/test.sh --unit                 build only ToyTests, then run them
-#   scripts/test.sh --no-build             run every test as the last build left them, as CI does once it has built
+#   scripts/test.sh --no-build             run every test as the last build left them, as CI does once it has built,
+#                                          or with --unit, only ToyTests
 #   scripts/test.sh --filter E2ETests      any other arguments reach one swift test
 #
 # Each test target other than ToyTests runs in a process of its own. ToyTests run on the main actor, so one process
@@ -22,11 +23,11 @@ jobs=${TOY_TEST_JOBS:-$(sysctl -n hw.ncpu)}
 work=$(mktemp -d)
 # The seconds each of ToyTests' suites took, which balances the next run.
 times=$scratch/test-times
-build=(--build-tests)
-case "${1:-}" in
-    --unit) build=(--target ToyTests); shift ;;
-    --no-build) build=(); shift ;;
-esac
+unit=false build=true
+while [[ ${1:-} == --unit || ${1:-} == --no-build ]]; do
+    if [[ $1 == --unit ]]; then unit=true; else build=false; fi
+    shift
+done
 helper=$(dirname "$(xcrun --find swift)")/../libexec/swift/pm/swiftpm-testing-helper
 platform=$(xcrun --show-sdk-platform-path)/Developer
 
@@ -60,10 +61,14 @@ process() {
 
 # Each other test target, a line each in shards, then ToyTests' suites in the rest, and a process for each line.
 shards() {
-    if ((${#build[@]})); then swift build --scratch-path "$scratch" "${build[@]}" || return; fi
+    if $build && $unit; then
+        swift build --scratch-path "$scratch" --target ToyTests || return
+    elif $build; then
+        swift build --scratch-path "$scratch" --build-tests || return
+    fi
     local others number=0 suites
     : > "$work/plan"
-    if [[ ${build[*]-} != "--target ToyTests" ]]; then
+    if ! $unit; then
         find Tests -mindepth 1 -maxdepth 1 -type d ! -name ToyTests -exec basename {} \; | sort > "$work/plan"
     fi
     if ! tests ToyTests '' --list-tests > "$work/list" 2> "$work/list.log"; then
@@ -116,17 +121,25 @@ descendants() {
 }
 end() {
     local processes
-    processes=$(descendants "$run")
+    processes=$(descendants "$1")
     # shellcheck disable=SC2086
-    kill -KILL $processes "$run" 2>/dev/null
+    kill -KILL $processes "$1" 2>/dev/null
 }
-trap 'end; rm -rf "$work"; exit 130' INT TERM
+# Stops the run at the deadline, and otherwise sleeps until the run ends it.
+(
+    sleep $((minutes * 60))
+    : > "$work/late"
+    end "$run"
+) &
+watchdog=$!
+trap 'end "$watchdog"; end "$run"; rm -rf "$work"; exit 130' INT TERM
 
-deadline=$((SECONDS + minutes * 60))
-while kill -0 "$run" 2>/dev/null && ((SECONDS < deadline)); do sleep 1; done
-if kill -0 "$run" 2>/dev/null; then
-    end
-    wait "$run" 2>/dev/null
+# The shell would say how a run the watchdog stopped was killed, which the message below says better.
+wait "$run" 2>/dev/null
+status=$?
+end "$watchdog"
+wait "$watchdog" 2>/dev/null
+if [[ -e $work/late ]]; then
     echo "The tests ran past $minutes minutes and were stopped. These hadn't finished:" >&2
     cat "$work"/*.log 2>/dev/null | grep -oE '◇ Test [^ ]+ started' | sed -E 's/◇ Test (.*) started/\1/' |
         grep -vx run | sort -u > "$work/started"
@@ -135,8 +148,6 @@ if kill -0 "$run" 2>/dev/null; then
     rm -rf "$work"
     exit 1
 fi
-wait "$run"
-status=$?
 if ((!$#)) && [[ -s $work/shards ]]; then
     status=0 tests=0 number=0
     while read -r suites; do
