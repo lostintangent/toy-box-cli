@@ -302,6 +302,8 @@ extension ChannelTranscript {
                 return .handled
             }
             switch key {
+            // ↓ past the newest message goes back to writing, which the frame does with what's left alone.
+            case Key(.down) where selected != nil && selected == rows.last(where: Self.isMessage)?.id: return .ignored
             case Key("j"), Key(.down): move(by: 1)
             case Key("k"), Key(.up): move(by: -1)
             case Key("r") where store.historyError != nil && showsOlderHistory: retryOlder()

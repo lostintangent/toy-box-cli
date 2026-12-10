@@ -124,6 +124,28 @@ struct TranscriptTests {
         #expect(!host.screen.contains("✓ Copied"))
     }
 
+    /// ↑ from an empty composer browses the newest message, and ↓ past the newest goes back to writing. With a draft,
+    /// ↑ stays in it.
+    @Test func upAndDownMoveBetweenTheComposerAndTheMessages() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        app.focus.current = .composer
+        host.press(Key(.up))
+        #expect(app.focus.current == .transcript)
+        let newest = try #require(transcript.selected)
+        host.press(Key(.up))
+        #expect(transcript.selected != newest)
+        host.press(Key(.down))
+        #expect(transcript.selected == newest)
+        host.press(Key(.down))
+        #expect(app.focus.current == .composer)
+        #expect(transcript.selected == nil)
+        host.type("hi")
+        host.press(Key(.up))
+        #expect(app.focus.current == .composer)
+    }
+
     /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.
     @Test func sendingGoesToTheLatest() async throws {
         let app = try await Studio.app()

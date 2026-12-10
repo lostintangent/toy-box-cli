@@ -34,6 +34,33 @@ final class ToyAppTests {
         #expect(saved == studio)
     }
 
+    /// Restart writes what was just typed, ends the run and names the channel to open, and the new version lands
+    /// there in place of the channel that needs you most.
+    @Test func restartKeepsTheDraftAndLandsOnTheSameChannel() async throws {
+        let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let app = try await Studio.app(folder: folder)
+        let gallery = try #require(app.servers.catalogs.first?.target("gallery"))
+        app.open(gallery)
+        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        app.focus.current = .composer
+        host.type("Ship it tonight")
+        app.update.set(.installed("9.9.9"))
+        app.update.restart(on: app.openChannel)
+        #expect(host.screen.contains("Restarting…"))
+        #expect(app.update.restartChannel == gallery)
+        let drafts = folder.appending(path: "Drafts", directoryHint: .isDirectory)
+        let saved = try FileManager.default.contentsOfDirectory(at: drafts, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }.map { try String(contentsOf: $0, encoding: .utf8) }
+        #expect(saved.contains { $0.contains("Ship it tonight") })
+
+        let restarted = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: Studio.studio,
+                                                           channels: [Studio.launchSite, Studio.gallery]), now: Studio.now)
+        let target = try #require(restarted.servers.catalogs.first?.target("gallery"))
+        await restarted.land(on: target)
+        #expect(restarted.openChannel == target)
+        #expect(restarted.focus.current == .composer)
+    }
+
     /// `toy` lands on the channel waiting for your reply with the composer taking the keyboard and no drawer out, so
     /// a digit answers at once. With no channel to open, the list comes out and has the keyboard.
     @Test func landingGivesTheComposerTheKeyboard() async throws {

@@ -181,8 +181,9 @@ extension ChannelListSnapshots {
         #expect(tiles.screen.contains(Glyphs.pin))
     }
 
-    /// A channel whose avatar is an uploaded image draws the image where placeholders draw. Everywhere else its tile
-    /// takes the image's average color, with its initial on it, in place of the cyan it shows while the image loads.
+    /// A channel whose avatar is an uploaded image draws the image where placeholders draw, in the list and the
+    /// palette. Everywhere else its tile takes the image's average color, with its initial on it, in place of the cyan
+    /// it shows while the image loads.
     @Test func aChannelsImageIsItsAvatarOrItsTilesColor() async throws {
         var catalog = Studio.studio
         let index = try #require(catalog.channels.firstIndex { $0.id == "recipe-box" })
@@ -202,6 +203,11 @@ extension ChannelListSnapshots {
         #expect(tiles.screen.contains("▐R▌"))
         #expect(tiles.svg().contains("#7c3aed"))
         #expect(!tiles.svg().contains("#0891b2"))
+        #expect(!images.screen.contains("▐R▌"))
+        // The palette draws the avatar the list does.
+        images.press(Key("k", .control))
+        images.type("recipe")
+        #expect(images.screen.contains("Recipe box"))
         #expect(!images.screen.contains("▐R▌"))
     }
 

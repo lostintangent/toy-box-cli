@@ -257,9 +257,9 @@
 <rect x="54.0" y="234.0" width="9.0" height="9.0" fill="#848383"/>
 <rect x="63" y="234" width="9" height="18" fill="#373b42"/>
 <path d="M67.5,234.0 L67.5,243.0 M67.5,243.0 L67.5,252.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="72" y="234" width="72" height="18" fill="#373b42"/>
-<rect x="144" y="234" width="9" height="18" fill="#373b42"/>
-<text x="144" y="248" fill="#ffffff" font-weight="bold">⎋</text>
+<rect x="72" y="234" width="54" height="18" fill="#373b42"/>
+<rect x="126" y="234" width="27" height="18" fill="#373b42"/>
+<text x="126 144" y="248" fill="#ffffff" font-weight="bold">↑⎋</text>
 <rect x="153" y="234" width="288" height="18" fill="#373b42"/>
 <text x="171 180 189 198 207 216 234 243 252 261 270 279 288 297" y="248" fill="#ffffff">Browsemessages</text>
 <rect x="441" y="234" width="9" height="18" fill="#373b42"/>

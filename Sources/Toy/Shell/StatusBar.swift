@@ -1,3 +1,4 @@
+import Foundation
 import Starling
 import ToyBoxClient
 import ToyBoxKit
@@ -15,6 +16,11 @@ struct StatusBar: View {
     @Environment(\.capabilities) private var capabilities
 
     var body: some View {
+        // What Check for Updates… said stops showing once its time is up.
+        TimelineView(.explicit(app.update.until.map { [$0] } ?? [])) { context in bar(at: context.date) }
+    }
+
+    private func bar(at date: Date) -> some View {
         let summary = Summary(app.servers)
         let panes = Panes(columns: size.columns, widths: app.widths)
         let channel = summary.connection == .connected ? app.openListedChannel : nil
@@ -33,7 +39,7 @@ struct StatusBar: View {
         let words = summary.connection == .connected && !app.servers.shown.isEmpty ? "" : summary.words
         // The connection's mark and a column, then the channel's tile, a column and its name, or the servers' words.
         let named = 2 + (channel.map { 4 + ColumnWidth.of($0.name) + (isYours ? 17 : 0) } ?? ColumnWidth.of(words))
-        HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             // The corner cell counts as the toggle, so a click flung at the corner lands on it.
             HStack(spacing: 0) {
                 Text(" ")
@@ -60,8 +66,13 @@ struct StatusBar: View {
                 Text(words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                     .lineLimit(1).truncationMode(.tail)
             }
-            keys(fitting: size.columns - ends - named)
+            let update = app.update.shown(at: date)
+            keys(fitting: size.columns - ends - named - (update.map { Self.width(of: $0, isCompact: isCompact) + 3 } ?? 0))
             Spacer(minLength: 0)
+            if let update {
+                report(update, isCompact: isCompact).lineLimit(1).truncationMode(.tail)
+                Text("   ")
+            }
             if total.waiting > 0 {
                 total.drawn(isCompact: isCompact)
                 Text("   ")
@@ -71,6 +82,51 @@ struct StatusBar: View {
             Text(" ")
         }
         .background(theme.panel)
+    }
+
+    /// What Check for Updates… is doing, in `toy update`'s words. Once an update is in, `↻ Restart` starts it, and
+    /// under 100 columns it's all that shows.
+    @ViewBuilder private func report(_ state: Update.State, isCompact: Bool) -> some View {
+        switch state {
+        case .checking: spinning("Checking for updates…")
+        case .updating(let version): spinning("Updating to \(version)…")
+        case .restarting: spinning("Restarting…")
+        case .upToDate:
+            Text("\(Text("✓").foregroundStyle(theme.finished)) \(Text("toy \(ToyApp.version) is up to date").foregroundStyle(theme.secondary))")
+        case .installed(let version):
+            HStack(spacing: 0) {
+                if !isCompact { Text("Updated to \(version)   ") }
+                Text("↻ Restart").bold().onTapGesture { app.update.restart(on: app.openChannel) }
+            }
+        case .homebrews: Text("Homebrew updates this toy: brew upgrade toy")
+        case .failed(let version): failure(version.map { "Couldn't update to \($0)" } ?? "Couldn't check for updates")
+        case .restartFailed: failure("Couldn't restart")
+        }
+    }
+
+    private func spinning(_ words: String) -> some View {
+        HStack(spacing: 0) {
+            ProgressView().foregroundStyle(theme.secondary)
+            Text(" \(words)").foregroundStyle(theme.secondary)
+        }
+    }
+
+    private func failure(_ words: String) -> Text {
+        Text("\(Text("!").bold().foregroundStyle(theme.error)) \(words)")
+    }
+
+    /// The columns `report` takes.
+    private static func width(of state: Update.State, isCompact: Bool) -> Int {
+        switch state {
+        case .checking: 2 + ColumnWidth.of("Checking for updates…")
+        case .updating(let version): 2 + ColumnWidth.of("Updating to \(version)…")
+        case .restarting: 2 + ColumnWidth.of("Restarting…")
+        case .upToDate: 2 + ColumnWidth.of("toy \(ToyApp.version) is up to date")
+        case .installed(let version): (isCompact ? 0 : ColumnWidth.of("Updated to \(version)   ")) + ColumnWidth.of("↻ Restart")
+        case .homebrews: ColumnWidth.of("Homebrew updates this toy: brew upgrade toy")
+        case .failed(let version): 2 + ColumnWidth.of(version.map { "Couldn't update to \($0)" } ?? "Couldn't check for updates")
+        case .restartFailed: 2 + ColumnWidth.of("Couldn't restart")
+        }
     }
 
     /// A pane's toggle: its picture, in ink while the pane shows and in the secondary ink while it's hidden, beside
@@ -143,11 +199,12 @@ struct StatusBar: View {
                 + (message.views ? [("v", "view")] : []) + (message.replies ? [("r", "reply")] : [])
                 + [("⌃J", "latest"), ("⎋", "write")]
         case .viewer?: (pictures > 1 ? [("←→", "pictures")] : []) + [("o", "open"), ("⎋", "close")]
-        // Enter sends, which everyone knows, so it isn't listed. With nothing typed, the arrows go to the panes, and a
-        // new line has nothing to follow yet.
-        case .composer?:
-            (isEmpty && !arrows.isEmpty ? [(arrows, "panes")] : [("⇧⏎", "new line")])
-                + [("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
+        // Enter sends, which everyone knows, so it isn't listed.
+        case .composer? where isEmpty:
+            // With nothing typed, ↑ browses as Esc does, the arrows go to the panes, and a new line has nothing to
+            // follow yet.
+            [("↑", "messages")] + (arrows.isEmpty ? [] : [(arrows, "panes")]) + [("⌃K", "commands"), ("⌃G", "editor")]
+        case .composer?: [("⇧⏎", "new line"), ("⌃K", "commands"), ("⌃G", "editor"), ("⎋", "browse")]
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]

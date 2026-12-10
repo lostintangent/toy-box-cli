@@ -19,6 +19,10 @@ extension ToyApp {
         let defaults = data.flatMap { UserDefaults(suiteName: $0.appending(path: "defaults").path) } ?? .standard
         let outbox = data.map { ChannelOutbox(folder: $0.appending(path: "Sending")) } ?? ChannelOutbox()
         let triesThisMac = address == nil && ChannelServers.saved(in: defaults) == nil
+        // A restart into a new version names the channel it was on, which toy opens in place of landing.
+        let restored = environment[channelVariable].flatMap(ChannelTarget.init(identifier:))
+        unsetenv(channelVariable)
+        var made: ToyApp?
         var landing: Task<Void, Never>?
         defer { landing?.cancel() }
         do {
@@ -45,7 +49,8 @@ extension ToyApp {
                     try await app.connect()
                 }
                 guard !app.servers.catalogs.isEmpty else { throw NotStarted(errorDescription: noServer) }
-                landing = Task { await app.land() }
+                landing = Task { await app.land(on: restored) }
+                made = app
                 return app
             }
         } catch {
@@ -54,8 +59,18 @@ extension ToyApp {
         }
         // However toy ended, the typing a draft hadn't written yet is written before it exits.
         ComposerDraft.finishSaving()
+        // Restart starts the new version in this one's place. If it can't, this one carries on and says so.
+        while let app = made, app.update.state == .restarting {
+            Update.exec(on: app.update.restartChannel)
+            app.update.restartFailed()
+            try? await ToyApp.run(environment: environment, reduceMotion: reduceMotion) { app }
+            ComposerDraft.finishSaving()
+        }
         return 0
     }
+
+    /// The environment variable a restart names its channel in, by its identifier.
+    static let channelVariable = "TOY_CHANNEL"
 
     /// Why `toy` couldn't start, in the words it prints.
     private struct NotStarted: LocalizedError {

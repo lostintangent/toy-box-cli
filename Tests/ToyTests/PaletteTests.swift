@@ -78,6 +78,16 @@ struct PaletteTests {
         #expect(app.focus.current == .channelList)
     }
 
+    /// An agent's row keeps its name ahead of a status or role too long for the row, which is cut short instead.
+    @Test func anAgentsNameStaysAheadOfItsStatus() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 40, rows: 42)) { app.body }
+        host.press(Key("k", .control))
+        host.type("ada")
+        let row = try #require(host.screen.split(separator: "\n").first { $0.contains("Wiring") })
+        #expect(row.contains("Ada"))
+    }
+
     /// The group with the best match leads, so ⌃K, `her` and Enter opens Hero directions, which starts with it, rather
     /// than Show Overview, which only has its letters in order.
     @Test func theBestMatchLeads() async throws {

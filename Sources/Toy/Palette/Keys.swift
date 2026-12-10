@@ -13,7 +13,7 @@ struct Keys: View {
     static let sections: [(title: String, keys: [(key: String, does: String)])] = [
         ("Writing", [("⏎", "Send"), ("⇧⏎", "New line"), ("1–4", "Answer the request"), ("@", "Mention an agent"),
                      ("⌃G", "Edit in $EDITOR")]),
-        ("Reading", [("⎋", "Browse messages"), ("j k", "Move by message"), ("⌃J", "Jump to the latest"),
+        ("Reading", [("↑ ⎋", "Browse messages"), ("j k", "Move by message"), ("⌃J", "Jump to the latest"),
                      ("⌃R", "Jump to the request"), ("⌃F", "Find"), ("F2", "All or your messages")]),
         ("Moving", [("⌃K", "Commands"), ("← →", "Channels, messages, overview"), ("⌃B", "Show or hide channels"),
                     ("⌃O", "Show or hide the overview"), ("⌥↑ ⌥↓", "Previous, next channel"),

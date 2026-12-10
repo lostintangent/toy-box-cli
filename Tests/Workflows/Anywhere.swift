@@ -40,7 +40,7 @@ import Testing
         let server = try await DemoServer()
         let toy = try Toy([server.address], size: Size(columns: 58, rows: 30), insideTmux: true)
         try await toy.terminal.wait(for: "the request above tmux's status line") { screen in
-            screen.screen.contains("Needs your reply") && screen.text(ofRow: 28).contains("←→ panes")
+            screen.screen.contains("Needs your reply") && screen.text(ofRow: 28).contains("↑ messages")
                 && screen.text(ofRow: 29).hasPrefix("[0]")
         }
         try await toy.terminal.press(Key("1"))

@@ -9,7 +9,7 @@ import ToyBoxKit
 @Observable
 public final class ToyApp: App {
     /// The version in the Info.plist the `toy` binary carries.
-    public static var version: String {
+    public nonisolated static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
     }
 
@@ -33,6 +33,8 @@ public final class ToyApp: App {
     let viewer = Viewer.Model()
     /// The code blocks Copy Code copied, whose headers say so for a moment.
     let copiedCode: CopiedCode
+    /// Check for Updates… and the restart into what it installed.
+    let update: Update
     /// What each server last held, for the notifications.
     @ObservationIgnored let notifications = Notifications()
     @ObservationIgnored let connections: ChannelConnections
@@ -62,6 +64,7 @@ public final class ToyApp: App {
         self.connections = connections
         reader = Reader.Model(urlSession: session)
         copiedCode = CopiedCode(now: now)
+        update = Update(now: now)
         self.now = now
         self.calendar = calendar
         self.draftsFolder = draftsFolder
@@ -303,10 +306,16 @@ public final class ToyApp: App {
     /// Opens the channel that needs you most once the server `toy` connected through has its channels: the
     /// newest request waiting on you, or else the first channel in the list. The composer takes the keyboard, so a
     /// digit answers the request at once, and the list stays out of the way until ⌃B. With no channel to open, the
-    /// list has the keyboard.
-    func land() async {
+    /// list has the keyboard. A restart into a new version opens the channel it was on, `restored`, once its server
+    /// is in the list.
+    func land(on restored: ChannelTarget? = nil) async {
         await live(within: .seconds(10))
         guard openChannel == nil else { return }
+        if let restored, await catalog(for: restored, within: .seconds(10)) {
+            open(restored)
+            focus.current = .composer
+            return
+        }
         let waiting = servers.catalogs.waitingRequests().first { $0.channel.group != .archived }?.target
         let first = ChannelList.sections(servers, open: nil).lazy.compactMap { $0.groups?.first?.rows.first?.target }.first
         guard let target = waiting ?? first else { return drawer = .channelList }
@@ -320,6 +329,24 @@ public final class ToyApp: App {
         guard let address = unchecked else { return }
         unchecked = nil
         _ = try await servers.connect(address)
+    }
+
+    /// Waits until `target`'s server is in the list, as a peer joins it once it answers, for at most `limit`, and
+    /// returns whether it is.
+    private func catalog(for target: ChannelTarget, within limit: Duration) async -> Bool {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.listed(target.serverURL) }
+            group.addTask { try? await Task.sleep(for: limit) }
+            await group.next()
+            group.cancelAll()
+        }
+        return servers.catalogs.first(at: target.serverURL) != nil
+    }
+
+    /// Returns once the server at `serverURL` is in the list.
+    private func listed(_ serverURL: String) async {
+        let servers = servers
+        for await isListed in Observations({ servers.catalogs.first(at: serverURL) != nil }) where isListed { return }
     }
 
     /// Waits until the server `toy` connected through has answered with its channels and its name, or

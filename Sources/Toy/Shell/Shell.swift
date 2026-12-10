@@ -13,6 +13,7 @@ struct Shell: View {
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
     @Environment(\.runInTerminal) private var runInTerminal
+    @Environment(\.quitKeepingScreen) private var quitKeepingScreen
     @Environment(\.capabilities) private var capabilities
 
     var body: some View {
@@ -57,6 +58,9 @@ struct Shell: View {
         }
         // Once the composer has the keyboard, however it got it, nothing is browsed.
         .onChange(of: app.focus.current) { if app.focus.current == .composer { app.transcript?.stopBrowsing() } }
+        // Restart ends the run once its frame says so, keeping the screen, and `run` starts the new version in this
+        // one's place, which takes the screen over where it stands.
+        .onChange(of: app.update.state == .restarting) { if app.update.state == .restarting { quitKeepingScreen() } }
         // The tab's title and progress, and the notifications, which take no cells of their own.
         .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
@@ -143,8 +147,8 @@ struct Shell: View {
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
                         if transcript.press(key, reply: reply, view: view) == .handled { return .handled }
-                        guard key == Key(.escape) else { return .ignored }
-                        // Esc goes back to writing.
+                        guard key == Key(.escape) || key == Key(.down) else { return .ignored }
+                        // Esc goes back to writing, and so does ↓ past the newest message.
                         transcript.stopBrowsing()
                         app.focus.current = .composer
                         return .handled
@@ -169,8 +173,9 @@ struct Shell: View {
                              },
                              revealRequest: { app.browseRequest() }) { key in
                         switch key {
-                        case .escape:
-                            // Esc leaves the composer to browse, on the newest message.
+                        case _ where key == .escape || key == .up && !composer.draft.hasContent:
+                            // Esc leaves the composer to browse, on the newest message, and so does ↑ from an empty
+                            // one, which has no line above to move to.
                             app.focus.current = .transcript
                             transcript.browse()
                         case Key("g", .control):

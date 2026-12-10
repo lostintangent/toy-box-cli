@@ -36,8 +36,8 @@ struct Palette: View {
                 if index == 0 || items[index - 1].group != item.group {
                     Text(" \(item.group.rawValue)").bold().foregroundStyle(theme.secondary)
                 }
-                Row(item: item, isSelected: index == model.selected, isEmpty: query.isEmpty, accent: accent,
-                    theme: theme)
+                Row(item: item, isSelected: index == model.selected, isEmpty: query.isEmpty, width: width - 2,
+                    accent: accent, theme: theme)
                     .onTapGesture { model.perform(item, app: app) }
             }
             Text(" ")
@@ -61,12 +61,15 @@ struct Palette: View {
     private func key(_ key: String) -> Text { Text(key).bold().foregroundStyle(.default) }
 
     /// One thing the palette offers: its avatar or glyph, its title with the matched letters bold, and its detail at
-    /// the end.
+    /// the end. The title comes first, so a long detail, such as an agent's role, is what's cut short, and a title
+    /// leaves the detail a dozen columns at least.
     private struct Row: View {
         let item: Item
         let isSelected: Bool
         /// Whether nothing's typed, when the selected row's title is bold.
         let isEmpty: Bool
+        /// The columns inside the panel's borders.
+        let width: Int
         let accent: Color
         let theme: Theme
 
@@ -76,14 +79,17 @@ struct Palette: View {
                 Text(isSelected ? Glyphs.cursor : " ").foregroundStyle(accent)
                 Text(" ")
                 switch item.icon {
-                case .channel(let channel): Tile(channel)
+                case .channel(let channel, let picture): Tile(channel, picture: picture)
                 case .agent(let agent): Tile(agent, theme: theme)
                 case .glyph(let glyph, let ink): Text(" \(glyph) ").foregroundStyle(ink ?? theme.secondary)
                 }
                 Text(" ")
+                // The cursor, the icon, the columns around them and the gap before the detail take nine.
+                let room = width - 9
                 Text(item.title, highlighting: item.match).bold(isEmpty && isSelected).lineLimit(1).truncationMode(.tail)
+                    .frame(width: max(1, min(ColumnWidth.of(item.title), room - 12)), alignment: .leading)
                 Spacer(minLength: 2)
-                item.detail.lineLimit(1).truncationMode(.tail).layoutPriority(1)
+                item.detail.lineLimit(1).truncationMode(.tail)
                 Text(" ")
             }
             .background(surface)

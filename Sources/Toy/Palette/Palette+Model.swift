@@ -110,7 +110,7 @@ extension Palette {
             }
             return ordered.map { choice in
                 let mark = attention(choice).map { Text("\(Glyphs.attention($0, theme: theme)) ") } ?? Text("")
-                return Item(group: .channels, icon: .channel(choice.channel),
+                return Item(group: .channels, icon: .channel(choice.channel, Tile.Picture(choice.channel, api: choice.catalog.api)),
                             title: choice.channel.name,
                             detail: Text("\(mark)\(Text(choice.catalog.name).foregroundStyle(theme.secondary))"),
                             perform: { $0.open(choice.target) })
@@ -169,6 +169,16 @@ extension Palette {
                 action("−", "Delete Channel…", key: "") { $0.management.present(.deleteChannel(target), app: $0) }
             }
             action("?", "Keys", key: "?") { $0.palette.showKeys(app: $0) }
+            // Once an update is in, restarting into it leads the actions.
+            if case .installed(let version)? = app.update.state {
+                actions.insert(Item(group: .actions, icon: .glyph("↻", ink: .default), title: "Restart to Update",
+                                    detail: Text(version).foregroundStyle(theme.finished),
+                                    perform: { $0.update.restart(on: $0.openChannel) }), at: 0)
+            } else {
+                actions.append(Item(group: .actions, icon: .glyph("↻", ink: nil), title: "Check for Updates…",
+                                    detail: Text(ToyApp.version).foregroundStyle(theme.secondary),
+                                    perform: { $0.update.check() }))
+            }
             return actions
         }
 
@@ -226,7 +236,8 @@ extension Palette {
         }
 
         enum Icon {
-            case channel(Channel)
+            /// A channel, with its uploaded image when its avatar is one, as the list draws it.
+            case channel(Channel, Tile.Picture?)
             case agent(ChannelAgent)
             /// A glyph in its own ink, or the secondary ink without one.
             case glyph(String, ink: Color?)
