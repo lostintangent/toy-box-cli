@@ -2,9 +2,8 @@ import Foundation
 import Starling
 import Testing
 
-/// Shape a channel as a person would: create it, add an agent, edit its purpose in place, pin it, then archive it,
-/// and see each reach the server and show in `toy`.
-@Suite struct ShapeAChannel {
+/// Making and changing a channel, each step reaching the server and showing in `toy`.
+@Suite struct ManagementTests {
     @Test func createsAChannelAddsAnAgentEditsItsPurposeThenPinsAndArchivesIt() async throws {
         let server = try await DemoServer()
         // Wide enough that the overview docks, leading with the channel's purpose.

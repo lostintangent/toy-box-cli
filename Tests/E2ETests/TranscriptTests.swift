@@ -2,10 +2,11 @@ import Starling
 import StarlingTesting
 import Testing
 
-/// Open a busy channel at its New line, read it, scroll and page back through its history, and jump back to the
-/// latest.
-@Suite struct CatchUp {
-    @Test func opensAtTheNewLineThenScrollsAndPagesBackThroughHistoryAndJumpsToTheLatest() async throws {
+/// The transcript of a busy channel, read as a person catches up.
+@Suite struct TranscriptTests {
+    /// It opens at the New line, the wheel scrolls back over what was read, Page Up pages back past what the server
+    /// first sent, and ⌃J jumps back to the latest.
+    @Test func opensAtTheNewLineThenScrollsAndPagesBackAndJumpsToTheLatest() async throws {
         let server = try await DemoServer(.history)
         let toy = try Toy([server.address])
         // The history's last 30 messages are unread, and the first of them follows the New line.

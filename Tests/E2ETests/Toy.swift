@@ -7,9 +7,9 @@ import StarlingTesting
 /// which goes when the test lets it go.
 final class Toy {
     let terminal: PseudoTerminal
-    private let data = FileManager.default.temporaryDirectory.appending(path: "Workflows-\(UUID().uuidString)")
+    private let data = FileManager.default.temporaryDirectory.appending(path: "E2ETests-\(UUID().uuidString)")
     /// tmux's socket, short enough for a socket's path, which tmux leaves behind.
-    private let socket = "/tmp/toy-workflows-\(UUID().uuidString.prefix(8)).tmux"
+    private let socket = "/tmp/toy-e2e-\(UUID().uuidString.prefix(8)).tmux"
 
     init(_ arguments: [String], size: Size = Size(columns: 140, rows: 40), insideTmux: Bool = false,
          binary: URL? = nil, environment: [String: String] = [:]) throws {
@@ -84,14 +84,15 @@ extension Toy {
         try await terminal.press(Key("k", .control))
         try await terminal.wait(for: "the palette") { $0.screen.contains("↑↓ choose") }
         try await terminal.type(action)
-        // The chosen row starts with the palette's bar, then the action's glyph and its name.
+        // The chosen row starts with the palette's bar, then the action's glyph and its name, which the rows under the
+        // palette can hold too.
         try await terminal.wait(for: "\(action), chosen in the palette") { screen in
             (0..<screen.size.rows).contains { row in
                 let text = screen.text(ofRow: row)
-                guard let name = text.range(of: action), let bar = text[..<name.lowerBound].lastIndex(of: "▌") else {
-                    return false
+                return text.ranges(of: action).contains { name in
+                    guard let bar = text[..<name.lowerBound].lastIndex(of: "▌") else { return false }
+                    return text[text.index(after: bar)..<name.lowerBound].split(separator: " ").count == 1
                 }
-                return text[text.index(after: bar)..<name.lowerBound].split(separator: " ").count == 1
             }
         }
         try await terminal.press(.enter)

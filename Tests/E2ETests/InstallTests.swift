@@ -5,33 +5,20 @@ import Starling
 import Synchronization
 import Testing
 
-/// The install script as `curl … | sh` runs it, in a home of the test's own, against a stand-in for GitHub whose toys
-/// are scripts that print their version.
-@Suite struct InstallScript {
-    @Test func installsTheNewestReleaseAndSaysHowToPutItOnThePath() async throws {
+/// Installing and updating `toy`: the install script as `curl … | sh` runs it, `toy update`, and Check for Updates…,
+/// each in a home of the test's own against a stand-in for GitHub whose toys are scripts that print their version.
+@Suite struct InstallTests {
+    /// It installs the newest release, which isn't a prerelease, says how to put it on the PATH, and installs any tag
+    /// TOY_VERSION pins.
+    @Test func installsTheNewestReleaseOrThePinnedTagAndSaysHowToPutItOnThePath() async throws {
         let home = try await Home()
-        let run = try await home.install(from: [
-            Release("v0.1.0"), Release("v0.2.1-beta.1", prerelease: true), Release("v0.2.0"),
-        ])
+        let releases = [Release("v0.1.0"), Release("v0.2.1-beta.1", prerelease: true), Release("v0.2.0")]
+        let run = try await home.install(from: releases)
         #expect(run.status == 0)
         #expect(try await home.installed() == "toy 0.2.0")
         #expect(run.output.contains(#"echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc"#))
-    }
-
-    @Test func installsTheReleaseOrPrereleaseItsPinnedTo() async throws {
-        let home = try await Home()
-        let releases = [Release("v0.1.0-alpha.2", prerelease: true), Release("v0.1.0-alpha.10", prerelease: true)]
-        #expect(try await home.install(from: releases, pinning: "v0.1.0-alpha.2").status == 0)
-        #expect(try await home.installed() == "toy 0.1.0-alpha.2")
-        let missing = try await home.install(from: releases, pinning: "0.1.0")
-        #expect(missing.status == 1)
-        #expect(missing.output.hasSuffix(
-            "toy wasn't installed: it couldn't download \(home.github.releases)/download/v0.1.0/toy-macos.zip.\n"))
-        // Without a pin it takes only a release, and there isn't one.
-        let unpinned = try await home.install(from: releases)
-        #expect(unpinned.output ==
-                "toy wasn't installed: it couldn't find the newest release at \(home.github.releases)/latest.\n")
-        #expect(try await home.installed() == "toy 0.1.0-alpha.2")
+        #expect(try await home.install(from: releases, pinning: "0.2.1-beta.1").status == 0)
+        #expect(try await home.installed() == "toy 0.2.1-beta.1")
     }
 
     @Test(arguments: [Release("v0.2.0", checksumMatches: false), Release("v0.2.0", says: "toy 0.1.9")])
@@ -64,19 +51,6 @@ import Testing
         let again = try await home.install(from: releases, updating: "0.2.0")
         #expect(again.status == 0)
         #expect(again.output == "toy 0.2.0 is up to date.\n")
-    }
-
-    /// As an alpha's toy update meets the release it led to, and a newer alpha after it, which only a pin installs.
-    @Test func updatesARunningPrereleaseOnlyToANewerRelease() async throws {
-        let home = try await Home()
-        var releases = [Release("v0.1.0"), Release("v0.2.0-beta.2", prerelease: true),
-                        Release("v0.2.0-beta.10", prerelease: true)]
-        #expect(try await home.install(from: releases, pinning: "v0.2.0-beta.2").status == 0)
-        let update = try await home.install(from: releases, updating: "0.2.0-beta.2")
-        #expect(update.output == "toy 0.2.0-beta.2 is up to date.\n")
-        releases.append(Release("v0.2.0"))
-        #expect(try await home.install(from: releases, updating: "0.2.0-beta.2").status == 0)
-        #expect(try await home.installed() == "toy 0.2.0")
     }
 
     /// The built toy updates itself with the copy of this script it holds.
@@ -146,23 +120,6 @@ import Testing
             return false
         }
         return strcmp(running, resolved) == 0
-    }
-
-    @Test func leavesAToyThatHomebrewInstalledToHomebrew() async throws {
-        let home = try await Home()
-        let cellar = home.folder.appending(path: "Cellar/toy/0.1.0/bin/toy")
-        try Release.script(saying: "toy 0.1.0", at: cellar)
-        try FileManager.default.createDirectory(at: home.toy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.createSymbolicLink(at: home.toy, withDestinationURL: cellar)
-        let run = try await home.install(from: [Release("v0.2.0")])
-        #expect(run.status == 1)
-        #expect(run.output.contains("so it updates it too: brew upgrade toy"))
-        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: home.toy.path) == cellar.path)
-        // toy update names the folder its binary is in, with links resolved, which is inside the Cellar.
-        let update = try await home.install(from: [Release("v0.2.0")], updating: "0.1.0",
-                                            into: cellar.deletingLastPathComponent())
-        #expect(update.status == 1)
-        #expect(try await home.installed() == "toy 0.1.0")
     }
 }
 

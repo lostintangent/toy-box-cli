@@ -40,8 +40,9 @@ let package = Package(
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
         ], exclude: ["Snapshots"], swiftSettings: [.defaultIsolation(MainActor.self)]),
-        // The spec's workflows, driven through a terminal against toy-box-apple's demo server, as a person would.
-        .testTarget(name: "Workflows", dependencies: ["Main", .product(name: "StarlingTesting", package: "starling")]),
+        // End-to-end tests of toy's key paths, which drive the built toy through a terminal against toy-box-apple's
+        // demo server, as a person would.
+        .testTarget(name: "E2ETests", dependencies: ["Main", .product(name: "StarlingTesting", package: "starling")]),
         // ToyBench measures toy as a person meets it, launching the release binary against a server.
         .executableTarget(name: "ToyBench", dependencies: [
             .product(name: "Starling", package: "starling"), .product(name: "StarlingTesting", package: "starling"),
