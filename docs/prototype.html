@@ -139,13 +139,13 @@ const EVERYONE = { name: "Everyone", initial: "*", fill: null, shape: "circle", 
 const REACTIONS = { looking: "👀", working: "🏃", done: "✅", agree: "👍", celebrate: "🎉", love: "❤️", laugh: "😂" };
 
 const CHANNELS = [
-  { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "M12 3c4 3 5 8 3 13H9C7 11 8 6 12 3zM9 16l-3 4M15 16l3 4M12 9v.01", fill: "#7c3aed", time: "8:30 PM", sub: "Ship the landing page for 1.0", attention: "waiting", working: ["ada", "iris"] },
-  { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "M4 10h16v10H4zM7 10V6h10v4M9 14h6", fill: "#d97706", time: "8:27 PM", sub: "A tiny app for the family", working: ["kit", "pixel", "lead", "iris", "ada"] },
+  { server: "mac-studio", group: "Pinned", name: "Launch site", mark: "M12 3c4 3 5 8 3 13H9C7 11 8 6 12 3zM9 16l-3 4M15 16l3 4M12 9v.01", fill: "#7c3aed", time: "8:30 PM", sub: "launch/", attention: "waiting", working: ["ada", "iris"] },
+  { server: "mac-studio", group: "Recent", name: "Recipe box", mark: "M4 10h16v10H4zM7 10V6h10v4M9 14h6", fill: "#d97706", time: "8:27 PM", sub: "recipe-box/", working: ["kit", "pixel", "lead", "iris", "ada"] },
   { server: "mac-studio", group: "Recent", name: "Trip to Lisbon", mark: "M3 12l18-8-6 17-3-7z", fill: "#0f766e", time: "8:18 PM", sub: "Plan four days in Lisbon", attention: "waiting" },
   { server: "mac-studio", group: "Recent", name: "Bug bash", mark: "M8 9h8v8a4 4 0 0 1-8 0zM12 9V5M4 13h4M16 13h4M9 5l1.5 2M15 5l-1.5 2", fill: "#be123c", time: "7:55 PM", sub: "api/", attention: "finished" },
   { server: "mac-studio", group: "Recent", name: "Weekly digest", mark: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", fill: "#1d4ed8", time: "6:10 PM", sub: "Summarize the week's work", attention: "unread" },
   { server: "mac-studio", group: "Recent", name: "Docs refresh", mark: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4", fill: "#475569", time: "Tuesday", sub: "docs-site/" },
-  { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "M3 6h18v12H3zM3 6l9 7 9-7", fill: "#c2410c", time: "5:02 PM", sub: "My own mail client", attention: "unread", working: ["lead"] },
+  { server: "mac-mini", group: "Recent", name: "Trail Mix", mark: "M3 6h18v12H3zM3 6l9 7 9-7", fill: "#c2410c", time: "5:02 PM", sub: "trail-mix/", attention: "unread", working: ["lead"] },
   { server: "mac-mini", group: "Recent", name: "Holiday season", mark: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9", fill: "#0e7490", time: "Yesterday", sub: "Plan the family holidays" },
 ];
 const ARCHIVED = 12;
@@ -599,7 +599,8 @@ function drawChannelList(g, L, T) {
         g.hline(x0 + 6, y, 12 - k * 2, ph, "▀"); g.hline(x0 + iw - 5, y, 4, ph, "▀"); g.hline(x0 + 6, y + 1, 8 + k * 2, ph, "▀"); y += L.short ? 2 : 3; blank = !L.short; }
       return;
     }
-    // Pinned channels come first, then the rest by their latest activity, with no headings. A pin before the time
+    // Pinned channels come first, then the rest by their latest activity, with no headings. The second line is the folder,
+    // or the purpose without one, as the Mac shows it. A pin before the time
     // marks a pinned one, as the Apple apps' pin.fill does.
     CHANNELS.forEach((c, i) => {
       if (c.server !== server || y > L.bottom - 4) return;
