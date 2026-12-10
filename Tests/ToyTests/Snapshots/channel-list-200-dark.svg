@@ -775,12 +775,10 @@
 <path d="M1390.5,198.0 L1390.5,207.0 M1390.5,207.0 L1390.5,216.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="198" width="54" height="18" fill="#31343c"/>
 <rect x="1449" y="198" width="9" height="18" fill="#31343c"/>
-<text x="1449" y="212" fill="#ea580c">⠋</text>
+<text x="1449" y="212" fill="#ea580c">⋯</text>
 <rect x="1458" y="198" width="9" height="18" fill="#31343c"/>
-<rect x="1467" y="198" width="9" height="18" fill="#31343c"/>
-<text x="1467" y="212" fill="#cbcbcd">W</text>
-<rect x="1476" y="198" width="207" height="18" fill="#31343c"/>
-<text x="1476 1485 1494 1503 1512 1530 1539 1548 1566 1575 1584 1593 1602 1611 1620 1629 1647 1656 1665 1674" y="212" fill="#b1b2b5">iringthewaitlistform</text>
+<rect x="1467" y="198" width="216" height="18" fill="#31343c"/>
+<text x="1467 1476 1485 1494 1503 1512 1530 1539 1548 1566 1575 1584 1593 1602 1611 1620 1629 1647 1656 1665 1674" y="212" fill="#b1b2b5">Wiringthewaitlistform</text>
 <rect x="1683" y="198" width="117" height="18" fill="#31343c"/>
 <rect x="0" y="216" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="216" width="9" height="18" fill="#31343c"/>
@@ -888,12 +886,10 @@
 <path d="M1390.5,252.0 L1390.5,261.0 M1390.5,261.0 L1390.5,270.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="252" width="54" height="18" fill="#31343c"/>
 <rect x="1449" y="252" width="9" height="18" fill="#31343c"/>
-<text x="1449" y="266" fill="#0d9488">⠋</text>
+<text x="1449" y="266" fill="#0d9488">⋯</text>
 <rect x="1458" y="252" width="9" height="18" fill="#31343c"/>
-<rect x="1467" y="252" width="9" height="18" fill="#31343c"/>
-<text x="1467" y="266" fill="#cbcbcd">T</text>
-<rect x="1476" y="252" width="270" height="18" fill="#31343c"/>
-<text x="1476 1485 1494 1503 1512 1521 1539 1548 1557 1566 1575 1584 1602 1611 1629 1647 1656 1665 1674 1683 1701 1710 1719 1728 1737" y="266" fill="#b1b2b5">estingsignuponasmallphone</text>
+<rect x="1467" y="252" width="279" height="18" fill="#31343c"/>
+<text x="1467 1476 1485 1494 1503 1512 1521 1539 1548 1557 1566 1575 1584 1602 1611 1629 1647 1656 1665 1674 1683 1701 1710 1719 1728 1737" y="266" fill="#b1b2b5">Testingsignuponasmallphone</text>
 <rect x="1746" y="252" width="54" height="18" fill="#31343c"/>
 <rect x="0" y="270" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="270" width="9" height="18" fill="#31343c"/>
@@ -956,12 +952,10 @@
 <path d="M1390.5,306.0 L1390.5,315.0 M1390.5,315.0 L1390.5,324.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="306" width="54" height="18" fill="#31343c"/>
 <rect x="1449" y="306" width="9" height="18" fill="#31343c"/>
-<text x="1449" y="320" fill="#df3d85">⠋</text>
+<text x="1449" y="320" fill="#df3d85">⋯</text>
 <rect x="1458" y="306" width="9" height="18" fill="#31343c"/>
-<rect x="1467" y="306" width="9" height="18" fill="#31343c"/>
-<text x="1467" y="320" fill="#cbcbcd">W</text>
-<rect x="1476" y="306" width="54" height="18" fill="#31343c"/>
-<text x="1476 1485 1494 1503 1512 1521" y="320" fill="#b1b2b5">orking</text>
+<rect x="1467" y="306" width="63" height="18" fill="#31343c"/>
+<text x="1467 1476 1485 1494 1503 1512 1521" y="320" fill="#b1b2b5">Working</text>
 <rect x="1530" y="306" width="270" height="18" fill="#31343c"/>
 <rect x="0" y="324" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="324" width="9" height="18" fill="#31343c"/>
@@ -1137,8 +1131,7 @@
 <rect x="351" y="450" width="9" height="18" fill="#db2777"/>
 <text x="351" y="464" fill="#ffffff" font-weight="bold">K</text>
 <rect x="360.0" y="450.0" width="4.5" height="18.0" fill="#db2777"/>
-<text x="378" y="464" fill="#cbcbcd">A</text>
-<text x="387 396 414 423 432 450 468 477 486 495 504 513 531 540 549 567 576 585 594 603 612 621" y="464" fill="#b1b2b5">daand2othersareworking</text>
+<text x="378 387 396 414 423 432 450 468 477 486 495 504 513 531 540 549 567 576 585 594 603 612 621" y="464" fill="#b1b2b5">Adaand2othersareworking</text>
 <rect x="1251" y="450" width="9" height="18" fill="#373b42"/>
 <rect x="1260" y="450" width="9" height="18" fill="#373b42"/>
 <text x="1260" y="464" fill="#b1b2b5">↓</text>

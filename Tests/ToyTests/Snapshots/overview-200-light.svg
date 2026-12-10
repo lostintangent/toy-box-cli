@@ -448,12 +448,10 @@
 <path d="M1390.5,288.0 L1390.5,297.0 M1390.5,297.0 L1390.5,306.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="1395" y="288" width="54" height="18" fill="#f7f7f7"/>
 <rect x="1449" y="288" width="9" height="18" fill="#f7f7f7"/>
-<text x="1449" y="302" fill="#ea580c">⠋</text>
+<text x="1449" y="302" fill="#ea580c">⋯</text>
 <rect x="1458" y="288" width="9" height="18" fill="#f7f7f7"/>
-<rect x="1467" y="288" width="9" height="18" fill="#f7f7f7"/>
-<text x="1467" y="302" fill="#474747">W</text>
-<rect x="1476" y="288" width="207" height="18" fill="#f7f7f7"/>
-<text x="1476 1485 1494 1503 1512 1530 1539 1548 1566 1575 1584 1593 1602 1611 1620 1629 1647 1656 1665 1674" y="302" fill="#6a6a6a">iringthewaitlistform</text>
+<rect x="1467" y="288" width="216" height="18" fill="#f7f7f7"/>
+<text x="1467 1476 1485 1494 1503 1512 1530 1539 1548 1566 1575 1584 1593 1602 1611 1620 1629 1647 1656 1665 1674" y="302" fill="#6a6a6a">Wiringthewaitlistform</text>
 <rect x="1683" y="288" width="117" height="18" fill="#f7f7f7"/>
 <rect x="0" y="306" width="9" height="18" fill="#f7f7f7"/>
 <rect x="9" y="306" width="45" height="18" fill="#f7f7f7"/>
@@ -622,12 +620,10 @@
 <path d="M1390.5,342.0 L1390.5,351.0 M1390.5,351.0 L1390.5,360.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="1395" y="342" width="54" height="18" fill="#f7f7f7"/>
 <rect x="1449" y="342" width="9" height="18" fill="#f7f7f7"/>
-<text x="1449" y="356" fill="#0d9488">⠋</text>
+<text x="1449" y="356" fill="#0d9488">⋯</text>
 <rect x="1458" y="342" width="9" height="18" fill="#f7f7f7"/>
-<rect x="1467" y="342" width="9" height="18" fill="#f7f7f7"/>
-<text x="1467" y="356" fill="#474747">T</text>
-<rect x="1476" y="342" width="234" height="18" fill="#f7f7f7"/>
-<text x="1476 1485 1494 1503 1512 1521 1539 1548 1557 1566 1575 1584 1602 1611 1629 1638 1656 1665 1674 1683 1692 1701" y="356" fill="#6a6a6a">estingsignuponaniPhone</text>
+<rect x="1467" y="342" width="243" height="18" fill="#f7f7f7"/>
+<text x="1467 1476 1485 1494 1503 1512 1521 1539 1548 1557 1566 1575 1584 1602 1611 1629 1638 1656 1665 1674 1683 1692 1701" y="356" fill="#6a6a6a">TestingsignuponaniPhone</text>
 <rect x="1710" y="342" width="90" height="18" fill="#f7f7f7"/>
 <rect x="0" y="360" width="9" height="18" fill="#f7f7f7"/>
 <rect x="9" y="360" width="45" height="18" fill="#f7f7f7"/>
@@ -1930,8 +1926,7 @@
 <rect x="333" y="1134" width="9" height="18" fill="#0d9488"/>
 <text x="333" y="1148" fill="#ffffff" font-weight="bold">I</text>
 <rect x="342.0" y="1134.0" width="4.5" height="18.0" fill="#0d9488"/>
-<text x="360" y="1148" fill="#474747">A</text>
-<text x="369 378 396 405 414 432 441 450 459 477 486 495 513 522 531 540 549 558 567" y="1148" fill="#6a6a6a">daandIrisareworking</text>
+<text x="360 369 378 396 405 414 432 441 450 459 477 486 495 513 522 531 540 549 558 567" y="1148" fill="#6a6a6a">AdaandIrisareworking</text>
 <rect x="1386" y="1134" width="9" height="18" fill="#f7f7f7"/>
 <path d="M1390.5,1134.0 L1390.5,1143.0 M1390.5,1143.0 L1390.5,1152.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="1395" y="1134" width="405" height="18" fill="#f7f7f7"/>

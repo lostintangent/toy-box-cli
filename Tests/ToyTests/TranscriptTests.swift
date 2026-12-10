@@ -77,7 +77,7 @@ struct TranscriptTests {
     /// A click on how many more lines a folded message has shows it whole.
     @Test func aClickUnfoldsAMessage() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 58, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 40), reduceMotion: true) { app.body }
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
         let row = try #require(rows.firstIndex { $0.contains("more lines") })
         let column = try #require(rows[row].range(of: "more lines")).lowerBound.utf16Offset(in: rows[row])
@@ -89,7 +89,7 @@ struct TranscriptTests {
     /// A click on a shared artifact's title opens it in the reader, as each title on the Mac is a link.
     @Test func aClickOnASharedArtifactOpensItInTheReader() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         for _ in 0..<10 where !host.screen.contains("Pixel shared Hero directions") { host.press(Key(.pageUp)) }
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
         let row = try #require(rows.firstIndex { $0.contains("Pixel shared Hero directions") })
@@ -105,7 +105,7 @@ struct TranscriptTests {
     func copyCodeCopiesTheCodeAsItWasWritten(byKey: Bool) async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now.timeIntervalSince1970) { app.body }
         if byKey {
             app.focus.current = .composer
             host.press(.escape)
@@ -129,7 +129,7 @@ struct TranscriptTests {
     @Test func upAndDownMoveBetweenTheComposerAndTheMessages() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.press(Key(.up))
         #expect(app.focus.current == .transcript)
@@ -151,7 +151,7 @@ struct TranscriptTests {
     /// then do nothing more, except that a click on another chip opens that one's.
     @Test func aReactionChipNamesWhoReacted() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 44)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 44), reduceMotion: true) { app.body }
         app.focus.current = .composer
         func chip() throws -> Point {
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
@@ -189,7 +189,7 @@ struct TranscriptTests {
     @Test func sendingGoesToTheLatest() async throws {
         let app = try await Studio.app()
         let store = try #require(app.transcript?.store)
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         host.press(Key(.pageUp))
         host.press(Key(.pageUp))
         #expect(host.screen.contains("↓ Latest ⌃J"))
@@ -254,7 +254,7 @@ struct TranscriptTests {
     /// and of its composer.
     @Test func aChannelLeftBehindLetsGoOfItsTranscript() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         weak let left = app.transcript
         weak let composer = app.composer
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
@@ -328,28 +328,10 @@ struct TranscriptTests {
         #expect(transcript.selected == nil)
     }
 
-    /// ⌃R from the composer browses on the open request, bringing it back into view from wherever you'd scrolled.
-    @Test func controlRBrowsesOnTheRequest() async throws {
-        let app = try await Studio.app()
-        let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) {
-            app.body
-        }
-        host.press(Key(.escape))
-        host.press(Key(.pageUp))
-        host.press(Key(.pageUp))
-        #expect(!host.screen.contains("Needs your reply"))
-        host.press(Key("r", .control))
-        #expect(app.focus.current == .transcript)
-        for await selected in Observations({ _ = transcript.version; return transcript.selected }) where selected != nil {
-            #expect(selected == "message-9")
-            break
-        }
-        #expect(host.screen.contains("Needs your reply"))
-    }
-
-    /// A click on the composer's `? Input needed` browses on the waiting request, as ⌃R does.
-    @Test func inputNeededRevealsTheRequest() async throws {
+    /// ⌃R from the composer, or a click on its `? Input needed`, browses on the open request, bringing it back into
+    /// view from wherever you'd scrolled.
+    @Test(arguments: [false, true])
+    func controlROrInputNeededBrowsesOnTheRequest(byClick: Bool) async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
         let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) { app.body }
@@ -357,15 +339,20 @@ struct TranscriptTests {
         host.press(Key(.pageUp))
         host.press(Key(.pageUp))
         #expect(!host.screen.contains("Needs your reply"))
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.firstIndex { $0.contains("? Input needed") })
-        let words = try #require(rows[row].range(of: "Input needed"))
-        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<words.lowerBound])), row: row))
+        if byClick {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains("? Input needed") })
+            let words = try #require(rows[row].range(of: "Input needed"))
+            host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<words.lowerBound])), row: row))
+        } else {
+            host.press(Key("r", .control))
+        }
         #expect(app.focus.current == .transcript)
         for await selected in Observations({ _ = transcript.version; return transcript.selected }) where selected != nil {
             #expect(selected == "message-9")
             break
         }
+        #expect(host.screen.contains("Needs your reply"))
     }
 
     /// ⌃F turns the presence row into Find's field, with no message selected. Typing finds the channel's matches and
@@ -426,7 +413,7 @@ struct TranscriptTests {
         app.open(try #require(app.servers.catalogs.last?.target("holiday-season")))
         let transcript = try #require(app.transcript)
         for await knows in Observations({ transcript.knowsLanding }) where knows { break }
-        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) {
+        let host = TestHost(size: Size(columns: 140, rows: 30), playing: .dark, reduceMotion: false) {
             app.body
         }
         #expect(host.screen.contains("Your lead is getting started"))

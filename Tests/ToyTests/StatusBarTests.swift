@@ -19,7 +19,7 @@ struct StatusBarTests {
     /// On a narrow bar, Esc's key keeps its place at the end where it closes something, and the keys before it drop.
     @Test func escsWayBackHoldsItsPlaceAsTheBarNarrows() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 30), reduceMotion: true) { app.body }
         app.drawer = .channelList
         app.focus.current = .channelList
         let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
@@ -34,7 +34,7 @@ struct StatusBarTests {
     /// to the composer, and showing leaves the keyboard where it was.
     @Test func aClickOnAToggleOnlyShowsOrHidesItsPane() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .channelList
         // The corner cell counts as the toggle.
         host.click(at: Point(column: 0, row: 39))
@@ -55,7 +55,7 @@ struct StatusBarTests {
     @Test func tmuxsPrefixIsWrittenTwice() async throws {
         let app = try await Studio.app()
         let tmux = TmuxClient(terminal: "ghostty 1.4.0", prefixes: [Key("b", .control)])
-        let host = TestHost(size: Size(columns: 200, rows: 30),
+        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true,
                             capabilities: Capabilities(colorDepth: .truecolor, tmux: tmux)) { app.body }
         app.focus.current = .channelList
         let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]

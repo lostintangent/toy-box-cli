@@ -951,10 +951,7 @@
 <rect x="315" y="666" width="9" height="18" fill="#1c5b5a"/>
 <text x="315" y="680" fill="#898b8f" font-weight="bold">I</text>
 <rect x="324.0" y="666.0" width="4.5" height="18.0" fill="#1c5b5a"/>
-<text x="342" y="680" fill="#898b8f">A</text>
-<text x="351" y="680" fill="#7d7f84">d</text>
-<text x="360" y="680" fill="#717479">a</text>
-<text x="378 387 396 414 423 432 441 459 468 477 495 504 513 522 531 540 549" y="680" fill="#66686e">andIrisareworking</text>
+<text x="342 351 360 378 387 396 414 423 432 441 459 468 477 495 504 513 522 531 540 549" y="680" fill="#66686e">AdaandIrisareworking</text>
 <rect x="0" y="684" width="261" height="18" fill="#2c3038"/>
 <rect x="261" y="684" width="9" height="18" fill="#2c3038"/>
 <path d="M265.5,684.0 L265.5,693.0 M265.5,693.0 L265.5,702.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

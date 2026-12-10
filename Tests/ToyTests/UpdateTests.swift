@@ -27,7 +27,7 @@ struct UpdateTests {
     /// `↻ Restart`, alone under 100 columns, which a click starts.
     @Test func theStatusBarSaysWhatTheCheckDid() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now.timeIntervalSince1970) { app.body }
         app.update.set(.checking)
         #expect(host.statusBar.contains("Checking for updates…"))
         app.update.set(.upToDate)
@@ -50,7 +50,7 @@ struct UpdateTests {
     /// the palette's actions in its place.
     @Test func thePaletteChecksThenOffersTheRestart() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         host.press(Key("k", .control))
         host.type("check for updates")
         host.press(.enter)

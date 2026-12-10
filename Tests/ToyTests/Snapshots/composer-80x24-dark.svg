@@ -559,8 +559,7 @@
 <rect x="45" y="342" width="9" height="18" fill="#0d9488"/>
 <text x="45" y="356" fill="#ffffff" font-weight="bold">I</text>
 <rect x="54.0" y="342.0" width="4.5" height="18.0" fill="#0d9488"/>
-<text x="72" y="356" fill="#cbcbcd">A</text>
-<text x="81 90 108 117 126 144 153 162 171 189 198 207 225 234 243 252 261 270 279" y="356" fill="#b1b2b5">daandIrisareworking</text>
+<text x="72 81 90 108 117 126 144 153 162 171 189 198 207 225 234 243 252 261 270 279" y="356" fill="#b1b2b5">AdaandIrisareworking</text>
 <rect x="585" y="342" width="9" height="18" fill="#373b42"/>
 <rect x="594" y="342" width="9" height="18" fill="#373b42"/>
 <text x="594" y="356" fill="#b1b2b5">↓</text>

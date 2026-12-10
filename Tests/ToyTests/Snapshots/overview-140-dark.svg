@@ -393,20 +393,10 @@
 <path d="M832.5,288.0 L832.5,297.0 M832.5,297.0 L832.5,306.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="837" y="288" width="54" height="18" fill="#31343c"/>
 <rect x="891" y="288" width="9" height="18" fill="#31343c"/>
-<text x="891" y="302" fill="#ea580c">⠙</text>
+<text x="891" y="302" fill="#ea580c">⋯</text>
 <rect x="900" y="288" width="9" height="18" fill="#31343c"/>
-<rect x="909" y="288" width="9" height="18" fill="#31343c"/>
-<text x="909" y="302" fill="#cbcbcd">W</text>
-<rect x="918" y="288" width="9" height="18" fill="#31343c"/>
-<text x="918" y="302" fill="#e4e5e6">i</text>
-<rect x="927" y="288" width="9" height="18" fill="#31343c"/>
-<text x="927" y="302" fill="#ffffff">r</text>
-<rect x="936" y="288" width="9" height="18" fill="#31343c"/>
-<text x="936" y="302" fill="#e4e5e6">i</text>
-<rect x="945" y="288" width="9" height="18" fill="#31343c"/>
-<text x="945" y="302" fill="#cbcbcd">n</text>
-<rect x="954" y="288" width="171" height="18" fill="#31343c"/>
-<text x="954 972 981 990 1008 1017 1026 1035 1044 1053 1062 1071 1089 1098 1107 1116" y="302" fill="#b1b2b5">gthewaitlistform</text>
+<rect x="909" y="288" width="216" height="18" fill="#31343c"/>
+<text x="909 918 927 936 945 954 972 981 990 1008 1017 1026 1035 1044 1053 1062 1071 1089 1098 1107 1116" y="302" fill="#b1b2b5">Wiringthewaitlistform</text>
 <rect x="1125" y="288" width="135" height="18" fill="#31343c"/>
 <rect x="0" y="306" width="9" height="18" fill="#2c3038"/>
 <rect x="9" y="306" width="45" height="18" fill="#2c3038"/>
@@ -517,20 +507,10 @@
 <path d="M832.5,342.0 L832.5,351.0 M832.5,351.0 L832.5,360.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="837" y="342" width="54" height="18" fill="#31343c"/>
 <rect x="891" y="342" width="9" height="18" fill="#31343c"/>
-<text x="891" y="356" fill="#0d9488">⠙</text>
+<text x="891" y="356" fill="#0d9488">⋯</text>
 <rect x="900" y="342" width="9" height="18" fill="#31343c"/>
-<rect x="909" y="342" width="9" height="18" fill="#31343c"/>
-<text x="909" y="356" fill="#cbcbcd">T</text>
-<rect x="918" y="342" width="9" height="18" fill="#31343c"/>
-<text x="918" y="356" fill="#e4e5e6">e</text>
-<rect x="927" y="342" width="9" height="18" fill="#31343c"/>
-<text x="927" y="356" fill="#ffffff">s</text>
-<rect x="936" y="342" width="9" height="18" fill="#31343c"/>
-<text x="936" y="356" fill="#e4e5e6">t</text>
-<rect x="945" y="342" width="9" height="18" fill="#31343c"/>
-<text x="945" y="356" fill="#cbcbcd">i</text>
-<rect x="954" y="342" width="198" height="18" fill="#31343c"/>
-<text x="954 963 981 990 999 1008 1017 1026 1044 1053 1071 1080 1098 1107 1116 1125 1134 1143" y="356" fill="#b1b2b5">ngsignuponaniPhone</text>
+<rect x="909" y="342" width="243" height="18" fill="#31343c"/>
+<text x="909 918 927 936 945 954 963 981 990 999 1008 1017 1026 1044 1053 1071 1080 1098 1107 1116 1125 1134 1143" y="356" fill="#b1b2b5">TestingsignuponaniPhone</text>
 <rect x="1152" y="342" width="108" height="18" fill="#31343c"/>
 <rect x="0" y="360" width="9" height="18" fill="#2c3038"/>
 <rect x="9" y="360" width="45" height="18" fill="#2c3038"/>
@@ -1773,11 +1753,7 @@
 <rect x="315" y="1134" width="9" height="18" fill="#1c5b5a"/>
 <text x="315" y="1148" fill="#898b8f" font-weight="bold">I</text>
 <rect x="324.0" y="1134.0" width="4.5" height="18.0" fill="#1c5b5a"/>
-<text x="342" y="1148" fill="#717479">A</text>
-<text x="351" y="1148" fill="#7d7f84">d</text>
-<text x="360" y="1148" fill="#898b8f">a</text>
-<text x="378" y="1148" fill="#717479">a</text>
-<text x="387 396 414 423 432 441 459 468 477 495 504 513 522 531 540 549" y="1148" fill="#66686e">ndIrisareworking</text>
+<text x="342 351 360 378 387 396 414 423 432 441 459 468 477 495 504 513 522 531 540 549" y="1148" fill="#66686e">AdaandIrisareworking</text>
 <rect x="828" y="1134" width="9" height="18" fill="#31343c"/>
 <path d="M832.5,1134.0 L832.5,1143.0 M832.5,1143.0 L832.5,1152.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="837" y="1134" width="423" height="18" fill="#31343c"/>

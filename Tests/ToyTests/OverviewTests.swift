@@ -29,7 +29,7 @@ struct OverviewTests {
 
     @Test func controlOSlidesTheDrawerOutOnTheLeadAndEscGivesTheKeyboardBack() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 40), reduceMotion: true) { app.body }
         #expect(!host.screen.contains("Team members"))
         host.press(Key("o", .control))
         host.advance(by: .milliseconds(200))
@@ -49,7 +49,7 @@ struct OverviewTests {
     /// children away and brings them back.
     @Test func enterFoldsAParentTasksChildrenAway() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 68), reduceMotion: true) { app.body }
         host.moveToTheOverview()
         // Five agents and Add an agent, then the Task list's heading, the first task and the parent.
         for _ in 0..<8 { host.press(Key("j")) }
@@ -75,7 +75,7 @@ struct OverviewTests {
     /// pass over its rows. Collapsed sections stay so in another channel, and the palette opens one to show its row.
     @Test func headingsCollapseTheirSections() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 68), reduceMotion: true) { app.body }
         func heading(_ title: String) throws -> (row: Int, text: Substring) {
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
             let row = try #require(rows.firstIndex { $0.contains(title) })
@@ -127,7 +127,7 @@ struct OverviewTests {
     /// overview's menus and the transcript's alike.
     @Test func aClickChoosesAnActionAndAClickOutsideOnlyCloses() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 50)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
         /// Clicks the first of `words` on screen, or with `beside`, the blank two columns past them.
         func click(_ words: String, beside: Bool = false) throws {
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
@@ -173,7 +173,7 @@ struct OverviewTests {
     /// toggle pictures whether the overview shows.
     @Test func theStatusBarOpensTheOverview() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         func bar() -> Substring { host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39] }
         #expect(bar().hasSuffix("⌃O □"))
         let channel = try #require(bar().range(of: "Launch site")).lowerBound.utf16Offset(in: bar())
@@ -189,7 +189,7 @@ struct OverviewTests {
 
     @Test func onlyOneDrawerIsOutAtATime() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 40), reduceMotion: true) { app.body }
         host.press(Key("o", .control))
         host.press(Key("b", .control))
         #expect(app.drawer != .overview)
@@ -203,7 +203,7 @@ struct OverviewTests {
     /// while it has the keyboard gives the keyboard to the composer.
     @Test func controlOOnlyShowsAndHidesTheDockedOverview() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.press(Key("o", .control))
         #expect(!host.screen.contains("Team members"))

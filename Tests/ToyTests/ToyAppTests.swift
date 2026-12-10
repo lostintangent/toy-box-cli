@@ -41,7 +41,7 @@ final class ToyAppTests {
         let app = try await Studio.app(folder: folder)
         let gallery = try #require(app.servers.catalogs.first?.target("gallery"))
         app.open(gallery)
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.type("Ship it tonight")
         app.update.set(.installed("9.9.9"))
@@ -87,7 +87,7 @@ final class ToyAppTests {
         let app = try ToyApp.scratch(studio, defaults: defaults, saves: true, now: Studio.now)
         try await app.connect()
         await app.land()
-        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
         // The docked list is 32 columns at 200, its edge's rule in its last.
         host.drag(from: Point(column: 31, row: 10), to: Point(column: 39, row: 10))
         #expect(app.widths[.channelList] == 40)

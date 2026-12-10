@@ -481,8 +481,7 @@
 <rect x="54" y="1170" width="9" height="18" fill="#db2777"/>
 <text x="54" y="1184" fill="#ffffff" font-weight="bold">K</text>
 <rect x="63.0" y="1170.0" width="4.5" height="18.0" fill="#db2777"/>
-<text x="81" y="1184" fill="#cbcbcd">A</text>
-<text x="90 99 117 126 135 153 171 180 189 198 207 216 234 243 252 270 279 288 297 306 315 324" y="1184" fill="#b1b2b5">daand2othersareworking</text>
+<text x="81 90 99 117 126 135 153 171 180 189 198 207 216 234 243 252 270 279 288 297 306 315 324" y="1184" fill="#b1b2b5">Adaand2othersareworking</text>
 <path d="M13.5,1206.0 Q13.5,1197.0 18.0,1197.0" stroke="#facc15" stroke-width="1" fill="none"/>
 <path d="M18.0,1197.0 L22.5,1197.0 M22.5,1197.0 L27.0,1197.0 " stroke="#facc15" stroke-width="1" fill="none"/>
 <path d="M27.0,1197.0 L31.5,1197.0 M31.5,1197.0 L36.0,1197.0 " stroke="#facc15" stroke-width="1" fill="none"/>

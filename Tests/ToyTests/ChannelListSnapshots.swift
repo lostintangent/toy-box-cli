@@ -34,7 +34,7 @@ struct ChannelListSnapshots {
         where isShown { break }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
         app.drawer = .channelList
-        let host = TestHost(size: Size(columns: 58, rows: 24), playing: .dark) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 24), playing: .dark, reduceMotion: false) { app.body }
         #expect(!host.screen.contains("▀"))
         host.advance(by: .milliseconds(300))
         try expectSnapshot(host.svg(), named: "channel-list-58-dark-loading")
@@ -43,7 +43,7 @@ struct ChannelListSnapshots {
     @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
         let app = try await Studio.app()
         app.drawer = .channelList
-        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
         host.press(Key("/"))
         host.type("holi")
         #expect(host.screen.contains("Holiday season"))
@@ -51,6 +51,8 @@ struct ChannelListSnapshots {
         host.press(Key(.enter))
         #expect(app.openChannel?.channelID == "holiday-season")
         #expect(app.channelList.filter == nil)
+        // The drawer comes back with every channel.
+        host.press(Key("b", .control))
         #expect(host.screen.contains("Recipe box"))
     }
 
@@ -59,7 +61,7 @@ struct ChannelListSnapshots {
     /// keyboard and back again.
     @Test func controlBOnlyShowsAndHidesTheList() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.press(Key("b", .control))
         #expect(app.focus.current == .composer)
@@ -151,7 +153,7 @@ struct ChannelListSnapshots {
     /// closing it gives the keyboard to the composer, as sliding the drawer in did.
     @Test func thePaletteTakesTheKeyboardFromTheDrawerAndGivesItBack() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.press(Key("b", .control))
         #expect(app.drawer == .channelList)

@@ -13,7 +13,7 @@ import TranscriptKit
 
     private func host(_ source: String, columns: Int, rows: Int) -> TestHost {
         let markdown = Markdown(source, agents: [], theme: theme, width: columns)
-        return TestHost(size: Size(columns: columns, rows: rows)) { markdown }
+        return TestHost(size: Size(columns: columns, rows: rows), reduceMotion: true) { markdown }
     }
 
     @Test func blocksSitALineApartAndListsSitTogether() {
@@ -53,9 +53,9 @@ import TranscriptKit
         let fold = try! #require(markdown.fold(at: 5))
         #expect(fold.shown == 4 && fold.hidden == 4)
         let folded = Markdown(source, agents: [], theme: theme, width: 9, rows: fold.shown)
-        #expect(TestHost(size: Size(columns: 9, rows: 6)) { folded }.screen == "aaaa bbbb\ncccc dddd\n\nx")
+        #expect(TestHost(size: Size(columns: 9, rows: 6), reduceMotion: true) { folded }.screen == "aaaa bbbb\ncccc dddd\n\nx")
         let cut = Markdown("aaaa bbbb cccc dddd eeee ffff", agents: [], theme: theme, width: 9, rows: 2)
-        #expect(TestHost(size: Size(columns: 9, rows: 3)) { cut }.screen == "aaaa bbbb\ncccc dddd")
+        #expect(TestHost(size: Size(columns: 9, rows: 3), reduceMotion: true) { cut }.screen == "aaaa bbbb\ncccc dddd")
         #expect(Markdown("a\n\nb\n\nc", agents: [], theme: theme, width: 9).fold(at: 5) == nil)
     }
 
@@ -79,7 +79,7 @@ import TranscriptKit
     @Test func aMentionInCodeIsCode() {
         let ada = ChannelAgent(id: "ada", name: "Ada")
         let markdown = Markdown("@Ada and `@ada`", agents: [ada], theme: theme, width: 16)
-        let host = TestHost(size: Size(columns: 16, rows: 1)) { markdown }
+        let host = TestHost(size: Size(columns: 16, rows: 1), reduceMotion: true) { markdown }
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).attributes == [])
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).background == theme.raise)
@@ -87,7 +87,7 @@ import TranscriptKit
 
     @Test func sqlKeywordsCountInAnyCase() {
         let text = CodeHighlighting.text("SELECT name from people", language: "sql", theme: theme)
-        let host = TestHost(size: Size(columns: 30, rows: 1)) { text }
+        let host = TestHost(size: Size(columns: 30, rows: 1), reduceMotion: true) { text }
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 12, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 7, row: 0)).attributes == [])

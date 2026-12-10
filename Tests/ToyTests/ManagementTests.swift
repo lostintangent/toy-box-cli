@@ -85,7 +85,7 @@ struct ManagementTests {
     /// New Channel sends once and opens the channel it made.
     @Test func newChannelOpensWhatItMade() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
         let server = try #require(app.servers.catalogs.first?.api.baseURL.absoluteString)
         host.press(Key("n", .control))
         try await models(app)
@@ -101,7 +101,7 @@ struct ManagementTests {
     /// one's, ← steps its reasoning, and the menu chooses the one typed.
     @Test func thePickersChooseTheModel() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
         let management = app.management
         host.press(Key("n", .control))
         try await models(app)

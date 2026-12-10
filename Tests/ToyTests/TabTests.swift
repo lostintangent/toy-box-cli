@@ -13,7 +13,7 @@ struct TabTests {
     /// Launch site is open while Ada and Iris work in it, and two channels wait on you.
     @Test func theTitleCountsWhatNeedsYouAndProgressRunsWhileAgentsWork() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40),
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true,
                             capabilities: Capabilities(progressReports: true, colorDepth: .truecolor)) { app.body }
         #expect(host.terminal.title == "? 2 · Launch site")
         #expect(host.terminal.showsProgress)
@@ -38,7 +38,7 @@ struct TabTests {
         let address = FakeServer.host(FakeServer.server(named: "Studio"), catalog: catalog(
             channel("launch", "Launch site"), channel("lisbon", "Trip to Lisbon", request: (3, "Which week?"))))
         let app = try ToyApp.scratch(address)
-        let host = TestHost(size: Size(columns: 96, rows: 30),
+        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true,
                             capabilities: Capabilities(notifications: .osc777, colorDepth: .truecolor)) { app.body }
         let catalogs = app.servers.catalogs
         func milestones(_ channels: [Channel]) -> Set<String> {

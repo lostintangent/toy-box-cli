@@ -617,8 +617,7 @@
 <rect x="333" y="810" width="9" height="18" fill="#db2777"/>
 <text x="333" y="824" fill="#ffffff" font-weight="bold">K</text>
 <rect x="342.0" y="810.0" width="4.5" height="18.0" fill="#db2777"/>
-<text x="360" y="824" fill="#cbcbcd">A</text>
-<text x="369 378 396 405 414 432 450 459 468 477 486 495 513 522 531 549 558 567 576 585 594 603" y="824" fill="#b1b2b5">daand2othersareworking</text>
+<text x="360 369 378 396 405 414 432 450 459 468 477 486 495 513 522 531 549 558 567 576 585 594 603" y="824" fill="#b1b2b5">Adaand2othersareworking</text>
 <rect x="0" y="828" width="261" height="18" fill="#31343c"/>
 <rect x="261" y="828" width="9" height="18" fill="#31343c"/>
 <path d="M265.5,828.0 L265.5,837.0 M265.5,837.0 L265.5,846.0 " stroke="#53565d" stroke-width="1" fill="none"/>

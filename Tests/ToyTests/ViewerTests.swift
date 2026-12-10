@@ -63,7 +63,7 @@ struct ViewerTests {
     /// no room for `←→ pictures`.
     @Test func aNarrowHeaderKeepsWhichPictureItIs() async throws {
         let app = try await gallery()
-        let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 30), reduceMotion: true) { app.body }
         browse(to: "message-31", in: host, app: app)
         host.press(Key("v"))
         let header = try #require(host.screen.split(separator: "\n").first { $0.contains("signup-empty.png") })

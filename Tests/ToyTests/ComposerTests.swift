@@ -63,35 +63,27 @@ struct ComposerTests {
         #expect(!host.screen.contains("No one will be notified"))
     }
 
-    /// With nothing written, a digit answers the waiting request with that quick reply.
-    @Test func aDigitAnswersTheRequestFromAnEmptyComposer() async throws {
-        let app = try await Studio.app()
-        let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
-            app.body
-        }
-        host.press(.escape)
-        composer.draft.text = ""
-        host.press(Key("2"))
-        let store = composer.store
-        for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
-        #expect(composer.draft.text.isEmpty)
-    }
-
-    /// A click on a quick reply sends it, even with a draft, which it leaves alone along with the keyboard.
-    @Test func aClickOnAQuickReplySendsIt() async throws {
+    /// With nothing written, a digit answers the waiting request with that quick reply. A click on a quick reply sends
+    /// it even with a draft, which it leaves alone along with the keyboard.
+    @Test(arguments: [false, true])
+    func aDigitOrAClickOnAQuickReplySendsIt(byClick: Bool) async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
         let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
         app.focus.current = .composer
-        composer.draft.text = "Not yet"
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.lastIndex { $0.contains("2 Ship B") })
-        let column = rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: "2 Ship B")!.lowerBound)
-        host.click(at: Point(column: column + 2, row: row))
+        if byClick {
+            composer.draft.text = "Not yet"
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.lastIndex { $0.contains("2 Ship B") })
+            let column = rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: "2 Ship B")!.lowerBound)
+            host.click(at: Point(column: column + 2, row: row))
+        } else {
+            composer.draft.text = ""
+            host.press(Key("2"))
+        }
         let store = composer.store
         for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
-        #expect(composer.draft.text == "Not yet")
+        #expect(composer.draft.text == (byClick ? "Not yet" : ""))
         #expect(app.focus.current == .composer)
     }
 
@@ -135,7 +127,7 @@ struct ComposerTests {
     func quittingOrSuspendingWritesWhatWasJustTyped(key: Key) async throws {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let app = try await Studio.app(folder: folder)
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
         host.type("Ship it tonight")
         host.press(key)

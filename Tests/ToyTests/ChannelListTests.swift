@@ -40,7 +40,7 @@ struct ChannelListTests {
     @Test func aPinnedChannelLeadsWithAPin() async throws {
         let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Recipes"),
                                                                                    channel("Plans", group: .pinned)]))
-        let screen = TestHost(size: Size(columns: 200, rows: 20)) { app.body }.screen
+        let screen = TestHost(size: Size(columns: 200, rows: 20), reduceMotion: true) { app.body }.screen
         let plans = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Plans") })
         let recipes = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Recipes") })
         #expect(plans < recipes)
@@ -66,7 +66,7 @@ struct ChannelListTests {
     /// server's channel waits, and a click on it folds or opens it, as Enter does, which the status bar names.
     @Test func aServersHeadingMarksItsFoldAndAClickFoldsIt() async throws {
         let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
-        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 30), reduceMotion: true) { app.body }
         func heading() throws -> (row: Int, text: Substring) {
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
             let row = try #require(rows.firstIndex { $0.contains("Studio") })
@@ -90,7 +90,7 @@ struct ChannelListTests {
                                                 channels: [channel("Plans"), channel("Lisbon", group: .archived)]))
         let catalog = try #require(app.servers.catalogs.first)
         app.open(try #require(catalog.target("lisbon")))
-        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 30), reduceMotion: true) { app.body }
         app.focus.current = .channelList
         func line(_ text: String) -> Substring? { host.screen.split(separator: "\n").first { $0.contains(text) } }
         #expect(line("Archived 1")?.hasPrefix("▌") == true)
@@ -116,7 +116,7 @@ struct ChannelListTests {
                               depth: .truecolor)
             let lines = ChannelList.lines(of: sections, open: nil, cursor: nil, width: columns, theme: theme,
                                           now: .now, calendar: Studio.calendar)
-            let host = TestHost(size: Size(columns: columns, rows: 12)) { List(lines) { $0 } }
+            let host = TestHost(size: Size(columns: columns, rows: 12), reduceMotion: true) { List(lines) { $0 } }
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
             return (rows, try #require(rows.firstIndex { $0.contains("Plans") }))
         }
@@ -144,7 +144,7 @@ struct ChannelListTests {
     /// A click on `/ filter` starts a filter with the keyboard in its field, as `/` does.
     @Test func aClickOnFilterStartsOne() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40)) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         app.focus.current = .composer
         let heading = try #require(host.screen.split(separator: "\n").first { $0.contains("/ filter") })
         let column = heading.distance(from: heading.startIndex, to: heading.range(of: "/ filter")!.lowerBound)
