@@ -48,12 +48,13 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: command -v tmux || brew install tmux
-      - name: Resolve the toy-box-apple it builds with
-        id: core
+      - name: Resolve the toy-box-apple and Starling it builds with
+        id: pins
         run: |
           swift package resolve --force-resolved-versions
-          revision=$(jq -r '.pins[] | select(.identity == "toy-box-apple") | .state.revision' Package.resolved)
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          pin() { jq -r --arg identity "$1" '.pins[] | select(.identity == $identity) | .state.revision' Package.resolved; }
+          echo "core=$(pin toy-box-apple)" >> "$GITHUB_OUTPUT"
+          echo "starling=$(pin starling)" >> "$GITHUB_OUTPUT"
       - name: Build and test
         run: |
           swift build
@@ -130,7 +131,8 @@ jobs:
           if-no-files-found: error
     outputs:
       notarized: ${{ steps.identity.outputs.identity != '-' }}
-      core: ${{ steps.core.outputs.revision }}
+      core: ${{ steps.pins.outputs.core }}
+      starling: ${{ steps.pins.outputs.starling }}
 
   publish:
     name: Publish
@@ -144,14 +146,16 @@ jobs:
         with:
           name: toy-${{ github.run_id }}
       # The notes start with how to install toy, then what's new, which is the tag's message after its first line, then
-      # the toy-box-apple revision it's built with, and the comparison with the release before it. The install script
-      # takes the newest release, so a prerelease's notes name its tag, and its toy update waits for the next release.
+      # the toy-box-apple and Starling revisions it's built with, and the comparison with the release before it. The
+      # install script takes the newest release, so a prerelease's notes name its tag, and its toy update waits for the
+      # next release.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           NOTARIZED: ${{ needs.binary.outputs.notarized }}
           CORE: ${{ needs.binary.outputs.core }}
+          STARLING: ${{ needs.binary.outputs.starling }}
         run: |
           pinned="" updates="keeps it up to date"
           if [[ "$TAG" == *-* ]]; then pinned="TOY_VERSION=$TAG " updates="takes it to the next release"; fi
@@ -178,7 +182,8 @@ jobs:
               echo "$news"
             fi
             echo
-            echo "Built with toy-box-apple at [${CORE:0:7}](https://github.com/lostintangent/toy-box-apple/commit/$CORE)."
+            echo "Built with toy-box-apple at [${CORE:0:7}](https://github.com/lostintangent/toy-box-apple/commit/$CORE)" \
+              "and Starling at [${STARLING:0:7}](https://github.com/lostintangent/starling/commit/$STARLING)."
           } > notes.md
           options=()
           if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi

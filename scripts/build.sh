@@ -48,22 +48,6 @@ imports() {
     grep -rnE --include='*.swift' "$import($modules)$end" "${folders[@]}"
 }
 
-# Starling's parts, each a target named Starling-something, take only the standard library and the system, so
-# Starling can leave for a repository of its own. They depend on no target but each other's and no product, and import
-# no other module of toy's or of any package toy uses.
-leaks=$(query '.targets[] | select(.name | startswith("Starling")) | .name as $target | .dependencies[] |
-    select(has("product") or ((.byName // .target)[0] | startswith("Starling") | not)) |
-    "\($target) depends on \((.product // .byName // .target)[0])."')
-others=$(query '[(.targets[] | select(.name | startswith("Starling") | not) | .name), $packages[].targets[].name] |
-    join("|")')
-starling=()
-while IFS= read -r folder; do starling+=("$folder"); done < <(query '.targets[] | select(.name | startswith("Starling")) |
-    .path // ((if .type == "test" then "Tests/" else "Sources/" end) + .name)')
-if [[ -n "$leaks" ]] || imports "$others" "${starling[@]}"; then
-    [[ -z "$leaks" ]] || echo "$leaks" >&2
-    fail "Starling reaches past the standard library and the system."
-fi
-
 # toy takes the apps' channel core only through its library products: no other product, no module those products
 # don't hold, and no @testable or @_spi import of any of it.
 wrong=$(query '.targets[] | .name as $target | .dependencies[] |
@@ -83,7 +67,7 @@ then
     fail "toy reaches $core other than through $(jq -r 'join(", ")' <<< "$products")."
 fi
 if find "${sources[@]}" -type l -print | grep .; then fail "A file is linked in from outside toy."; fi
-if [[ "${1:-}" == --checks ]]; then echo "Starling and toy reach only what they should."; exit 0; fi
+if [[ "${1:-}" == --checks ]]; then echo "toy reaches only what it should."; exit 0; fi
 
 # Cross-module optimization lets the compiler inline and specialize across modules, toy-box-apple's included. ToyBench
 # measured it as a quarter less CPU to stream a long channel and a fifth less for a key, for a binary 0.5 MB larger.

@@ -1,5 +1,5 @@
 {
-  "originHash" : "8454e0188725ace0b10585ef96f58d13a0232b876bfe0a28b730bf8dc9d5193a",
+  "originHash" : "19fc190dcebd6fe6949c8891ada30821a0335463541060af42e93c9231279668",
   "pins" : [
     {
       "identity" : "sparkle",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "eef1a539a373c1f1a320624b1130fc5de7b2e100",
         "version" : "2.10.0"
+      }
+    },
+    {
+      "identity" : "starling",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/lostintangent/starling",
+      "state" : {
+        "branch" : "main",
+        "revision" : "316b0c98cd2a4a28f3f070bcf9715e5ca1bdcc1d"
       }
     },
     {

@@ -1,7 +1,8 @@
 name: CI
 
-# toy builds the toy-box-apple revision that Package.resolved records, which a push can't change without changing the
-# file. The daily run builds toy-box-apple's newest main instead, to catch a change there that breaks toy before a bump.
+# toy builds the toy-box-apple and Starling revisions that Package.resolved records, which a push can't change without
+# changing the file. The daily run builds their newest mains instead, to catch a change there that breaks toy before a
+# bump.
 on:
   push:
     branches: [main]
@@ -40,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Resolve the toy-box-apple it builds with
+      - name: Resolve the toy-box-apple and Starling it builds with
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             swift package update
@@ -76,8 +77,6 @@ jobs:
           path: ${{ runner.temp }}/snapshots.diff
           if-no-files-found: ignore
           retention-days: 7
-      # A hosted Mac judges no bars, so this plays only the benchmark that needs no server, to check it runs.
-      - name: Build toy and the benchmarks for release, check what they reach, and play StarlingBench
-        run: |
-          scripts/bench.sh --build-only
-          scripts/bench.sh --no-build StarlingBench
+      # A hosted Mac judges no bars, so this only builds the benchmarks, to check they still build.
+      - name: Build toy and the benchmarks for release, and check what they reach
+        run: scripts/bench.sh --build-only

@@ -4,7 +4,7 @@
 # .build/benchmarks/NAME.json, beside toy.json with the binary's size.
 #
 #   scripts/bench.sh                    build, then play every benchmark
-#   scripts/bench.sh StarlingBench      build, then play the ones named
+#   scripts/bench.sh ToyBench           build, then play the ones named
 #   scripts/bench.sh --no-build         play what the last build left
 #   scripts/bench.sh --build-only       build and stop, as CI does
 #
