@@ -38,7 +38,7 @@
 - A new visible surface starts as a picture: the Designer's mockup, or a snapshot, posted before it's built. Nothing visible goes 30 minutes unseen.
 - Dogfood a change to what `toy` draws, how it lays out, moves or takes input before you ask for review. Run it in Ghostty and Terminal.app at 200, 140, 96 and 58 columns, in dark and light, with `--reduce-motion`, and attach snapshots or a short recording saying what you tried and what you couldn't check.
 - Benchmark reports stay out of the repository. Runs write them under `.build/benchmarks`, and [Measuring toy](Benchmarks/README.md) keeps only today's numbers.
-- Releases ship one at a time, each when the user approves it. Before cutting one, Lead checks that `Package.resolved` pins the newest Starling and toy-box-apple revisions the release's work needs, and that no member still has a change for it landing.
+- Releases batch a meaningful set of work rather than following each fix, and ship one at a time, each when the user approves it. A fix waits on main for the next batch unless it's urgent. Before cutting one, Lead checks that `Package.resolved` pins the newest Starling and toy-box-apple revisions the release's work needs, and that no member still has a change for it landing.
 - Commit messages use the imperative mood and end with the Copilot trailers.
 
 ## Testing
