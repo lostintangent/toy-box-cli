@@ -7,7 +7,8 @@ import ToyBoxKit
 /// A waiting channel's request beside its row in the list, answered there without opening the channel, as the Mac's
 /// sidebar, the web and the iPhone answer it, through ToyBoxClient's `NeedsYouCards`. It shows only the request's
 /// words on the request's wash in a rounded rule border, since the row beside it names the channel, scrolling past 15
-/// lines, then its quick replies as numbered chips and `r Reply`, or the field Reply turns them into.
+/// lines, then its pictures as the transcript draws them, then its quick replies as numbered chips and `r Reply`, or
+/// the field Reply turns them into.
 struct RequestPopover: View {
     let entry: ChannelWaitingRequest
     let app: ToyApp
@@ -36,6 +37,15 @@ struct RequestPopover: View {
                      onResize: { _ in }, onScroll: { model.scroll(by: $0) }) { _ in markdown }
                 .frame(height: shown)
                 .padding(.horizontal, 1)
+            if let catalog, let message = entry.request?.message, let attachments = message.attachments,
+               !attachments.isEmpty {
+                Text(" ")
+                MessageParts.Attachments(message: message, attachments: attachments, pictures: model.pictures(on: catalog),
+                                         theme: theme, width: inner,
+                                         view: { model.view(message, at: $0, of: entry, app: app) },
+                                         open: { model.open($0, of: entry, app: app) })
+                    .padding(.horizontal, 1)
+            }
             Text(" ")
             VStack(alignment: .leading, spacing: 0) {
                 if cards.replying?.id == entry.id, cards.isLifted {
@@ -130,6 +140,8 @@ extension RequestPopover {
         /// The rows of the request's words scrolled past, and how many there are at the popover's width.
         private(set) var scrolled = 0
         private(set) var height: Int?
+        /// Each server's pictures, which its requests' pictures load through, by its address.
+        @ObservationIgnored private var pictures: [URL: Pictures] = [:]
 
         /// The channel's draft, which keeps a typed reply left mid-way, which `ToyApp` gives.
         @ObservationIgnored var draft: @MainActor (ChannelStore) -> ComposerDraft = { store in
@@ -264,6 +276,28 @@ extension RequestPopover {
             let count = entry.request?.message.suggestedReplies.count ?? 0
             return (count == 0 ? [] : [(count == 1 ? "1" : "1–\(count)", "answer")])
                 + [("r", "reply"), ("⏎", "open"), ("⎋", "close")]
+        }
+
+        /// The pictures of the requests on `catalog`'s server.
+        func pictures(on catalog: ChannelCatalogStore) -> Pictures {
+            if let loader = pictures[catalog.api.baseURL] { return loader }
+            let loader = Pictures(api: catalog.api)
+            pictures[catalog.api.baseURL] = loader
+            return loader
+        }
+
+        /// Opens the request's channel with its picture at `index` in the viewer over it, as the Mac's popover does.
+        func view(_ message: ChannelMessage, at index: Int, of entry: ChannelWaitingRequest, app: ToyApp) {
+            close(app: app)
+            app.open(entry.target)
+            if let transcript = app.transcript { app.viewer.open(message, at: index, in: transcript, app: app) }
+        }
+
+        /// Opens the request's channel and a picture's file in Preview, where pictures are files.
+        func open(_ attachment: ChannelAttachment, of entry: ChannelWaitingRequest, app: ToyApp) {
+            close(app: app)
+            app.open(entry.target)
+            app.transcript?.open(attachment)
         }
 
         /// Scrolls the request's words by `rows`, within them.

@@ -135,6 +135,21 @@ struct RequestPopoverTests {
         #expect(host.screen.contains("Day 6 in"))
     }
 
+    /// A click on one of the request's pictures, which sit two abreast under its words, opens the channel with that
+    /// picture in the viewer over it, as the Mac's popover does.
+    @Test func aPictureOpensTheChannelWithItInTheViewer() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        app.focus.current = .channelList
+        host.press(Key(" "))
+        // The second picture, a blank row under the words and 24 columns in.
+        let words = try #require(host.point(of: "apartment is free"))
+        host.click(at: Point(column: words.column + 27, row: words.row + 3))
+        #expect(app.openChannel?.channelID == "trip-to-lisbon")
+        #expect(app.viewer.shown?.index == 1)
+        #expect(app.channelList.requests.open == nil)
+    }
+
     /// Opened by the pointer at 200 in dark, and at 58, where the drawer leaves no room beside it, under the row with
     /// a choice made.
     @Test func besideTheListAndUnderTheRow() async throws {

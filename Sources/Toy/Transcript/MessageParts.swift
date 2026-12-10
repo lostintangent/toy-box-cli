@@ -128,11 +128,35 @@ extension MessageParts {
     }
 
     /// A message's pictures, with nothing under them, and its other files: a `▤` and each one's name, cut short in
-    /// the middle.
+    /// the middle. The transcript draws them, and a request beside the list draws its own.
     struct Attachments: View {
         let message: ChannelMessage
         let attachments: [ChannelAttachment]
-        let context: TranscriptRow.Context
+        /// The channel's pictures, made for the terminal's cells.
+        let pictures: Pictures
+        let theme: Theme
+        /// The widest the pictures run, which several narrow to fit two abreast.
+        let width: Int
+        /// Shows the message's picture at an index in the viewer, as a click on it does.
+        let view: @MainActor (Int) -> Void
+        /// Opens an attachment in its own app, as a click on a picture's file chip does where pictures are files.
+        let open: @MainActor (ChannelAttachment) -> Void
+
+        init(message: ChannelMessage, attachments: [ChannelAttachment], pictures: Pictures, theme: Theme, width: Int,
+             view: @escaping @MainActor (Int) -> Void, open: @escaping @MainActor (ChannelAttachment) -> Void) {
+            self.message = message
+            self.attachments = attachments
+            self.pictures = pictures
+            self.theme = theme
+            self.width = width
+            self.view = view
+            self.open = open
+        }
+
+        init(message: ChannelMessage, attachments: [ChannelAttachment], context: TranscriptRow.Context) {
+            self.init(message: message, attachments: attachments, pictures: context.pictures, theme: context.theme,
+                      width: context.textWidth, view: { context.view(message, $0) }, open: context.open)
+        }
 
         @Environment(\.capabilities) private var capabilities
         @Environment(\.cellPixels) private var cellPixels
@@ -147,16 +171,18 @@ extension MessageParts {
             }
         }
 
-        /// One picture in a box up to 36 by 8, or several, each up to 24 by 6, two columns apart, wrapping.
+        /// One picture in a box up to 36 by 8, or several, each up to 24 by 6, two columns apart, wrapping, and
+        /// narrowed where two wouldn't fit abreast.
         @ViewBuilder private func pictureRows(_ pictures: [ChannelAttachment]) -> some View {
-            let box = pictures.count == 1 ? Size(columns: 36, rows: 8) : Size(columns: 24, rows: 6)
-            let perRow = max(1, (context.textWidth + 2) / (box.columns + 2))
+            let box = pictures.count == 1 ? Size(columns: min(36, max(1, width)), rows: 8)
+                : Size(columns: min(24, max(1, (width - 2) / 2)), rows: 6)
+            let perRow = max(1, (width + 2) / (box.columns + 2))
             let rows = stride(from: 0, to: pictures.count, by: perRow).map { Array(pictures[$0..<min($0 + perRow, pictures.count)]) }
             ForEach(rows.indices, id: \.self) { row in
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(rows[row].indices, id: \.self) { index in
                         // A click shows it in the viewer.
-                        picture(rows[row][index], box: box).onTapGesture { context.view(message, row * perRow + index) }
+                        picture(rows[row][index], box: box).onTapGesture { view(row * perRow + index) }
                             .hoverEffectDisabled()
                     }
                 }
@@ -165,10 +191,10 @@ extension MessageParts {
 
         /// A picture alone, or its name in the secondary ink while it loads.
         @ViewBuilder private func picture(_ attachment: ChannelAttachment, box: Size) -> some View {
-            if let loaded = context.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell) {
+            if let loaded = self.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell) {
                 Image(loaded)
             } else {
-                Text(attachment.displayName).foregroundStyle(context.theme.secondary).lineLimit(1).truncationMode(.middle)
+                Text(attachment.displayName).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: box.columns, alignment: .leading)
             }
         }
@@ -176,7 +202,6 @@ extension MessageParts {
         /// A file as a chip on the raise: `▤`, its name cut short in the middle, and its kind. A picture's opens in
         /// Preview with a click, since with no pictures to view that's the way to see it.
         @ViewBuilder private func file(_ attachment: ChannelAttachment) -> some View {
-            let theme = context.theme
             let kind = attachment.kindDescription.map { "  \($0)" } ?? ""
             let chip = HStack(spacing: 0) {
                 Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
@@ -185,7 +210,7 @@ extension MessageParts {
             }
             // The raise goes under what's tapped, so the pointer's fill shows over it.
             if attachment.isPicture {
-                chip.onTapGesture { context.open(attachment) }.background(theme.raise)
+                chip.onTapGesture { open(attachment) }.background(theme.raise)
             } else {
                 chip.background(theme.raise)
             }

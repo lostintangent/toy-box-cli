@@ -30,6 +30,8 @@ nonisolated enum Studio {
             channel("Trip to Lisbon", "#2f9e8f", purpose: "Plan four days in Lisbon", waiting: true,
                     at: "2026-12-08T19:18:00Z", request: message(9, "2026-12-08T19:18:00Z", .agent("trip-to-lisbon"), .text(
                         "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?"),
+                        attachments: [ChannelAttachment(name: "may-8-11.png", mimeType: "image/png", base64: picture(of: [.a])),
+                                      ChannelAttachment(name: "may-15-18.png", mimeType: "image/png", base64: picture(of: [.b]))],
                         request: true, replies: ["May 8–11", "May 15–18", "Hold both for a day"])),
             channel("Bug bash", "#d14d72", folder: "/Users/demo/Developer/api", finished: true, at: "2026-12-07T23:55:00Z"),
             channel("Weekly digest", "#3e63dd", purpose: "Summarize the week's work", unread: true,
@@ -192,10 +194,10 @@ nonisolated enum Studio {
     }
 
     private static func message(_ sequence: Int, _ time: String, _ sender: ChannelMessageSender,
-                                _ content: ChannelMessageContent, request: Bool? = nil,
-                                replies: [String]? = nil) -> ChannelMessage {
+                                _ content: ChannelMessageContent, attachments: [ChannelAttachment]? = nil,
+                                request: Bool? = nil, replies: [String]? = nil) -> ChannelMessage {
         ChannelMessage(id: "message-\(sequence)", sequence: sequence, timestamp: time, sender: sender, content: content,
-                       request: request, replies: replies)
+                       request: request, attachments: attachments, replies: replies)
     }
 
     private static func channel(_ name: String, _ color: String, purpose: String? = nil, folder: String? = nil,
