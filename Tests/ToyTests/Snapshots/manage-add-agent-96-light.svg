@@ -574,7 +574,7 @@
 <path d="M130.5,216.0 L130.5,225.0 M130.5,225.0 L130.5,234.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <path d="M733.5,216.0 L733.5,225.0 M733.5,225.0 L733.5,234.0 " stroke="#d9d9d9" stroke-width="1" fill="none"/>
 <rect x="738" y="216" width="126" height="18" fill="#fbfbfb"/>
-<text x="810 828 837" y="230" fill="#bcbcbc">◷8m</text>
+<text x="792 810 819 837" y="230" fill="#bcbcbc">◷8m$</text>
 <rect x="54" y="234" width="27" height="18" fill="#fdfdfd"/>
 <text x="63 63" y="248" fill="#cbcbcb">❤️</text>
 <rect x="81" y="234" width="9" height="18" fill="#fdfdfd"/>

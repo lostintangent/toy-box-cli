@@ -333,7 +333,8 @@ extension Studio {
         state.channel.purpose = "Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone."
         state.channel.directory = "/Users/ada/Developer/launch"
         state.channel.preview = ChannelPreview(kind: "url", url: "http://localhost:5173")
-        state.lead.status = ChannelAgent.Status(state: "waiting", text: "your pick", wakeAt: at(minutes: 8))
+        state.lead.status = ChannelAgent.Status(state: "waiting", text: "your pick", wakeAt: at(minutes: 8),
+                                                wakeCommand: "gh run watch")
         func member(_ id: String, role: String, color: String, status: ChannelAgent.Status? = nil) -> ChannelAgent {
             var agent = state.members.first { $0.id == id }!
             agent.role = role

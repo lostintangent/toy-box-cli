@@ -172,7 +172,12 @@ extension ChannelList {
                         Text(" ")
                     }
                     HStack(spacing: 0) {
-                        Text(row.detail ?? "").foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
+                        if let folder = row.folder {
+                            Folder(name: folder, ink: theme.secondary)
+                        } else {
+                            Text(row.channel.purposePreview ?? "").foregroundStyle(theme.secondary).lineLimit(1)
+                                .truncationMode(.tail)
+                        }
                         Spacer(minLength: 1)
                         if faces > 0 {
                             HStack(spacing: 0) {

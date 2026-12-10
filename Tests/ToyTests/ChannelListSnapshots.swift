@@ -168,7 +168,7 @@ struct ChannelListSnapshots {
 
 extension ChannelListSnapshots {
     /// Where the terminal draws Unicode placeholders, channels and agents show their real avatars, as images in the
-    /// tiles' columns.
+    /// tiles' columns, and a pin and a folder are images too, a folder's in place of the `/` after its name.
     @Test func avatarsDrawAsImagesWherePlaceholdersDo() async throws {
         let app = try await Studio.app()
         let images = TestHost(size: Size(columns: 140, rows: 30), playing: .dark,
@@ -178,9 +178,13 @@ extension ChannelListSnapshots {
         #expect(images.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!tiles.screen.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!images.screen.contains("▐L▌"))
-        // Launch site's pin is an image too.
         #expect(!images.screen.contains(Glyphs.pin))
         #expect(tiles.screen.contains(Glyphs.pin))
+        let folder = try #require(images.point(of: " recipe-box"))
+        let row = images.screen.split(separator: "\n", omittingEmptySubsequences: false)[folder.row]
+        #expect(row.unicodeScalars.contains("\u{10EEEE}"))
+        #expect(!images.screen.contains("recipe-box/"))
+        #expect(tiles.screen.contains("recipe-box/"))
     }
 
     /// A channel whose avatar is an uploaded image draws the image where placeholders draw, in the list and the

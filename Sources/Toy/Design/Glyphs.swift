@@ -25,6 +25,9 @@ enum Glyphs {
     /// A pinned channel, before its time in the list.
     static let pin = "⍒"
 
+    /// An agent waiting on a command, a shell's prompt, where symbols aren't images.
+    static let command = "$"
+
     /// Where you are, in the accent: the row the list's cursor is on.
     static let cursor = "▌"
 

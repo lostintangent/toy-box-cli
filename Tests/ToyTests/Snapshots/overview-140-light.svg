@@ -252,10 +252,10 @@
 <text x="864" y="230" fill="#ffffff" font-weight="bold">L</text>
 <rect x="873" y="216" width="18" height="18" fill="#ebebeb"/>
 <rect x="873.0" y="216.0" width="4.5" height="18.0" fill="#6d28d9"/>
-<rect x="891" y="216" width="315" height="18" fill="#ebebeb"/>
+<rect x="891" y="216" width="297" height="18" fill="#ebebeb"/>
 <text x="891 900 909 918" y="230" fill="#000000" font-weight="bold">Lead</text>
-<rect x="1206" y="216" width="54" height="18" fill="#ebebeb"/>
-<text x="1206 1224 1233" y="230" fill="#6a6a6a">◷8m</text>
+<rect x="1188" y="216" width="72" height="18" fill="#ebebeb"/>
+<text x="1188 1206 1215 1233" y="230" fill="#6a6a6a">◷8m$</text>
 <rect x="0" y="234" width="27" height="18" fill="#fbfbfb"/>
 <rect x="22.5" y="234.0" width="4.5" height="18.0" fill="#eaafc0"/>
 <rect x="27" y="234" width="9" height="18" fill="#eaafc0"/>

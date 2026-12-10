@@ -154,6 +154,7 @@ extension Overview {
             }
             lines.append(.agent(AgentRow(agent: agent, status: ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable),
                                          isIdle: isAvailable && presence != nil, countdown: countdown,
+                                         waitsOnCommand: isAvailable && presence?.wakeCommand != nil,
                                          hasCursor: hasCursor(.agent(agent.id)), menu: menu(.agent(agent.id)),
                                          accent: accent, theme: theme)))
             if !context.isShort { lines.append(.gap(.agent(agent.id))) }
@@ -331,8 +332,8 @@ extension Overview {
         }
     }
 
-    /// An agent: their tile and bold name, with how long until they check again at the row's end while they wait,
-    /// then their status under the name. A working agent has a spinner in their color and a shimmering status, a
+    /// An agent: their tile and bold name, with how long until they check again and the terminal's symbol at the row's
+    /// end while they wait on a time or a command, then their status under the name. A working agent has a spinner in their color and a shimmering status, a
     /// waiting one says what for in amber, one with an error has `!` and the error in red, and an idle one has their
     /// role in the secondary ink.
     struct AgentRow: View, Equatable {
@@ -341,6 +342,8 @@ extension Overview {
         /// Whether a quiet status means the agent is idle, rather than that nothing's known.
         let isIdle: Bool
         let countdown: String?
+        /// Whether they wait on a command, whose exit wakes them, as the Mac marks it.
+        let waitsOnCommand: Bool
         let hasCursor: Bool
         let menu: ActionMenu?
         let accent: Color
@@ -354,8 +357,13 @@ extension Overview {
                     HStack(spacing: 0) {
                         Text(agent.name).bold().lineLimit(1).truncationMode(.tail)
                         Spacer(minLength: 1)
-                        if let countdown {
-                            Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1).layoutPriority(1)
+                        if countdown != nil || waitsOnCommand {
+                            HStack(spacing: 0) {
+                                if let countdown { Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1) }
+                                if countdown != nil, waitsOnCommand { Text(" ") }
+                                if waitsOnCommand { Symbol(name: .terminal, ink: theme.secondary, fallback: Glyphs.command) }
+                            }
+                            .layoutPriority(1)
                         }
                     }
                     HStack(spacing: 0) {
