@@ -497,7 +497,6 @@ function drawStatusBar(g, L, T) {
   if (S.focus === "composer" && !S.layer && !S.draft) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
   // The reactors hold Esc while they're open, without taking the keyboard.
   if (S.reactors) keys = [...keys.filter(([key]) => key !== "⎋"), ["⎋", "close"]];
-  if (S.focus === "overview" && AGENTS[S.overCursor] && !S.overMenu) keys = [...keys.slice(0, 3), ["␣", S.memberPeek ? "hide" : "status"], ...keys.slice(3)];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
@@ -1715,15 +1714,14 @@ canvas.addEventListener("keydown", (e) => {
   else if (S.focus === "overview" && !S.overMenu && (k === "ArrowLeft" || k === "h")) { if (!layout().over?.docked) toggleDrawer("overview"); S.focus = "browse"; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowLeft" || k === "h") && S.sidebar !== false) { if (!layout().list) toggleDrawer("list"); S.focus = "list"; S.listCursor = S.selectedChannel; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowRight" || k === "l") && S.overview !== false) { if (!layout().over) toggleDrawer("overview"); S.focus = "overview"; S.overCursor = S.overCursor || "lead"; }
-  else if (S.focus === "overview" && !S.overMenu && k === " " && AGENTS[S.overCursor]) S.memberPeek = S.memberPeek ? null : S.overCursor;
   else if (S.focus === "overview" && !S.overMenu && ["ArrowDown", "ArrowUp", "j", "k", "Enter"].includes(k)) {
     // The headings are stops, and a collapsed section's rows aren't.
     const closed = S.collapsed || [], stops = ["Team members", ...(closed.includes("Team members") ? [] : ["lead", "ada", "iris", "kit", "pixel"]), "Task list", "Artifacts", "Routines"];
     const i = Math.max(0, stops.indexOf(S.overCursor));
     if (k === "Enter") { if (SECTIONS.includes(S.overCursor)) S.collapsed = closed.includes(S.overCursor) ? closed.filter((t) => t !== S.overCursor) : [...closed, S.overCursor]; else S.overMenu = true; }
     else { S.overCursor = stops[Math.max(0, Math.min(stops.length - 1, i + (k === "ArrowDown" || k === "j" ? 1 : -1)))];
-      // Like Quick Look, an open member popover follows the cursor to the next member, and closes past the team.
-      if (S.memberPeek) S.memberPeek = AGENTS[S.overCursor] ? S.overCursor : null; }
+      // The cursor acts as the pointer: resting on a member shows them, and moving off the team closes it.
+      S.memberPeek = null; const at = S.overCursor; if (AGENTS[at]) later(500, () => { if (S.focus === "overview" && S.overCursor === at) S.memberPeek = at; }); }
   }
   else if (S.peek?.keyboard && !S.peek.replying) {
     const req = PEEKS[S.peek.channel], i = Number(k) - 1;
