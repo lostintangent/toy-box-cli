@@ -462,13 +462,16 @@ function drawStatusBar(g, L, T) {
     x = g.text(x + 1, y, (S.connection === "connecting" ? "Connecting to" : "Reconnecting to") + " mac-studio…", { fg: S.connection === "connecting" ? T.secondary : T.fg, bg: T.panel }); }
   else { x = g.text(x, y, "!", { fg: T.error, bg: T.panel, b: true }); x = g.text(x + 1, y, "Can't connect to mac-studio", { fg: T.fg, bg: T.panel }); }
   const totals = totalsSegs(T, T.panel, L.cols < 100);
-  const overX = L.cols - 1 - segLen(overToggle), right = overX - (totals.length ? 3 + segLen(totals) : 0);
+  const overX = L.cols - 1 - segLen(overToggle), totalX = overX - (totals.length ? 3 + segLen(totals) : 0);
+  // Check for Updates… reports here, three columns before the total, and the keys give way to it.
+  const update = updateSegs(T, L.cols < 100), right = totalX - (update.length ? 3 + segLen(update) : 0);
+  if (update.length) g.segs(right, y, update);
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
   // An empty composer's arrows lead to the panes, in the place a new line's key takes once there's a draft.
   const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
-  if (S.focus === "composer" && !S.layer && !S.draft) keys = keys.filter(([key]) => key !== "⇧⏎");
-  if (S.focus === "composer" && !S.layer && !S.draft && arrows) keys = [[arrows, "panes"], ...keys];
+  // With nothing typed, ↑ browses as Esc does, so it takes Esc's key, and the arrows take the new line's.
+  if (S.focus === "composer" && !S.layer && !S.draft) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
@@ -485,8 +488,22 @@ function drawStatusBar(g, L, T) {
   if (back) shown.push(back);
   let kx = x + 3;
   for (const [k, v] of shown) { kx = g.text(kx, y, k, { fg: T.fg, bg: T.panel, b: true }); kx = g.text(kx + 1, y, v, { fg: T.secondary, bg: T.panel }) + 3; }
-  if (totals.length) g.segs(right, y, totals);
+  if (totals.length) g.segs(totalX, y, totals);
   g.segs(overX, y, overToggle);
+}
+
+// What Check for Updates… is doing, in toy update's words. A narrow bar keeps only what you can act on.
+function updateSegs(T, narrow) {
+  const bg = T.panel, sec = { fg: T.secondary, bg }, ink = { fg: T.fg, bg };
+  switch (S.update) {
+    case "checking": return [[spinner(), sec], [" Checking for updates…", sec]];
+    case "installing": return [[spinner(), sec], [" Updating to 0.1.2…", sec]];
+    case "current": return [["✓", { fg: T.finished, bg, b: true }], [" toy 0.1.1 is up to date", sec]];
+    case "updated": return [...(narrow ? [] : [["Updated to 0.1.2", ink], ["  ", { bg }]]), ["↻ Restart", { fg: T.fg, bg, b: true }]];
+    case "restarting": return [[spinner(), sec], [" Restarting…", sec]];
+    case "failed": return [["!", { fg: T.error, bg, b: true }], [" Couldn't check for updates", ink]];
+    default: return [];
+  }
 }
 
 // ─── The channel list ───
@@ -1034,12 +1051,14 @@ function paletteItems(T) {
     ["Channels", ["tile", CHANNELS[2]], "Trip to Lisbon", [["?", { fg: T.waiting, b: true }], [" mac-studio", { fg: T.secondary }]]],
     ["Channels", ["tile", CHANNELS[6]], "Trail Mix", [["•", { fg: T.unread, b: true }], [" mac-mini", { fg: T.secondary }]]],
     ["Channels", ["tile", CHANNELS[1]], "Recipe box", [["mac-studio", { fg: T.secondary }]]],
+    ...(S.update === "updated" ? [["Actions", ["glyph", "↻"], "Restart to Update", [["0.1.2", { fg: T.finished }]]]] : []),
     ["Actions", ["glyph", "?"], "Jump to Input Needed", [["⌃R", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "⇄"], S.view === "yours" ? "All Messages" : "Your Messages", [["F2", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "/"], "Find…", [["⌃F", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "+"], "New Channel…", [["⌃N", { fg: T.fg, b: true }]]],
     ["Actions", ["glyph", "✎"], "Edit Channel…", []],
     ["Actions", ["glyph", "+"], "Add Agent…", []],
+    ...(S.update === "updated" ? [] : [["Actions", ["glyph", "↻"], "Check for Updates…", [["0.1.1", { fg: T.secondary }]]]]),
     ["Artifacts", ["glyph", "▤"], "Hero directions", [["SVG · Pixel", { fg: T.secondary }]]],
     ["Artifacts", ["glyph", "▤"], "Launch copy", [["Markdown · Kit", { fg: T.secondary }]]],
     ["Agents", ["agent", AGENTS.ada], "Ada", [["Wiring the waitlist form", { fg: T.secondary }]]],
@@ -1047,13 +1066,26 @@ function paletteItems(T) {
     ["Tasks", ["glyph", "◐"], "Design the hero", [["Pixel", { fg: T.secondary }]]],
   ];
 }
+// Ranked as the Mac ranks its channels: the whole title, then a prefix, then a word, then letters in order.
+function rankedMatch(q, s) {
+  const t = s.toLowerCase(), run = (i) => [...q].map((_, k) => i + k);
+  if (t === q) return { rank: 0, hits: run(0) };
+  if (t.startsWith(q)) return { rank: 1, hits: run(0) };
+  for (let i = 1; i < t.length; i++) if (!/[a-z0-9]/.test(t[i - 1]) && t.startsWith(q, i)) return { rank: 2, hits: run(i) };
+  const hits = fuzzy(q, s); return hits ? { rank: 3, hits } : null;
+}
 function fuzzy(q, s) { const hits = []; let i = 0; [...s].forEach((ch, k) => { if (i < q.length && ch.toLowerCase() === q[i]) { hits.push(k); i++; } }); return i === q.length ? hits : null; }
 function drawPalette(g, L, T) {
   g.dim(0, 0, L.cols, L.rows, T);
   const w = Math.min(72, L.cols - 4), x = Math.floor((L.cols - w) / 2), y = Math.max(1, Math.floor(L.rows * 0.14));
   const q = S.paletteQuery.toLowerCase();
   const maxRows = Math.max(4, Math.min(12, L.rows - y - 8));
-  const items = paletteItems(T).map((it) => ({ it, hits: q ? fuzzy(q, it[2]) : [] })).filter((r) => r.hits).slice(0, maxRows);
+  let items = paletteItems(T).map((it) => ({ it, ...(q ? rankedMatch(q, it[2]) : { rank: 0, hits: [] }) })).filter((r) => r.hits);
+  // With a query, the groups follow their best match, so the selection starts on the best match of all.
+  if (q) { const best = {}, first = {}; items.forEach((r, i) => { best[r.it[0]] = Math.min(best[r.it[0]] ?? 9, r.rank); first[r.it[0]] ??= i; });
+    const g = (r) => best[r.it[0]] * 1000 + first[r.it[0]];
+    items = items.map((r, i) => ({ r, i })).sort((a, b) => g(a.r) - g(b.r) || a.r.rank - b.r.rank || a.i - b.i).map(({ r }) => r); }
+  items = items.slice(0, maxRows);
   const groups = new Set(items.map((r) => r.it[0])).size;
   const h = Math.max(1, items.length) + groups + 6;
   g.fill(x, y, w, h, T.raise); g.box(x, y, w, h, { fg: T.rule, bg: T.raise });
@@ -1174,7 +1206,7 @@ function drawConfirm(g, L, T) {
 // ─── Keys ───
 const HELP = [
   ["Writing", [["⏎", "Send"], ["⇧⏎", "New line"], ["1–4", "Answer the request"], ["@", "Mention an agent"], ["⌃G", "Edit in $EDITOR"]]],
-  ["Reading", [["⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or your messages"]]],
+  ["Reading", [["↑ ⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or your messages"]]],
   ["Moving", [["⌃K", "Commands"], ["← →", "Channels, messages, overview"], ["⌃B", "Show or hide channels"], ["⌃O", "Show or hide the overview"], ["⌥↑ ⌥↓", "Previous, next channel"], ["⌥N", "Next that needs you"], ["⌃C", "Quit, keeping the draft"]]],
 ];
 function drawHelp(g, L, T) {
@@ -1494,7 +1526,11 @@ canvas.addEventListener("keydown", (e) => {
   } else if (S.layer === "find") {
     if (k === "Backspace") S.findQuery = S.findQuery.slice(0, -1); else if (k === "Enter") S.layer = null; else if (k.length === 1) S.findQuery += k; else handled = false;
   }
-  // An empty composer has no caret to move, so ← and → leave it for the list and the overview, as from browsing.
+  // An empty composer has no caret to move, so ↑ browses the newest message, as Esc does.
+  else if (S.focus === "composer" && !S.draft && k === "ArrowUp") { const seqs = messageSeqs(); if (seqs.length) { S.focus = "browse"; S.selectedMessage = seqs[seqs.length - 1]; } }
+  // ↓ on the newest message comes back to the composer. j stops there, so holding it never types into the draft.
+  else if (S.focus === "browse" && !S.actions && k === "ArrowDown" && S.selectedMessage === messageSeqs().at(-1)) { S.focus = "composer"; }
+  // ← and → leave it for the list and the overview, as from browsing.
   else if (S.focus === "composer" && !S.draft && k === "ArrowLeft" && S.sidebar !== false) { if (!layout().list) toggleDrawer("list"); S.focus = "list"; S.listCursor = S.selectedChannel; }
   else if (S.focus === "composer" && !S.draft && k === "ArrowRight" && S.overview !== false) { if (!layout().over) toggleDrawer("overview"); S.focus = "overview"; S.overCursor = S.overCursor || "lead"; }
   else if (S.focus === "list" && (k === "ArrowRight" || k === "l")) { if (!layout().list?.docked) toggleDrawer("list"); S.focus = "browse"; const seqs = messageSeqs(); S.selectedMessage = S.selectedMessage ?? seqs[seqs.length - 1]; }

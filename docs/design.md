@@ -74,6 +74,7 @@ A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets 
 - **A drawer.** Where a pane is a drawer, the arrow toward it slides it in with the keyboard, and the arrow back slides it out, so ← and → feel the same at 96 columns as at 200. Esc still closes a drawer and returns to the composer.
 - **A hidden pane.** A docked pane you've hidden stays hidden, so the arrow toward it does nothing. Its `□` toggle at that end of the status bar says how to bring it back.
 - **Where ← and → are taken.** An open menu, the viewer, a form's choice, the palette, find and the reader keep their own arrows, or ignore them, and ← and → don't leave them. Esc first.
+- **↑ and ↓ between the messages and the composer.** ↑ from an empty composer browses the newest message, as Esc does, and ↓ on the newest message comes back to the composer. `j` stops at the newest, so holding it never types into the draft. With a draft, ↑ and ↓ move the caret. So the arrows alone reach everything.
 - **⌃B and ⌃O** show and hide from anywhere, even while you type, and never move the keyboard, except that a drawer slides in with it. Hiding the pane that has the keyboard gives it back to the composer. Inside tmux ⌃B is `⌃B⌃B`, and ← reaches the list without it.
 
 ### The bars
@@ -95,7 +96,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 
 | Focus | Keys |
 | --- | --- |
-| The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. With nothing typed, `←→ panes` takes the new line's place, since a new line has nothing to follow yet, and the first letter you type swaps them back. |
+| The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. With nothing typed, it reads `↑ messages` `←→ panes` `⌃K commands` `⌃G editor`. The arrows take the new line's place, since a new line has nothing to follow yet, and `↑ messages` takes `⎋ browse`'s, since it does the same. The first letter you type swaps them back. |
 | Browsing | `↑↓ move` `←→ panes` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
 | The channel list | `↑↓ move` `→ messages` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
 | The overview | `↑↓ move` `← messages`, `⏎` with what Enter does there, then `⎋ back` where it's docked or `⎋ close` in a drawer |
@@ -103,7 +104,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 
 While the message you're on has pictures, `v view` follows `⏎ actions`. Where the pane an arrow leads to is hidden, that arrow leaves the keys, so with the list hidden, browsing reads `→ panes`. Where Esc closes something or goes back, as `⎋ close`, `⎋ back`, `⎋ clear` and `⎋ write` do, its key holds its place at the end of the keys and the keys before it drop instead. While Your Messages is on, `F2 all messages` leads the keys wherever you are. So the way back never drops off a narrow bar.
 
-The total ends three columns before the overview's toggle. It reads `? 2 need you` in amber, or `? 1 needs you`, and `? 2` under 100 columns, and a quiet day leaves it out. Who's working isn't counted here, since [presence](#presence) says so above the composer. While a server isn't connected, its state takes the channel's place, since that's the fact that matters then.
+Check for Updates… reports three columns before the total, and the keys give way to it, as [Updating](#updating) says. The total ends three columns before the overview's toggle. It reads `? 2 need you` in amber, or `? 1 needs you`, and `? 2` under 100 columns, and a quiet day leaves it out. Who's working isn't counted here, since [presence](#presence) says so above the composer. While a server isn't connected, its state takes the channel's place, since that's the fact that matters then.
 
 ## Themes
 
@@ -188,6 +189,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `▸` `▾` | Collapsed, or open | Secondary |
 | `⚑` | Bookmarked | Unread blue, as the Apple apps' bookmark is |
 | `❐` | Copy Code | Secondary |
+| `↻` | Check for Updates…, and Restart | Secondary, or ink when it restarts |
 | `⍒` | A pinned channel, where avatars aren't images. Where they are, it's [the pin](#the-pin). | Secondary |
 | `→` | Who a message is to | Secondary |
 | `▌` | The row you're on, and focus | Accent |
@@ -196,7 +198,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `◧` `◨` `□` | The channel list and the overview showing, or hidden | Ink, or secondary when hidden |
 | `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
 
-SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ❐ ⎋`, which fall back to Menlo. CoreText confirms all of that.
+SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ❐ ↻ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
 
@@ -359,7 +361,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 ![Browsing at 96 columns, with Ada's bookmarked message selected: the selection's fill and the accent bar run beside it, and its actions are open under it, Reply to Ada, Copy Message and Remove Bookmark, each with its key, and scrolled away, `↓ Latest ⌃J` sits at the presence row's far end. Beside it, ⌃F with "hero" typed: the presence row has become the find field, each match in view sits on the selection's fill and the current one on the accent, and the field's end reads "1 of 4", the first match in view being the current one.](browse-find.png)
 
-Esc leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message.
+Esc, or ↑ from an empty composer, leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message, as ↓ and ↑ do, and ↓ on the newest message goes back to the composer.
 
 Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. Esc closes it.
 
@@ -478,18 +480,35 @@ With 16 colors or none there are no pictures to view, so `v` isn't offered, and 
 
 ## The palette
 
-![The palette over a dimmed 140-column frame, in dark with nothing typed and in light with "her" typed. With nothing typed it lists recent channels with their attention, then actions with their keys, artifacts, agents and tasks under their own headings. With "her" typed it narrows to Hero directions and Design the hero, with the matched letters in bold.](palette.png)
+![The palette over a dimmed 140-column frame, in dark with nothing typed and in light with "her" typed. With nothing typed it lists recent channels with their attention, then actions with their keys, artifacts, agents and tasks under their own headings. With "her" typed it narrows to Hero directions, then Design the hero, then Check for Updates…, whose letters only match in order, with the matched letters in bold.](palette.png)
 
 | Part | Is |
 | --- | --- |
 | The panel | 72 columns, or the width less 4, centered, with its top at 14% of the height. It sits on the raise with a rounded rule border, and everything under it dims to 45%. |
 | The field | `›` in the accent, then the query, or "Channels, actions, artifacts, agents and tasks" in the secondary ink |
-| The list | Groups for Channels, Actions, Artifacts, Agents and Tasks, under headings in bold secondary ink. Each row has its tile or glyph, its title and, at its end, its detail: a channel's attention and server, an action's key, an artifact's kind and author, an agent's status. Actions use the Mac's command words, as in "New Channel…", "Find…", "Jump to Input Needed" and "Your Messages". An action's glyph says what it does: `⇄` for Your Messages, `/` for Find…, `↓` for Jump to Latest, `?` in amber for Jump to Input Needed, as the request's own mark, `»` in amber for Next Channel Needing Attention, `›` and `‹` for Next and Previous Channel, `▸` for showing or hiding a pane, and `+` and `✎` for making and editing. |
+| The list | Groups for Channels, Actions, Artifacts, Agents and Tasks, under headings in bold secondary ink. Each row has its tile or glyph, its title and, at its end, its detail: a channel's attention and server, an action's key, an artifact's kind and author, an agent's status. Actions use the Mac's command words, as in "New Channel…", "Find…", "Jump to Input Needed" and "Your Messages". An action's glyph says what it does: `⇄` for Your Messages, `/` for Find…, `↓` for Jump to Latest, `?` in amber for Jump to Input Needed, as the request's own mark, `»` in amber for Next Channel Needing Attention, `›` and `‹` for Next and Previous Channel, `▸` for showing or hiding a pane, `+` and `✎` for making and editing, and `↻` for Check for Updates… and Restart to Update. |
 | The selection | The selection's fill with the accent bar, starting on the first row |
 | Matching | Letters match in order, ranked as the Mac ranks its channels: the whole title, then a prefix, then a contained word, then letters in order. With a query, the groups follow their best match, so the selection starts on the best match of all. The matched letters draw bold, on the selected row too. With no match, a centered "No matches". |
 | The footer | `↑↓ choose`, `⏎ open` and `⎋ close` |
 
 With nothing typed, the palette lists recent channels first, the ones that need you leading, then the actions. So ⌃K then Enter takes you to the channel that needs you most.
+
+### Updating
+
+**Check for Updates…** is an action in the palette, in the Mac's words, with `↻` and the running version, as `0.1.1`, at its end. It runs what `toy update` runs, in the background, and `toy` never checks unless asked. What it's doing shows in the status bar, three columns before the total, in `toy update`'s words, and the keys give way to it as they do to a narrow bar:
+
+| State | Shows | For |
+| --- | --- | --- |
+| Checking | A spinner and "Checking for updates…" in the secondary ink | Until it knows |
+| Updating | A spinner and "Updating to 0.1.2…" in the secondary ink | Until it's installed |
+| Up to date | `✓` in the finished green and "toy 0.1.1 is up to date" in the secondary ink | 5 s |
+| Updated | "Updated to 0.1.2" in ink, then `↻ Restart` in bold ink. Under 100 columns only `↻ Restart` shows. | Until you restart or quit |
+| Homebrew's | "Homebrew updates this toy: brew upgrade toy" in ink | 8 s |
+| Failed | `!` in bold red and "Couldn't check for updates", or "Couldn't update to 0.1.2", in ink | 8 s |
+
+Choosing it again while it runs does nothing. Once an update is in, the palette's action becomes **Restart to Update**, with `↻` and the new version in the finished green, leading the actions.
+
+**Restart** is a click on `↻ Restart` or Restart to Update. `toy` saves the draft, puts the terminal's modes back and starts the new version in its place. The terminal stays on the alternate screen, so the last frame holds, with a spinner and "Restarting…" in the update's place, until the new version's first frame replaces it, and the shell never flashes between them. The new version opens the same channel, with its draft and the composer focused, as launching into that channel does. If it can't start, the old one carries on and reads "Couldn't restart" with `!`.
 
 ## Managing channels
 
