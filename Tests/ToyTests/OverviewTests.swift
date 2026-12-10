@@ -60,9 +60,7 @@ struct OverviewTests {
         await host.wait(for: .milliseconds(300))
         #expect(app.overview.member == nil)
         await host.wait(for: .milliseconds(200))
-        // The clock has reached the rest, and stays there while the woken task runs.
-        let overview = app.overview
-        for await member in Observations({ overview.member }) where member == "ada" { break }
+        #expect(app.overview.member == "ada")
         #expect(host.screen.contains("Wiring the waitlist form"))
     }
 
