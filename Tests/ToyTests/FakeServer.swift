@@ -10,7 +10,8 @@ import ToyBoxKit
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
 /// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
 /// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
-/// It makes a channel posted to it, which `created(on:)` counts. `send(_:revision:in:on:)` streams a new message to a
+/// It makes a channel posted to it, which `created(on:)` counts, and notes how far each channel is read, which
+/// `read(through:in:on:)` waits for. `send(_:revision:in:on:)` streams a new message to a
 /// channel's open streams, and `update(_:on:)` a new catalog to the server's.
 nonisolated final class FakeServer: URLProtocol {
     private struct Answers {
@@ -24,6 +25,17 @@ nonisolated final class FakeServer: URLProtocol {
         var posted: Set<String> = []
         /// How many channels it has made.
         var created = 0
+        /// How far each channel has been marked read, by its ID.
+        var reads: [String: Int] = [:]
+        /// Those waiting for a channel to be marked read through a sequence.
+        var readers: [Reader] = []
+    }
+
+    private struct Reader {
+        let id: UUID
+        let channel: String
+        let sequence: Int
+        let continuation: CheckedContinuation<Void, Never>
     }
 
     private struct Snapshot: Encodable {
@@ -91,6 +103,29 @@ nonisolated final class FakeServer: URLProtocol {
         hosts.withLock { $0[URL(string: address)!.host!]?.created ?? 0 }
     }
 
+    /// Waits until the server at an address has marked `channel` read through `sequence` or past it, and returns
+    /// whether it has, which it hasn't if the test ran out of time first.
+    static func read(through sequence: Int, in channel: String, on address: String) async -> Bool {
+        let host = URL(string: address)!.host!
+        let reader = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                hosts.withLock {
+                    if $0[host]?.reads[channel] ?? 0 >= sequence || Task.isCancelled { return continuation.resume() }
+                    $0[host]?.readers.append(Reader(id: reader, channel: channel, sequence: sequence,
+                                                    continuation: continuation))
+                }
+            }
+        } onCancel: {
+            let waiting = hosts.withLock { hosts -> Reader? in
+                guard let index = hosts[host]?.readers.firstIndex(where: { $0.id == reader }) else { return nil }
+                return hosts[host]?.readers.remove(at: index)
+            }
+            waiting?.continuation.resume()
+        }
+        return hosts.withLock { $0[host]?.reads[channel] ?? 0 >= sequence }
+    }
+
     /// The server at an address stops answering.
     static func stop(_ address: String) {
         hosts.withLock { $0[URL(string: address)!.host!]?.server = nil }
@@ -147,6 +182,19 @@ nonisolated final class FakeServer: URLProtocol {
             case "messages":
                 respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
             case "read":
+                struct Read: Decodable { let sequence: Int }
+                if let sequence = request.httpBodyStream.map(Self.read)
+                    .flatMap({ try? JSONDecoder().decode(Read.self, from: $0) })?.sequence {
+                    let reached = Self.hosts.withLock { hosts -> [Reader] in
+                        guard var answers = hosts[url.host ?? ""] else { return [] }
+                        answers.reads[parts[3]] = max(answers.reads[parts[3]] ?? 0, sequence)
+                        let reached = answers.readers.filter { $0.channel == parts[3] && $0.sequence <= sequence }
+                        answers.readers.removeAll { $0.channel == parts[3] && $0.sequence <= sequence }
+                        hosts[url.host ?? ""] = answers
+                        return reached
+                    }
+                    for reader in reached { reader.continuation.resume() }
+                }
                 respond("application/json", Data(#"{"seenThrough":\#(state.channel.latestSequence)}"#.utf8), finishes: true)
             case "bookmarks":
                 respond("application/json", Data(), finishes: true)

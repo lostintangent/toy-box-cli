@@ -610,11 +610,15 @@ extension ChannelTranscript {
         /// The model changed what the transcript draws.
         private func changed() { version += 1 }
 
-        /// Lands a waiting jump once its row is in and the size is known.
+        /// Lands a waiting jump once its row is in and the size is known. Landing shows what was already there, which
+        /// reads it then, rather than at the next change to the store, which may never come.
         private func settle() {
             guard place.intent != nil, place.visibleSize.height > 0 else { return }
             _ = place.resolveIntent()
-            if !hasLanded, place.intent == nil, landing != nil { hasLanded = true }
+            if !hasLanded, place.intent == nil, landing != nil {
+                hasLanded = true
+                read()
+            }
         }
 
         /// Where the transcript lands, once it's connected: New's divider when the channel has unread messages in
@@ -659,7 +663,8 @@ extension ChannelTranscript {
             }
         }
 
-        /// Reading the open channel through its newest message, as the Apple apps do while it's on screen.
+        /// Reading the open channel through its newest message, as the Apple apps do while it's on screen: once it
+        /// lands, and as each change arrives.
         private func read() {
             let read = TranscriptRead(latestSequence: store.state?.channel.latestSequence, isLooking: hasLanded,
                                       isConnected: store.phase.isConnected)

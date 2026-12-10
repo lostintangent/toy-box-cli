@@ -248,6 +248,20 @@ struct TranscriptTests {
         #expect(composer == nil)
     }
 
+    /// A channel with unread messages is read through its newest as it lands, as the other clients read it, though
+    /// nothing arrives after and you leave it at once, so it doesn't stay unread.
+    @Test func openingAChannelReadsItAsItLands() async throws {
+        let app = try await Studio.app()
+        let store = try #require(app.transcript?.store)
+        let latest = try #require(store.state?.channel.latestSequence)
+        #expect(latest > Studio.launchSite.channel.seenThrough)
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        #expect(host.screen.contains("New"))
+        app.open(try #require(app.servers.catalogs.first?.target("gallery")))
+        host.update()
+        #expect(await FakeServer.read(through: latest, in: "launch-site", on: store.api.baseURL.absoluteString))
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()
