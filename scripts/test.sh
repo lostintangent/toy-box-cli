@@ -1,16 +1,19 @@
 #!/bin/bash
-# Run toy's tests with `swift test`, and end every process the run started however it ends, so a test that never
-# returns can't leave swiftpm-testing-helper spinning after it. A run past TOY_TEST_MINUTES, 20 by default, building
-# included, is stopped and fails, naming the tests that hadn't finished.
+# Run toy's tests, and end every process the run started however it ends, so a test that never returns can't leave a
+# helper spinning after it. A run past TOY_TEST_MINUTES, 20 by default, building included, is stopped and fails, naming
+# the tests that hadn't finished.
 #
-#   scripts/test.sh                        build, then run every suite
-#   scripts/test.sh --filter E2ETests      arguments reach one swift test
+#   scripts/test.sh                        build, then run every test
+#   scripts/test.sh --unit                 build only ToyTests, then run them
+#   scripts/test.sh --no-build             run every test as the last build left them, as CI does once it has built
+#   scripts/test.sh --filter E2ETests      any other arguments reach one swift test
 #
-# ToyTests run on the main actor, so one process runs them one at a time however many cores the Mac has. A whole run
-# builds once, then runs the other test targets in a process of their own and splits ToyTests' suites across a process
-# for each other core, or TOY_TEST_JOBS in all, balanced by the seconds each suite took last time. It prints a line as
-# each process ends, and the whole output of any that fails. Builds use the scratch path in SCRATCH_PATH, or .build,
-# as scripts/build.sh does.
+# Each test target other than ToyTests runs in a process of its own. ToyTests run on the main actor, so one process
+# runs them one at a time however many cores the Mac has, and their suites are split across a process for each other
+# core, or TOY_TEST_JOBS in all, balanced by the seconds each suite took last time. Each process runs a built test
+# bundle through SwiftPM's testing helper, as swift test does, which starts in 0.07 s where swift test takes 1.5 s,
+# or runs swift test where there's no helper. It prints a line as each process ends, and the whole output of any that
+# fails. Builds use the scratch path in SCRATCH_PATH, or .build, as scripts/build.sh does.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 scratch=${SCRATCH_PATH:-.build}
@@ -19,13 +22,35 @@ jobs=${TOY_TEST_JOBS:-$(sysctl -n hw.ncpu)}
 work=$(mktemp -d)
 # The seconds each of ToyTests' suites took, which balances the next run.
 times=$scratch/test-times
+build=(--build-tests)
+case "${1:-}" in
+    --unit) build=(--target ToyTests); shift ;;
+    --no-build) build=(); shift ;;
+esac
+helper=$(dirname "$(xcrun --find swift)")/../libexec/swift/pm/swiftpm-testing-helper
+platform=$(xcrun --show-sdk-platform-path)/Developer
+
+# Runs a test target's bundle, its tests that `filter` matches or all of them, with any further arguments.
+tests() {
+    local target=$1 filter=$2 bundle="$scratch/debug/$1.xctest/Contents/MacOS/$1"
+    shift 2
+    if [[ -x $helper && -x $bundle ]]; then
+        DYLD_FRAMEWORK_PATH="$platform/Library/Frameworks" DYLD_LIBRARY_PATH="$platform/usr/lib" \
+            "$helper" --test-bundle-path "$bundle" "$bundle" --testing-library swift-testing \
+            ${filter:+--filter "$filter"} "$@"
+    elif [[ ${1:-} == --list-tests ]]; then
+        swift test list --scratch-path "$scratch" --skip-build --ignore-lock
+    else
+        swift test --scratch-path "$scratch" --skip-build --ignore-lock --filter "${filter:-^$target\.}" "$@"
+    fi
+}
 
 # Runs one process of tests, the `number`th, whose output goes to a log of its own with its status beside it, and says
 # how it went.
 process() {
     local number=$1 label=$2 status summary mark
     shift 2
-    NSUnbufferedIO=YES swift test --scratch-path "$scratch" --skip-build --ignore-lock "$@" > "$work/$number.log" 2>&1
+    NSUnbufferedIO=YES tests "$@" > "$work/$number.log" 2>&1
     status=$?
     echo "$status" > "$work/$number.status"
     summary=$(grep -E "Test run with" "$work/$number.log" | tail -1 | sed -E 's/^. Test run with //')
@@ -33,26 +58,27 @@ process() {
     echo "$mark $label: ${summary:-exited with $status}"
 }
 
-# The other test targets in one process, which starts at once, then ToyTests' suites in the rest, a line each in
-# shards.
+# Each other test target, a line each in shards, then ToyTests' suites in the rest, and a process for each line.
 shards() {
-    swift build --scratch-path "$scratch" --build-tests || return
-    find Tests -mindepth 1 -maxdepth 1 -type d ! -name ToyTests -exec basename {} \; | sort | paste -sd ' ' - \
-        > "$work/shards"
-    process 1 "$(sed 's/ /, /g' "$work/shards")" --skip '^ToyTests\.' &
-    if ! swift test list --scratch-path "$scratch" --skip-build --ignore-lock > "$work/list" 2> "$work/list.log"; then
+    if ((${#build[@]})); then swift build --scratch-path "$scratch" "${build[@]}" || return; fi
+    local others number=0 suites
+    : > "$work/plan"
+    if [[ ${build[*]-} != "--target ToyTests" ]]; then
+        find Tests -mindepth 1 -maxdepth 1 -type d ! -name ToyTests -exec basename {} \; | sort > "$work/plan"
+    fi
+    if ! tests ToyTests '' --list-tests > "$work/list" 2> "$work/list.log"; then
         cat "$work/list.log" >&2
-        wait
         return 1
     fi
-    sed 's|/.*||' "$work/list" | sort -u > "$work/suites"
+    grep '^ToyTests\.' "$work/list" | sed 's|/.*||' | sort -u > "$work/suites"
     touch "$times"
     # The slowest suite goes to the process with the least to do, and one never timed has a process of its own while
     # there's one to spare. Once every suite is timed, there are only as many processes as the slowest suite allows,
-    # since more would only start more processes and finish no sooner.
-    grep '^ToyTests\.' "$work/suites" |
-        awk 'FILENAME == ARGV[1] { took[$2] = $1; next } { print ($1 in took ? took[$1] : 1e9), $1 }' "$times" - |
-        sort -rn | awk -v cores=$((jobs > 1 ? jobs - 1 : 1)) '{ seconds[NR] = $1; name[NR] = $2; total += $1 } END {
+    # since more would only finish no sooner.
+    awk 'FILENAME == ARGV[1] { took[$2] = $1; next } { print ($1 in took ? took[$1] : 1e9), $1 }' "$times" \
+        "$work/suites" | sort -rn | awk -v cores=$((jobs > 1 ? jobs - 1 : 1)) '{
+            seconds[NR] = $1; name[NR] = $2; total += $1
+        } END {
             count = seconds[1] < 1e9 ? int(total / seconds[1]) + 1 : cores
             if (count > cores) count = cores
             for (i = 1; i <= NR; i++) {
@@ -60,13 +86,19 @@ shards() {
                 load[best] += seconds[i]; suites[best] = suites[best] " " name[i]
             }
             for (shard = 1; shard <= count; shard++) if (suites[shard] != "") print substr(suites[shard], 2)
-        }' >> "$work/shards"
-    echo "Running $(wc -l < "$work/suites" | tr -d ' ') suites in $(wc -l < "$work/shards" | tr -d ' ') processes."
-    local number=1 suites
+        }' >> "$work/plan"
+    mv "$work/plan" "$work/shards"
+    others=$(grep -v '^ToyTests\.' "$work/shards" | paste -sd , - | sed 's/,/, /g')
+    echo "Running ${others:+$others and }ToyTests' $(wc -l < "$work/suites" | tr -d ' ') suites" \
+        "in $(wc -l < "$work/shards" | tr -d ' ') processes."
     while read -r suites; do
         number=$((number + 1))
-        process "$number" "${suites// /, }" --filter "^($(sed 's/\./\\./g; s/ /|/g' <<< "$suites"))/" &
-    done < <(tail -n +2 "$work/shards")
+        if [[ $suites == ToyTests.* ]]; then
+            process "$number" "${suites// /, }" ToyTests "^($(sed 's/\./\\./g; s/ /|/g' <<< "$suites"))/" &
+        else
+            process "$number" "$suites" "$suites" '' &
+        fi
+    done < "$work/shards"
     wait
 }
 
