@@ -34,6 +34,19 @@ struct HoverTests {
         #expect(host.terminal.style(at: edge).foreground == rule)
     }
 
+    /// In Ghostty, a pane's edge shows the resize pointer, and the terminal's own comes back off it.
+    @Test func aPanesEdgeShowsTheResizePointer() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true,
+                            capabilities: Capabilities(colorDepth: .truecolor, name: "ghostty 1.4.0"),
+                            rendersBytes: true) { app.body }
+        let edge = Point(column: Panes(columns: 140, widths: app.widths).channelList - 1, row: 10)
+        host.move(to: edge)
+        #expect(host.terminal.pointerShape == "ew-resize")
+        host.move(to: Point(column: 60, row: 10))
+        #expect(host.terminal.pointerShape == "")
+    }
+
     /// In the palette and a message's menu, the selection follows the pointer, so there's one highlight.
     @Test func thePalettesSelectionFollowsThePointer() async throws {
         let app = try await Studio.app()

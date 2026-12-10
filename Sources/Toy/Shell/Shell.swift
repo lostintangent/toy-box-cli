@@ -212,8 +212,9 @@ struct Shell: View {
     }
 }
 
-/// A docked pane's inner edge, the rule you drag to resize it. While you drag it takes the server's accent, and the
-/// pane follows the pointer on every frame. Letting go keeps the width it's left at.
+/// A docked pane's inner edge, the rule you drag to resize it. Under the pointer and while you drag it takes the
+/// server's accent, with the resize pointer where the terminal shows one, and the pane follows the pointer on every
+/// frame. Letting go keeps the width it's left at.
 private struct PaneEdge: View {
     let app: ToyApp
     let pane: ToyApp.Pane
@@ -232,6 +233,8 @@ private struct PaneEdge: View {
         .foregroundStyle(isDragged ? accent : theme.rule, hovered: accent)
         .frame(width: 1)
         .background(theme.panel)
+        // The terminals that can show the resize pointer show it over the edge.
+        .pointerStyle(.columnResize)
         .gesture(DragGesture()
             .onChanged { app.resize(pane, from: width, by: $0.translation.columns) }
             .onEnded { _ in app.endResizing(at: width) })
