@@ -1,8 +1,9 @@
 name: Release
 
-# A v* tag tests toy, builds it with scripts/build.sh, signs it under the hardened runtime, and publishes it to the
-# tag's release as toy-macos.zip, with its checksum and its dSYM. A tag with a hyphen, such as v0.1.0-beta.1, publishes
-# a prerelease. Dispatched, it does everything but publish, as a dry run.
+# A v* tag publishes the release build CI made of its commit, once CI has passed there, signed under the hardened
+# runtime, to the tag's release as toy-macos.zip, with its checksum and its dSYM. It builds toy again only when CI's
+# build has gone. A tag with a hyphen, such as v0.1.0-beta.1, publishes a prerelease. Dispatched, it does everything
+# but publish, as a dry run.
 #
 # toy is signed ad hoc, which Homebrew, the install script and a terminal's download all run, since none of them
 # quarantine it. Once the repository's secrets hold a Developer ID, its password and the notary's app-specific password,
@@ -12,6 +13,10 @@ name: Release
 # To release, set the version in Sources/Main/Info.plist and commit it, then tag that commit and push the tag:
 #
 #   git tag v0.1.0 && git push origin v0.1.0
+#
+# If a later push cancelled CI on that commit, dispatch CI on the tag, then run this again:
+#
+#   gh workflow run ci.yml --ref v0.1.0
 on:
   push:
     tags: ["v*"]
@@ -25,12 +30,14 @@ concurrency:
 
 jobs:
   binary:
-    name: Build, sign and notarize
+    name: Sign and notarize CI's build
     runs-on: xcode-27
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      LIBDISPATCH_COOPERATIVE_POOL_STRICT: "1"
       # build.sh fails a tag that doesn't match the Info.plist's version.
       TOY_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       # The Apple ID that notarizes the Mac app.
@@ -39,26 +46,52 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The E2E tests run toy against toy-box-apple's demo server, which runs on bun.
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      # Anywhere runs toy inside tmux too.
-      - name: Install tmux
+      # CI built, tested and checked this commit, so the release ships the binary it built. It waits while CI runs, and
+      # stops if CI failed or never ran here.
+      - name: Wait for CI to pass on this commit
+        id: ci
         env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-        run: command -v tmux || brew install tmux
-      - name: Resolve the toy-box-apple and Starling it builds with
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deadline=$((SECONDS + 45 * 60))
+          while :; do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+              --json databaseId,event,status,conclusion \
+              -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")]')
+            passed=$(jq -r 'map(select(.conclusion == "success"))[0].databaseId // empty' <<< "$runs")
+            if [[ -n "$passed" ]]; then echo "run=$passed" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [[ "$(jq 'length > 0 and all(.status == "completed")' <<< "$runs")" == true ]]; then
+              echo "::error::CI didn't pass on $GITHUB_SHA, so this won't publish it."
+              exit 1
+            fi
+            if [[ "$runs" == "[]" ]] && ((SECONDS > 600)); then
+              echo "::error::CI hasn't run on $GITHUB_SHA. Dispatch it on the tag, then run this again."
+              exit 1
+            fi
+            ((SECONDS < deadline)) || { echo "::error::CI didn't finish within 45 minutes."; exit 1; }
+            sleep 20
+          done
+      - name: Name the toy-box-apple and Starling it builds with
         id: pins
         run: |
-          swift package resolve --force-resolved-versions
           pin() { jq -r --arg identity "$1" '.pins[] | select(.identity == $identity) | .state.revision' Package.resolved; }
           echo "core=$(pin toy-box-apple)" >> "$GITHUB_OUTPUT"
           echo "starling=$(pin starling)" >> "$GITHUB_OUTPUT"
-      - name: Build and test
+      # A zip from CI keeps the binary executable. CI keeps it 30 days, so an older commit builds again.
+      - name: Take the release build CI made
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.ci.outputs.run }}
         run: |
-          swift build
-          scripts/test.sh
+          if gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "toy-build-$GITHUB_SHA" \
+              --dir "$RUNNER_TEMP/ci"; then
+            mkdir -p .build/dist
+            ditto -x -k "$RUNNER_TEMP/ci/toy-build.zip" .build/dist
+          else
+            echo "::notice title=Built again::CI's release build of $GITHUB_SHA is gone, so this builds it again."
+            swift package resolve --force-resolved-versions
+            scripts/build.sh
+          fi
       # codesign reads the identity from a keychain, and one of the job's own asks for no password. An exported identity
       # leaves out the certificates that issued it, so the keychain takes Apple's from apple.com.
       - name: Add the Developer ID to a keychain
@@ -92,12 +125,18 @@ jobs:
           echo "identity=$(awk '{ print $2 }' <<< "$found")" >> "$GITHUB_OUTPUT"
           # The identity's name ends with its team, as in "Developer ID Application: Name (TEAMID)".
           echo "team=$(sed -E 's/.*\(([^()]*)\)"$/\1/' <<< "$found")" >> "$GITHUB_OUTPUT"
-      - name: Build toy and sign it under the hardened runtime
+      # CI signed its build ad hoc, so a Developer ID signs it again. Either way it has to run as the tag's version.
+      - name: Sign toy under the hardened runtime, and run it
         env:
           CODESIGN_IDENTITY: ${{ steps.identity.outputs.identity }}
         run: |
-          scripts/build.sh
+          if [[ "$CODESIGN_IDENTITY" != - ]]; then scripts/build.sh --sign; fi
+          codesign --verify --strict .build/dist/toy
           codesign --display --verbose=2 .build/dist/toy
+          expected=${TOY_VERSION#v}
+          expected=${expected:-$(plutil -extract CFBundleShortVersionString raw Sources/Main/Info.plist)}
+          said=$(.build/dist/toy --version)
+          [[ "$said" == "toy $expected" ]] || { echo "::error::The binary says $said, not toy $expected."; exit 1; }
       # The notary service takes the developer's Apple ID with an app-specific password, and the identity's team.
       - name: Notarize toy, and zip it with its checksum and its dSYM
         env:
