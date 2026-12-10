@@ -128,11 +128,12 @@ struct OverviewTests {
     @Test func aClickChoosesAnActionAndAClickOutsideOnlyCloses() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 50)) { app.body }
-        func click(_ words: String) throws {
+        /// Clicks the first of `words` on screen, or with `beside`, the blank two columns past them.
+        func click(_ words: String, beside: Bool = false) throws {
             let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
             let row = try #require(rows.firstIndex { $0.contains(words) }, "\(words) isn't on screen")
             let column = try #require(rows[row].range(of: words)).lowerBound.utf16Offset(in: rows[row])
-            host.click(at: Point(column: column, row: row))
+            host.click(at: Point(column: column + (beside ? words.count + 2 : 0), row: row))
         }
         host.moveToTheOverview()
         app.overview.select(.artifact("hero"))
@@ -145,6 +146,12 @@ struct OverviewTests {
         try click("Two hero directions")
         #expect(!host.screen.contains("Copy Link"))
         #expect(app.focus.current == .overview)
+        // A click on another row with actions switches to its menu, even beside its words.
+        host.press(Key(.enter))
+        try click("Writes the launch copy", beside: true)
+        #expect(!host.screen.contains("Copy Link"))
+        #expect(host.screen.contains("Reply to Kit"))
+        host.press(Key(.escape))
 
         host.press(Key(.escape))
         host.press(Key(.escape))
