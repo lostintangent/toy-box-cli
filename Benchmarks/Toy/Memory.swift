@@ -4,7 +4,7 @@ import StarlingTesting
 
 extension ToyBench {
     /// The memory `toy` holds with three servers, 200 channels between them, and a channel of 5,000 messages open, as
-    /// Activity Monitor counts it. Two servers of quiet channels stand in beside the benchmark fixture. `toy` connects
+    /// Activity Monitor counts it once it settles. Two servers of quiet channels stand in beside the benchmark fixture. `toy` connects
     /// to one, which names the fixture and the other as its peers, opens the fixture's channel that needs you, and then
     /// 5,000 messages stream into it.
     static func memory(_ toy: String, server: String, data: String) async throws -> [Measurement] {
@@ -51,14 +51,27 @@ extension ToyBench {
             try await terminal.press(Key("j", .control))
             try await terminal.wait(for: "message \(number)", timeout: .seconds(600)) { shows(number, in: $0.screen) }
         }
-        // Long enough for what the burst left behind to be let go.
-        try await Task.sleep(for: .seconds(2))
-        let footprint = footprint(of: terminal.processIdentifier)
+        let footprint = try await settledFootprint(of: terminal.processIdentifier)
         _ = try await terminal.quit()
         return [
             Measurement(name: "Memory with 3 servers, 200 channels and 5,000 messages open", unit: "MB",
                         value: footprint, bar: 60),
         ]
+    }
+
+    /// A process's footprint once it stops falling: read every half second until 40 s pass without it falling by more
+    /// than a megabyte, or for two minutes at most. What the burst freed goes back to macOS in stages over the next
+    /// minute, as the kernel reclaims what malloc let go of, and the footprint counts it until then, so a reading at a
+    /// fixed moment lands anywhere between 200 and 300 MB. Its stages come as much as 35 s apart.
+    private static func settledFootprint(of process: pid_t) async throws -> Double {
+        let start = ContinuousClock.now
+        var low = footprint(of: process), fell = start
+        while start.duration(to: .now) < .seconds(120), fell.duration(to: .now) < .seconds(40) {
+            try await Task.sleep(for: .milliseconds(500))
+            let now = footprint(of: process)
+            if now < low - 1 { (low, fell) = (now, .now) }
+        }
+        return footprint(of: process)
     }
 
     /// Whether `screen` shows the fixture's message `number`, which reads "update N:" or "pass N".
