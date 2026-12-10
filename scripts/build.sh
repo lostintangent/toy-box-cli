@@ -8,6 +8,7 @@
 #
 #   scripts/build.sh            check, build and sign toy
 #   scripts/build.sh --checks   only check how toy's parts reach each other, in seconds, as before a push
+#   scripts/build.sh --sign     only sign the toy a build left in dist again, as a release does with CI's
 # shellcheck disable=SC2016 # The single-quoted dollars are jq's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,21 +22,33 @@ products='["ToyBoxKit", "TranscriptKit", "ToyBoxClient"]'
 megabytes=15
 
 fail() { echo "$1" >&2; exit 1; }
+# Signs toy under the hardened runtime, as notarization requires. codesign takes the Info.plist's identifier.
+sign() {
+    codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime --timestamp "$1"
+    codesign --verify --strict "$1"
+}
 
 version=$(plutil -extract CFBundleShortVersionString raw "$info")
 if [[ -n "${TOY_VERSION:-}" && "${TOY_VERSION#v}" != "$version" ]]; then
     fail "The release is ${TOY_VERSION#v}, but $info says $version."
 fi
+if [[ "${1:-}" == --sign ]]; then
+    binary=$scratch/dist/toy
+    [[ "$("$binary" --version 2>/dev/null)" == "toy $version" ]] || fail "$scratch/dist holds no toy $version."
+    sign "$binary"
+    exit 0
+fi
 
-# The package's manifest, and the manifest of every package it uses by its identity.
-manifest=$(swift package --scratch-path "$scratch" dump-package)
-packages=$(
-    swift package --scratch-path "$scratch" show-dependencies --format json |
-        jq -r '[.dependencies[] | .. | objects | select(has("identity"))] | unique_by(.identity)[] | "\(.identity)\t\(.path)"' |
-        while IFS=$'\t' read -r identity path; do
-            swift package dump-package --package-path "$path" | jq --arg identity "$identity" '{($identity): .}'
-        done | jq -s 'add // {}'
-)
+# The package's manifest and the channel core's, which the checks read, side by side.
+dumps=$(mktemp -d)
+trap 'rm -rf "$dumps"' EXIT
+checkout=$scratch/checkouts/$core
+[[ -d "$checkout" ]] || swift package --scratch-path "$scratch" resolve
+swift package --scratch-path "$scratch" dump-package > "$dumps/toy.json" &
+swift package dump-package --package-path "$checkout" > "$dumps/core.json" || fail "$core's manifest didn't load."
+wait $! || fail "The package's manifest didn't load."
+manifest=$(cat "$dumps/toy.json")
+packages=$(jq --arg core "$core" '{($core): .}' "$dumps/core.json")
 query() { jq -r --arg core "$core" --argjson products "$products" --argjson packages "$packages" "$1" <<< "$manifest"; }
 # Prints each import of the modules, a pattern such as "A|B", in the folders that exist, and fails if there are none.
 imports() {
@@ -83,7 +96,7 @@ if [[ "$info" -nt "$bin/toy" || "$installer" -nt "$bin/toy" ]]; then rm -f "$bin
 out="$scratch/dist"
 mkdir -p "$out"
 stage=$(mktemp -d "$out/stage.XXXXXX")
-trap 'rm -rf "$stage"' EXIT
+trap 'rm -rf "$stage" "$dumps"' EXIT
 dsymutil "$bin/toy" -o "$stage/toy.dSYM"
 cp "$bin/toy" "$stage/toy"
 strip -Sx "$stage/toy"
@@ -109,9 +122,7 @@ fi
 bytes=$(stat -f %z "$stage/toy")
 (( bytes < megabytes * 1000 * 1000 )) || fail "toy is $bytes bytes, over its $megabytes MB bar."
 
-# Under the hardened runtime, as notarization requires. codesign takes the Info.plist's identifier for the signature.
-codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime --timestamp "$stage/toy"
-codesign --verify --strict "$stage/toy"
+sign "$stage/toy"
 rm -rf "$out/toy" "$out/toy.dSYM"
 mv "$stage/toy" "$stage/toy.dSYM" "$out/"
 echo "toy $version, $(( (bytes + 500) / 1000 )) KB: $out/toy"

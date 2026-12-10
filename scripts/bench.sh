@@ -41,11 +41,10 @@ if ((${#names[@]})); then
 fi
 
 if $build; then
+    # toy and the benchmarks in one release build, with the flags scripts/build.sh builds toy with, which then finds
+    # toy built and checks, strips and signs it.
+    swift build -c release --scratch-path "$scratch" -Xswiftc -cross-module-optimization
     scripts/build.sh
-    for name in ${benchmarks[@]+"${benchmarks[@]}"}; do
-        # The flags scripts/build.sh builds toy with, so the benchmarks share its build.
-        swift build -c release --scratch-path "$scratch" -Xswiftc -cross-module-optimization --product "$name"
-    done
 fi
 $run || exit 0
 bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
