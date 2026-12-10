@@ -204,7 +204,7 @@ Benchmarks/
   - A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred.
   - A server event draws within 16 ms of its last byte.
   - Building and diffing a full 200 by 60 frame takes under 4 ms, and scrolling a channel of 5,000 messages holds 60 frames a second without dropping one.
-  - With nothing moving, `toy` draws no frames and does no work beyond reading the server's keepalives. A shimmer costs under 1% of a core and under 2 KB a frame.
+  - With nothing moving, `toy` draws no frames and does no work beyond reading the server's keepalives. A shimmer costs under 1% of a core and under 2 KB a frame, judged by the instructions it retires against what 1% of the reference Mac's performance cores runs, since macOS may schedule such light work on efficiency cores, where the same work takes more CPU time.
   - Three servers with 200 channels and a 5,000-message channel open take under 60 MB.
   - After a day of use, three servers and 24 visits to channels, `toy` sits idle in under 40 MB, and leaving a channel frees what it held.
   - The binary is under 15 MB.
