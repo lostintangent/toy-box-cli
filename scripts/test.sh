@@ -4,7 +4,7 @@
 # the tests that hadn't finished.
 #
 #   scripts/test.sh                        build, then run every test
-#   scripts/test.sh --unit                 build only ToyTests, then run them
+#   scripts/test.sh --unit                 build the tests but not toy itself, then run only ToyTests
 #   scripts/test.sh --no-build             run every test as the last build left them, as CI does once it has built,
 #                                          or with --unit, only ToyTests
 #   scripts/test.sh --filter E2ETests      any other arguments reach one swift test
@@ -16,6 +16,10 @@
 # helper, as swift test does, which starts in 0.07 s where swift test takes 1.5 s, or runs swift test where there's no
 # helper. It prints a line as each process ends, and the whole output of any that fails. Builds use the scratch path in
 # SCRATCH_PATH, or .build, as scripts/build.sh does.
+#
+# The tests build with SwiftPM's native build system, which builds a change in Toy 1 to 2 s sooner than Swift Build,
+# its default. SwiftPM has deprecated it. To switch back, build with --target ToyTests for --unit and without
+# --build-system native, here and in CI, and the tests run from the bundle Swift Build makes for each test target.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 scratch=${SCRATCH_PATH:-.build}
@@ -33,23 +37,27 @@ done
 developer=${DEVELOPER_DIR:-$(xcode-select -p)}
 helper=$developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper
 platform=$developer/Platforms/MacOSX.platform/Developer
+# The native build system builds every test target into one bundle, in a folder of its own beside Swift Build's.
+together=$scratch/$(uname -m)-apple-macosx/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests
 
 # Runs a test target's bundle, its tests that `filter` matches or all of them, with any further arguments.
 tests() {
-    local target=$1 filter=$2 bundle="$scratch/debug/$1.xctest/Contents/MacOS/$1"
+    local target=$1 filter=$2 bundle=$together
     shift 2
-    # SwiftPM's native build system builds every test target into one bundle.
-    if [[ ! -x $bundle && -x $scratch/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests ]]; then
-        bundle=$scratch/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests filter=${filter:-^$target\.}
+    if [[ -x $bundle ]]; then
+        filter=${filter:-^$target\.}
+    else
+        bundle=$scratch/debug/$target.xctest/Contents/MacOS/$target
     fi
     if [[ -x $helper && -x $bundle ]]; then
         DYLD_FRAMEWORK_PATH="$platform/Library/Frameworks" DYLD_LIBRARY_PATH="$platform/usr/lib" \
             "$helper" --test-bundle-path "$bundle" "$bundle" --testing-library swift-testing \
             ${filter:+--filter "$filter"} "$@"
     elif [[ ${1:-} == --list-tests ]]; then
-        swift test list --scratch-path "$scratch" --skip-build --ignore-lock
+        swift test list --scratch-path "$scratch" --build-system native --skip-build --ignore-lock
     else
-        swift test --scratch-path "$scratch" --skip-build --ignore-lock --filter "${filter:-^$target\.}" "$@"
+        swift test --scratch-path "$scratch" --build-system native --skip-build --ignore-lock \
+            --filter "${filter:-^$target\.}" "$@"
     fi
 }
 
@@ -70,9 +78,9 @@ process() {
 # test target and its filter.
 shards() {
     if $build && $unit; then
-        swift build --scratch-path "$scratch" --target ToyTests || return
+        swift build --scratch-path "$scratch" --build-system native --product toyPackageTests || return
     elif $build; then
-        swift build --scratch-path "$scratch" --build-tests || return
+        swift build --scratch-path "$scratch" --build-system native --build-tests || return
     fi
     local others number=0 label target filter
     : > "$work/plan"
