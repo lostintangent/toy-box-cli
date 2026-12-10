@@ -63,7 +63,7 @@ A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets 
 **The pointer lights what a click would do,** as the Mac's hover fill does, so you see what a click hits before you make it.
 
 - **The hover fill** is the surface under the thing, a step lighter: 4% more of the ink in dark and 3% in light, so the panel's 4% becomes 8%, and a chip's raise of 7% becomes 11%. It fills the thing's own cells, a whole row's width and both its lines for a row. A row keeps its own inks, and a control written in the secondary ink, such as `❐ Copy Code`, `/ filter` or `+ New channel`, turns to ink while it's lit, as the Mac's do. It stays below the selection's fill, so text keeps its contrast on it, and it never draws `▌`, so it never reads as where the keyboard is.
-- **It lights** the list's channels, server headings, Archived and `+ New channel`. It lights the overview's rows, section headings with their fold marks, and `+ Add an agent`. It lights quick replies, `❐ Copy Code`, the tray's items, `? Input needed`, `↓ Latest`, `/ filter`, the toggles, the bar's channel name and `↻ Restart`. Pictures and links don't take it, since a picture can't be filled and the terminal marks its own links. Neither do reaction chips, which a click doesn't act on, as on the web, where they only name who reacted.
+- **It lights** the list's channels, server headings, Archived and `+ New channel`. It lights the overview's rows, section headings with their fold marks, and `+ Add an agent`. It lights reaction chips, quick replies, `❐ Copy Code`, the tray's items, `? Input needed`, `↓ Latest`, `/ filter`, the toggles, the bar's channel name and `↻ Restart`. Pictures and links don't take it, since a picture can't be filled and the terminal marks its own links.
 - **What's selected stays selected.** The open channel, the overview's selected row and a chosen chip keep their fill under the pointer.
 - **In the palette and a menu, the selection follows the pointer,** as in a Mac menu. They have one highlight, which the mouse and ↑↓ share, so a row under the pointer takes the selection's fill and the accent bar, and Enter or a click does it.
 - **It changes at once,** with no fade, and only when the pointer crosses onto something else, so moving within a row draws nothing. A key clears it until the mouse moves again, since a terminal hides the pointer while you type. After the wheel scrolls, the hover moves to whatever is now under the pointer. It clears when the pointer leaves the window.
@@ -210,6 +210,13 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ❐ ↻ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
 **Reactions are the one place `toy` draws emoji.** They're ToyBoxKit's own, the same emoji the web and Apple apps show: 👀 looking, 🏃 working, ✅ done, 👍 agreed, 🎉 celebrated, ❤️ loved and 😂 laughed. `toy` gives each one two columns. Starling moves the cursor explicitly after each one, so a terminal that draws ❤️ one column wide can't shift the rest of the line.
+
+**A click on a reaction chip names who reacted,** as the Mac's chip does, since the chip shows only three faces. Reactions are the agents', so there's nothing to add or take back. A raised panel with a rounded rule border opens under the chip, with its left edge on the chip's and moved left as far as it needs to stay inside the transcript, or above the chip when there's no room under it. It covers the rows it's over and dims nothing, since it's a glance, not a choice.
+
+- **Its header** is the emoji and ToyBoxKit's words for it in bold, as in `👍 Agreed`, `👀 Looking` or `❤️ Loved this`.
+- **Then each reactor** in the order they reacted, one to a row: the inline avatar, a space, and the name in ink.
+- **It's as wide** as its longest line plus a column of padding on each side, 20 columns at least and 34 at most, and a name too long is cut short at its end.
+- **It closes** with Esc, a second click on the chip, or a click anywhere else, which does nothing more, except that a click on the composer's field lands there too, as through a dim, and one on another chip opens that chip's instead. It never takes the keyboard, and the status bar adds `⎋ close` while it's open. Its rows don't light, since there's nothing to click.
 
 ### The pin
 

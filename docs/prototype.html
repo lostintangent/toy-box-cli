@@ -596,6 +596,19 @@ function drawMenu(g, bx, by, items, T) {
     g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + 6, ry, v, { fg: danger ? T.error : T.fg, bg }); });
 }
 
+// The reactors: a raised panel headed by the emoji and ToyBoxKit's label for it, then each reactor's avatar
+// and name. It sits under the chip, or above it without room, and moves left to stay inside the transcript.
+const REACTION_LABELS = { looking: "Looking", working: "In progress", done: "Done", agree: "Agreed", celebrate: "Celebrated", love: "Loved this", laugh: "Laughed" };
+function drawReactors(g, chipX, chipY, [kind, who], area, T) {
+  const names = who.map((id) => AGENTS[id]), head = REACTIONS[kind] + " " + REACTION_LABELS[kind];
+  const inner = Math.max(len(head), ...names.map((a) => 4 + len(a.name)));
+  const w = Math.min(Math.max(inner + 4, 20), 34, area.right - area.left), h = names.length + 3;
+  const x = Math.max(area.left, Math.min(chipX, area.right - w)), y = chipY + 1 + h <= area.bottom ? chipY + 1 : chipY - h;
+  g.fill(x, y, w, h, T.raise); g.box(x, y, w, h, { fg: T.rule, bg: T.raise });
+  g.text(x + 2, y + 1, head, { fg: T.fg, bg: T.raise, b: true });
+  names.forEach((a, i) => { tile(g, x + 2, y + 2 + i, a, T.raise, T); g.text(x + 6, y + 2 + i, clip(a.name, w - 8), { fg: T.fg, bg: T.raise }); });
+}
+
 // ─── The overview ───
 // An agent's actions open under its row. The lead can only be replied to.
 let overMenuAt = null;
@@ -698,7 +711,7 @@ const graphicsOK = () => S.depth === "truecolor" || S.depth === "256";
 function reactionSegs(reactions, T) {
   const segs = [];
   for (const [kind, who] of reactions) {
-    const P = T.raise;
+    const P = S.hover === "reaction:" + kind ? T.hover(T.raise) : T.raise;
     segs.push([" " + REACTIONS[kind], { bg: P }]);
     const faces = who.slice(0, 3).map((id) => AGENTS[id]);
     segs.push(["▐" + "x▌".repeat(faces.length), { stack: faces, bg: P, T }]);
@@ -797,7 +810,7 @@ function transcriptLines(W, T, L) {
       }
       if (wash) wl([]);
       attachmentLines(m, add, av, bw, T, fade, sel);
-      if (m.reactions) add({ x: av, segs: reactionSegs(m.reactions, T), fade, sel });
+      if (m.reactions) add({ x: av, segs: reactionSegs(m.reactions, T), fade, sel, reactionsOf: m });
       add({});
       runFrom = m.from; runTo = m.to;
     }
@@ -866,6 +879,16 @@ function drawTranscript(g, L, T) {
     const t1 = "Your lead is getting started", t2 = "Send a message or type @ to add a member";
     g.text(x0 + Math.floor((W - len(t1)) / 2), my + 2, t1, { fg: T.fg, b: true });
     g.text(x0 + Math.floor((W - len(t2)) / 2), my + 3, clip(t2, W - 2), { fg: T.secondary });
+  }
+  // A click on a reaction chip names everyone who reacted, under the chip, in the Mac's words.
+  if (S.reactors) {
+    const row = lines.slice(start, start + viewH).findIndex((l) => l.reactionsOf?.seq === S.reactors.seq);
+    const m = row >= 0 ? lines[start + row].reactionsOf : null, entry = m?.reactions.find(([kind]) => kind === S.reactors.kind);
+    if (entry) {
+      let chipX = cx + lines[start + row].x;
+      for (const r of m.reactions) { if (r[0] === entry[0]) break; chipX += segLen(reactionSegs([r], T)); }
+      drawReactors(g, chipX, top + 1 + row, entry, { left: cx, right: x0 + W - px, top, bottom }, T);
+    }
   }
   // Enter on a message offers what it can do, each with the key that does it without the menu.
   if (S.focus === "browse" && S.actions) {
