@@ -49,6 +49,23 @@ struct OverviewTests {
         #expect(app.overview.member == nil)
     }
 
+    /// The overview's cursor resting half a second on a member shows them, as the pointer resting does, and one that
+    /// moves on before then shows nothing.
+    @Test func theCursorRestingOnAMemberShowsThem() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 52), playing: .dark) { app.body }
+        host.moveToTheOverview()
+        await host.wait(for: .milliseconds(300))
+        host.press(Key("j"))
+        await host.wait(for: .milliseconds(300))
+        #expect(app.overview.member == nil)
+        await host.wait(for: .milliseconds(200))
+        // The clock has reached the rest, and stays there while the woken task runs.
+        let overview = app.overview
+        for await member in Observations({ overview.member }) where member == "ada" { break }
+        #expect(host.screen.contains("Wiring the waitlist form"))
+    }
+
     /// In the drawer, where there's no room beside the overview, a member shows under their row, and a wait shows each
     /// of its parts: the message, when they check again, and the command they wait on.
     @Test func aWaitShowsEachOfItsPartsUnderTheRow() async throws {

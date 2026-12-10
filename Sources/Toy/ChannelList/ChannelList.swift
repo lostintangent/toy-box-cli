@@ -228,10 +228,7 @@ extension ChannelList {
         /// server's home isn't this Mac's, so the folder is never shortened to `~`.
         var folder: String? {
             guard let directory = channel.directory, !directory.isEmpty else { return nil }
-            // The name comes back from Foundation, as a string that isn't laid out in UTF-8 until it's made so.
-            var name = Channel.folderName(of: directory)
-            name.makeContiguousUTF8()
-            return name
+            return Channel.folderName(of: directory)
         }
 
         /// Its folder's name, marked as `ls -F` marks a folder, or else the first line of its purpose, in words.

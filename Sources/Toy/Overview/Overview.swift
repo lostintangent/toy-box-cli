@@ -15,6 +15,7 @@ struct Overview: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.size) private var size
+    @Environment(\.clock) private var clock
 
     var body: some View {
         let model = app.overview
@@ -47,6 +48,18 @@ struct Overview: View {
         .focused(app.focus, equals: .overview)
         // Leaving the overview closes a member the cursor showed.
         .onChange(of: app.focus.current == .overview) { _, isHere in if !isHere, model.member != nil { model.member = nil } }
+        // The cursor resting half a second on a member shows them, as the pointer resting does.
+        .task(id: resting(model)) {
+            guard let member = resting(model), model.member == nil else { return }
+            do { try await clock.sleep(for: .milliseconds(500)) } catch { return }
+            if resting(model) == member { model.member = member }
+        }
+    }
+
+    /// The member the overview's cursor is on while it has the keyboard.
+    private func resting(_ model: Model) -> String? {
+        guard app.focus.current == .overview, case .agent(let id)? = model.cursor else { return nil }
+        return id
     }
 
     /// A team member's row, which shows them whole while the pointer rests on it. The members share the one open, so
