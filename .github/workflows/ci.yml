@@ -28,6 +28,16 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # SwiftPM keeps a manifest it has loaded only for the environment it loaded it in, and each run's environment
+  # differs, which cost every run 14 s loading manifests again. So SwiftPM runs in this one, which doesn't change.
+  STABLE: >-
+    env -i HOME=/Users/runner PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+  # A new number starts the build caches afresh.
+  CACHE: "2"
+
 # The two jobs run side by side. Each keeps its build folder and SwiftPM's manifests, by the Xcode build and the
 # revisions Package.resolved records, so a push builds only toy and an exact match has nothing to resolve. A restored
 # build rebuilds what changed, as an incremental build does. The daily run builds newer revisions than Package.resolved
@@ -38,7 +48,6 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # One cooperative thread, so a task that blocks it hangs the tests rather than passing by luck.
       LIBDISPATCH_COOPERATIVE_POOL_STRICT: "1"
     steps:
@@ -69,17 +78,17 @@ jobs:
           path: |
             .build
             ~/Library/Caches/org.swift.swiftpm/manifests
-          key: test-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
-          restore-keys: test-${{ steps.xcode.outputs.build }}-
+          key: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
       - name: Resolve the toy-box-apple and Starling it builds with
         if: steps.build.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            swift package update
+            $STABLE swift package update
           else
-            swift package resolve --force-resolved-versions
+            $STABLE swift package resolve --force-resolved-versions
           fi
-          swift package show-dependencies
+          $STABLE swift package show-dependencies
       # The E2E tests run toy against toy-box-apple's demo server, which runs on bun.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -91,7 +100,7 @@ jobs:
         run: |
           tmux=
           if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
-          swift build --build-tests
+          $STABLE swift build --build-tests
           if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
           scripts/test.sh --no-build
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
@@ -123,8 +132,6 @@ jobs:
     name: Build for release
     runs-on: xcode-27
     timeout-minutes: 40
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       # A fresh runner reads the toolchain from a cold disk, which cost the first build half a minute, so a build of an
       # empty package reads it while the checkout and the cache come down.
@@ -153,18 +160,18 @@ jobs:
           path: |
             .build
             ~/Library/Caches/org.swift.swiftpm/manifests
-          key: release-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
-          restore-keys: release-${{ steps.xcode.outputs.build }}-
+          key: release-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: release-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
       - name: Resolve the toy-box-apple and Starling it builds with
         if: steps.build.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            swift package update
+            $STABLE swift package update
           else
-            swift package resolve --force-resolved-versions
+            $STABLE swift package resolve --force-resolved-versions
           fi
       - name: Build toy and the benchmarks for release, and check what they reach
-        run: scripts/bench.sh --build-only
+        run: $STABLE scripts/bench.sh --build-only
       # The binary that ships, run once against toy-box-apple's demo server, which runs on bun.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
