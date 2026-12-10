@@ -32,10 +32,7 @@ struct ChannelList: View {
                             isShort: Panes.isShort(rows: size.rows), theme: theme, now: app.now(), calendar: app.calendar),
                  selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
                 if case .channel(let row) = line {
-                    // The row follows the pointer inside its tap, so it's what lights, as a row does.
-                    let target = row.row.target
-                    request(target, waiting: waiting, on: line.onHover { model.requests.hover(target, $0) }
-                        .onTapGesture { model.click(line.id, app: app) })
+                    request(row.row.target, waiting: waiting, on: line.onTapGesture { model.click(line.id, app: app) })
                 } else if line.isStop {
                     line.onTapGesture { model.click(line.id, app: app) }
                 } else {
@@ -86,7 +83,8 @@ struct ChannelList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)
         }
-        .background { RequestPopover.Clock(model: model.requests, waiting: Set(waiting.keys), app: app) }
+        // A request answered, here or anywhere else, or replaced, closes.
+        .onChange(of: Set(waiting.keys)) { model.requests.keep(Set(waiting.keys), app: app) }
         .frame(width: width)
         .background(theme.panel)
         // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.
@@ -94,25 +92,27 @@ struct ChannelList: View {
         .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }
     }
 
-    /// A channel's row, which opens its request beside the list while the pointer rests on it, if it's waiting on you.
-    /// Where there are 40 columns or more beside the list, it sits a column right of the list's edge with its top on
-    /// the row's first line, up to 50 wide. Otherwise it sits under the row, a column in from the frame.
+    /// A channel's row, which presents its request beside the list while the pointer rests on it, if it's waiting on
+    /// you. Every waiting row shares the one open request, so one shows at a time. Where there are 40 columns or more
+    /// beside the list, it sits a column right of the list's edge with its top on the row's first line, up to 50 wide.
+    /// Otherwise it sits under the row, a column in from the frame.
     @ViewBuilder private func request(_ target: ChannelTarget, waiting: [ChannelTarget: ChannelWaitingRequest],
                                       on row: some View) -> some View {
         let requests = app.channelList.requests
         let cards = requests.cards
-        let entry = waiting[target] ?? cards.replying.flatMap { $0.target == target ? $0 : nil }
-        let isOpen = Binding(get: { requests.open == target && entry != nil },
-                             set: { if !$0 { requests.close(app: app) } })
         let beside = size.columns - width - 1
-        if let entry, requests.open == target, beside >= 40 {
-            // The row ends a column short of the list's edge, and the popover a column past it.
-            row.popover(isPresented: isOpen, arrowEdge: .trailing) {
-                RequestPopover(entry: entry, app: app, width: min(50, beside - 1)).padding(.leading, 2)
-            }
-        } else if let entry, requests.open == target {
-            row.popover(isPresented: isOpen, arrowEdge: .bottom) {
-                RequestPopover(entry: entry, app: app, width: max(1, size.columns - 2)).padding(.leading, 1)
+        if let entry = waiting[target] ?? cards.replying.flatMap({ $0.target == target ? $0 : nil }) {
+            let isOpen = Binding(get: { requests.open == target },
+                                 set: { $0 ? requests.show(target) : requests.close(app: app) })
+            if beside >= 40 {
+                // The row ends a column short of the list's edge, and the popover a column past it.
+                row.popover(isPresented: isOpen, arrowEdge: .trailing, presentsOnHover: true) {
+                    RequestPopover(entry: entry, app: app, width: min(50, beside - 1)).padding(.leading, 2)
+                }
+            } else {
+                row.popover(isPresented: isOpen, arrowEdge: .bottom, presentsOnHover: true) {
+                    RequestPopover(entry: entry, app: app, width: max(1, size.columns - 2)).padding(.leading, 1)
+                }
             }
         } else {
             row

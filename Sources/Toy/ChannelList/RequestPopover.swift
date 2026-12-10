@@ -57,9 +57,8 @@ struct RequestPopover: View {
             .padding(.horizontal, 1)
             Text(" ")
         }
-        // A click anywhere inside pins it open and gives it the keyboard, which then answers it.
+        // A click anywhere inside keeps it open and gives it the keyboard, which then answers it.
         .onTapGesture { model.pin(app: app) }
-        .onHover { model.hoverPopover($0) }
         .onKeyPress { model.press($0, entry: entry, app: app) }
         .focused(app.focus, equals: .request)
         .hoverEffectDisabled()
@@ -106,35 +105,13 @@ struct RequestPopover: View {
 }
 
 extension RequestPopover {
-    /// Which waiting channel's request is open beside the list, and how it opened. Resting the pointer half a second on
-    /// a waiting row opens it, and crossing from the row into it within 0.3 s keeps it open, as leaving both for 0.3 s
-    /// closes it, as on the Mac. A click inside, or Space on the list's cursor, pins it open with the keyboard. The
-    /// pointer's moments are kept on the list's clock, so they follow a test's clock too.
+    /// Which waiting channel's request is open beside the list. The pointer resting on a waiting row opens it, as
+    /// Starling's popover presents on hover, and Space on the list's cursor, or a click inside, gives it the keyboard,
+    /// which keeps it open until it's answered or closed.
     @Observable
     final class Model {
-        /// What the pointer is over: a channel's row, the popover, or neither.
-        enum Pointer: Equatable {
-            case away
-            case row(ChannelTarget)
-            case popover
-        }
-
-        /// How long the pointer rests on a waiting row before its request opens.
-        static let rest: TimeInterval = 0.5
-        /// How long the pointer may be off both the row and the popover before the popover closes.
-        static let grace: TimeInterval = 0.3
-        /// The list's clock keeps whole milliseconds, and arithmetic on dates drifts by far less than one, so each
-        /// moment is asked for half a millisecond early and counts as come from then.
-        private static let grain: TimeInterval = 0.0005
-
-        private(set) var pointer: Pointer = .away
-        /// When the pointer came to where it is, once the list has seen it move.
-        private(set) var since: Date?
-        @ObservationIgnored private var seen: Pointer = .away
         /// The waiting channel whose request is open.
         private(set) var open: ChannelTarget?
-        /// Whether a click inside or Space opened it, so the pointer leaving doesn't close it, and it has the keyboard.
-        private(set) var isPinned = false
         /// The quick reply chosen, which takes the selection's fill at once, before the outbox has it.
         private(set) var chosen: String?
         /// The rows of the request's words scrolled past, and how many there are at the popover's width.
@@ -152,66 +129,32 @@ extension RequestPopover {
         @ObservationIgnored private(set) lazy var cards = NeedsYouCards(
             checks: CardChecks(animate: { _, change in change() }), draft: { [unowned self] in self.draft($0) })
 
-        /// The pointer coming onto a channel's row, or leaving it.
-        func hover(_ target: ChannelTarget, _ isOver: Bool) {
-            if isOver { pointer = .row(target) } else if pointer == .row(target) { pointer = .away }
-        }
-
-        /// The pointer coming onto the popover, or leaving it.
-        func hoverPopover(_ isOver: Bool) {
-            if isOver { pointer = .popover } else if pointer == .popover { pointer = .away }
-        }
-
-        /// What the list's clock watches: where the pointer is, and which of its moments have come.
-        func moment(at date: Date) -> Moment {
-            let elapsed = since.map { date.timeIntervalSince($0) + Self.grain } ?? 0
-            return Moment(pointer: pointer, rested: elapsed >= Self.rest, graced: elapsed >= Self.grace)
-        }
-
-        struct Moment: Equatable {
-            let pointer: Pointer
-            let rested: Bool
-            let graced: Bool
-        }
-
-        /// The moments the list's clock wakes for: the grace and the rest after the pointer last moved.
-        var deadlines: [Date] {
-            guard let since, !isPinned else { return [] }
-            return [since.addingTimeInterval(Self.grace - Self.grain), since.addingTimeInterval(Self.rest - Self.grain)]
-        }
-
-        /// Opens or closes the popover for where the pointer is at `date`, among the `waiting` channels whose request
-        /// is known.
-        func settle(at date: Date, waiting: Set<ChannelTarget>, app: ToyApp) {
-            if pointer != seen {
-                seen = pointer
-                since = date
-            }
-            // A request answered, here or anywhere else, or replaced, closes.
+        /// Closes the open request once it no longer waits, answered here or anywhere else, or replaced, unless its
+        /// answer is still on its way.
+        func keep(_ waiting: Set<ChannelTarget>, app: ToyApp) {
             if let open, !waiting.contains(open), cards.replying?.target != open { close(app: app) }
-            guard !isPinned, let since else { return }
-            let elapsed = date.timeIntervalSince(since) + Self.grain
-            switch pointer {
-            case .popover: break
-            case .row(let target) where target == open: break
-            case .row(let target) where waiting.contains(target):
-                if elapsed >= Self.rest { show(target) } else if open != nil, elapsed >= Self.grace { close(app: app) }
-            case .row, .away:
-                if open != nil, elapsed >= Self.grace { close(app: app) }
-            }
         }
 
-        /// Opens `target`'s request pinned, with the keyboard, as Space on its row does.
+        /// Opens `target`'s request with the keyboard, as Space on its row does.
         func pin(_ target: ChannelTarget, app: ToyApp) {
             show(target)
             pin(app: app)
         }
 
-        /// Pins the open popover and gives it the keyboard, as a click inside does.
+        /// Gives the open request the keyboard, as a click inside does.
         func pin(app: ToyApp) {
             guard open != nil else { return }
-            isPinned = true
             app.give(.request)
+        }
+
+        /// Opens `target`'s request in place of any other, from its top, with nothing chosen.
+        func show(_ target: ChannelTarget) {
+            guard open != target else { return }
+            cards.leave()
+            open = target
+            chosen = nil
+            scrolled = 0
+            height = nil
         }
 
         /// Closes the popover, leaving a typed reply's words in the channel's draft, and gives the keyboard back to the
@@ -219,7 +162,6 @@ extension RequestPopover {
         func close(app: ToyApp) {
             cards.leave()
             open = nil
-            isPinned = false
             chosen = nil
             app.giveBack(from: .request, or: .channelList)
         }
@@ -309,42 +251,6 @@ extension RequestPopover {
         /// The request's words measured at the popover's width.
         func measured(_ height: Int) {
             if self.height != height { self.height = height }
-        }
-
-        private func show(_ target: ChannelTarget) {
-            guard open != target else { return }
-            cards.leave()
-            open = target
-            chosen = nil
-            scrolled = 0
-            height = nil
-        }
-    }
-
-    /// Watches the pointer on the list's clock, waking at each of its moments, and opens or closes the popover then,
-    /// or as soon as the waiting requests or the answer change.
-    struct Clock: View {
-        let model: Model
-        let waiting: Set<ChannelTarget>
-        let app: ToyApp
-
-        var body: some View {
-            // Read here, where the clock watches them, since a timeline's content isn't watched.
-            let pointer = model.pointer
-            let replying = model.cards.replying?.target
-            TimelineView(.explicit(model.deadlines)) { context in
-                EmptyView().onChange(of: Watched(pointer: pointer, moment: model.moment(at: context.date),
-                                                 waiting: waiting, replying: replying), initial: true) {
-                    model.settle(at: context.date, waiting: waiting, app: app)
-                }
-            }
-        }
-
-        private struct Watched: Equatable {
-            let pointer: Model.Pointer
-            let moment: Model.Moment
-            let waiting: Set<ChannelTarget>
-            let replying: ChannelTarget?
         }
     }
 }
