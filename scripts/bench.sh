@@ -1,5 +1,5 @@
 #!/bin/bash
-# Measure toy against the bars in docs/README.md. The run builds toy with scripts/build.sh and every benchmark in
+# Measure toy against the bars in Benchmarks/README.md. The run builds toy with scripts/build.sh and every benchmark in
 # Benchmarks for release, then plays each benchmark in turn and writes its report, with the commit and the machine, to
 # .build/benchmarks/NAME.json, beside toy.json with the binary's size.
 #
@@ -12,8 +12,8 @@
 # `NAME --report FILE [ARGUMENTS]` with the release toy's path in TOY and the benchmark fixture's address in
 # TOY_SERVER. It prints what it measured and writes FILE as
 #   {"measurements": [{"name": "...", "unit": "ms", "value": 1.2, "bar": 4}]}
-# where value is what the bar judges, bar is the spec's, if it sets one, and lower is better. A measurement can carry
-# more, such as its median and maximum. Builds use the scratch path in SCRATCH_PATH, or .build.
+# where value is what the bar judges, bar is the bar's own, if there is one, and lower is better. A measurement can
+# carry more, such as its median and maximum. Builds use the scratch path in SCRATCH_PATH, or .build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scratch=${SCRATCH_PATH:-.build}

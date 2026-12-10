@@ -90,7 +90,7 @@ strip -Sx "$stage/toy"
 
 # What a Mac running toy needs of the binary: Apple silicon alone, macOS 27, nothing to load but the system's
 # libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, the install script toy update
-# runs, and the spec's size.
+# runs, and a size under the bar Benchmarks/README.md sets.
 archs=$(lipo -archs "$stage/toy")
 [[ "$archs" == arm64 ]] || fail "toy is for $archs rather than Apple silicon alone."
 minimum=$(vtool -show-build "$stage/toy" | awk '$1 == "minos" { print $2 }')
@@ -107,7 +107,7 @@ if ! segedit "$stage/toy" -extract __TEXT __install_sh "$stage/install.sh" 2>/de
     fail "toy doesn't hold $installer."
 fi
 bytes=$(stat -f %z "$stage/toy")
-(( bytes < megabytes * 1000 * 1000 )) || fail "toy is $bytes bytes, over the spec's $megabytes MB."
+(( bytes < megabytes * 1000 * 1000 )) || fail "toy is $bytes bytes, over its $megabytes MB bar."
 
 # Under the hardened runtime, as notarization requires. codesign takes the Info.plist's identifier for the signature.
 codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime --timestamp "$stage/toy"

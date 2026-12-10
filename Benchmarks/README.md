@@ -1,6 +1,6 @@
 # Measuring toy
 
-`scripts/bench.sh` measures `toy` against [the bars its spec sets](../docs/README.md#how-we-know-its-right). It builds `toy` with `scripts/build.sh` and every benchmark in this folder for release, plays each in turn, and prints what each measured against its bar.
+`scripts/bench.sh` measures `toy` against the bars below, which say how fast and lean it has to be. It builds `toy` with `scripts/build.sh` and every benchmark in this folder for release, plays each in turn, and prints what each measured against its bar.
 
 ```sh
 scripts/bench.sh                 # build, then play every benchmark
@@ -37,7 +37,7 @@ scripts/bench.sh --no-build      # play what the last build left
 
 Each is an executable target in this folder, which `bench.sh` finds in the package, so a new one needs no change to the script.
 
-The script plays each as `NAME --report FILE`, with the release `toy`'s path in `TOY`, a server's address in `TOY_SERVER`, and any arguments given after `--`. A benchmark prints what it measured and writes its report as JSON, with a measurement for each thing it times. Its `value` is the number the bar judges, `bar` is the spec's if it sets one, and lower is better:
+The script plays each as `NAME --report FILE`, with the release `toy`'s path in `TOY`, a server's address in `TOY_SERVER`, and any arguments given after `--`. A benchmark prints what it measured and writes its report as JSON, with a measurement for each thing it times. Its `value` is the number the bar judges, `bar` is the bar's own if there is one, and lower is better:
 
 ```json
 {"measurements": [{"name": "Build and diff a 200×60 frame", "unit": "ms", "value": 1.2, "bar": 4}]}
