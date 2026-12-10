@@ -470,6 +470,9 @@ function drawStatusBar(g, L, T) {
   if (update.length) g.segs(right, y, update);
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
+  // A waiting row under the cursor offers its request, as Space previews in Finder.
+  if (S.focus === "list" && !S.peek && CHANNELS[S.listCursor]?.attention === "waiting") keys = [...keys.slice(0, 3), ["␣", "answer"], ...keys.slice(3)];
+  if (S.peek?.keyboard) keys = S.peek.replying ? [["⏎", "send"], ["⎋", "back"]] : [["1–" + PEEKS[S.peek.channel].replies.length, "answer"], ["r", "reply"], ["⏎", "open"], ["⎋", "close"]];
   // An empty composer's arrows lead to the panes, in the place a new line's key takes once there's a draft.
   const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
   // With nothing typed, ↑ browses as Esc does, so it takes Esc's key, and the arrows take the new line's.
@@ -512,6 +515,55 @@ function updateSegs(T, narrow) {
 
 // ─── The channel list ───
 function attentionGlyph(a, T) { return { waiting: ["?", T.waiting], finished: ["✓", T.finished], unread: ["•", T.unread] }[a]; }
+// ─── The request popover ───
+// Resting on a waiting row opens its request beside the list, as the Mac's sidebar does, so it can be answered
+// without opening the channel. It sits on the request's wash in a rule border.
+const LIST_ROWS = {};
+const PEEKS = {
+  2: { from: "lead", at: "8:18 PM", text: "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?", replies: ["May 8–11", "May 15–18", "Hold both for a day"] },
+};
+function drawRequestPeek(g, L, T) {
+  const p = S.peek, row = p && LIST_ROWS[p.channel], req = p && PEEKS[p.channel];
+  if (!row || !req || !L.list || S.layer) return;
+  // Beside the list when 40 columns are free there, as the Mac's popover sits beside its row. Otherwise under the
+  // row, across the frame, or over it when there's no room under.
+  const right = row.x + row.w + 1, room = L.cols - right - 1, beside = room >= 40;
+  const w = Math.min(50, beside ? room : L.cols - 2), iw = w - 4;
+  const bg = T.request, edge = { fg: T.rule, bg };
+  const body = markdown(req.text, iw, T, { bg }, "request");
+  // Past 15 lines the question scrolls, with ↓ in the border beside its last line while there's more.
+  const top = Math.min(p.scroll || 0, Math.max(0, body.length - 15)), shown = body.slice(top, top + 15), more = body.length - top - shown.length;
+  // The quick replies, numbered as in the transcript, then Reply, wrapping as the width needs.
+  const chips = [...req.replies.map((r, i) => [String(i + 1), r, i]), ["r", "Reply", -1]], rows = [[]];
+  let used = 0;
+  for (const c of chips) { const cw = len(c[0]) + len(c[1]) + 3; if (used && used + cw > iw) { rows.push([]); used = 0; } rows[rows.length - 1].push(c); used += cw + 1; }
+  const field = p.replying ? Math.max(1, Math.min(5, wrap([[p.draft || "Reply to Lead", {}]], iw - 2).length)) : 0;
+  const h = 2 + shown.length + 1 + (p.replying ? field : rows.length) + 2;
+  const x = beside ? right : 1;
+  let y = beside ? row.y : row.y + 2;
+  if (!beside && y + h > L.bottom) y = row.y - h;
+  y = Math.max(L.top, Math.min(y, L.bottom - h));
+  g.fill(x, y, w, h, bg); g.box(x, y, w, h, edge);
+  // Only the question and its replies: the row beside it already says whose channel it is, as on the Mac.
+  let yy = y + 2;
+  for (const l of shown) { g.segs(x + 2, yy++, l.segs.map(([t, st]) => [t, { ...st, bg }])); }
+  if (more) g.put(x + w - 1, yy - 1, "↓", { fg: T.secondary, bg });
+  if (top) g.put(x + w - 1, y + 2, "↑", { fg: T.secondary, bg });
+  yy++;
+  if (p.replying) {
+    // Reply turns the chips into a field, as the Mac's does, and Enter sends.
+    g.fill(x + 2, yy, iw, field, T.raise);
+    g.text(x + 3, yy, "›", { fg: T.accent, bg: T.raise, b: true });
+    if (p.draft) g.text(x + 5, yy, p.draft, { fg: T.fg, bg: T.raise }); else g.text(x + 5, yy, "Reply to " + AGENTS[req.from].name, { fg: T.secondary, bg: T.raise });
+    const cur = g.at(x + 5 + len(p.draft || ""), yy); if (cur && p.keyboard) cur.cursor = true;
+  } else {
+    for (const r of rows) { let cx = x + 2;
+      for (const [k, label, i] of r) { const chosen = p.answered && p.chosen === i, lit = S.hover === "peek:" + i, cb = chosen ? T.selection : lit ? T.hover(T.raise) : T.raise;
+        cx = g.text(cx, yy, " " + k, { fg: i < 0 ? T.fg : T.waiting, bg: cb, b: true }); cx = g.text(cx, yy, " " + label + " ", { fg: T.fg, bg: cb }) + 1; }
+      yy++; }
+  }
+}
+
 function drawChannelList(g, L, T) {
   const s = L.list; if (!s) return;
   const off = s.docked ? 0 : drawerOffset("list", s.w); const x0 = s.x - off, y0 = L.top, h = L.bottom - L.top, w = s.w;
@@ -552,7 +604,8 @@ function drawChannelList(g, L, T) {
     CHANNELS.forEach((c, i) => {
       if (c.server !== server || y > L.bottom - 4) return;
       // The open channel has the selection's fill. The cursor, while the list has focus, is the accent bar.
-      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : S.hover === "list:" + i ? T.hover(T.panel) : T.panel;
+      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : S.hover === "list:" + i || S.peek?.channel === i ? T.hover(T.panel) : T.panel;
+      LIST_ROWS[i] = { x: x0, y, w };
       g.fill(x0, y, iw, 2, bg); if (cursor) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
       tile(g, x0 + 2, y, channelAvatar(c), bg, T, 1, 2);
       const strong = c.attention === "waiting" || c.attention === "unread";
@@ -1236,7 +1289,7 @@ function drawConfirm(g, L, T) {
 const HELP = [
   ["Writing", [["⏎", "Send"], ["⇧⏎", "New line"], ["1–4", "Answer the request"], ["@", "Mention an agent"], ["⌃G", "Edit in $EDITOR"]]],
   ["Reading", [["↑ ⎋", "Browse messages"], ["j k", "Move by message"], ["⌃J", "Jump to the latest"], ["⌃R", "Jump to the request"], ["⌃F", "Find"], ["F2", "All or your messages"]]],
-  ["Moving", [["⌃K", "Commands"], ["← →", "Channels, messages, overview"], ["⌃B", "Show or hide channels"], ["⌃O", "Show or hide the overview"], ["⌥↑ ⌥↓", "Previous, next channel"], ["⌥N", "Next that needs you"], ["⌃C", "Quit, keeping the draft"]]],
+  ["Moving", [["⌃K", "Commands"], ["← →", "Channels, messages, overview"], ["⌃B", "Show or hide channels"], ["⌃O", "Show or hide the overview"], ["⌥↑ ⌥↓", "Previous, next channel"], ["⌥N", "Next that needs you"], ["␣", "Answer a waiting channel"], ["⌃C", "Quit, keeping the draft"]]],
 ];
 function drawHelp(g, L, T) {
   g.dim(0, 0, L.cols, L.rows, T);
@@ -1342,6 +1395,7 @@ function build(L, T) {
     g.dim(0, L.top, L.cols, L.bottom - L.top, T, 1 - 0.55 * p);
     if (drawerList) drawChannelList(g, L, T); if (drawerOver) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   }
+  drawRequestPeek(g, L, T);
   drawStatusBar(g, L, T);
   if (S.layer === "viewer") drawViewer(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
@@ -1528,6 +1582,8 @@ function toggleDrawer(which) {
   if (which === "list") S.sidebar = true; else S.overview = true; S.drawer = { which, open: true, start: now() };
 }
 function closeTop() {
+  if (S.peek?.replying) { S.peek.replying = false; return true; }
+  if (S.peek) { S.peek = null; return true; }
   if (S.layer) { S.layer = null; return true; }
   if (S.actions) { S.actions = false; return true; }
   if (S.overMenu) { S.overMenu = false; return true; }
@@ -1573,6 +1629,17 @@ canvas.addEventListener("keydown", (e) => {
     if (k === "Enter") { if (SECTIONS.includes(S.overCursor)) S.collapsed = closed.includes(S.overCursor) ? closed.filter((t) => t !== S.overCursor) : [...closed, S.overCursor]; else S.overMenu = true; }
     else S.overCursor = stops[Math.max(0, Math.min(stops.length - 1, i + (k === "ArrowDown" || k === "j" ? 1 : -1)))];
   }
+  else if (S.peek?.keyboard && !S.peek.replying) {
+    const req = PEEKS[S.peek.channel], i = Number(k) - 1;
+    if (req.replies[i]) { S.peek.answered = true; S.peek.chosen = i; const ch = S.peek.channel; later(900, () => { if (S.peek?.channel === ch) S.peek = null; CHANNELS[ch].attention = null; S.waitingTotal--; }); }
+    else if (k === "r") S.peek.replying = true;
+    else if (k === "Enter") { S.selectedChannel = S.peek.channel; S.peek = null; closeTop(); S.focus = "composer"; }
+    else handled = false;
+  }
+  else if (S.peek?.replying) {
+    if (k === "Backspace") S.peek.draft = (S.peek.draft || "").slice(0, -1); else if (k === "Enter") { S.peek.replying = false; S.peek.answered = true; S.peek.chosen = -2; } else if (k.length === 1) S.peek.draft = (S.peek.draft || "") + k; else handled = false;
+  }
+  else if (S.focus === "list" && k === " " && CHANNELS[S.listCursor]?.attention === "waiting" && PEEKS[S.listCursor]) S.peek = { channel: S.listCursor, keyboard: true };
   else if (S.focus === "list") {
     if (k === "ArrowDown" || k === "j") S.listCursor = Math.min(CHANNELS.length - 1, S.listCursor + 1);
     else if (k === "ArrowUp" || k === "k") S.listCursor = Math.max(0, S.listCursor - 1);

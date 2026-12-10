@@ -107,7 +107,7 @@ A spinner shows only once a load has run for 300 ms, as the Mac's does, so a qui
 | --- | --- |
 | The composer | `⇧⏎ new line` `⌃K commands` `⌃G editor` `⎋ browse`. Enter sends, which everyone knows, so it isn't listed. With nothing typed, it reads `↑ messages` `←→ panes` `⌃K commands` `⌃G editor`. The arrows take the new line's place, since a new line has nothing to follow yet, and `↑ messages` takes `⎋ browse`'s, since it does the same. The first letter you type swaps them back. |
 | Browsing | `↑↓ move` `←→ panes` `⏎ actions` `r reply` `⌃J latest` `⎋ write` |
-| The channel list | `↑↓ move` `→ messages` `⏎ open` `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
+| The channel list | `↑↓ move` `→ messages` `⏎ open`, then `␣ answer` on a waiting row, `/ filter` `⌃N new`, then `⎋ write` where it's docked, since Esc hands the keyboard back to the composer, or `⎋ close` in a drawer |
 | The overview | `↑↓ move` `← messages`, `⏎` with what Enter does there, then `⎋ back` where it's docked or `⎋ close` in a drawer |
 | A menu | `↑↓ choose` `⎋ close`. Its rows show their own keys and Enter does the one selected, so neither is repeated, and the arrows to other panes leave the bar, since the menu holds the keyboard until it closes. |
 
@@ -206,7 +206,7 @@ Ghostty and iTerm2 draw box drawing, blocks and braille themselves. Those tests 
 | `▎` | A request's edge | Amber, at 3:1 |
 | `⇄` | Your Messages, and switching back to All Messages | Secondary |
 | `◧` `◨` `□` | The channel list and the overview showing, or hidden | Ink, or secondary when hidden |
-| `⌃` `⌥` `⇧` `⏎` `⎋` | Keys, as macOS writes them | Ink, bold |
+| `⌃` `⌥` `⇧` `⏎` `⎋` `␣` | Keys, as macOS writes them, and Space | Ink, bold |
 
 SF Mono covers every glyph above except braille, which falls back to Apple Braille, and `⋯ ◐ ◷ ▤ ✎ ⇄ ⚑ ⍒ ◧ ◨ □ ❐ ↻ ⎋`, which fall back to Menlo. CoreText confirms all of that.
 
@@ -320,6 +320,24 @@ In cells, for a list `w` columns wide whose last column is the edge:
 From the top, the list has its heading, a blank row, then each server's name, its channels and its Archived row. A blank row follows each channel's two lines, as one follows each team member in the overview, and one blank row separates servers. Under 25 rows, where every row counts, both the list and the overview's team drop the blank rows between entries, and a channel's lines sit directly under the last. A name gives way to the time, so with "Wednesday" a 30-column list leaves a name 12 columns, or 10 when the channel is pinned. `+ New channel` sits two rows above the bottom.
 
 Attention follows the Apple apps' rules exactly. In particular, the channel you're in shows only `?`, since reading it is what clears the others. `/` turns the heading into a field that matches names and keeps pinned channels. With no match it reads "No channels match your filter", and with no channels at all it reads "Channels keep a team of agents working together."
+
+### Answering from the list
+
+**Resting the pointer on a waiting row opens its request beside it,** as the Mac's sidebar, the web and the iPhone do, so you can answer without opening the channel. It's built on ToyBoxClient's `NeedsYouCards`, as the Mac's `SidebarRequestPopover` is.
+
+| Part | Is |
+| --- | --- |
+| Opening | The pointer rests half a second on a row with `?`, and the popover opens. The row keeps its hover fill while it's open. |
+| Where | Beside the list, a column right of its edge, with its top border on the row's first line, moved up as far as it needs to stay above the status bar. It's 50 columns wide at most. Where fewer than 40 columns are free beside the list, as in the 58-column drawer, it opens under the row instead, a column in from the frame and as wide as the frame less two, or over the row when there's no room under it. Over a drawer's dim it isn't dimmed. |
+| What it shows | Only the request and its replies, since the row beside it already names the channel. No header, no hint. It sits on the request's wash in a rounded rule border, with a column inside each side and a blank row inside the top and the bottom. The message is the transcript's own Markdown, with its pictures as the transcript draws them, narrowed to fit. Then a blank row, then the quick replies as the transcript's numbered chips, then `r Reply`, with its `r` in bold ink. |
+| Scrolling | Past 15 lines the message scrolls, with the wheel, or ↑↓ while the popover has the keyboard. `↓` in the secondary ink sits in the right border beside its last line while there's more below, and `↑` beside its first while there's more above. |
+| The pointer | Crossing from the row into the popover within 0.3 s keeps it open, and leaving both for 0.3 s closes it, as on the Mac. A click anywhere inside pins it open and gives it the keyboard. A click outside closes it, as [a click](#the-frame) says. |
+| The keyboard | On a waiting row under the list's cursor, Space opens it pinned, with the keyboard, as Space previews in Finder, and the status bar reads `␣ answer` after `⏎ open` there. With the keyboard, the bar reads `1–3 answer` `r reply` `⏎ open` `⎋ close`. Enter opens the channel at the request, as ⌃R does, and Esc closes it, back on the row. |
+| Replying | `r`, or a click on Reply, turns the chips into a field on the raise, as the Mac's does: `›` in the accent, then "Reply to Lead" in the secondary ink until you type, from one to five lines. Enter sends, ⇧⏎ adds a line, and Esc goes back to the chips. The bar reads `⏎ send` `⎋ back`. |
+| Answering | A number, a click on a chip, or a sent reply answers it. A chip takes the selection's fill at once, as in the transcript. When the reply lands, the row's `?` goes, the status bar's count ticks down, and the popover closes. A request answered elsewhere, or replaced, closes it too. While its server isn't connected, the chips and Reply sit in the secondary ink and take no clicks, as the Mac's wait. |
+| Fewer colors | At 16 colors and with none, there's no wash, and the chips' numbers stay in yellow, then in bold. |
+
+Hover needs a terminal that reports the pointer's motion. Where one never does, Space is the way in.
 
 ## The transcript
 
