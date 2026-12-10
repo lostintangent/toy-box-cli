@@ -45,6 +45,16 @@ public final class ToyApp: App {
     /// A launch address that isn't the saved server's, which `connect()` checks before it opens.
     @ObservationIgnored private var unchecked: String?
 
+    /// The one session `toy` asks its servers through, streams included, which keeps nothing on disk: no HTTP cache,
+    /// cookies or CFNetwork's stores. Those would write into the person's caches, and a toy just restarted into a new
+    /// version waits a second each time it opens one. Streams stay open, so it allows as many connections to a server
+    /// as ToyBoxClient's own session for streams does, and a stream never holds up a request.
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpMaximumConnectionsPerHost = 64
+        return URLSession(configuration: configuration)
+    }()
+
     /// `toy` reopens the server it saved, and `toy <address>` checks another once before it opens and
     /// saves it, in `connect()`. Without `saves`, the address opens at once for this run alone and
     /// nothing is saved. An address that can't be a server throws, in the Apple apps' words for what
@@ -52,7 +62,7 @@ public final class ToyApp: App {
     /// the Mac app's. With `connectsAfterFirstFrame`, its servers stream once the first frame is out, when `body`'s
     /// task makes them active, so the network takes nothing from that frame.
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
-         session: URLSession = .shared, now: @escaping () -> Date = { .now },
+         session: URLSession = ToyApp.session, now: @escaping () -> Date = { .now },
          calendar: Calendar = .autoupdatingCurrent, drafts draftsFolder: URL? = nil,
          connectsAfterFirstFrame: Bool = false) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
