@@ -47,6 +47,8 @@ Channel rules are proved once, in toy-box-apple, and the framework once, in Star
 
 Build and test with Xcode 27's full toolchain, since Command Line Tools lack Swift Testing's macros. Run tests through `scripts/test.sh`, which spreads them across the Mac's cores and ends every process the run started, so a hung test can't leave a helper spinning on the shared Mac. `--unit` builds and runs only ToyTests, the main loop, and a bare run adds the E2E tests before you commit.
 
+The loop is fast, and stays that way. On the reference Mac, after a one-line edit to Toy, `scripts/test.sh --unit` is green within 7 s and a bare run within 10 s. CI's test result arrives within 90 s of a push that finds its cache warm, and a release publishes within 60 s of its tag, not counting notarization, by signing the build CI already proved. A change that slows the loop past a bar shows how long it takes, as a change to `toy`'s speed shows its benchmark.
+
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift build --scratch-path /tmp/toy-<you>
