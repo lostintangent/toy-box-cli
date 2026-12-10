@@ -26,8 +26,13 @@ import Testing
         let new = try #require(landing.firstIndex { $0.hasSuffix("─ New") })
         let read = Array(landing[first..<new] + landing[(new + 2)...])
         try await toy.terminal.press(Key("n", .alt))
-        try await toy.terminal.wait(for: "Studio demo's transcript as it landed, read") {
-            Array(Toy.transcript(of: $0).suffix(read.count)) == read
+        do {
+            try await toy.terminal.wait(for: "Studio demo's transcript as it landed, read") {
+                Array(Toy.transcript(of: $0).suffix(read.count)) == read
+            }
+        } catch {
+            Issue.record("Studio demo landed on:\n\(landing.joined(separator: "\n"))")
+            throw error
         }
         #expect(try await toy.terminal.quit() == 0)
     }
