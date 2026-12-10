@@ -2,7 +2,7 @@
 
 `toy` is Toy Box in your terminal. It's a full-screen client for Toy Box channels that stands beside the web, Mac and iPhone apps as an equal, and it aims to be the best-made terminal app there is: as calm and dense as the best agent TUIs, faster than any of them to open and to answer, and quietly alive with the same presence, attention and motion the other clients have. It's one signed binary for macOS 27, from this repository's releases.
 
-It's also the first app on Starling, the terminal UI framework this repository builds beside it, named for a bird beside Thrush that moves in murmurations, many as one. Starling imports nothing from Toy Box, so it can leave for a repository of its own when it's ready, the way Thrush serves Mutation. [The design](design.md) shows how `toy` looks and moves, and [Measuring toy](../Benchmarks/README.md) how we know it's fast.
+It's also the first app on [Starling](https://github.com/lostintangent/starling), our terminal UI framework, named for a bird beside Thrush that moves in murmurations, many as one. Starling lives in a repository of its own and imports nothing from Toy Box, the way Thrush serves Mutation. [The design](design.md) shows how `toy` looks and moves, and [Measuring toy](../Benchmarks/README.md) how we know it's fast.
 
 ## What it's for
 
@@ -152,7 +152,6 @@ Version one is everything the workflows need, and nothing they don't.
 
 - **Scripting.** `toy send`, `toy wait` and `--json`, so scripts and agents can use channels too.
 - **An inline mode** that keeps a chat in the terminal's own scrollback, for a quick word without the full screen.
-- **Starling on its own,** in a repository of its own once its API settles or a second app wants it.
 - **Linux and WSL2,** as static binaries, once someone needs `toy` on a Linux box. It needs toy-box-apple's core to build on Linux, with a few gates, a seam for SSE's bytes and drafts that hold images as bytes, and a small Swift decoder for PNG and JPEG.
 
 These are out of scope: everything outside channels listed above, native Windows, plugins and a config language.
@@ -161,7 +160,7 @@ These are out of scope: everything outside channels listed above, native Windows
 
 **Swift, at its newest.** `toy` is one Swift package in Swift 6.4 with the Swift 6 language mode, and it requires macOS 27 and checks for no earlier version. It uses the language and the platform as they are today: Observation for state, structured concurrency with the app's code isolated to the main actor by default, value-first models, and Swift Testing.
 
-**Three parts.** The package holds Starling, the framework; Toy, the app; and Main, the `toy` executable. Toy takes ToyBoxKit and ToyBoxClient from toy-box-apple's main branch through their library products, as any client would, and Starling imports nothing from Toy Box, which `scripts/build.sh` checks.
+**Two parts, on two libraries.** The package holds Toy, the app, and Main, the `toy` executable. Toy takes ToyBoxKit, TranscriptKit and ToyBoxClient from toy-box-apple's main branch, and Starling and StarlingTesting from Starling's, through their library products, as any client would, and `Package.resolved` records the revision of each that `toy` builds with.
 
 **One core with the Apple apps.** Every channel rule `toy` follows already lives in toy-box-apple's shared modules. ToyBoxKit has the reducer, attention, mentions, the audience and the transcript's rows. ToyBoxClient has the stores, `@MainActor @Observable`: the servers, each server's catalog, each channel and the outbox, with resuming, grace, backoff and idempotent sends. `toy` draws what they hold and sends through them, so it behaves as the Mac and iPhone apps do from its first commit. toy-box-apple publishes them as library products, and nothing else in it changes. `toy` follows its main branch as any client would, so a rename there is ours to follow. `toy` keeps its drafts, outbox and saved servers apart from the Mac app's: its binary embeds an Info.plist whose `ToyBoxDataFolder` names its own folder in Application Support, and its servers save to a defaults suite of their own.
 
@@ -185,35 +184,22 @@ Sources/
     Tab/               The terminal's tab: its title, progress and notifications
     Install/           toy update and the shell completions
     Design/            The theme, glyphs and avatars
-  Starling/          The terminal UI framework, which imports nothing from Toy Box
-    App.swift          The app and its frame loop: events in, one frame out, the terminal given back on exit
-    Terminal/          The device: raw mode, signals, the capability probe and writing bytes
-    Input/             Bytes in: keys, the mouse, paste, focus and resizes
-    Text/              Widths, wrapping, styled text, Markdown and fuzzy matching
-    Rendering/         The buffer of cells, styles and colors, and the renderer that diffs it into bytes
-    Images/            kitty and iTerm2 images, and half-block thumbnails
-    Layout/            Everything that only arranges: stacks, frames, padding, overlays, drawers and popovers
-    Views/             View, the node tree, the environment, focus, and the views that show something
-    Motion/            The frame clock, timelines, springs, fades, shimmer and spinners
-  StarlingTesting/   A test terminal, a test host, a pseudo-terminal, scripted input and a test clock
 Tests/
-  StarlingTests/     The framework's logic
   ToyTests/          The app's logic and its snapshots
   Workflows/         This spec's workflows, driven through a terminal against a demo server
 Benchmarks/
-  Starling/          StarlingBench: widths, wrapping, layout, diffing and writing
   Toy/               ToyBench: launch, event to frame, keys to frame, scrolling, idle and memory
 ```
 
 **One frame loop.** An event from the server lands in a store, which changes what the app's views read, and only those views draw again. Starling lays them out in whole cells, draws them into a buffer, diffs it with the last frame, and writes only the cells that changed, scrolling a moved band rather than repainting it, in one write inside synchronized output, at most as often as the display can show. A key travels the other way: Starling decodes it, focus routes it to a view, and a send goes through the outbox. Nothing draws while nothing changes, and the frame clock runs only while something moves.
 
-**Starling.** It's a small framework with SwiftUI's vocabulary where that fits (stacks, text, modifiers and Observation) and none of SwiftUI's machinery. It keeps everything platform-specific in two folders, raw mode and signals in `Terminal` and decoding in `Images`, so Linux later is an addition rather than a rewrite. It keeps its own table of character widths, built to the rules Thrush uses: Unicode 11 widths, with the wide emoji in U+1F000 to U+1FFFF. Its test terminal reads back everything the renderer writes, so a test can render any view at any size and compare its cells.
+**Starling.** It's a small framework with SwiftUI's vocabulary where that fits (stacks, text, modifiers and Observation) and none of SwiftUI's machinery. [Its README](https://github.com/lostintangent/starling) shows what it offers, and [How Starling works](https://github.com/lostintangent/starling/blob/main/docs/starling.md) how it does it, from the probe to the renderer.
 
 ## How we know it's right
 
 - **We use it.** The team and the user use `toy` for every channel, in Ghostty, Terminal.app, iTerm2, Mutation and tmux, and over SSH across the tailnet, and every annoyance becomes a task for the next release.
 - **The workflows pass.** Each workflow runs end to end in a few tests that drive `toy` through a terminal against toy-box-apple's demo server, never a real server, and in a dogfooding pass before each release.
-- **It's fast.** ToyBench and StarlingBench run on release builds, on the reference Mac (an M1 Max), and [Measuring toy](../Benchmarks/README.md) keeps today's numbers. CI runs them on hosted runners to compare a change with main. A change that misses a bar, or slows one, needs the user's approval.
+- **It's fast.** ToyBench, and StarlingBench in Starling's repository, run on release builds, on the reference Mac (an M1 Max), and [Measuring toy](../Benchmarks/README.md) keeps today's numbers. CI runs them on hosted runners to compare a change with main. A change that misses a bar, or slows one, needs the user's approval.
   - The first frame draws within 30 ms of launch, and the channel list is live within 150 ms over loopback.
   - A key changes the screen within 2 ms, and within 8 ms for the slowest one in a hundred.
   - A server event draws within 16 ms of its last byte.
@@ -224,7 +210,7 @@ Benchmarks/
   - The binary is under 15 MB.
 - **It's polished.** Every surface is signed off against [the design](design.md) at 200, 140, 96 and 58 columns, in dark and light, with reduced motion, from snapshots of its cells and recordings of it running. A frame that tears, flickers, jumps or lags a key is a bug.
 - **It's minimal.** Each type is a noun from this spec or the design, each concept has one word, each piece of state lives in one place, the folders follow the nouns, and each test proves something no other check does.
-- **It shares, not copies.** `toy` uses only toy-box-apple's library products, and Starling only the standard library.
+- **It shares, not copies.** `toy` uses only toy-box-apple's and Starling's library products, and Starling only the system's own libraries.
 
 ## Releases
 

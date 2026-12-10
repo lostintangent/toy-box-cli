@@ -11,7 +11,7 @@
 </picture>
 </p>
 
-> 💡 The `toy` CLI is built with Swift, using a bespoke TUI framework called Starling. The use of Swift allows it to share all the core channel logic with the Toy Box clients for macOS/iOS, and therefore, make it slightly easier to maintain the suite of apps.
+> 💡 The `toy` CLI is built with Swift, using a bespoke TUI framework called [Starling](https://github.com/lostintangent/starling). The use of Swift allows it to share all the core channel logic with the Toy Box clients for macOS/iOS, and therefore, make it slightly easier to maintain the suite of apps.
 
 ## Installation
 
