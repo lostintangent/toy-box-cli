@@ -215,7 +215,8 @@
 <path d="M1390.5,108.0 L1390.5,117.0 M1390.5,117.0 L1390.5,126.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="108" width="18" height="18" fill="#31343c"/>
 <rect x="1413" y="108" width="126" height="18" fill="#31343c"/>
-<text x="1413 1422 1431 1440 1449 1458 1467 1476 1485 1494 1503 1512 1521 1530" y="122" fill="#7db5fb" text-decoration="underline">localhost:5173</text>
+<text x="1413 1422 1431 1440 1449 1458 1467 1476 1485 1494 1503 1512 1521 1530" y="122" fill="#7db5fb">localhost:5173</text>
+<rect x="1413" y="124" width="126" height="1" fill="#7db5fb"/>
 <rect x="1539" y="108" width="9" height="18" fill="#31343c"/>
 <rect x="1548" y="108" width="63" height="18" fill="#31343c"/>
 <text x="1548 1557 1566 1575 1584 1593 1602" y="122" fill="#b1b2b5">preview</text>
@@ -1335,7 +1336,8 @@
 <rect x="1512" y="612" width="18" height="18" fill="#31343c"/>
 <text x="1512" y="626" fill="#7db5fb">▤</text>
 <rect x="1530" y="612" width="99" height="18" fill="#31343c"/>
-<text x="1530 1539 1548 1557 1566 1575 1593 1602 1611 1620" y="626" fill="#7db5fb" text-decoration="underline">Launchcopy</text>
+<text x="1530 1539 1548 1557 1566 1575 1593 1602 1611 1620" y="626" fill="#7db5fb">Launchcopy</text>
+<rect x="1530" y="628" width="99" height="1" fill="#7db5fb"/>
 <rect x="1629" y="612" width="171" height="18" fill="#31343c"/>
 <rect x="0" y="630" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="630" width="9" height="18" fill="#31343c"/>
@@ -1574,7 +1576,8 @@
 <rect x="1512" y="738" width="18" height="18" fill="#31343c"/>
 <text x="1512" y="752" fill="#7db5fb">▤</text>
 <rect x="1530" y="738" width="135" height="18" fill="#31343c"/>
-<text x="1530 1539 1548 1557 1575 1584 1593 1602 1611 1620 1629 1638 1647 1656" y="752" fill="#7db5fb" text-decoration="underline">Herodirections</text>
+<text x="1530 1539 1548 1557 1575 1584 1593 1602 1611 1620 1629 1638 1647 1656" y="752" fill="#7db5fb">Herodirections</text>
+<rect x="1530" y="754" width="135" height="1" fill="#7db5fb"/>
 <rect x="1665" y="738" width="135" height="18" fill="#31343c"/>
 <rect x="0" y="756" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="756" width="9" height="18" fill="#31343c"/>
@@ -1749,7 +1752,8 @@
 <text x="1413" y="914" fill="#7db5fb">▤</text>
 <rect x="1422" y="900" width="9" height="18" fill="#31343c"/>
 <rect x="1431" y="900" width="135" height="18" fill="#31343c"/>
-<text x="1431 1440 1449 1458 1476 1485 1494 1503 1512 1521 1530 1539 1548 1557" y="914" fill="#ffffff" text-decoration="underline">Herodirections</text>
+<text x="1431 1440 1449 1458 1476 1485 1494 1503 1512 1521 1530 1539 1548 1557" y="914" fill="#ffffff">Herodirections</text>
+<rect x="1431" y="916" width="135" height="1" fill="#ffffff"/>
 <rect x="1566" y="900" width="234" height="18" fill="#31343c"/>
 <rect x="0" y="918" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="918" width="9" height="18" fill="#31343c"/>
@@ -1783,7 +1787,8 @@
 <text x="1413" y="968" fill="#7db5fb">▤</text>
 <rect x="1422" y="954" width="9" height="18" fill="#31343c"/>
 <rect x="1431" y="954" width="99" height="18" fill="#31343c"/>
-<text x="1431 1440 1449 1458 1467 1476 1494 1503 1512 1521" y="968" fill="#ffffff" text-decoration="underline">Launchcopy</text>
+<text x="1431 1440 1449 1458 1467 1476 1494 1503 1512 1521" y="968" fill="#ffffff">Launchcopy</text>
+<rect x="1431" y="970" width="99" height="1" fill="#ffffff"/>
 <rect x="1530" y="954" width="270" height="18" fill="#31343c"/>
 <rect x="0" y="972" width="279" height="18" fill="#31343c"/>
 <rect x="279" y="972" width="9" height="18" fill="#31343c"/>
@@ -1800,7 +1805,8 @@
 <text x="315" y="1004" fill="#b1b2b5">▤</text>
 <text x="342 351 360" y="1004" fill="#ffffff">Kit</text>
 <text x="378 387 396 405 414 423" y="1004" fill="#b1b2b5">shared</text>
-<text x="441 450 459 468 477 486 504 513 522 531" y="1004" fill="#7db5fb" text-decoration="underline">Launchcopy</text>
+<text x="441 450 459 468 477 486 504 513 522 531" y="1004" fill="#7db5fb">Launchcopy</text>
+<rect x="441" y="1006" width="99" height="1" fill="#7db5fb"/>
 <rect x="1386" y="990" width="9" height="18" fill="#31343c"/>
 <path d="M1390.5,990.0 L1390.5,999.0 M1390.5,999.0 L1390.5,1008.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="1395" y="990" width="405" height="18" fill="#31343c"/>
@@ -1810,7 +1816,8 @@
 <text x="315" y="1022" fill="#b1b2b5">▤</text>
 <text x="342 351 360 369 378" y="1022" fill="#ffffff">Pixel</text>
 <text x="396 405 414 423 432 441" y="1022" fill="#b1b2b5">shared</text>
-<text x="459 468 477 486 504 513 522 531 540 549 558 567 576 585" y="1022" fill="#7db5fb" text-decoration="underline">Herodirections</text>
+<text x="459 468 477 486 504 513 522 531 540 549 558 567 576 585" y="1022" fill="#7db5fb">Herodirections</text>
+<rect x="459" y="1024" width="135" height="1" fill="#7db5fb"/>
 <rect x="1386" y="1008" width="414" height="18" fill="#31343c"/>
 <path d="M1390.5,1008.0 L1390.5,1017.0 M1390.5,1017.0 L1390.5,1026.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M1395.0,1017.0 L1399.5,1017.0 M1399.5,1017.0 L1404.0,1017.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -1936,7 +1943,8 @@
 <text x="342 351 360 369 387 396 405 414 423 432 441 450 459 468" y="1166" fill="#ffffff">Herodirections</text>
 <text x="486 495" y="1166" fill="#b1b2b5">+1</text>
 <path d="M513.0,1161.0 L517.5,1161.0 M517.5,1161.0 L522.0,1161.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="531 540 549 558 567 576 585 594 603 612 621 630 639 648" y="1166" fill="#7db5fb" text-decoration="underline">localhost:5173</text>
+<text x="531 540 549 558 567 576 585 594 603 612 621 630 639 648" y="1166" fill="#7db5fb">localhost:5173</text>
+<rect x="531" y="1168" width="126" height="1" fill="#7db5fb"/>
 <path d="M666.0,1161.0 L670.5,1161.0 M670.5,1161.0 L675.0,1161.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M675.0,1161.0 L679.5,1161.0 M679.5,1161.0 L684.0,1161.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M684.0,1161.0 L688.5,1161.0 M688.5,1161.0 L693.0,1161.0 " stroke="#53565d" stroke-width="1" fill="none"/>

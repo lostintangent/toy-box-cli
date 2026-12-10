@@ -495,7 +495,8 @@
 <text x="45 54 63 72 90 99 108 117 126 135 144 153 162 171" y="554" fill="#898b8f">Herodirections</text>
 <text x="189 198" y="554" fill="#66686e">+1</text>
 <path d="M216.0,549.0 L220.5,549.0 M220.5,549.0 L225.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="554" fill="#4e6a8e" text-decoration="underline">localhost:5173</text>
+<text x="234 243 252 261 270 279 288 297 306 315 324 333 342 351" y="554" fill="#4e6a8e">localhost:5173</text>
+<rect x="234" y="556" width="126" height="1" fill="#4e6a8e"/>
 <path d="M369.0,549.0 L373.5,549.0 M373.5,549.0 L378.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M378.0,549.0 L382.5,549.0 M382.5,549.0 L387.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M387.0,549.0 L391.5,549.0 M391.5,549.0 L396.0,549.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

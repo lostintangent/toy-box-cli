@@ -30,7 +30,8 @@
 <path d="M94.5,108.0 L94.5,117.0 M94.5,117.0 L94.5,126.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="99" y="108" width="18" height="18" fill="#31343c"/>
 <rect x="117" y="108" width="126" height="18" fill="#31343c"/>
-<text x="117 126 135 144 153 162 171 180 189 198 207 216 225 234" y="122" fill="#7db5fb" text-decoration="underline">localhost:5173</text>
+<text x="117 126 135 144 153 162 171 180 189 198 207 216 225 234" y="122" fill="#7db5fb">localhost:5173</text>
+<rect x="117" y="124" width="126" height="1" fill="#7db5fb"/>
 <rect x="243" y="108" width="9" height="18" fill="#31343c"/>
 <rect x="252" y="108" width="63" height="18" fill="#31343c"/>
 <text x="252 261 270 279 288 297 306" y="122" fill="#b1b2b5">preview</text>
@@ -437,7 +438,8 @@
 <rect x="216" y="612" width="18" height="18" fill="#31343c"/>
 <text x="216" y="626" fill="#7db5fb">▤</text>
 <rect x="234" y="612" width="99" height="18" fill="#31343c"/>
-<text x="234 243 252 261 270 279 297 306 315 324" y="626" fill="#7db5fb" text-decoration="underline">Launchcopy</text>
+<text x="234 243 252 261 270 279 297 306 315 324" y="626" fill="#7db5fb">Launchcopy</text>
+<rect x="234" y="628" width="99" height="1" fill="#7db5fb"/>
 <rect x="333" y="612" width="189" height="18" fill="#31343c"/>
 <rect x="9" y="630" width="9" height="18" fill="#838383"/>
 <rect x="9.0" y="630.0" width="9.0" height="9.0" fill="#838383"/>
@@ -630,7 +632,8 @@
 <rect x="216" y="738" width="18" height="18" fill="#31343c"/>
 <text x="216" y="752" fill="#7db5fb">▤</text>
 <rect x="234" y="738" width="135" height="18" fill="#31343c"/>
-<text x="234 243 252 261 279 288 297 306 315 324 333 342 351 360" y="752" fill="#7db5fb" text-decoration="underline">Herodirections</text>
+<text x="234 243 252 261 279 288 297 306 315 324 333 342 351 360" y="752" fill="#7db5fb">Herodirections</text>
+<rect x="234" y="754" width="135" height="1" fill="#7db5fb"/>
 <rect x="369" y="738" width="153" height="18" fill="#31343c"/>
 <rect x="90" y="756" width="9" height="18" fill="#31343c"/>
 <path d="M94.5,756.0 L94.5,765.0 M94.5,765.0 L94.5,774.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -756,7 +759,8 @@
 <text x="117" y="914" fill="#7db5fb">▤</text>
 <rect x="126" y="900" width="9" height="18" fill="#31343c"/>
 <rect x="135" y="900" width="135" height="18" fill="#31343c"/>
-<text x="135 144 153 162 180 189 198 207 216 225 234 243 252 261" y="914" fill="#ffffff" text-decoration="underline">Herodirections</text>
+<text x="135 144 153 162 180 189 198 207 216 225 234 243 252 261" y="914" fill="#ffffff">Herodirections</text>
+<rect x="135" y="916" width="135" height="1" fill="#ffffff"/>
 <rect x="270" y="900" width="252" height="18" fill="#31343c"/>
 <rect x="13.5" y="918.0" width="4.5" height="18.0" fill="#472a7e"/>
 <rect x="18" y="918" width="9" height="18" fill="#472a7e"/>
@@ -784,7 +788,8 @@
 <text x="117" y="968" fill="#7db5fb">▤</text>
 <rect x="126" y="954" width="9" height="18" fill="#31343c"/>
 <rect x="135" y="954" width="99" height="18" fill="#31343c"/>
-<text x="135 144 153 162 171 180 198 207 216 225" y="968" fill="#ffffff" text-decoration="underline">Launchcopy</text>
+<text x="135 144 153 162 171 180 198 207 216 225" y="968" fill="#ffffff">Launchcopy</text>
+<rect x="135" y="970" width="99" height="1" fill="#ffffff"/>
 <rect x="234" y="954" width="288" height="18" fill="#31343c"/>
 <rect x="9.0" y="972.0" width="2.25" height="18.0" fill="#845f22"/>
 <rect x="18" y="972" width="72" height="18" fill="#313132"/>

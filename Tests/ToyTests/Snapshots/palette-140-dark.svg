@@ -882,14 +882,16 @@
 <text x="297" y="626" fill="#66686e">▤</text>
 <text x="324 333 342" y="626" fill="#898b8f">Kit</text>
 <text x="360 369 378 387 396 405" y="626" fill="#66686e">shared</text>
-<text x="423 432 441 450 459 468 486 495 504 513" y="626" fill="#4e6a8e" text-decoration="underline">Launchcopy</text>
+<text x="423 432 441 450 459 468 486 495 504 513" y="626" fill="#4e6a8e">Launchcopy</text>
+<rect x="423" y="628" width="99" height="1" fill="#4e6a8e"/>
 <rect x="0" y="630" width="261" height="18" fill="#2c3038"/>
 <rect x="261" y="630" width="9" height="18" fill="#2c3038"/>
 <path d="M265.5,630.0 L265.5,639.0 M265.5,639.0 L265.5,648.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <text x="297" y="644" fill="#66686e">▤</text>
 <text x="324 333 342 351 360" y="644" fill="#898b8f">Pixel</text>
 <text x="378 387 396 405 414 423" y="644" fill="#66686e">shared</text>
-<text x="441 450 459 468 486 495 504 513 522 531 540 549 558 567" y="644" fill="#4e6a8e" text-decoration="underline">Herodirections</text>
+<text x="441 450 459 468 486 495 504 513 522 531 540 549 558 567" y="644" fill="#4e6a8e">Herodirections</text>
+<rect x="441" y="646" width="135" height="1" fill="#4e6a8e"/>
 <rect x="0" y="648" width="261" height="18" fill="#2c3038"/>
 <rect x="261" y="648" width="9" height="18" fill="#2c3038"/>
 <path d="M265.5,648.0 L265.5,657.0 M265.5,657.0 L265.5,666.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
@@ -915,7 +917,8 @@
 <text x="324 333 342 351 369 378 387 396 405 414 423 432 441 450" y="698" fill="#898b8f">Herodirections</text>
 <text x="468 477" y="698" fill="#66686e">+1</text>
 <path d="M495.0,693.0 L499.5,693.0 M499.5,693.0 L504.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
-<text x="513 522 531 540 549 558 567 576 585 594 603 612 621 630" y="698" fill="#4e6a8e" text-decoration="underline">localhost:5173</text>
+<text x="513 522 531 540 549 558 567 576 585 594 603 612 621 630" y="698" fill="#4e6a8e">localhost:5173</text>
+<rect x="513" y="700" width="126" height="1" fill="#4e6a8e"/>
 <path d="M648.0,693.0 L652.5,693.0 M652.5,693.0 L657.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M657.0,693.0 L661.5,693.0 M661.5,693.0 L666.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>
 <path d="M666.0,693.0 L670.5,693.0 M670.5,693.0 L675.0,693.0 " stroke="#3b3f46" stroke-width="1" fill="none"/>

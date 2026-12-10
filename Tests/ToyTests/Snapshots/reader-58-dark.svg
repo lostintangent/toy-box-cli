@@ -64,7 +64,8 @@
 <path d="M495.0,45.0 L499.5,45.0 M499.5,45.0 L504.0,45.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M504.0,45.0 L508.5,45.0 M508.5,45.0 L513.0,45.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <path d="M513.0,45.0 L517.5,45.0 M517.5,45.0 L522.0,45.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<text x="18 27 36 45 54 63 81 90 99 108" y="86" fill="#ffffff" font-weight="bold" text-decoration="underline">Launchcopy</text>
+<text x="18 27 36 45 54 63 81 90 99 108" y="86" fill="#ffffff" font-weight="bold">Launchcopy</text>
+<rect x="18" y="88" width="99" height="1" fill="#ffffff"/>
 <text x="18 27 36" y="122" fill="#ffffff" font-weight="bold">toy</text>
 <text x="54 63 81 90 99 117 126 135 153 162 180 189 198 207 225 234 243 252 261 270 279 288 297 315 324 333 342 360 369 378 396 405 414 423 432 441 450 459 477 486 495" y="122" fill="#ffffff">isToyBoxinyourterminal.It'sthechannelsyou</text>
 <text x="18 27 36 45 54 63 72 90 99 108 117 135 144 153 162 171 189 198 216 225 234 243 261 270 279 288 297 306 315 324 333 342 360 369 378 396 405 414 423 432 441 450" y="140" fill="#ffffff">alreadyuse,drawninyourterminal'sowncolors.</text>
