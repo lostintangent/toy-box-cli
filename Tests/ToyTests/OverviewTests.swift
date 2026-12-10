@@ -123,8 +123,9 @@ struct OverviewTests {
         #expect(!host.screen.contains("No purpose defined yet."))
     }
 
-    /// A click on an action in an open menu does it, in the overview's menus and the transcript's alike.
-    @Test func aClickChoosesAnAction() async throws {
+    /// A click on an action in an open menu does it, and a click outside closes it and does nothing more, in the
+    /// overview's menus and the transcript's alike.
+    @Test func aClickChoosesAnActionAndAClickOutsideOnlyCloses() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 50)) { app.body }
         func click(_ words: String) throws {
@@ -139,6 +140,11 @@ struct OverviewTests {
         try click("Copy Link")
         #expect(host.copied.last?.hasSuffix("/artifacts/hero.svg") == true)
         #expect(!host.screen.contains("Copy Link"))
+        // A click on a message only closes it, leaving the keyboard where it was.
+        host.press(Key(.enter))
+        try click("Two hero directions")
+        #expect(!host.screen.contains("Copy Link"))
+        #expect(app.focus.current == .overview)
 
         host.press(Key(.escape))
         host.press(Key(.escape))
@@ -148,6 +154,12 @@ struct OverviewTests {
         try click("Copy Message")
         #expect(host.copied.count == 2)
         #expect(!host.screen.contains("Copy Message"))
+        // A click on a heading only closes it too, without folding the heading's section.
+        host.press(Key(.enter))
+        try click("Team members")
+        #expect(!host.screen.contains("Copy Message"))
+        #expect(app.overview.collapsed.isEmpty)
+        #expect(app.focus.current == .transcript)
     }
 
     /// A click on the status bar's channel, or on the overview's toggle at its far end, does what ⌃O does, and the

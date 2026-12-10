@@ -81,8 +81,9 @@ extension MessageParts {
                             .background(theme.raise)
                             // A click elsewhere only closes it, unless it lands on the composer's field or another
                             // chip, which take it too.
-                            .popover(isPresented: context.reactors == chip, arrowEdge: .bottom,
-                                     onDismiss: { context.showReactors(nil) }) {
+                            .popover(isPresented: Binding(get: { context.reactors == chip },
+                                                          set: { if !$0 { context.showReactors(nil) } }),
+                                     arrowEdge: .bottom) {
                                 ReactorsPanel(group: group, theme: theme)
                             }
                         }

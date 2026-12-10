@@ -223,7 +223,7 @@ extension ChannelTranscript {
             return store.messages.reversed().prefix { $0.sequence > mark }.count
         }
 
-        /// The actions open for the message you're on: under it, or above it when there's no room below. With
+        /// The actions open for the message you're on: under it, or over it when there's no room below. With
         /// `views`, pictures draw, so a message's can be viewed.
         func menu(views: Bool) -> Menu? {
             guard showsActions, let index = selected.flatMap({ rowIndexes[$0] }), place.items.indices.contains(index)
@@ -232,11 +232,19 @@ extension ChannelTranscript {
             guard !actions.isEmpty else { return nil }
             let frame = place.items[index].frame
             let top = place.contentOffset.y
+            let visible = Int(place.visibleSize.height)
             let height = actions.count + Menu.borders
             let below = Int(frame.maxY - top) - (rows[index].gapBelow >= TranscriptSpacing.entry ? 1 : 0)
-            let above = Int(frame.minY - top) - height
-            return Menu(actions: actions, selected: min(menuIndex, actions.count - 1),
-                        top: below + height <= Int(place.visibleSize.height) || above < 0 ? below : above)
+            let above = Int(frame.minY - top)
+            let hangsBelow = below + height <= visible || above < height
+            return Menu(actions: actions, selected: min(menuIndex, actions.count - 1), edge: hangsBelow ? .bottom : .top,
+                        row: min(max(hangsBelow ? below : above, 0), visible))
+        }
+
+        /// Closes the open menu, as a click outside it does.
+        func closeMenu() {
+            showsActions = false
+            changed()
         }
 
         // MARK: Browsing

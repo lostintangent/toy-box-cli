@@ -139,6 +139,11 @@ extension Overview {
             if let menu, menu.selected != index { self.menu?.selected = index }
         }
 
+        /// Closes the open menu, as a click outside it does.
+        func closeMenu() {
+            menu = nil
+        }
+
         /// Does the open menu's action at `index`, as a click on it does.
         func choose(_ index: Int, app: ToyApp) {
             guard let menu else { return }

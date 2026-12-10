@@ -2,7 +2,7 @@ import Starling
 
 /// What you can do with the row you're on, in a `Panel` under it, in the transcript and the overview alike: each
 /// action's key in bold, the destructive ones in red, and the one Enter does on the selection's fill with the
-/// accent's bar. A click on an action does it, and the pointer moves the selection.
+/// accent's bar. A click on an action does it, the pointer moves the selection, and a click outside closes it.
 struct ActionMenu: View, Equatable {
     let actions: [(key: String, title: String, isDestructive: Bool)]
     let selected: Int
@@ -12,6 +12,8 @@ struct ActionMenu: View, Equatable {
     let choose: @MainActor (Int) -> Void
     /// Puts the menu's selection on an index, as the pointer coming onto it does.
     let select: @MainActor (Int) -> Void
+    /// Closes the menu, as a click outside it does.
+    let close: @MainActor () -> Void
 
     var body: some View {
         let keys = actions.map { ColumnWidth.of($0.key) }.max() ?? 1
@@ -36,5 +38,16 @@ struct ActionMenu: View, Equatable {
     static func == (lhs: ActionMenu, rhs: ActionMenu) -> Bool {
         lhs.actions.map(\.title) == rhs.actions.map(\.title) && lhs.selected == rhs.selected && lhs.accent == rhs.accent
             && lhs.theme == rhs.theme
+    }
+}
+
+extension View {
+    /// Hangs `menu` from this view's `edge` while there is one, `leading` columns in, where a click outside it closes
+    /// it, as a click away from a Mac menu does. The click goes on only to the composer's field or another row's menu
+    /// or chip.
+    func actionMenu(_ menu: ActionMenu?, edge: VerticalEdge = .bottom, leading: Int) -> some View {
+        popover(isPresented: Binding(get: { menu != nil }, set: { if !$0 { menu?.close() } }), arrowEdge: edge) {
+            menu.padding(.leading, leading)
+        }
     }
 }

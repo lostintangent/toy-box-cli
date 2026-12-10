@@ -35,12 +35,14 @@ struct Shell: View {
                         .overlay(alignment: .leading) { PaneEdge(app: app, pane: .overview, width: panes.overview) }
                 }
             }
-            .drawer(isPresented: !panes.isChannelListDocked && app.drawer == .channelList, edge: .leading,
-                    width: panes.channelList, onDismiss: { app.closeDrawer() }) {
+            .drawer(isPresented: Binding(get: { !panes.isChannelListDocked && app.drawer == .channelList },
+                                         set: { if !$0 { app.closeDrawer() } }),
+                    edge: .leading, width: panes.channelList) {
                 ChannelList(app: app, width: panes.channelList, isDrawer: true)
             }
-            .drawer(isPresented: !panes.isOverviewDocked && app.drawer == .overview && store != nil, edge: .trailing,
-                    width: panes.overview, onDismiss: { overview.leave(app: app) }) {
+            .drawer(isPresented: Binding(get: { !panes.isOverviewDocked && app.drawer == .overview && store != nil },
+                                         set: { if !$0 { overview.leave(app: app) } }),
+                    edge: .trailing, width: panes.overview) {
                 if let store { Overview(app: app, store: store, width: panes.overview) }
             }
             // The viewer floats over everything above the status bar, which dims under it, and the status bar stays

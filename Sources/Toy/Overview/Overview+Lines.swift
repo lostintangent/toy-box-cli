@@ -364,7 +364,7 @@ extension Overview {
                     }
                 }
             })
-            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 6) }
+            .actionMenu(menu, leading: 6)
         }
 
         @ViewBuilder
@@ -511,7 +511,7 @@ extension Overview {
                     .truncationMode(.tail)
                 Text("  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
-            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
+            .actionMenu(menu, leading: 4)
         }
 
         /// Who shared it, as the Mac names them: "You", or the agent.
@@ -553,7 +553,7 @@ extension Overview {
                 }
                 Text("  " + routine.schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
-            .popover(isPresented: menu != nil, arrowEdge: .bottom) { menu.padding(.leading, 4) }
+            .actionMenu(menu, leading: 4)
         }
     }
 

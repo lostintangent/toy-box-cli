@@ -42,10 +42,14 @@ struct ChannelTranscript: View {
                               expand: { model.expand(shown.row.id) })
             }
             if let menu = model.menu(views: view != nil) {
-                ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) }, selected: menu.selected,
-                           accent: context.accent, theme: context.theme,
-                           choose: { model.choose($0, reply: reply, view: view) }, select: { model.selectAction($0) })
-                    .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
+                // The menu hangs from a point on the message's edge, so a click anywhere outside the menu closes it.
+                EmptyView()
+                    .actionMenu(ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) },
+                                           selected: menu.selected, accent: context.accent, theme: context.theme,
+                                           choose: { model.choose($0, reply: reply, view: view) },
+                                           select: { model.selectAction($0) }, close: { model.closeMenu() }),
+                                edge: menu.edge, leading: context.margin + context.avatarColumn)
+                    .padding(.top, menu.row)
             }
         }
     }
@@ -96,14 +100,16 @@ struct ChannelTranscript: View {
         var id: String { row.id }
     }
 
-    /// The actions open for the message you're on, the one Enter does, and the row of the band its top border is on.
+    /// The actions open for the message you're on, the one Enter does, and where the menu hangs from: the message's
+    /// bottom or top edge, and that edge's row of the band.
     struct Menu {
         /// The rows its rounded border takes, above and below the actions.
         static let borders = 2
 
         let actions: [Action]
         let selected: Int
-        let top: Int
+        let edge: VerticalEdge
+        let row: Int
     }
 
     /// Something you can do with the message you're on, and the key that does it.
