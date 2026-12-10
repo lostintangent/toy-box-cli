@@ -4,7 +4,8 @@ import Testing
 /// The channel list as a person meets it on opening `toy`.
 @Suite struct ChannelListTests {
     /// toy lands on the channel that needs you, with the total in the status bar. Another channel opens from the list,
-    /// and going back draws the first exactly as it landed, with no row laid out from the other channel.
+    /// and going back draws the first as it landed, with no row laid out from the other channel. Landing read it, so
+    /// its New line is gone, as in the other clients, and the rows above drop into its place.
     @Test func opensOnTheChannelThatNeedsYouThenSwitchesToAnotherAndBack() async throws {
         let server = try await DemoServer()
         let toy = try Toy([server.address])
@@ -20,8 +21,14 @@ import Testing
         try await toy.terminal.wait(for: "Release checklist open, with its transcript") {
             $0.statusBar.contains("Release checklist") && $0.screen.contains("Is the checklist ready for the next release?")
         }
+        // The rows it landed on, from its first, without New, which is a rule and a blank row.
+        let first = try #require(landing.firstIndex { !$0.isEmpty })
+        let new = try #require(landing.firstIndex { $0.hasSuffix("─ New") })
+        let read = Array(landing[first..<new] + landing[(new + 2)...])
         try await toy.terminal.press(Key("n", .alt))
-        try await toy.terminal.wait(for: "Studio demo's transcript as it landed") { Toy.transcript(of: $0) == landing }
+        try await toy.terminal.wait(for: "Studio demo's transcript as it landed, read") {
+            Array(Toy.transcript(of: $0).suffix(read.count)) == read
+        }
         #expect(try await toy.terminal.quit() == 0)
     }
 }
