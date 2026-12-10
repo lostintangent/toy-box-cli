@@ -61,7 +61,11 @@ jobs:
             passed=$(jq -r 'map(select(.conclusion == "success"))[0].databaseId // empty' <<< "$runs")
             if [[ -n "$passed" ]]; then echo "run=$passed" >> "$GITHUB_OUTPUT"; exit 0; fi
             if [[ "$(jq 'length > 0 and all(.status == "completed")' <<< "$runs")" == true ]]; then
-              echo "::error::CI didn't pass on $GITHUB_SHA, so this won't publish it."
+              if [[ "$(jq 'all(.conclusion == "cancelled")' <<< "$runs")" == true ]]; then
+                echo "::error::CI was cancelled on $GITHUB_SHA. Dispatch it on the tag, then run this again."
+              else
+                echo "::error::CI didn't pass on $GITHUB_SHA, so this won't publish it."
+              fi
               exit 1
             fi
             if [[ "$runs" == "[]" ]] && ((SECONDS > 600)); then
