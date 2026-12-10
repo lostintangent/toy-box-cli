@@ -51,8 +51,10 @@ struct Shell: View {
             .overlay {
                 if let shown = app.viewer.shown { floating { Viewer(app: app, shown: shown) } }
             }
-            StatusBar(app: app)
         }
+        // The status bar runs along the bottom, and what floats over the frame, as a request beside the list, keeps
+        // above it.
+        .safeAreaInset(edge: .bottom) { StatusBar(app: app) }
         // A pane with the keyboard that stops docking as the terminal narrows comes along as a drawer, so the keyboard
         // never stays with a pane you can't see.
         .onChange(of: [panes.isChannelListDocked, panes.isOverviewDocked]) {
@@ -110,7 +112,7 @@ struct Shell: View {
             return .handled
         }
         // What the pointer is over lights a step past the surface under it, as the Mac's rows and controls do.
-        .hoverHighlight(theme.isDark ? 0.04 : 0.03)
+        .hoverHighlight(theme.hover)
     }
 
     /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,

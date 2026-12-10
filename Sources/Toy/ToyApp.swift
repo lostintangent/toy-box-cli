@@ -86,6 +86,8 @@ public final class ToyApp: App {
         settings = saves ? defaults : nil
         widths = (defaults.dictionary(forKey: Self.widthsKey) as? [String: Int] ?? [:])
             .reduce(into: [:]) { widths, saved in Pane(rawValue: saved.key).map { widths[$0] = saved.value } }
+        // A typed reply left mid-way in the list's request goes to the channel's draft, where it's kept.
+        channelList.requests.draft = { [unowned self] in self.draft(for: $0) }
     }
 
     /// Where `toy` keeps what it remembers across launches, or nil for a run that saves nothing.
@@ -153,6 +155,8 @@ public final class ToyApp: App {
         case reader
         /// The viewer, over everything above the status bar.
         case viewer
+        /// A waiting channel's request beside the list, pinned open.
+        case request
         /// The palette's field, or the keys panel.
         case palette
         /// A form or a question that manages a channel.

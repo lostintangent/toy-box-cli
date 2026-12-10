@@ -23,14 +23,24 @@ struct ChannelList: View {
         let model = app.channelList
         let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
-        let hasFocus = [.channelList, .channelListFilter].contains(app.focus.current)
+        let hasFocus = [.channelList, .channelListFilter, .request].contains(app.focus.current)
         let cursor = Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil)
+        let waiting = Self.waiting(app)
         let lines = { (showsPlaceholders: Bool) in
             List(Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? cursor : nil,
-                            showsPlaceholders: showsPlaceholders, width: width, isShort: Panes.isShort(rows: size.rows),
-                            theme: theme, now: app.now(), calendar: app.calendar),
+                            answering: model.requests.open, showsPlaceholders: showsPlaceholders, width: width,
+                            isShort: Panes.isShort(rows: size.rows), theme: theme, now: app.now(), calendar: app.calendar),
                  selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
-                if line.isStop { line.onTapGesture { model.click(line.id, app: app) } } else { line.selectionDisabled() }
+                if case .channel(let row) = line {
+                    // The row follows the pointer inside its tap, so it's what lights, as a row does.
+                    let target = row.row.target
+                    request(target, waiting: waiting, on: line.onHover { model.requests.hover(target, $0) }
+                        .onTapGesture { model.click(line.id, app: app) })
+                } else if line.isStop {
+                    line.onTapGesture { model.click(line.id, app: app) }
+                } else {
+                    line.selectionDisabled()
+                }
             }
             .scrollPosition(model.scroll)
         }
@@ -76,11 +86,45 @@ struct ChannelList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)
         }
+        .background { RequestPopover.Clock(model: model.requests, waiting: Set(waiting.keys), app: app) }
         .frame(width: width)
         .background(theme.panel)
         // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.
         .focused(app.focus, equals: model.filter == nil ? .channelList : .channelListFilter)
         .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }
+    }
+
+    /// A channel's row, which opens its request beside the list while the pointer rests on it, if it's waiting on you.
+    /// Where there are 40 columns or more beside the list, it sits a column right of the list's edge with its top on
+    /// the row's first line, up to 50 wide. Otherwise it sits under the row, a column in from the frame.
+    @ViewBuilder private func request(_ target: ChannelTarget, waiting: [ChannelTarget: ChannelWaitingRequest],
+                                      on row: some View) -> some View {
+        let requests = app.channelList.requests
+        let cards = requests.cards
+        let entry = waiting[target] ?? cards.replying.flatMap { $0.target == target ? $0 : nil }
+        let isOpen = Binding(get: { requests.open == target && entry != nil },
+                             set: { if !$0 { requests.close(app: app) } })
+        let beside = size.columns - width - 1
+        if let entry, requests.open == target, beside >= 40 {
+            // The row ends a column short of the list's edge, and the popover a column past it.
+            row.popover(isPresented: isOpen, arrowEdge: .trailing) {
+                RequestPopover(entry: entry, app: app, width: min(50, beside - 1)).padding(.leading, 2)
+            }
+        } else if let entry, requests.open == target {
+            row.popover(isPresented: isOpen, arrowEdge: .bottom) {
+                RequestPopover(entry: entry, app: app, width: max(1, size.columns - 2)).padding(.leading, 1)
+            }
+        } else {
+            row
+        }
+    }
+
+    /// Every server's waiting requests whose words are known, by channel, which a row can answer from beside the list.
+    /// The open channel's is left out, as the Mac leaves out its selection's, since its transcript shows it.
+    static func waiting(_ app: ToyApp) -> [ChannelTarget: ChannelWaitingRequest] {
+        let entries = app.servers.shown.flatMap { $0.waitingRequests(openChannelIDs: $0.openChannelIDs(app.openChannel)) }
+            .filter { $0.request != nil && $0.target != app.openChannel }
+        return Dictionary(entries.map { ($0.target, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// What the list says when it has no channels to show: that none match the filter, or, once every server has

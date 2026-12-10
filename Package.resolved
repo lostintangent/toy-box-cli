@@ -16,7 +16,7 @@
       "location" : "https://github.com/lostintangent/starling",
       "state" : {
         "branch" : "main",
-        "revision" : "c2fb37db3fb7eaea8e0e38fd20e67b7a3bbc7673"
+        "revision" : "fa4c2333ab81b10d04c988b01f45d2ebb55b3684"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/lostintangent/toy-box-apple",
       "state" : {
         "branch" : "main",
-        "revision" : "9878d8317c91e2e2e25fa57e7d204bad507f66f9"
+        "revision" : "57a5eef8f571ab79853c2d5bb9bfc7a3037bb21d"
       }
     }
   ],

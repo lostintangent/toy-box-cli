@@ -28,7 +28,9 @@ nonisolated enum Studio {
                     at: "2026-12-08T19:30:00Z"),
             channel("Recipe box", "#d9822b", purpose: "A tiny app for the family", at: "2026-12-08T19:27:00Z"),
             channel("Trip to Lisbon", "#2f9e8f", purpose: "Plan four days in Lisbon", waiting: true,
-                    at: "2026-12-08T19:18:00Z"),
+                    at: "2026-12-08T19:18:00Z", request: message(9, "2026-12-08T19:18:00Z", .agent("trip-to-lisbon"), .text(
+                        "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?"),
+                        request: true, replies: ["May 8–11", "May 15–18", "Hold both for a day"])),
             channel("Bug bash", "#d14d72", folder: "/Users/demo/Developer/api", finished: true, at: "2026-12-07T23:55:00Z"),
             channel("Weekly digest", "#3e63dd", purpose: "Summarize the week's work", unread: true,
                     at: "2026-12-04T18:10:00Z"),
@@ -198,12 +200,13 @@ nonisolated enum Studio {
 
     private static func channel(_ name: String, _ color: String, purpose: String? = nil, folder: String? = nil,
                                 group: Channel.Group? = nil, waiting: Bool = false, finished: Bool = false,
-                                unread: Bool = false, at time: String) -> Channel {
+                                unread: Bool = false, at time: String, request: ChannelMessage? = nil) -> Channel {
         Channel(id: name.lowercased().replacingOccurrences(of: " ", with: "-"), name: name, purpose: purpose,
                 directory: folder, avatar: .mark(AgentAvatar(mark: "M4 4h16", color: color, ink: "#ffffff")),
                 model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
                 latestSequence: unread || waiting || finished ? 9 : 8, seenThrough: 8,
-                completedSequence: finished ? 9 : nil, requestSequence: waiting ? 9 : nil, group: group, updatedAt: time)
+                completedSequence: finished ? 9 : nil, requestSequence: waiting ? 9 : nil, request: request, group: group,
+                updatedAt: time)
     }
 
     private static func agent(_ name: String, _ color: String, in channel: String) -> ChannelAgent {

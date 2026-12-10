@@ -168,7 +168,9 @@ struct StatusBar: View {
                                              : Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
                                                          pictures: app.viewer.shown?.pictures.count ?? 0,
                                                          writes: app.composer != nil, reaches: reaches,
-                                                         isEmpty: app.composer?.isEmpty == true)))
+                                                         isEmpty: app.composer?.isEmpty == true,
+                                                         answers: app.channelList.answers(app: app),
+                                                         request: app.channelList.requests.keys(app: app))))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         // While a chip's reactors are open, Esc closes them.
         if app.transcript?.reactors != nil, [.composer, .transcript].contains(app.focus.current) {
@@ -191,12 +193,14 @@ struct StatusBar: View {
 
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
                              message: (views: Bool, replies: Bool), pictures: Int, writes: Bool,
-                             reaches: (list: Bool, overview: Bool), isEmpty: Bool) -> [(key: String, word: String)] {
+                             reaches: (list: Bool, overview: Bool), isEmpty: Bool, answers: Bool,
+                             request: [(key: String, word: String)]) -> [(key: String, word: String)] {
         let arrows = (reaches.list ? "←" : "") + (reaches.overview ? "→" : "")
         return switch focused {
         case .channelList?, nil:
             // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
-            [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", enter ?? "open"), ("/", "filter"), ("⌃N", "new")]
+            [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", enter ?? "open")]
+                + (answers ? [("␣", "answer")] : []) + [("/", "filter"), ("⌃N", "new")]
                 + (!panes.isChannelListDocked ? [("⎋", "close")] : writes ? [("⎋", "write")] : [])
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?:
@@ -213,6 +217,7 @@ struct StatusBar: View {
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
+        case .request?: request
         case .palette?: [("⎋", "close")]
         case .management?: [("⎋", "cancel")]
         case .overview?:

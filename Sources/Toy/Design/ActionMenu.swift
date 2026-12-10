@@ -45,7 +45,7 @@ extension View {
     /// Hangs `menu` from this view's `edge` while there is one, `leading` columns in, where a click outside it closes
     /// it, as a click away from a Mac menu does. The click goes on only to the composer's field or another row's menu
     /// or chip.
-    func actionMenu(_ menu: ActionMenu?, edge: VerticalEdge = .bottom, leading: Int) -> some View {
+    func actionMenu(_ menu: ActionMenu?, edge: Edge = .bottom, leading: Int) -> some View {
         popover(isPresented: Binding(get: { menu != nil }, set: { if !$0 { menu?.close() } }), arrowEdge: edge) {
             menu.padding(.leading, leading)
         }

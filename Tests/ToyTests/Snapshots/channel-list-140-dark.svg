@@ -1022,17 +1022,21 @@
 <rect x="477" y="522" width="63" height="18" fill="#31343c"/>
 <text x="477 486 495 504" y="536" fill="#b1b2b5">open</text>
 <rect x="540" y="522" width="18" height="18" fill="#31343c"/>
-<text x="540" y="536" fill="#ffffff" font-weight="bold">/</text>
+<text x="540" y="536" fill="#ffffff" font-weight="bold">␣</text>
 <rect x="558" y="522" width="81" height="18" fill="#31343c"/>
-<text x="558 567 576 585 594 603" y="536" fill="#b1b2b5">filter</text>
-<rect x="639" y="522" width="27" height="18" fill="#31343c"/>
-<text x="639 648" y="536" fill="#ffffff" font-weight="bold">⌃N</text>
-<rect x="666" y="522" width="54" height="18" fill="#31343c"/>
-<text x="666 675 684" y="536" fill="#b1b2b5">new</text>
-<rect x="720" y="522" width="18" height="18" fill="#31343c"/>
-<text x="720" y="536" fill="#ffffff" font-weight="bold">⎋</text>
-<rect x="738" y="522" width="342" height="18" fill="#31343c"/>
-<text x="738 747 756 765 774" y="536" fill="#b1b2b5">write</text>
+<text x="558 567 576 585 594 603" y="536" fill="#b1b2b5">answer</text>
+<rect x="639" y="522" width="18" height="18" fill="#31343c"/>
+<text x="639" y="536" fill="#ffffff" font-weight="bold">/</text>
+<rect x="657" y="522" width="81" height="18" fill="#31343c"/>
+<text x="657 666 675 684 693 702" y="536" fill="#b1b2b5">filter</text>
+<rect x="738" y="522" width="27" height="18" fill="#31343c"/>
+<text x="738 747" y="536" fill="#ffffff" font-weight="bold">⌃N</text>
+<rect x="765" y="522" width="54" height="18" fill="#31343c"/>
+<text x="765 774 783" y="536" fill="#b1b2b5">new</text>
+<rect x="819" y="522" width="18" height="18" fill="#31343c"/>
+<text x="819" y="536" fill="#ffffff" font-weight="bold">⎋</text>
+<rect x="837" y="522" width="243" height="18" fill="#31343c"/>
+<text x="837 846 855 864 873" y="536" fill="#b1b2b5">write</text>
 <rect x="1080" y="522" width="36" height="18" fill="#31343c"/>
 <text x="1080 1098" y="536" fill="#fbbf24" font-weight="bold">?2</text>
 <rect x="1116" y="522" width="99" height="18" fill="#31343c"/>

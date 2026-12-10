@@ -71,8 +71,9 @@ extension ChannelList {
     /// The lines of every section in a list `width` columns wide, with the open channel and the cursor marked, and a
     /// blank row after each channel unless `isShort` says every row counts. A server whose first load is running shows
     /// placeholder rows once `showsPlaceholders` says it's run long enough.
-    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, showsPlaceholders: Bool = false,
-                      width: Int, isShort: Bool = false, theme: Theme, now: Date, calendar: Calendar) -> [Line] {
+    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, answering: ChannelTarget? = nil,
+                      showsPlaceholders: Bool = false, width: Int, isShort: Bool = false, theme: Theme, now: Date,
+                      calendar: Calendar) -> [Line] {
         var lines: [Line] = []
         func spaced(_ line: Line) {
             lines.append(line)
@@ -99,8 +100,9 @@ extension ChannelList {
                 for row in group.rows {
                     let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now, calendar: calendar) } ?? ""
                     spaced(.channel(ChannelRow(row: row, time: time, isPinned: group.kind == .pinned,
-                                               isOpen: row.target == open, hasCursor: cursor == .channel(row.target),
-                                               width: width, accent: accent, theme: theme)))
+                                               isOpen: row.target == open, isAnswering: row.target == answering,
+                                               hasCursor: cursor == .channel(row.target), width: width, accent: accent,
+                                               theme: theme)))
                 }
             }
         }
@@ -116,6 +118,8 @@ extension ChannelList {
         let time: String
         let isPinned: Bool
         let isOpen: Bool
+        /// Whether its request is open beside the list, which keeps it lit as the pointer lit it.
+        var isAnswering = false
         let hasCursor: Bool
         /// The list's width, edge included, which decides how many faces the stack shows.
         let width: Int
@@ -138,7 +142,8 @@ extension ChannelList {
 
         var body: some View {
             // The open channel fills itself, and any other sits on the pane, so the pointer's fill shows under it.
-            if isOpen { lines.background(theme.selection) } else { lines }
+            if isOpen { lines.background(theme.selection) } else if isAnswering { lines.background(theme.lit(theme.panel)) }
+            else { lines }
         }
 
         private var lines: some View {

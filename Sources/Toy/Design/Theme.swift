@@ -110,6 +110,15 @@ struct Theme: Equatable {
         return canvas.mixed(with: color, shown).color
     }
 
+    /// How far the pointer's fill moves a surface toward the ink, a little less on light terminals.
+    var hover: Double { isDark ? 0.04 : 0.03 }
+
+    /// A surface as the pointer lights it, which a row keeps while what it opened under the pointer stays open.
+    func lit(_ surface: Color) -> Color {
+        guard let rgb = RGB(surface), let ink = foreground else { return surface }
+        return rgb.mixed(with: ink, hover).color
+    }
+
     /// A server's own accent, `#` and six hex digits, held to 3:1 as a mark, or Toy Box yellow without one.
     func accent(_ hex: String?) -> Color {
         guard canvas != nil, let hue = RGB(hex: hex) else { return accent }

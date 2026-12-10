@@ -110,7 +110,7 @@ struct ChannelTranscript: View {
 
         let actions: [Action]
         let selected: Int
-        let edge: VerticalEdge
+        let edge: Edge
         let row: Int
     }
 

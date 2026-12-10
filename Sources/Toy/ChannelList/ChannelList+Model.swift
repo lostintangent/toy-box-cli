@@ -17,6 +17,8 @@ extension ChannelList {
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
+        /// The waiting channel's request open beside the list.
+        let requests = RequestPopover.Model()
 
         /// Enter opens the channel the cursor's on, or folds a server's section, or opens or closes its Archived.
         /// `/` starts a filter, and Esc clears it. The list moves the cursor, without opening anything.
@@ -25,6 +27,10 @@ extension ChannelList {
             cursor = ChannelList.cursor(cursor, in: sections, isFiltering: filter != nil)
             switch key {
             case Key(.enter): activate(app: app)
+            case Key(" ") where filter == nil:
+                // Space opens the request of the waiting channel the cursor's on, pinned, as Space previews in Finder.
+                guard case .channel(let target)? = cursor, ChannelList.waiting(app)[target] != nil else { return .ignored }
+                requests.pin(target, app: app)
             case Key("/") where filter == nil: startFilter(app: app)
             case Key(.escape) where filter != nil: endFilter(app: app)
             case Key(.escape) where app.composer != nil:
@@ -101,6 +107,12 @@ extension ChannelList {
         private func rows(_ app: ToyApp) -> [Row] {
             ChannelList.sections(app.servers, open: app.openChannel, folded: folded, openArchives: openArchives)
                 .flatMap { $0.groups ?? [] }.flatMap(\.rows)
+        }
+
+        /// Whether the cursor is on a waiting channel whose request Space opens beside the list.
+        func answers(app: ToyApp) -> Bool {
+            guard case .channel(let target)? = cursor else { return false }
+            return ChannelList.waiting(app)[target] != nil
         }
 
         /// What Enter does on the cursor's line, as the status bar names it: opens a channel, or folds or opens a
