@@ -33,7 +33,7 @@ struct TranscriptTests {
         let app = try await Studio.app()
         let store = try #require(app.transcript?.store)
         let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true,
-                            wallClock: Studio.now.timeIntervalSince1970) { app.body }
+                            wallClock: Studio.now) { app.body }
         await app.outbox.send("Can we ship it tonight?", to: store.id, on: store.api.baseURL)
         await app.outbox.send("Ping me when it's live.", to: store.id, on: store.api.baseURL)
         for await states in Observations({ store.sending.map(\.state) }) where states == [.notSent, .sending] { break }
@@ -78,10 +78,7 @@ struct TranscriptTests {
     @Test func aClickUnfoldsAMessage() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 58, rows: 40), reduceMotion: true) { app.body }
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.firstIndex { $0.contains("more lines") })
-        let column = try #require(rows[row].range(of: "more lines")).lowerBound.utf16Offset(in: rows[row])
-        host.click(at: Point(column: column, row: row))
+        host.click(at: try #require(host.point(of: "more lines")))
         #expect(!host.screen.contains("more lines"))
         #expect(host.screen.contains("preview prop under 90 characters"))
     }
@@ -91,10 +88,8 @@ struct TranscriptTests {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         for _ in 0..<10 where !host.screen.contains("Pixel shared Hero directions") { host.press(Key(.pageUp)) }
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.firstIndex { $0.contains("Pixel shared Hero directions") })
-        let title = try #require(rows[row].range(of: "directions"))
-        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<title.lowerBound])), row: row))
+        let title = try #require(host.point(of: "Pixel shared Hero directions"))
+        host.click(at: Point(column: title.column + ColumnWidth.of("Pixel shared Hero "), row: title.row))
         #expect(app.reader.session.artifact?.id == "hero")
         #expect(app.focus.current == .reader)
     }
@@ -105,7 +100,7 @@ struct TranscriptTests {
     func copyCodeCopiesTheCodeAsItWasWritten(byKey: Bool) async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now) { app.body }
         if byKey {
             app.focus.current = .composer
             host.press(.escape)
@@ -113,10 +108,7 @@ struct TranscriptTests {
             host.press(Key("y"))
         } else {
             for _ in 0..<10 where !host.screen.contains("❐ Copy Code") { host.press(Key(.pageUp)) }
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.firstIndex { $0.contains("❐ Copy Code") })
-            let button = try #require(rows[row].range(of: "Copy Code"))
-            host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<button.lowerBound])), row: row))
+            host.click(at: try #require(host.point(of: "Copy Code")))
         }
         #expect(host.copied == ["await fetch(\"/api/waitlist\", { method: \"POST\", body })"])
         #expect(host.screen.contains("✓ Copied"))
@@ -153,11 +145,7 @@ struct TranscriptTests {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 44), reduceMotion: true) { app.body }
         app.focus.current = .composer
-        func chip() throws -> Point {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.firstIndex { $0.contains("👍") })
-            return Point(column: ColumnWidth.of(String(rows[row][..<rows[row].range(of: "👍")!.lowerBound])), row: row)
-        }
+        func chip() throws -> Point { try #require(host.point(of: "👍")) }
         host.click(at: try chip())
         #expect(host.screen.contains("👍 Agreed"))
         #expect(app.focus.current == .composer)
@@ -172,15 +160,12 @@ struct TranscriptTests {
 
         // A click elsewhere closes it and does nothing more, and one on another chip opens that one's.
         host.click(at: try chip())
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let bugBash = try #require(rows.firstIndex { $0.contains("Bug bash") })
-        host.click(at: Point(column: 10, row: bugBash))
+        let bugBash = try #require(host.point(of: "Bug bash"))
+        host.click(at: Point(column: 10, row: bugBash.row))
         #expect(!host.screen.contains("👍 Agreed"))
         #expect(app.openChannel?.channelID == "launch-site")
         host.click(at: try chip())
-        let love = try #require(host.screen.split(separator: "\n", omittingEmptySubsequences: false).firstIndex { $0.contains("❤️") })
-        let heart = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[love]
-        host.click(at: Point(column: ColumnWidth.of(String(heart[..<heart.range(of: "❤️")!.lowerBound])), row: love))
+        host.click(at: try #require(host.point(of: "❤️")))
         #expect(!host.screen.contains("👍 Agreed"))
         #expect(host.screen.contains("Loved this"))
     }
@@ -283,10 +268,7 @@ struct TranscriptTests {
         #expect(host.screen.contains("↓ 3 new"))
         try expectSnapshot(host.svg(), named: "transcript-arrived-140")
         // A click on the pill goes to the newest message.
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.firstIndex { $0.contains("↓ 3 new") })
-        let pill = try #require(rows[row].range(of: "3 new"))
-        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<pill.lowerBound])), row: row))
+        host.click(at: try #require(host.point(of: "3 new")))
         #expect(host.screen.contains("Kit tightened the copy."))
         #expect(!host.screen.contains("3 new"))
     }
@@ -340,10 +322,7 @@ struct TranscriptTests {
         host.press(Key(.pageUp))
         #expect(!host.screen.contains("Needs your reply"))
         if byClick {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.firstIndex { $0.contains("? Input needed") })
-            let words = try #require(rows[row].range(of: "Input needed"))
-            host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<words.lowerBound])), row: row))
+            host.click(at: try #require(host.point(of: "Input needed")))
         } else {
             host.press(Key("r", .control))
         }

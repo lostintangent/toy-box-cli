@@ -130,10 +130,8 @@ struct OverviewTests {
         let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
         /// Clicks the first of `words` on screen, or with `beside`, the blank two columns past them.
         func click(_ words: String, beside: Bool = false) throws {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.firstIndex { $0.contains(words) }, "\(words) isn't on screen")
-            let column = try #require(rows[row].range(of: words)).lowerBound.utf16Offset(in: rows[row])
-            host.click(at: Point(column: column + (beside ? words.count + 2 : 0), row: row))
+            let point = try #require(host.point(of: words), "\(words) isn't on screen")
+            host.click(at: Point(column: point.column + (beside ? ColumnWidth.of(words) + 2 : 0), row: point.row))
         }
         host.moveToTheOverview()
         app.overview.select(.artifact("hero"))
@@ -176,8 +174,7 @@ struct OverviewTests {
         let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
         func bar() -> Substring { host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39] }
         #expect(bar().hasSuffix("⌃O □"))
-        let channel = try #require(bar().range(of: "Launch site")).lowerBound.utf16Offset(in: bar())
-        host.click(at: Point(column: channel, row: 39))
+        host.click(at: try #require(host.points(of: "Launch site").last { $0.row == 39 }))
         #expect(app.drawer == .overview)
         #expect(app.focus.current == .overview)
         #expect(bar().hasSuffix("⌃O ◨"))

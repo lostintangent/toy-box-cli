@@ -27,7 +27,7 @@ struct UpdateTests {
     /// `↻ Restart`, alone under 100 columns, which a click starts.
     @Test func theStatusBarSaysWhatTheCheckDid() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now.timeIntervalSince1970) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true, wallClock: Studio.now) { app.body }
         app.update.set(.checking)
         #expect(host.statusBar.contains("Checking for updates…"))
         app.update.set(.upToDate)
@@ -40,9 +40,7 @@ struct UpdateTests {
         host.resize(to: Size(columns: 58, rows: 40))
         #expect(host.statusBar.contains("↻ Restart"))
         #expect(!host.statusBar.contains("Updated to"))
-        let bar = host.statusBar
-        let restart = try #require(bar.range(of: "↻ Restart"))
-        host.click(at: Point(column: ColumnWidth.of(String(bar[..<restart.lowerBound])) + 2, row: 39))
+        host.click(at: try #require(host.point(of: "Restart")))
         #expect(app.update.state == .restarting)
     }
 

@@ -9,7 +9,7 @@ enum CodeHighlighting {
         var text = Text("")
         func add(_ piece: Substring, _ style: (Text) -> Text = { $0 }) {
             guard !piece.isEmpty else { return }
-            text = text + style(Text(piece))
+            text += style(Text(piece))
         }
         let comment = { (text: Text) in text.foregroundStyle(theme.secondary) }
         let string = { (text: Text) in text.foregroundStyle(theme.finished) }

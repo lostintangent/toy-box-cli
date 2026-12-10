@@ -41,13 +41,8 @@ struct PaletteTests {
     @Test func aClickUnderThePaletteOnlyClosesItOrLandsInTheComposer() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
-        func point(of words: String) throws -> Point {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.lastIndex { $0.contains(words) })
-            return Point(column: rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: words)!.lowerBound),
-                         row: row)
-        }
-        let recipes = try point(of: "Recipe box"), composer = try point(of: "@mention an agent")
+        let recipes = try #require(host.point(of: "Recipe box"))
+        let composer = try #require(host.point(of: "@mention an agent"))
         let open = app.openChannel
         app.focus.current = .transcript
         host.press(Key("k", .control))

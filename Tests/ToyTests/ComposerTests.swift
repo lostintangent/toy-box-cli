@@ -73,10 +73,8 @@ struct ComposerTests {
         app.focus.current = .composer
         if byClick {
             composer.draft.text = "Not yet"
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.lastIndex { $0.contains("2 Ship B") })
-            let column = rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: "2 Ship B")!.lowerBound)
-            host.click(at: Point(column: column + 2, row: row))
+            let chip = try #require(host.points(of: "2 Ship B").last)
+            host.click(at: Point(column: chip.column + 2, row: chip.row))
         } else {
             composer.draft.text = ""
             host.press(Key("2"))
@@ -95,7 +93,7 @@ struct ComposerTests {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
         let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: reduceMotion,
-                            wallClock: Studio.now.timeIntervalSince1970) { app.body }
+                            wallClock: Studio.now) { app.body }
         app.focus.current = .composer
         host.press(Key("2"))
         #expect(transcript.answering?.reply == 1)
@@ -187,10 +185,7 @@ struct ComposerTests {
         try expectSnapshot(host.svg(), named: "composer-attachments-140")
         host.press(.backspace)
         #expect(draft.attachments.map(\.name) == ["Hero shot.png"])
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-        let row = try #require(rows.firstIndex { $0.contains("Hero shot.png") })
-        let name = try #require(rows[row].range(of: "Hero shot.png"))
-        host.click(at: Point(column: ColumnWidth.of(String(rows[row][..<name.lowerBound])), row: row))
+        host.click(at: try #require(host.point(of: "Hero shot.png")))
         #expect(draft.attachments.isEmpty)
     }
 
@@ -240,12 +235,7 @@ struct ComposerTests {
         let app = try await Studio.busyApp()
         let transcript = try #require(app.transcript), composer = try #require(app.composer)
         let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
-        func point(of words: String) throws -> Point {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
-            let row = try #require(rows.lastIndex { $0.contains(words) })
-            return Point(column: rows[row].distance(from: rows[row].startIndex, to: rows[row].range(of: words)!.lowerBound),
-                         row: row)
-        }
+        func point(of words: String) throws -> Point { try #require(host.points(of: words).last) }
         app.focus.current = .channelList
         host.click(at: try point(of: "@mention an agent"))
         #expect(app.focus.current == .composer)
