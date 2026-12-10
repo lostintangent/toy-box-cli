@@ -10,7 +10,7 @@
 
 - [`Sources/Toy`](Sources/Toy) is the app, in folders named for what a person sees: `Shell`, `ChannelList`, `Transcript`, `Composer`, `Presence`, `Overview`, `Reader`, `Viewer`, `Palette`, `Management`, `Tab`, `Install` and `Design`.
 - [`Sources/Main`](Sources/Main) is the `toy` executable.
-- `Tests` holds `ToyTests` and `Workflows`, which drives `toy` through a terminal against a demo server as a person would.
+- `Tests` holds `ToyTests`, the unit tests, and `E2ETests`, which drive the real `toy` through a terminal against a demo server as a person would, a file for each surface.
 - `Benchmarks` holds `ToyBench`, which [Measuring toy](Benchmarks/README.md) explains.
 - `scripts` builds, checks, benchmarks and releases `toy`.
 
@@ -45,11 +45,11 @@
 
 Channel rules are proved once, in toy-box-apple, and the framework once, in Starling. Toy's tests prove the app's own logic, and its surfaces snapshot at 200, 140, 96 and 58 columns, in dark and light, with reduced motion and a test clock. The end-to-end tests cover only the key happy paths, each driving the real `toy` through a terminal against the demo server. Tests wait on signals and the test clock, never on elapsed time. A test earns its place by catching what none of the others would, and its name says what.
 
-Build and test with Xcode 27's full toolchain, since Command Line Tools lack Swift Testing's macros. Run tests through `scripts/test.sh`, which passes its arguments to `swift test` and ends every process the run started, so a hung test can't leave a helper spinning on the shared Mac.
+Build and test with Xcode 27's full toolchain, since Command Line Tools lack Swift Testing's macros. Run tests through `scripts/test.sh`, which spreads them across the Mac's cores and ends every process the run started, so a hung test can't leave a helper spinning on the shared Mac. `--unit` builds and runs only ToyTests, the main loop, and a bare run adds the E2E tests before you commit.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift build --scratch-path /tmp/toy-<you>
-SCRATCH_PATH=/tmp/toy-<you> scripts/test.sh --filter ToyTests
+SCRATCH_PATH=/tmp/toy-<you> scripts/test.sh --unit
 SCRATCH_PATH=/tmp/toy-<you> scripts/build.sh --checks
 ```
