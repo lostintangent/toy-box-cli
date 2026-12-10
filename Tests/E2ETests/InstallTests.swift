@@ -224,8 +224,10 @@ private final class GitHub: Sendable {
 
 /// A home folder of the test's own, which goes when the test lets it go.
 private final class Home {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "InstallScript-\(UUID().uuidString)")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "InstallTests-\(UUID().uuidString)")
     let github: GitHub
+    /// The folder each release's downloads are in, by what makes them, so each is zipped once.
+    private var made: [String: URL] = [:]
     /// Where the script puts toy by default.
     var toy: URL { folder.appending(path: ".local/bin/toy") }
 
@@ -273,12 +275,16 @@ private final class Home {
     /// A person's terminal in this home, under a UTF-8 locale, with a PATH that doesn't hold where toy goes, and GitHub
     /// serving these releases as the only server it reaches.
     func environment(_ releases: [Release]) async throws -> [String: String] {
-        let made = folder.appending(path: "releases/\(UUID().uuidString)")
         var downloads: [(release: Release, downloads: URL)] = []
         for release in releases {
-            let folder = made.appending(path: release.tag)
-            try Release.script(saying: release.says ?? "toy \(release.tag.dropFirst())", starting: release.starting,
-                               at: folder.appending(path: "toy"))
+            let says = release.says ?? "toy \(release.tag.dropFirst())"
+            let key = "\(release.tag) \(says) \(release.checksumMatches) \(release.starting?.path ?? "")"
+            if let folder = made[key] {
+                downloads.append((release, folder))
+                continue
+            }
+            let folder = folder.appending(path: "releases/\(UUID().uuidString)")
+            try Release.script(saying: says, starting: release.starting, at: folder.appending(path: "toy"))
             let zip = folder.appending(path: "toy-macos.zip")
             _ = try await run("/usr/bin/ditto", ["-c", "-k", "--norsrc", "--noextattr", "--noacl",
                                            folder.appending(path: "toy").path, zip.path])
@@ -286,6 +292,7 @@ private final class Home {
             if !release.checksumMatches { hash = String(hash.reversed()) }
             try "\(hash)  toy-macos.zip\n".write(to: folder.appending(path: "toy-macos.zip.sha256"), atomically: true,
                                                   encoding: .utf8)
+            made[key] = folder
             downloads.append((release, folder))
         }
         try github.serve(downloads)
