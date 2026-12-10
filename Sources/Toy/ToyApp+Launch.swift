@@ -9,7 +9,7 @@ extension ToyApp {
     /// `noColor` draws without color, as `NO_COLOR` does.
     ///
     /// `toy` saves its server to its own defaults and sends from its own folder, unless `TOY_DATA` names a folder
-    /// to keep them in instead, as the benchmarks and workflow tests do so they never touch yours. With no server
+    /// to keep them in instead, as the benchmarks and E2E tests do so they never touch yours. With no server
     /// saved and none named, it tries Toy Box on this Mac and saves the first that answers, so the first run asks
     /// nothing.
     public static func run(address: String?, reduceMotion: Bool, noColor: Bool) async -> Int32 {

@@ -13,7 +13,7 @@ let package = Package(
         .package(url: "https://github.com/lostintangent/starling", branch: "main"),
     ],
     targets: [
-        // The app, in folders named for the spec's nouns.
+        // The app, in folders named for what a person sees.
         .target(name: "Toy", dependencies: [
             .product(name: "Starling", package: "starling"),
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
