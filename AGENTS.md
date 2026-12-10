@@ -25,7 +25,7 @@
 - Match the other Toy Box clients in behavior and words. The web's channel pane is the reference, and the Apple apps already follow it.
 - Speed is a feature. A change that misses a bar in Measuring toy, or slows one, waits for the user's approval. A change made for speed shows its benchmark against main.
 - Status never relies on color alone, and text keeps 4.5:1 contrast on its surface.
-- Never touch real data. Test against toy-box-apple's demo server (`bun run demo` there, on port 3210). You may read the user's own server, but never post to it or change it without Lead's approval of a specific scratch channel.
+- Never touch real data. Test against toy-box-apple's demo server (`bun run demo` there, on port 3210), and run every `toy` you dogfood with `TOY_DATA` naming a folder of your own, so it never saves a server, a draft or pane widths into the user's defaults. You may read the user's own server, but never post to it or change it without Lead's approval of a specific scratch channel.
 - Write plans, specs, designs and reviews as Markdown. Docs are durable and concise and describe `toy` as it is today, never as a log of what changed. History belongs in commit messages, and pictures live beside the Markdown that explains them.
 
 ## Shipping a change
