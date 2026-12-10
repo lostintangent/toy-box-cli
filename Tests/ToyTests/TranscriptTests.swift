@@ -290,6 +290,35 @@ struct TranscriptTests {
         #expect(await FakeServer.read(through: 10, in: "launch-site", on: address))
     }
 
+    /// A transcript at the end stays there as the newest message's pictures arrive and grow it, though the store
+    /// changes in the same frame, as the server's echo of the landing's read does.
+    @Test func picturesArrivingWithAStoreChangeKeepTheEndInView() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let store = transcript.store
+        let address = store.api.baseURL.absoluteString
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        FakeServer.serve(["/pictures/a.png": try #require(Data(base64Encoded: Studio.picture(of: [.a]))),
+                          "/pictures/b.png": try #require(Data(base64Encoded: Studio.picture(of: [.b])))], on: address)
+        FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:40:00Z",
+                                       sender: .agent("pixel"), content: .text("Both layouts, side by side."),
+                                       attachments: [ChannelAttachment(name: "a.png", url: "/pictures/a.png", mimeType: "image/png"),
+                                                     ChannelAttachment(name: "b.png", url: "/pictures/b.png", mimeType: "image/png")]),
+                        revision: 10, in: "launch-site", on: address)
+        for await count in Observations({ store.messages.count }) where count == 10 { break }
+        #expect(host.screen.contains("a.png"))
+        // Both pictures arrive, then the store changes, before the next frame.
+        let pictures = transcript.pictures
+        for await arrivals in Observations({ pictures.arrivals }) where arrivals == 2 { break }
+        let version = transcript.version
+        FakeServer.read(10, revision: 11, in: "launch-site", on: address)
+        for await now in Observations({ transcript.version }) where now != version { break }
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let words = try #require(rows.firstIndex { $0.contains("Both layouts, side by side.") })
+        let presence = try #require(rows.firstIndex { $0.contains("are working") })
+        #expect(rows[words..<presence].filter { $0.contains("▀▀▀") }.count == 6)
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()

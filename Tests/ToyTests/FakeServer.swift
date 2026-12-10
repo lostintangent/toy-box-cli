@@ -55,6 +55,12 @@ nonisolated final class FakeServer: URLProtocol {
         let message: ChannelMessage
     }
 
+    private struct ReadEvent: Encodable {
+        let type = "read"
+        let revision: Int
+        let seenThrough: Int
+    }
+
     private static let hosts = Mutex<[String: Answers]>([:])
     /// Each channel's open streams, by its host and ID.
     nonisolated(unsafe) private static var streams: [String: [FakeServer]] = [:]
@@ -67,6 +73,20 @@ nonisolated final class FakeServer: URLProtocol {
         for stream in open {
             stream.client?.urlProtocol(stream, didLoad: Data("data: ".utf8) + event + Data("\n\n".utf8))
         }
+    }
+
+    /// Streams that a channel is read through `sequence` to its open streams, as a server does when any client reads it.
+    static func read(_ sequence: Int, revision: Int, in channel: String, on address: String) {
+        let event = try! JSONEncoder().encode(ReadEvent(revision: revision, seenThrough: sequence))
+        let open = streamsLock.withLock { _ in streams["\(URL(string: address)!.host!)/\(channel)"] ?? [] }
+        for stream in open {
+            stream.client?.urlProtocol(stream, didLoad: Data("data: ".utf8) + event + Data("\n\n".utf8))
+        }
+    }
+
+    /// Serves `files` by their paths from the server at an address, from now on.
+    static func serve(_ files: [String: Data], on address: String) {
+        hosts.withLock { $0[URL(string: address)!.host!]?.files.merge(files) { $1 } }
     }
 
     /// Streams `catalog` to the server's open catalog streams and answers with it from now on, as a server does when
