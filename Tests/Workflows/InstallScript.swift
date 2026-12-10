@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Network
+import Starling
 import Synchronization
 import Testing
 
@@ -98,6 +99,53 @@ import Testing
         #expect(try await home.installed() == "toy 99.0.0")
     }
 
+    /// Check for Updates… in a running toy installs the newer version over it, and Restart starts that version in the
+    /// same process, on the channel that was open with its draft, without leaving the alternate screen.
+    @Test func checkForUpdatesRestartsIntoTheNewVersionOnTheSameChannel() async throws {
+        let home = try await Home(), server = try await DemoServer()
+        // The new version is this build under another number, from a folder of its own.
+        let built = try Toy.binary(), newer = home.folder.appending(path: "newer/toy")
+        for copy in [home.toy, newer] {
+            try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: built, to: copy)
+        }
+        let toy = try Toy([server.address], binary: home.toy,
+                          environment: try await home.environment([Release("v99.0.0", starting: newer)]))
+        try await toy.terminal.wait(for: "the request, with the composer's keys") { screen in
+            screen.screen.contains("Needs your reply") && screen.statusBar.contains("⌃G editor")
+        }
+        try await toy.terminal.press(.left)
+        try await toy.terminal.wait(for: "the list's keys") { $0.statusBar.contains("↑↓ move") }
+        try await toy.terminal.press(.up, .enter)
+        try await toy.terminal.wait(for: "Release checklist's composer") {
+            $0.statusBar.contains("Release checklist") && $0.statusBar.contains("⌃G editor")
+        }
+        try await toy.terminal.type("Kept across the restart")
+        try await toy.perform("Check for Updates…")
+        try await toy.terminal.wait(for: "the update in, with Restart") {
+            $0.statusBar.contains("Updated to 99.0.0") && $0.statusBar.contains("↻ Restart")
+        }
+        try await toy.perform("Restart to Update")
+        final class Screens: @unchecked Sendable { var entered = 0 }
+        let screens = Screens(), process = toy.terminal.processIdentifier
+        try await toy.terminal.wait(for: "the new version on Release checklist, with the draft") { screen in
+            screens.entered = screen.alternateScreenEntries
+            return Self.process(process, runs: newer) && screen.statusBar.contains("Release checklist")
+                && screen.draft == "Kept across the restart" && !screen.screen.contains("Restart")
+        }
+        #expect(screens.entered == 1)
+        #expect(try await toy.terminal.quit() == 0)
+    }
+
+    /// Whether a process runs `binary`, which it names with links resolved, as in /private/var.
+    private static func process(_ process: pid_t, runs binary: URL) -> Bool {
+        var running = [CChar](repeating: 0, count: Int(MAXPATHLEN)), resolved = running
+        guard proc_pidpath(process, &running, UInt32(running.count)) > 0, realpath(binary.path, &resolved) != nil else {
+            return false
+        }
+        return strcmp(running, resolved) == 0
+    }
+
     @Test func leavesAToyThatHomebrewInstalledToHomebrew() async throws {
         let home = try await Home()
         let cellar = home.folder.appending(path: "Cellar/toy/0.1.0/bin/toy")
@@ -116,22 +164,28 @@ import Testing
     }
 }
 
-/// A release on the stand-in for GitHub, whose toy prints the version its tag names unless it `says` otherwise.
+/// A release on the stand-in for GitHub, whose toy prints the version its tag names unless it `says` otherwise, and
+/// asked for anything but its version, starts the binary it's `starting`, if any.
 struct Release: Sendable, CustomTestStringConvertible {
     let tag: String
     var prerelease = false
     var says: String?
     var checksumMatches = true
+    var starting: URL?
 
-    init(_ tag: String, prerelease: Bool = false, says: String? = nil, checksumMatches: Bool = true) {
+    init(_ tag: String, prerelease: Bool = false, says: String? = nil, checksumMatches: Bool = true,
+         starting: URL? = nil) {
         (self.tag, self.prerelease, self.says, self.checksumMatches) = (tag, prerelease, says, checksumMatches)
+        self.starting = starting
     }
 
     var testDescription: String { checksumMatches ? "a toy that says \(says ?? tag)" : "a checksum that doesn't match" }
 
-    static func script(saying version: String, at url: URL) throws {
+    static func script(saying version: String, starting binary: URL? = nil, at url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "#!/bin/sh\necho '\(version)'\n".write(to: url, atomically: true, encoding: .utf8)
+        let otherwise = binary.map { "exec '\($0.path)' \"$@\"" } ?? "echo '\(version)'"
+        try "#!/bin/sh\nif [ \"$1\" = --version ]; then echo '\(version)'; else \(otherwise); fi\n"
+            .write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
 }
@@ -259,12 +313,12 @@ private final class Home {
 
     /// A person's terminal in this home, under a UTF-8 locale, with a PATH that doesn't hold where toy goes, and GitHub
     /// serving these releases as the only server it reaches.
-    private func environment(_ releases: [Release]) async throws -> [String: String] {
+    func environment(_ releases: [Release]) async throws -> [String: String] {
         let made = folder.appending(path: "releases/\(UUID().uuidString)")
         var downloads: [(release: Release, downloads: URL)] = []
         for release in releases {
             let folder = made.appending(path: release.tag)
-            try Release.script(saying: release.says ?? "toy \(release.tag.dropFirst())",
+            try Release.script(saying: release.says ?? "toy \(release.tag.dropFirst())", starting: release.starting,
                                at: folder.appending(path: "toy"))
             let zip = folder.appending(path: "toy-macos.zip")
             _ = try await run("/usr/bin/ditto", ["-c", "-k", "--norsrc", "--noextattr", "--noacl",

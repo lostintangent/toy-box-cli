@@ -2,19 +2,20 @@ import Foundation
 import Starling
 import StarlingTesting
 
-/// `toy` as a person runs it: the binary the tests built, or the one in `TOY`, full screen in a pseudo-terminal of
-/// the test's own, or inside tmux there. It keeps what it saves in a folder of its own, which goes when the test lets
-/// it go.
+/// `toy` as a person runs it: the binary the tests built, the one in `TOY`, or a `binary` of the test's own, full
+/// screen in a pseudo-terminal of the test's own, or inside tmux there. It keeps what it saves in a folder of its own,
+/// which goes when the test lets it go.
 final class Toy {
     let terminal: PseudoTerminal
     private let data = FileManager.default.temporaryDirectory.appending(path: "Workflows-\(UUID().uuidString)")
     /// tmux's socket, short enough for a socket's path, which tmux leaves behind.
     private let socket = "/tmp/toy-workflows-\(UUID().uuidString.prefix(8)).tmux"
 
-    init(_ arguments: [String], size: Size = Size(columns: 140, rows: 40), insideTmux: Bool = false) throws {
+    init(_ arguments: [String], size: Size = Size(columns: 140, rows: 40), insideTmux: Bool = false,
+         binary: URL? = nil, environment: [String: String] = [:]) throws {
         guard insideTmux else {
-            terminal = try PseudoTerminal(Self.binary().path, arguments: arguments,
-                                          environment: ["TOY_DATA": data.path], size: size)
+            terminal = try PseudoTerminal((binary ?? Self.binary()).path, arguments: arguments,
+                                          environment: environment.merging(["TOY_DATA": data.path]) { $1 }, size: size)
             return
         }
         // A tmux server of the test's own, with tmux's defaults, which ends once the test's terminal lets it go, and
@@ -33,7 +34,7 @@ final class Toy {
         try? FileManager.default.removeItem(atPath: socket)
     }
 
-    private static func binary() throws -> URL {
+    static func binary() throws -> URL {
         if let path = ProcessInfo.processInfo.environment["TOY"] { return URL(filePath: path) }
         let toy = Bundle(for: Toy.self).bundleURL.deletingLastPathComponent().appending(path: "toy")
         guard FileManager.default.isExecutableFile(atPath: toy.path) else {
