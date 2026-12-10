@@ -41,8 +41,10 @@ let package = Package(
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
         ], exclude: ["Snapshots"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         // End-to-end tests of toy's key paths, which drive the built toy through a terminal against toy-box-apple's
-        // demo server, as a person would.
-        .testTarget(name: "E2ETests", dependencies: ["Main", .product(name: "StarlingTesting", package: "starling")]),
+        // demo server, as a person would. Building the tests builds toy beside them, so they don't link it.
+        .testTarget(name: "E2ETests", dependencies: [
+            .product(name: "Starling", package: "starling"), .product(name: "StarlingTesting", package: "starling"),
+        ]),
         // ToyBench measures toy as a person meets it, launching the release binary against a server.
         .executableTarget(name: "ToyBench", dependencies: [
             .product(name: "Starling", package: "starling"), .product(name: "StarlingTesting", package: "starling"),

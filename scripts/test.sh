@@ -38,6 +38,10 @@ platform=$developer/Platforms/MacOSX.platform/Developer
 tests() {
     local target=$1 filter=$2 bundle="$scratch/debug/$1.xctest/Contents/MacOS/$1"
     shift 2
+    # SwiftPM's native build system builds every test target into one bundle.
+    if [[ ! -x $bundle && -x $scratch/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests ]]; then
+        bundle=$scratch/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests filter=${filter:-^$target\.}
+    fi
     if [[ -x $helper && -x $bundle ]]; then
         DYLD_FRAMEWORK_PATH="$platform/Library/Frameworks" DYLD_LIBRARY_PATH="$platform/usr/lib" \
             "$helper" --test-bundle-path "$bundle" "$bundle" --testing-library swift-testing \

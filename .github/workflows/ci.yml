@@ -65,7 +65,7 @@ jobs:
           SWIFT
           # It keeps its manifest apart from the one the cache restores, and its output goes nowhere, so the step
           # doesn't wait for it.
-          (cd "$warm" && swift build --manifest-cache local || true) > /dev/null 2>&1 &
+          (cd "$warm" && swift build --build-system native --manifest-cache local || true) > /dev/null 2>&1 &
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -83,14 +83,14 @@ jobs:
             .build/*
             !.build/repositories
             ~/Library/Caches/org.swift.swiftpm/manifests
-          key: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
+          key: test-native-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-
-            test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
+            test-native-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-
+            test-native-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
       - name: Resolve the toy-box-apple and Starling it builds with
         if: >-
           github.event_name == 'schedule' || !startsWith(steps.build.outputs.cache-matched-key,
-          format('test-{0}-{1}-{2}-', env.CACHE, steps.xcode.outputs.build, hashFiles('Package.resolved')))
+          format('test-native-{0}-{1}-{2}-', env.CACHE, steps.xcode.outputs.build, hashFiles('Package.resolved')))
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             $STABLE swift package update
@@ -102,14 +102,17 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      # One E2E test runs toy inside tmux too, which installs while toy builds.
+      # The tests build with SwiftPM's native build system, which on a fresh runner gets to the test result about 20 s
+      # sooner than Swift Build, SwiftPM's default, mostly by starting faster. SwiftPM has deprecated it, so the release
+      # job builds what ships with Swift Build, and taking out --build-system native here and in the warming build
+      # switches the tests back. One E2E test runs toy inside tmux too, which installs while toy builds.
       - name: Build and test
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           tmux=
           if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
-          $STABLE swift build --build-tests --disable-index-store -Xswiftc -enable-incremental-file-hashing
+          $STABLE swift build --build-tests --build-system native --disable-index-store -Xswiftc -enable-incremental-file-hashing
           if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
           scripts/test.sh --no-build
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
