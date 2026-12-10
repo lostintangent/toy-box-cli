@@ -474,6 +474,8 @@ function drawStatusBar(g, L, T) {
   const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
   // With nothing typed, ↑ browses as Esc does, so it takes Esc's key, and the arrows take the new line's.
   if (S.focus === "composer" && !S.layer && !S.draft) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
+  // The reactors hold Esc while they're open, without taking the keyboard.
+  if (S.reactors) keys = [...keys.filter(([key]) => key !== "⎋"), ["⎋", "close"]];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
