@@ -704,8 +704,6 @@ function agentLines(id, iw) {
 function drawAgentRow(g, id, ix, iy, iw, P, T) {
   const a = AGENTS[id], st = S.status[id];
   tile(g, ix, iy, a, P, T, 1, 2); g.text(ix + 4, iy, a.name, { fg: T.fg, bg: P, b: true });
-  if (st.wakeCommand) terminalMark(g, ix + iw - 1, iy, P, T.secondary);
-  else if (st.state === "waiting" && st.since) g.text(ix + iw - len(st.since) - 2, iy, "◷ " + st.since, { fg: T.secondary, bg: P });
   const lines = agentLines(id, iw - 4);
   lines.forEach((l, i) => {
     const ly = iy + 1 + i, lx = ix + 4;
@@ -713,14 +711,18 @@ function drawAgentRow(g, id, ix, iy, iw, P, T) {
     else if (st.state === "error") { if (!i) g.text(lx, ly, "!", { fg: T.error, bg: P, b: true }); g.text(lx + 2, ly, l, { fg: T.error, bg: P }); }
     else g.text(lx, ly, l, { fg: st.state === "waiting" ? T.waiting : T.secondary, bg: P });
   });
-  // The command it waits on, in ink after the mark, as the Mac's details show it.
+  // A wait's other parts follow its message, each whichever the status has: when it checks again, then the command
+  // it waits on, in ink after the terminal mark.
+  let ly = iy + 1 + lines.length;
+  if (st.since) { g.text(ix + 4, ly, "◷ " + st.since, { fg: T.secondary, bg: P }); ly++; }
   const cmd = st.wakeCommand ? wrap([[st.wakeCommand, {}]], iw - 6).map((l) => l.map(([t]) => t).join("")) : [];
-  cmd.forEach((l, i) => { const ly = iy + 1 + lines.length + i; if (!i) terminalMark(g, ix + 4, ly, P, T.secondary); g.text(ix + 6, ly, l, { fg: T.fg, bg: P }); });
-  return 1 + lines.length + cmd.length;
+  cmd.forEach((l, i) => { if (!i) terminalMark(g, ix + 4, ly, P, T.secondary); g.text(ix + 6, ly, l, { fg: T.fg, bg: P }); ly++; });
+  return ly - iy;
 }
 function drawAgentsPanel(g, L, T, ids, place) {
   const P = T.raise, w = place.w, iw = w - 4;
-  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length + (S.status[id].wakeCommand ? wrap([[S.status[id].wakeCommand, {}]], iw - 6).length : 0)));
+  const heights = ids.map((id) => { const st = S.status[id];
+    return Math.max(2, 1 + agentLines(id, iw - 4).length + (st.since ? 1 : 0) + (st.wakeCommand ? wrap([[st.wakeCommand, {}]], iw - 6).length : 0)); });
   const h = 4 + heights.reduce((n, k) => n + k, 0) + (ids.length - 1);
   const { x, y } = place.at(h);
   g.fill(x, y, w, h, P); g.box(x, y, w, h, { fg: T.rule, bg: P });
@@ -781,8 +783,9 @@ function drawOverview(g, L, T) {
     if (bg !== P) g.fill(ox + 1, y, o.w - 1, 2, bg);
     if (sel) { g.vline(ox + 1, y, 2, { fg: T.accent, bg }, "▌"); if (S.overMenu) overMenuAt = { x, y: y + 2, id, name: a.name }; }
     tile(g, x, y, a, bg, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg, b: true });
+    // A wait's time, then its command, at the row's end, each only when the status has it.
     if (st.wakeCommand) terminalMark(g, x + w - 1, y, bg, T.secondary);
-    else if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg });
+    if (st.since) g.text(x + w - len(st.since) - 2 - (st.wakeCommand ? 2 : 0), y, "◷ " + st.since, { fg: T.secondary, bg });
     const dx = x + 4, dw = w - 4;
     if (st.state === "working") { g.text(dx, y + 1, spinner(), { fg: T.mark(a.fill, bg), bg }); shimmer(g, dx + 2, y + 1, st.text, T.secondary, T.fg, dw - 2, bg); }
     else if (st.state === "waiting") g.text(dx, y + 1, clip("Waiting for " + st.text, dw), { fg: T.waiting, bg });
