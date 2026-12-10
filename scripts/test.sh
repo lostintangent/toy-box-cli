@@ -10,18 +10,19 @@
 #   scripts/test.sh --filter E2ETests      any other arguments reach one swift test
 #
 # Each test target other than ToyTests runs in a process of its own. ToyTests run on the main actor, so one process
-# runs them one at a time however many cores the Mac has, and their suites are split across a process for each other
-# core, or TOY_TEST_JOBS in all, balanced by the seconds each suite took last time. Each process runs a built test
-# bundle through SwiftPM's testing helper, as swift test does, which starts in 0.07 s where swift test takes 1.5 s,
-# or runs swift test where there's no helper. It prints a line as each process ends, and the whole output of any that
-# fails. Builds use the scratch path in SCRATCH_PATH, or .build, as scripts/build.sh does.
+# runs them one at a time however many cores the Mac has, and they're split across a process for each other core, or
+# TOY_TEST_JOBS in all, balanced by the seconds each test took last time: whole suites, and a suite that would take
+# longer than a process's share split by its tests. Each process runs a built test bundle through SwiftPM's testing
+# helper, as swift test does, which starts in 0.07 s where swift test takes 1.5 s, or runs swift test where there's no
+# helper. It prints a line as each process ends, and the whole output of any that fails. Builds use the scratch path in
+# SCRATCH_PATH, or .build, as scripts/build.sh does.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 scratch=${SCRATCH_PATH:-.build}
 minutes=${TOY_TEST_MINUTES:-20}
 jobs=${TOY_TEST_JOBS:-$(sysctl -n hw.ncpu)}
 work=$(mktemp -d)
-# The seconds each of ToyTests' suites took, which balances the next run.
+# The seconds each of ToyTests' tests took, which balances the next run.
 times=$scratch/test-times
 unit=false build=true
 while [[ ${1:-} == --unit || ${1:-} == --no-build ]]; do
@@ -46,12 +47,12 @@ tests() {
     fi
 }
 
-# Runs one process of tests, the `number`th, whose output goes to a log of its own with its status beside it, and says
-# how it went.
+# Runs one process of tests, the `number`th, whose output goes to a log of its own with its status and its tests'
+# times beside it, and says how it went.
 process() {
     local number=$1 label=$2 status summary mark
     shift 2
-    NSUnbufferedIO=YES tests "$@" > "$work/$number.log" 2>&1
+    NSUnbufferedIO=YES tests "$@" --xunit-output "$work/$number.xml" > "$work/$number.log" 2>&1
     status=$?
     echo "$status" > "$work/$number.status"
     summary=$(grep -E "Test run with" "$work/$number.log" | tail -1 | sed -E 's/^. Test run with //')
@@ -59,49 +60,82 @@ process() {
     echo "$mark $label: ${summary:-exited with $status}"
 }
 
-# Each other test target, a line each in shards, then ToyTests' suites in the rest, and a process for each line.
+# A process for each other test target, then for each share of ToyTests, a line each in shards: what it runs, its
+# test target and its filter.
 shards() {
     if $build && $unit; then
         swift build --scratch-path "$scratch" --target ToyTests || return
     elif $build; then
         swift build --scratch-path "$scratch" --build-tests || return
     fi
-    local others number=0 suites
+    local others number=0 label target filter
     : > "$work/plan"
     if ! $unit; then
-        find Tests -mindepth 1 -maxdepth 1 -type d ! -name ToyTests -exec basename {} \; | sort > "$work/plan"
+        find Tests -mindepth 1 -maxdepth 1 -type d ! -name ToyTests -exec basename {} \; | sort |
+            awk '{ printf "%s\t%s\t\n", $1, $1 }' > "$work/plan"
     fi
     if ! tests ToyTests '' --list-tests > "$work/list" 2> "$work/list.log"; then
         cat "$work/list.log" >&2
         return 1
     fi
-    grep '^ToyTests\.' "$work/list" | sed 's|/.*||' | sort -u > "$work/suites"
     touch "$times"
-    # The slowest suite goes to the process with the least to do, and one never timed has a process of its own while
-    # there's one to spare. Once every suite is timed, there are only as many processes as the slowest suite allows,
-    # since more would only finish no sooner.
-    awk 'FILENAME == ARGV[1] { took[$2] = $1; next } { print ($1 in took ? took[$1] : 1e9), $1 }' "$times" \
-        "$work/suites" | sort -rn | awk -v cores=$((jobs > 1 ? jobs - 1 : 1)) '{
-            seconds[NR] = $1; name[NR] = $2; total += $1
-        } END {
-            count = seconds[1] < 1e9 ? int(total / seconds[1]) + 1 : cores
-            if (count > cores) count = cores
-            for (i = 1; i <= NR; i++) {
-                best = 1; for (shard = 2; shard <= count; shard++) if (load[shard] < load[best]) best = shard
-                load[best] += seconds[i]; suites[best] = suites[best] " " name[i]
-            }
-            for (shard = 1; shard <= count; shard++) if (suites[shard] != "") print substr(suites[shard], 2)
-        }' >> "$work/plan"
+    python3 - "$work/list" "$times" $((jobs > 1 ? jobs - 1 : 1)) >> "$work/plan" <<'PLAN' || return
+import collections, re, sys
+
+listing, times, processes = sys.argv[1], sys.argv[2], int(sys.argv[3])
+took = {}
+for line in open(times):
+    seconds, _, test = line.strip().partition(" ")
+    if test:
+        took[test] = float(seconds)
+suites = collections.defaultdict(list)
+for test in (line.strip() for line in open(listing)):
+    if test.startswith("ToyTests."):
+        suites[test.split("/")[0]].append(test)
+
+# A suite is one share, unless it would take longer than a process's share, when each of its tests is one. A suite
+# with a test never timed is one share that has a process of its own while there's one to spare.
+untimed = float("inf")
+seconds = {suite: sum(took[test] for test in tests) if all(test in took for test in tests) else untimed
+           for suite, tests in suites.items()}
+share = sum(time for time in seconds.values() if time != untimed) / processes
+units = []
+for suite, tests in suites.items():
+    if seconds[suite] != untimed and seconds[suite] > share and len(tests) > 1:
+        units += [(took[test], suite, [test]) for test in tests]
+    else:
+        units.append((seconds[suite], suite, tests))
+
+# The slowest share goes to the process with the least to do.
+loads = [[0.0, []] for _ in range(processes)]
+for time, suite, tests in sorted(units, key=lambda unit: -unit[0]):
+    load = min(loads, key=lambda load: load[0])
+    load[0] += time
+    load[1].append((suite, tests))
+for _, assigned in loads:
+    if not assigned:
+        continue
+    here = collections.Counter()
+    for suite, tests in assigned:
+        here[suite] += len(tests)
+    labels = [suite if count == len(suites[suite]) else f"{suite}, {count} of {len(suites[suite])}"
+              for suite, count in here.items()]
+    patterns = [re.escape(suite) + "/" if len(tests) == len(suites[suite]) else re.escape(tests[0])
+                for suite, tests in assigned]
+    print("; ".join(labels), "ToyTests", "^(" + "|".join(patterns) + ")", sep="\t")
+PLAN
     mv "$work/plan" "$work/shards"
-    others=$(grep -v '^ToyTests\.' "$work/shards" | paste -sd , - | sed 's/,/, /g')
-    echo "Running ${others:+$others and }ToyTests' $(wc -l < "$work/suites" | tr -d ' ') suites" \
+    others=$(grep -v '^ToyTests' "$work/shards" | cut -f1 | paste -sd , - | sed 's/,/, /g')
+    echo "Running ${others:+$others and }ToyTests' $(grep -c '^ToyTests\.' "$work/list") tests" \
         "in $(wc -l < "$work/shards" | tr -d ' ') processes."
-    while read -r suites; do
+    # ToyTests wait their turn for the main actor, so each process runs them one at a time, which takes no longer and
+    # times each test alone.
+    while IFS=$'\t' read -r label target filter; do
         number=$((number + 1))
-        if [[ $suites == ToyTests.* ]]; then
-            process "$number" "${suites// /, }" ToyTests "^($(sed 's/\./\\./g; s/ /|/g' <<< "$suites"))/" &
+        if [[ $target == ToyTests ]]; then
+            process "$number" "$label" "$target" "$filter" --no-parallel &
         else
-            process "$number" "$suites" "$suites" '' &
+            process "$number" "$label" "$target" "$filter" &
         fi
     done < "$work/shards"
     wait
@@ -150,33 +184,40 @@ if [[ -e $work/late ]]; then
 fi
 if ((!$#)) && [[ -s $work/shards ]]; then
     status=0 tests=0 number=0
-    while read -r suites; do
+    while IFS=$'\t' read -r label _ _; do
         number=$((number + 1))
         count=$(grep -E "Test run with" "$work/$number.log" 2>/dev/null | sed -E 's/.* with ([0-9]+) tests?.*/\1/' |
             tail -1)
         tests=$((tests + ${count:-0}))
         [[ $(cat "$work/$number.status" 2>/dev/null) == 0 ]] && continue
         status=1
-        printf '\n%s failed:\n' "${suites// /, }"
+        printf '\n%s failed:\n' "$label"
         cat "$work/$number.log" 2>/dev/null
     done < "$work/shards"
     if ((status == 0)); then echo "All $tests tests passed."; fi
-    # A process's seconds go to its suites: a suite alone takes them all, and suites never timed share what the timed
-    # ones beside them didn't take.
-    number=0
-    while read -r suites; do
-        number=$((number + 1))
-        seconds=$(grep -E "Test run with" "$work/$number.log" | sed -E 's/.* after ([0-9.]+) seconds.*/\1/' | tail -1)
-        [[ $suites == ToyTests.* && -n $seconds ]] && echo "$seconds $suites"
-    done < "$work/shards" | awk 'FILENAME == ARGV[1] { took[$2] = $1; next } {
-        seconds = $1; known = 0; unknown = 0
-        for (i = 2; i <= NF; i++) if (NF > 2 && ($i in took)) known += took[$i]; else unknown++
-        for (i = 2; i <= NF; i++) if (NF == 2 || !($i in took)) {
-            share = (seconds - known) / unknown; took[$i] = share > 0.01 ? share : 0.01
-        }
-    } END { for (suite in took) print took[suite], suite }' "$times" - |
-        awk 'FILENAME == ARGV[1] { current[$1]; next } $2 in current' "$work/suites" - | sort -rn > "$work/times" &&
-        mv "$work/times" "$times"
+    # Each test's seconds this run, and last run's for a test this run didn't time, for every test that's still there.
+    python3 - "$work/list" "$times" "$work"/*.xml > "$work/times" <<'TIMES' && mv "$work/times" "$times"
+import sys
+import xml.etree.ElementTree as tree
+
+listing, times, *reports = sys.argv[1:]
+tests = {line.strip() for line in open(listing)}
+took = {}
+for line in open(times):
+    seconds, _, test = line.strip().partition(" ")
+    if test:
+        took[test] = seconds
+for report in reports:
+    try:
+        cases = tree.parse(report).iter("testcase")
+    except (OSError, tree.ParseError):
+        continue
+    for case in cases:
+        took[f"{case.get('classname')}/{case.get('name')}"] = case.get("time")
+for test, seconds in sorted(took.items(), key=lambda item: -float(item[1])):
+    if test in tests:
+        print(seconds, test)
+TIMES
 fi
 rm -rf "$work"
 exit $status
