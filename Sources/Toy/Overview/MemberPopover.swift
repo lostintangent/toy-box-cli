@@ -17,22 +17,23 @@ extension Overview {
         /// The command whose exit wakes them, as the Mac shows it.
         let command: String?
 
-        init(_ agent: ChannelAgent, in store: ChannelStore, now: Date, locale: Locale) {
+        /// A waiting member's countdown reads at `now`, and with none, as for those working, there's none.
+        init(_ agent: ChannelAgent, in store: ChannelStore, now: Date? = nil, locale: Locale = .current) {
             let isAvailable = !store.phase.isUnavailable
             let presence = store.presence[agent.id]
             self.agent = agent
             status = ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable)
             isIdle = isAvailable && presence != nil
-            countdown = ChannelAgent.Countdown.wake(for: presence, isAvailable: isAvailable).map {
-                ChannelAgent.Countdown(wake: $0, now: now, locale: locale).text
+            countdown = now.flatMap { now in
+                ChannelAgent.Countdown.wake(for: presence, isAvailable: isAvailable).map {
+                    ChannelAgent.Countdown(wake: $0, now: now, locale: locale).text
+                }
             }
             command = isAvailable ? presence?.wakeCommand : nil
         }
 
         /// What their status says, or an idle member's role while it has nothing to say.
-        var words: String { Self.words(agent, status: status, isIdle: isIdle) }
-
-        static func words(_ agent: ChannelAgent, status: ChannelAgent.StatusLine, isIdle: Bool) -> String {
+        var words: String {
             let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return status.cue == .none && isIdle && !role.isEmpty ? role : status.text
         }
@@ -83,7 +84,8 @@ struct MemberPopover: View {
         switch status.cue {
         case .working:
             HStack(alignment: .top, spacing: 0) {
-                ProgressView().foregroundStyle(theme.mark(member.agent.avatar?.color ?? Tile.channelFill, on: theme.raise))
+                let fill = member.agent.avatar?.color ?? Tile.channelFill
+                ProgressView().foregroundStyle(theme.mark(fill, on: theme.raise))
                 Text(" ")
                 Text(status.text).foregroundStyle(theme.secondary).shimmer()
             }

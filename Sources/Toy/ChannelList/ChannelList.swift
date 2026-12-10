@@ -83,8 +83,8 @@ struct ChannelList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)
         }
-        // A request answered, here or anywhere else, or replaced, closes.
-        .onChange(of: Set(waiting.keys)) { model.requests.keep(Set(waiting.keys), app: app) }
+        // A request answered, here or anywhere else, or replaced, closes once its answer is on its way.
+        .onChange(of: model.requests.stands(in: waiting)) { _, stands in if !stands { model.requests.close(app: app) } }
         .frame(width: width)
         .background(theme.panel)
         // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.

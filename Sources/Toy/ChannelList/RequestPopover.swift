@@ -129,10 +129,10 @@ extension RequestPopover {
         @ObservationIgnored private(set) lazy var cards = NeedsYouCards(
             checks: CardChecks(animate: { _, change in change() }), draft: { [unowned self] in self.draft($0) })
 
-        /// Closes the open request once it no longer waits, answered here or anywhere else, or replaced, unless its
-        /// answer is still on its way.
-        func keep(_ waiting: Set<ChannelTarget>, app: ToyApp) {
-            if let open, !waiting.contains(open), cards.replying?.target != open { close(app: app) }
+        /// Whether the open request, if any, still waits among `waiting`, or its answer is still on its way.
+        func stands(in waiting: [ChannelTarget: ChannelWaitingRequest]) -> Bool {
+            guard let open else { return true }
+            return waiting[open] != nil || cards.replying?.target == open
         }
 
         /// Opens `target`'s request with the keyboard, as Space on its row does.

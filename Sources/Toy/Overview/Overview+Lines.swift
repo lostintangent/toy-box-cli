@@ -326,9 +326,9 @@ extension Overview {
     }
 
     /// An agent: their tile and bold name, with how long until they check again and the terminal's symbol at the row's
-    /// end while they wait on a time or a command, then their status under the name. A working agent has a spinner in their color and a shimmering status, a
-    /// waiting one says what for in amber, one with an error has `!` and the error in red, and an idle one has their
-    /// role in the secondary ink.
+    /// end while they wait on a time or a command, then their status under the name. A working agent has a spinner in
+    /// their color and a shimmering status, a waiting one says what for in amber, one with an error has `!` and the
+    /// error in red, and an idle one has their role in the secondary ink.
     struct AgentRow: View, Equatable {
         let member: Member
         let hasCursor: Bool

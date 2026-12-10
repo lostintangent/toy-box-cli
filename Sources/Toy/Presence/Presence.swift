@@ -1,4 +1,3 @@
-import Foundation
 import Starling
 import ToyBoxClient
 import ToyBoxKit
@@ -10,9 +9,6 @@ import ToyBoxKit
 struct Presence: View {
     let store: ChannelStore
     let isCompact: Bool
-    /// The time and locale a waiting member's countdown reads in.
-    let now: Date
-    let locale: Locale
     /// Whether who's working is listed above the row, which the pointer resting on it lists.
     let showsWorking: Binding<Bool>
 
@@ -36,7 +32,7 @@ struct Presence: View {
                 }
                 // Each working agent whole, upward from the row, its left edge on the stack's.
                 .popover(isPresented: showsWorking, arrowEdge: .top, presentsOnHover: true) {
-                    MemberPopover(members: working.map { Overview.Member($0, in: store, now: now, locale: locale) },
+                    MemberPopover(members: working.map { Overview.Member($0, in: store) },
                                   width: min(MemberPopover.widest, max(1, size.columns - 4)))
                 }
             }

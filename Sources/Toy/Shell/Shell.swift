@@ -173,8 +173,8 @@ struct Shell: View {
                               close: { app.stopFinding() })
                 } else {
                     HStack(spacing: 0) {
-                        Presence(store: transcript.store, isCompact: Panes.isCompact(columns: columns), now: app.now(),
-                                 locale: app.calendar.locale ?? .current, showsWorking: Bindable(transcript).showsWorking)
+                        Presence(store: transcript.store, isCompact: Panes.isCompact(columns: columns),
+                                 showsWorking: Bindable(transcript).showsWorking)
                         ChannelTranscript.LatestPill(model: transcript).layoutPriority(2)
                     }
                     .padding(.horizontal, Panes.margin(columns: columns))

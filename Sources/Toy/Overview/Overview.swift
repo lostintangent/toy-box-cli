@@ -47,7 +47,9 @@ struct Overview: View {
         .onKeyPress { key in model.press(key, app: app) }
         .focused(app.focus, equals: .overview)
         // Leaving the overview closes a member the cursor showed.
-        .onChange(of: app.focus.current == .overview) { _, isHere in if !isHere, model.member != nil { model.member = nil } }
+        .onChange(of: app.focus.current == .overview) { _, isHere in
+            if !isHere, model.member != nil { model.member = nil }
+        }
         // The cursor resting half a second on a member shows them, as the pointer resting does.
         .task(id: resting(model)) {
             guard let member = resting(model), model.member == nil else { return }
@@ -64,8 +66,8 @@ struct Overview: View {
 
     /// A team member's row, which shows them whole while the pointer rests on it. The members share the one open, so
     /// one shows at a time. Where 30 columns or more are free beside the overview, it sits a column left of its edge
-    /// with its top on the member's first line, up to 40 wide. Otherwise it opens under the row, as wide as the overview
-    /// less a column each side.
+    /// with its top on the member's first line, up to 40 wide. Otherwise it opens under the row, as wide as the
+    /// overview less a column each side.
     @ViewBuilder private func member(_ member: Member, on row: some View) -> some View {
         let model = app.overview
         let id = member.agent.id
