@@ -21,6 +21,7 @@ struct ChannelTranscript: View {
     let read: (ChannelArtifact) -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         let _ = model.version
@@ -52,6 +53,7 @@ struct ChannelTranscript: View {
                     .padding(.top, menu.row)
             }
         }
+        .onChange(of: isFocused, initial: true) { model.look(isFocused) }
     }
 
     /// At the presence row's far end while you're scrolled away from the newest message, two columns after

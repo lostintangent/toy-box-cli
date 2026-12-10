@@ -262,6 +262,34 @@ struct TranscriptTests {
         #expect(await FakeServer.read(through: latest, in: "launch-site", on: store.api.baseURL.absoluteString))
     }
 
+    /// What arrives while the terminal is in the background stays unread, as the Mac reads only its key window, and
+    /// coming back moves New to the first of it and reads it.
+    @Test func whatArrivesWhileTheTerminalIsAwayWaitsForYourReturn() async throws {
+        let app = try await Studio.app()
+        let store = try #require(app.transcript?.store)
+        let address = store.api.baseURL.absoluteString
+        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let latest = try #require(store.state?.channel.latestSequence)
+        #expect(await FakeServer.read(through: latest, in: "launch-site", on: address))
+        host.setFocused(false)
+        FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:40:00Z",
+                                       sender: .agent("ada"), content: .text("Ada has the waitlist live.")),
+                        revision: 10, in: "launch-site", on: address)
+        for await count in Observations({ store.messages.count }) where count == 10 { break }
+        host.update()
+        func row(_ text: String) throws -> Int {
+            try #require(host.screen.split(separator: "\n", omittingEmptySubsequences: false).firstIndex {
+                text == "New" ? $0.hasSuffix("─ New") : $0.contains(text)
+            })
+        }
+        #expect(try row("New") < row("Which hero should we ship"))
+
+        host.setFocused(true)
+        #expect(try row("Which hero should we ship") < row("New"))
+        #expect(try row("New") < row("Ada has the waitlist live."))
+        #expect(await FakeServer.read(through: 10, in: "launch-site", on: address))
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()

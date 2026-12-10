@@ -27,6 +27,11 @@ extension ChannelTranscript {
         @ObservationIgnored private(set) var place = Transcript<String>()
         /// Whether the transcript has landed where the channel opens, which it shows nothing before.
         @ObservationIgnored private(set) var hasLanded = false
+        /// Whether the terminal has focus, which is when you're looking at the transcript, as the Mac's key window is.
+        /// A terminal that never says counts as looking.
+        @ObservationIgnored private var isLooking = true
+        /// The sequence `TranscriptRead` last gave, which reads again only when it changes, as the Apple apps watch it.
+        @ObservationIgnored private var readSequence: Int?
         @ObservationIgnored private var isStale = true
         /// What one surface asks of another in the channel, as in the Apple apps: here, All or Yours, which F2 and a
         /// reveal switch, and the reveal Find asks for.
@@ -127,7 +132,7 @@ extension ChannelTranscript {
             sending = store.sending.map(\.id)
             isStale = true
             land()
-            read()
+            _ = read()
             if find.isPresented { prepareFind() }
             version += 1
         }
@@ -617,7 +622,7 @@ extension ChannelTranscript {
             _ = place.resolveIntent()
             if !hasLanded, place.intent == nil, landing != nil {
                 hasLanded = true
-                read()
+                _ = read()
             }
         }
 
@@ -663,13 +668,27 @@ extension ChannelTranscript {
             }
         }
 
-        /// Reading the open channel through its newest message, as the Apple apps do while it's on screen: once it
-        /// lands, and as each change arrives.
-        private func read() {
-            let read = TranscriptRead(latestSequence: store.state?.channel.latestSequence, isLooking: hasLanded,
-                                      isConnected: store.phase.isConnected)
-            guard let sequence = read.sequence, sequence > (store.state?.channel.seenThrough ?? 0) else { return }
-            _ = visit.read(through: sequence, in: store)
+        /// Reading the open channel through its newest message, as the Apple apps do while it's on screen and you're
+        /// looking: once it lands, as each change arrives, and as you look back. Returns whether New moved.
+        private func read() -> Bool {
+            let sequence = TranscriptRead(latestSequence: store.state?.channel.latestSequence,
+                                          isLooking: hasLanded && isLooking, isConnected: store.phase.isConnected).sequence
+            guard sequence != readSequence else { return false }
+            readSequence = sequence
+            guard let sequence else { return false }
+            return visit.read(through: sequence, in: store)
+        }
+
+        /// The terminal's focus coming or going. Looking away ends the visit, so what arrives meanwhile stays unread,
+        /// and looking back moves New to the first of it and reads it.
+        func look(_ isLooking: Bool) {
+            guard isLooking != self.isLooking else { return }
+            self.isLooking = isLooking
+            visit.look(isLooking, hasLanded: hasLanded)
+            if read() {
+                isStale = true
+                changed()
+            }
         }
 
         // MARK: The viewport
