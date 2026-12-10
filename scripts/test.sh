@@ -6,7 +6,7 @@
 #   scripts/test.sh                        build, then run every test
 #   scripts/test.sh --unit                 build the tests but not toy itself, then run only ToyTests
 #   scripts/test.sh --no-build             run every test as the last build left them, as CI does once it has built,
-#                                          or with --unit, only ToyTests
+#                                          or with --unit, only ToyTests, unless a Swift file changed since
 #   scripts/test.sh --filter E2ETests      any other arguments reach one swift test
 #
 # Each test target other than ToyTests runs in a process of its own. ToyTests run on the main actor, so one process
@@ -39,6 +39,32 @@ helper=$developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swift
 platform=$developer/Platforms/MacOSX.platform/Developer
 # The native build system builds every test target into one bundle, in a folder of its own beside Swift Build's.
 together=$scratch/$(uname -m)-apple-macosx/debug/toyPackageTests.xctest/Contents/MacOS/toyPackageTests
+
+# When the last build that made the tests, and the toy the E2E tests run, started. A build here notes it, and CI notes
+# it after building them itself. A plain swift build doesn't, since it builds with Swift Build, not the native build
+# system the tests run from. Nor would the products' own times do, since a build that compiles a file to the same code
+# as before, as after a change to a comment, doesn't link them again.
+built=$scratch/tests-built toyBuilt=$scratch/toy-built
+
+# Without a build, the tests would run as the last build left them, so a run stops if a Swift file it's built from
+# changed after that build started, naming the file.
+current() {
+    local changed
+    if [[ ! -e $built ]] || { ! $unit && [[ ! -e $toyBuilt ]]; }; then
+        echo "There are no tests built here to run. Run scripts/test.sh without --no-build, which builds them." >&2
+        return 1
+    fi
+    changed=$(find Package.swift Package.resolved Sources/Toy Tests \( -name '*.swift' -o -name Package.resolved \) \
+        -newer "$built" | head -1)
+    if [[ -z $changed ]] && ! $unit; then
+        changed=$(find Package.swift Package.resolved Sources \( -name '*.swift' -o -name Package.resolved \) \
+            -newer "$toyBuilt" | head -1)
+    fi
+    [[ -z $changed ]] && return
+    echo "The tests were built before $changed changed, so they'd run as they were. Run scripts/test.sh without" \
+        "--no-build, which builds them first." >&2
+    return 1
+}
 
 # Runs a test target's bundle, its tests that `filter` matches or all of them, with any further arguments.
 tests() {
@@ -77,10 +103,18 @@ process() {
 # A process for each other test target, then for each share of ToyTests, a line each in shards: what it runs, its
 # test target and its filter.
 shards() {
-    if $build && $unit; then
-        swift build --scratch-path "$scratch" --build-system native --product toyPackageTests || return
-    elif $build; then
-        swift build --scratch-path "$scratch" --build-system native --build-tests || return
+    if $build; then
+        # A file whose time is when the build started, so a change made while it builds counts as after it.
+        : > "$work/built"
+        if $unit; then
+            swift build --scratch-path "$scratch" --build-system native --product toyPackageTests || return
+        else
+            swift build --scratch-path "$scratch" --build-system native --build-tests || return
+            cp -p "$work/built" "$toyBuilt"
+        fi
+        mv "$work/built" "$built"
+    else
+        current || return
     fi
     local others number=0 label target filter
     : > "$work/plan"

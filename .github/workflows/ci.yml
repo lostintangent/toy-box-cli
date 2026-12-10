@@ -113,6 +113,8 @@ jobs:
           tmux=
           if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
           $STABLE swift build --build-tests --build-system native --disable-index-store -Xswiftc -enable-incremental-file-hashing
+          # Notes that the tests and toy are built from this commit, as test.sh --no-build checks.
+          touch .build/tests-built .build/toy-built
           if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
           scripts/test.sh --no-build
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
