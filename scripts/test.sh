@@ -29,8 +29,10 @@ while [[ ${1:-} == --unit || ${1:-} == --no-build ]]; do
     if [[ $1 == --unit ]]; then unit=true; else build=false; fi
     shift
 done
-helper=$(dirname "$(xcrun --find swift)")/../libexec/swift/pm/swiftpm-testing-helper
-platform=$(xcrun --show-sdk-platform-path)/Developer
+# The Xcode the run builds with, found without xcrun, whose first lookups on a fresh Mac take seconds each.
+developer=${DEVELOPER_DIR:-$(xcode-select -p)}
+helper=$developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper
+platform=$developer/Platforms/MacOSX.platform/Developer
 
 # Runs a test target's bundle, its tests that `filter` matches or all of them, with any further arguments.
 tests() {
@@ -93,16 +95,17 @@ for test in (line.strip() for line in open(listing)):
     if test.startswith("ToyTests."):
         suites[test.split("/")[0]].append(test)
 
-# A suite is one share, unless it would take longer than a process's share, when each of its tests is one. A suite
-# with a test never timed is one share that has a process of its own while there's one to spare.
-untimed = float("inf")
-seconds = {suite: sum(took[test] for test in tests) if all(test in took for test in tests) else untimed
-           for suite, tests in suites.items()}
-share = sum(time for time in seconds.values() if time != untimed) / processes
+# A test never timed counts as long as the average one that was, or a second when none was. A suite is one share,
+# unless it would take longer than a process's share, when each of its tests is one.
+known = [took[test] for tests in suites.values() for test in tests if test in took]
+guess = sum(known) / len(known) if known else 1.0
+cost = lambda test: took.get(test, guess)
+seconds = {suite: sum(cost(test) for test in tests) for suite, tests in suites.items()}
+share = sum(seconds.values()) / processes
 units = []
 for suite, tests in suites.items():
-    if seconds[suite] != untimed and seconds[suite] > share and len(tests) > 1:
-        units += [(took[test], suite, [test]) for test in tests]
+    if seconds[suite] > share and len(tests) > 1:
+        units += [(cost(test), suite, [test]) for test in tests]
     else:
         units.append((seconds[suite], suite, tests))
 

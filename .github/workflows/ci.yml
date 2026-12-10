@@ -38,10 +38,10 @@ env:
   # A new number starts the build caches afresh.
   CACHE: "2"
 
-# The two jobs run side by side. Each keeps its build folder and SwiftPM's manifests, by the Xcode build and the
-# revisions Package.resolved records, so a push builds only toy and an exact match has nothing to resolve. A restored
-# build rebuilds what changed, as an incremental build does. The daily run builds newer revisions than Package.resolved
-# records, so it keeps nothing.
+# The two jobs run side by side, each from a build folder and SwiftPM's manifests that an earlier run kept, by the Xcode
+# build and the revisions Package.resolved records, so a push builds only toy and a folder from the same revisions has
+# nothing to resolve. The folders leave out SwiftPM's clones of the packages, which a build from their checkouts
+# doesn't read. The daily run builds newer revisions than Package.resolved records, so it keeps nothing.
 jobs:
   test:
     name: Build and test
@@ -63,8 +63,9 @@ jobs:
           import PackageDescription
           let package = Package(name: "Warm", targets: [.target(name: "Warm")])
           SWIFT
-          # Its output goes nowhere, so the step doesn't wait for it.
-          (cd "$warm" && swift build || true) > /dev/null 2>&1 &
+          # It keeps its manifest apart from the one the cache restores, and its output goes nowhere, so the step
+          # doesn't wait for it.
+          (cd "$warm" && swift build --manifest-cache local || true) > /dev/null 2>&1 &
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -73,16 +74,23 @@ jobs:
         run: |
           version="$DEVELOPER_DIR/../version.plist"
           echo "build=$(plutil -extract ProductBuildVersion raw "$version")" >> "$GITHUB_OUTPUT"
+      # The test job keeps the build folder each push leaves, and the compiler compares the contents of a file the
+      # checkout gave a new time, so a push compiles only what changed since the last one.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: build
         with:
           path: |
-            .build
+            .build/*
+            !.build/repositories
             ~/Library/Caches/org.swift.swiftpm/manifests
-          key: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
-          restore-keys: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
+          key: test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}-
+            test-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
       - name: Resolve the toy-box-apple and Starling it builds with
-        if: steps.build.outputs.cache-hit != 'true' || github.event_name == 'schedule'
+        if: >-
+          github.event_name == 'schedule' || !startsWith(steps.build.outputs.cache-matched-key,
+          format('test-{0}-{1}-{2}-', env.CACHE, steps.xcode.outputs.build, hashFiles('Package.resolved')))
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             $STABLE swift package update
@@ -101,7 +109,7 @@ jobs:
         run: |
           tmux=
           if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
-          $STABLE swift build --build-tests
+          $STABLE swift build --build-tests --disable-index-store -Xswiftc -enable-incremental-file-hashing
           if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
           scripts/test.sh --no-build
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
@@ -120,10 +128,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.build.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        if: >-
+          steps.build.outputs.cache-hit != 'true' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
           path: |
-            .build
+            .build/*
+            !.build/repositories
             ~/Library/Caches/org.swift.swiftpm/manifests
           key: ${{ steps.build.outputs.cache-primary-key }}
 
@@ -146,8 +157,9 @@ jobs:
           import PackageDescription
           let package = Package(name: "Warm", targets: [.target(name: "Warm")])
           SWIFT
-          # Its output goes nowhere, so the step doesn't wait for it.
-          (cd "$warm" && swift build -c release || true) > /dev/null 2>&1 &
+          # It keeps its manifest apart from the one the cache restores, and its output goes nowhere, so the step
+          # doesn't wait for it.
+          (cd "$warm" && swift build -c release --manifest-cache local || true) > /dev/null 2>&1 &
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -160,7 +172,8 @@ jobs:
         id: build
         with:
           path: |
-            .build
+            .build/*
+            !.build/repositories
             ~/Library/Caches/org.swift.swiftpm/manifests
           key: release-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
           restore-keys: release-${{ env.CACHE }}-${{ steps.xcode.outputs.build }}-
@@ -201,6 +214,7 @@ jobs:
         if: steps.build.outputs.cache-hit != 'true' && github.event_name != 'schedule'
         with:
           path: |
-            .build
+            .build/*
+            !.build/repositories
             ~/Library/Caches/org.swift.swiftpm/manifests
           key: ${{ steps.build.outputs.cache-primary-key }}
