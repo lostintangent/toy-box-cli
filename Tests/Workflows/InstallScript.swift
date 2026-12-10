@@ -109,8 +109,10 @@ import Testing
             try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: built, to: copy)
         }
-        let toy = try Toy([server.address], binary: home.toy,
-                          environment: try await home.environment([Release("v99.0.0", starting: newer)]))
+        // toy inherits the test's environment, which a release's job pins to its own tag for build.sh.
+        var environment = try await home.environment([Release("v99.0.0", starting: newer)])
+        environment["TOY_VERSION"] = ""
+        let toy = try Toy([server.address], binary: home.toy, environment: environment)
         try await toy.terminal.wait(for: "the request, with the composer's keys") { screen in
             screen.screen.contains("Needs your reply") && screen.statusBar.contains("⌃G editor")
         }
