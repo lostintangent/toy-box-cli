@@ -4,9 +4,9 @@ import StarlingTesting
 
 extension ToyBench {
     /// The memory `toy` holds with three servers, 200 channels between them, and a channel of 5,000 messages open, as
-    /// Activity Monitor counts it once it settles. Two servers of quiet channels stand in beside the benchmark
-    /// fixture. `toy` connects to one, which names the fixture and the other as its peers, opens the fixture's channel
-    /// that needs you, and then 5,000 messages stream into it.
+    /// Activity Monitor counts it once it settles, and the most it held along the way. Two servers of quiet channels
+    /// stand in beside the benchmark fixture. `toy` connects to one, which names the fixture and the other as its
+    /// peers, opens the fixture's channel that needs you, and then 5,000 messages stream into it.
     static func memory(_ toy: String, server: String, data: String) async throws -> [Measurement] {
         let channels = try await catalog(server)
         let other = try await StandInServer(named: "studio", channels: 99, peers: [])
@@ -52,10 +52,14 @@ extension ToyBench {
             try await terminal.wait(for: "message \(number)", timeout: .seconds(600)) { shows(number, in: $0.screen) }
         }
         let footprint = try await settledFootprint(of: terminal.processIdentifier)
+        let peak = peakFootprint(of: terminal.processIdentifier)
         _ = try await terminal.quit()
         return [
             Measurement(name: "Memory with 3 servers, 200 channels and 5,000 messages open", unit: "MB",
                         value: footprint, bar: 60),
+            // What a person sees in the first minute after the burst, before what it freed goes back to macOS.
+            Measurement(name: "Memory with 3 servers, 200 channels and 5,000 messages open, at its most", unit: "MB",
+                        value: peak, bar: nil),
         ]
     }
 
