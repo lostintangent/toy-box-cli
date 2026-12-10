@@ -276,7 +276,7 @@ Outside its shape an avatar is transparent, so the surface under it shows throug
 
 | State | The avatar |
 | --- | --- |
-| Under a drawer, the palette, the keys or the viewer | A variant at 45% opacity, so it dims as the text beside it does. It steps there once, as the dimming starts, and back once as it ends, never through the fade's frames, and each variant is sent before the frame that uses it, so no frame shows an avatar missing. Images in messages dim the same way. |
+| Under a drawer, or a panel that dims the frame: the palette, the keys, the viewer, a form or a question | A variant at 45% opacity, so it dims as the text beside it does. It steps there once, as the dimming starts, and back once as it ends, never through the fade's frames, and each variant is sent before the frame that uses it, so no frame shows an avatar missing. Images in messages dim the same way. |
 | Arriving | It steps through 25, 50, 75 and 100% opacity during its row's 240 ms fade. With reduced motion it appears at once. |
 | Covered | Whatever draws over its cells hides that part of it, as with text |
 
@@ -612,7 +612,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channelâ€
 | **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
 | **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
-| **The palette, the keys, the viewer** | Everything under it dims | 120 ms | At once |
+| **The palette, the keys, the viewer, a form or a question** | Everything under it dims, its images in one step | 120 ms | At once |
 | **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
 | **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
 | **Answering a request** | The chosen chip takes the selection's fill at once, as a pressed button does, and holds it while your reply goes. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `âœ“ Replied`, and the quick replies close up as the fade ends. The status bar's count ticks down. | At once, then 300 ms | All at once |
