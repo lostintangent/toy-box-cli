@@ -510,7 +510,7 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 
 - **Where:** beside the overview, a column left of its edge, its top border on the member's first line and moved up as far as it needs to stay above the status bar. Where fewer than 30 columns are free there, as in a 58-column drawer, it opens under the row inside the overview, or over it without room under it.
 - **The pointer:** it opens after the pointer rests half a second, and crossing into it within 0.3 s keeps it open, as [the request popover](#answering-from-the-list) does. It holds nothing to click, so it takes no clicks, and its rows don't light.
-- **The keyboard:** the overview's cursor acts as the pointer does. Resting on a member for the same half second opens it beside them, moving to another member moves it there, and moving off the team or leaving the overview closes it, as Esc does. It never takes the keyboard, so `j`, `k` and the arrows keep moving.
+- **The keyboard:** the overview's cursor acts as the pointer does. Resting on a member for the same half second opens it beside them, once it's open, moving to another member moves it there at once, as Quick Look follows the selection, and moving off the team or leaving the overview closes it, as Esc does. It never takes the keyboard, so `j`, `k` and the arrows keep moving.
 
 → from browsing gives the overview the keyboard, and ← gives it back. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads as [the bars](#the-bars) say.
 

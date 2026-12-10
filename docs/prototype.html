@@ -1721,7 +1721,11 @@ canvas.addEventListener("keydown", (e) => {
     if (k === "Enter") { if (SECTIONS.includes(S.overCursor)) S.collapsed = closed.includes(S.overCursor) ? closed.filter((t) => t !== S.overCursor) : [...closed, S.overCursor]; else S.overMenu = true; }
     else { S.overCursor = stops[Math.max(0, Math.min(stops.length - 1, i + (k === "ArrowDown" || k === "j" ? 1 : -1)))];
       // The cursor acts as the pointer: resting on a member shows them, and moving off the team closes it.
-      S.memberPeek = null; const at = S.overCursor; if (AGENTS[at]) later(500, () => { if (S.focus === "overview" && S.overCursor === at) S.memberPeek = at; }); }
+      // Once it's open, it follows the cursor to the next member at once, as Quick Look does.
+      const at = S.overCursor;
+      if (!AGENTS[at]) S.memberPeek = null;
+      else if (S.memberPeek) S.memberPeek = at;
+      else later(500, () => { if (S.focus === "overview" && S.overCursor === at) S.memberPeek = at; }); }
   }
   else if (S.peek?.keyboard && !S.peek.replying) {
     const req = PEEKS[S.peek.channel], i = Number(k) - 1;
