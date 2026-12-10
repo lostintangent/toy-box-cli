@@ -11,17 +11,6 @@
 - `Benchmarks` holds `StarlingBench` and `ToyBench`, which [Measuring toy](Benchmarks/README.md) explains.
 - `scripts` builds, checks, benchmarks and releases `toy`.
 
-## The team
-
-- **The user** sets direction, picks between designs and approves every release.
-- **Lead** frames each change, reviews what lands and keeps the spec, this file and the README current. Lead writes no product code, and only Lead asks the user for decisions or talks to other channels.
-- **Starling** owns `Sources/Starling`, `Sources/StarlingTesting`, `Tests/StarlingTests` and `Benchmarks/Starling`.
-- **TUI** owns `Sources/Main`, `Sources/Toy` and `Benchmarks/Toy`, with their tests in `Tests/ToyTests`.
-- **Designer** owns `docs/design.md`, its pictures and `docs/prototype.html`, and signs off every surface. `Sources/Toy/Design` is TUI's, built to the design.
-- **Quality** owns `Package.swift`'s platforms, dependencies and products, `scripts`, `.github`, `Tests/Workflows` and `Benchmarks/README.md`. Each owner adds their own targets to `Package.swift`.
-
-Edit only what you own, and ask its owner in the channel for anything else. Never edit toy-box-apple, toy-box or Thrush. Ask Lead, who asks their channels.
-
 ## Principles
 
 - `toy` takes ToyBoxKit, TranscriptKit and ToyBoxClient from toy-box-apple's main branch through their library products, as any client would. Every channel rule lives there, so `toy` draws what they hold and sends through them, and a rule it needs changed lands there, through Lead. Ask toy-box-apple only for tactical changes, such as making a member public or exposing a parameter it already has. A new type, option or subsystem goes in there only when the Apple apps gain from it too. Build anything else in `toy`, or ask Toy Box's server when it already knows the answer. Starling imports nothing from Toy Box or Toy. `scripts/build.sh` checks both.
@@ -37,6 +26,7 @@ Edit only what you own, and ask its owner in the channel for anything else. Neve
 
 ## Shipping a change
 
+- Edit only what your role in the channel owns, and ask its owner there for anything else. Never edit toy-box-apple, toy-box or Thrush. Lead asks their channels.
 - Work on `main` in small commits, each as soon as it builds and passes, at least every 45 minutes of work. Stage only the paths you own, because teammates share this working tree, and build in your own scratch path (`--scratch-path /tmp/toy-<you>`) so builds never collide.
 - Commit only what's ready to land, and push it at once with `git commit -- <paths>` then `git push`. Never leave a commit unpushed in the shared tree, since the next teammate's push carries it. To hold a change for review, keep it in a worktree of your own (`git worktree add /tmp/toy-<you>-<topic>`). In a file a teammate is editing too, stage only your hunks with `git add -p <path>` and commit those, and never copy a file over from another checkout, which erases their uncommitted work.
 - `toy` builds the toy-box-apple revision that `Package.resolved` records, and CI's daily run builds toy-box-apple's newest main to show what a bump would bring. To take a newer revision, run `swift package --scratch-path /tmp/toy-<you> update toy-box-apple`, build and test, then commit `Package.resolved` with the change that needs it, and say in the message what the revision brings. Every build in the shared tree reads its one `Package.resolved`, so bump it only to commit it.
