@@ -18,8 +18,14 @@ struct Chips: View {
             ForEach(lines.indices, id: \.self) { line in
                 HStack(spacing: 2) {
                     ForEach(lines[line], id: \.self) { index in
-                        Text(" \(labels[index]) ").background(index == selected ? theme.selection : theme.raise).lineLimit(1)
-                            .onTapGesture { choose?(index) }
+                        // The raise goes under what's tapped, so the pointer's fill shows over it, and the chosen chip
+                        // keeps its own.
+                        let chip = Text(" \(labels[index]) ").lineLimit(1)
+                        if index == selected {
+                            chip.background(theme.selection).onTapGesture { choose?(index) }
+                        } else {
+                            chip.onTapGesture { choose?(index) }.background(theme.raise)
+                        }
                     }
                 }
             }

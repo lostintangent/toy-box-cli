@@ -46,7 +46,7 @@ struct ChannelList: View {
                     } else {
                         Text("Toy Box").bold()
                         Spacer(minLength: 1)
-                        Text("/ filter").foregroundStyle(theme.secondary).onTapGesture { model.startFilter(app: app) }
+                        Text("/ filter").foregroundStyle(theme.secondary, hovered: .default).onTapGesture { model.startFilter(app: app) }
                     }
                     Text("  ")
                 }
@@ -65,7 +65,7 @@ struct ChannelList: View {
                 }
                 Text(" ")
                 HStack(spacing: 0) {
-                    Text("  + New channel").foregroundStyle(theme.secondary)
+                    Text("  + New channel").foregroundStyle(theme.secondary, hovered: .default)
                     Spacer(minLength: 1)
                     Text(Glyphs.key("⌃N", tmux: capabilities.tmux)).bold().foregroundStyle(theme.secondary)
                     Text("  ")

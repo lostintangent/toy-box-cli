@@ -66,6 +66,8 @@ struct Composer: View {
             model.cursor = model.draft.text.count
             focus.current = .composer
         }
+        // The field doesn't light under the pointer, though what's on its edges does.
+        .hoverEffectDisabled()
         .popover(isPresented: mention != nil, arrowEdge: .top) {
             if let mention { MentionMenu(choices: mention.choices, selected: model.mentionIndex, columns: columns) }
         }
@@ -103,8 +105,9 @@ struct Composer: View {
             Text(attachment.name).foregroundStyle(unreadable ? theme.error : .default).lineLimit(1).truncationMode(.middle)
             Text("  \(Self.size(attachment)) ").foregroundStyle(unreadable ? theme.error : theme.secondary).lineLimit(1)
         }
-        .background(theme.raise)
         .onTapGesture { model.draft.removeAttachment(id: attachment.id) }
+        .hoverEffectDisabled(false)
+        .background(theme.raise)
     }
 
     private static func size(_ attachment: ComposerAttachment) -> String {
@@ -144,6 +147,7 @@ struct Composer: View {
                     Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
                     Text(newest.title).lineLimit(1).truncationMode(.tail).frame(width: title)
                         .onTapGesture { openArtifact(newest) }
+                        .hoverEffectDisabled(false)
                     if artifacts.count > 1 { Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) }
                     Text(" ")
                 }
@@ -160,6 +164,7 @@ struct Composer: View {
                 Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(words) ")
                     .lineLimit(1).layoutPriority(1)
                     .onTapGesture { showTasks() }
+                    .hoverEffectDisabled(false)
             }
             Text("╮").foregroundStyle(border)
         }
@@ -188,6 +193,7 @@ struct Composer: View {
             if model.request != nil {
                 Text(" \(Text("? Input needed").foregroundStyle(theme.waiting)) ").lineLimit(1).layoutPriority(1)
                     .onTapGesture { revealRequest() }
+                    .hoverEffectDisabled(false)
             }
             Text("╯").foregroundStyle(border)
         }

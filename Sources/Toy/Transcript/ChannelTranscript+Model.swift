@@ -55,6 +55,8 @@ extension ChannelTranscript {
         @ObservationIgnored private(set) var selected: String?
         /// The message you were last on, which ← and → come back to.
         @ObservationIgnored private var lastSelected: String?
+        /// The reaction chip whose reactors are open under it, which a click on it, Esc or a click elsewhere closes.
+        private(set) var reactors: Reactors?
         /// The quick reply you chose for the waiting request, until it's answered and its fade has run.
         @ObservationIgnored private(set) var answering: Answer?
         /// The collapsed messages you've shown whole.
@@ -323,6 +325,18 @@ extension ChannelTranscript {
         /// Shows a collapsed message whole, as Show All does.
         func expand(_ id: TranscriptListRow.ID) {
             expanded.insert(id)
+            changed()
+        }
+
+        /// Opens the reactors of a chip, or closes them when they're open already, or with nil, closes any.
+        func showReactors(_ chip: Reactors?) {
+            reactors = chip == reactors ? nil : chip
+        }
+
+        /// Puts the open menu's selection on the action at `index`, as the pointer coming onto it does.
+        func selectAction(_ index: Int) {
+            guard showsActions, menuIndex != index else { return }
+            menuIndex = index
             changed()
         }
 

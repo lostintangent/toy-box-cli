@@ -60,6 +60,10 @@ struct TranscriptRow: View, Equatable {
         let answering: ChannelTranscript.Answer?
         /// What a click on a code block's Copy Code copies through.
         let copies: CopiedCode
+        /// The reaction chip whose reactors are open.
+        let reactors: ChannelTranscript.Reactors?
+        /// Opens a chip's reactors, closes them on a second click, or with nil closes any.
+        let showReactors: @MainActor (ChannelTranscript.Reactors?) -> Void
 
         /// Under 70 columns with its margins, the transcript drops its avatar column: a run's tile moves into its
         /// header and a system line's icon to the edge.
@@ -75,7 +79,8 @@ struct TranscriptRow: View, Equatable {
              open: @escaping @MainActor (ChannelAttachment) -> Void,
              read: @escaping @MainActor (ChannelArtifact) -> Void,
              answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?,
-             copies: CopiedCode) {
+             copies: CopiedCode, reactors: ChannelTranscript.Reactors?,
+             showReactors: @escaping @MainActor (ChannelTranscript.Reactors?) -> Void) {
             self.agents = agents
             sending = Dictionary(store.sending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             statusReactions = store.statusReactions
@@ -98,6 +103,8 @@ struct TranscriptRow: View, Equatable {
             self.answer = answer
             self.answering = answering
             self.copies = copies
+            self.reactors = reactors
+            self.showReactors = showReactors
         }
 
         static func == (lhs: Context, rhs: Context) -> Bool {
@@ -109,6 +116,7 @@ struct TranscriptRow: View, Equatable {
                 && lhs.calendar == rhs.calendar && lhs.pictures === rhs.pictures
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
                 && lhs.find?.current == rhs.find?.current && lhs.answering == rhs.answering && lhs.copies === rhs.copies
+                && lhs.reactors == rhs.reactors
         }
 
         /// A message's reactions, with the looking and working ones agents' statuses put on it.
@@ -288,7 +296,7 @@ private struct AgentEntry: View {
             MessageParts.Attachments(message: message, attachments: attachments, context: context)
         }
         let reactions = context.reactions(for: message)
-        if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context) }
+        if !reactions.isEmpty { MessageParts.Reactions(message: message, groups: reactions, context: context) }
     }
 
     /// The header, whose tag cross-fades from `? Needs your reply` to `✓ Replied` while the request is `fading`.
@@ -353,7 +361,10 @@ private struct YourMessage: View {
             // One line ending at the right margin: its reactions, its bookmark, then its time.
             HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 0)
-                if !reactions.isEmpty { MessageParts.Reactions(groups: reactions, context: context); Text(" ") }
+                if !reactions.isEmpty, let message {
+                    MessageParts.Reactions(message: message, groups: reactions, context: context)
+                    Text(" ")
+                }
                 if let message, context.bookmarks.contains(message.sequence) { Text("⚑ ").foregroundStyle(theme.unread) }
                 note ?? Text(time).foregroundStyle(theme.secondary)
             }
@@ -424,6 +435,7 @@ private struct SystemLine: View {
         if let title = piece.title {
             let artifact = group.entries[title].artifact
             Text(piece.text).underline().foregroundStyle(context.theme.link).onTapGesture { context.read(artifact) }
+                .hoverEffectDisabled()
         } else if piece.isActor {
             Text(piece.text).foregroundStyle(Color.default)
         } else {

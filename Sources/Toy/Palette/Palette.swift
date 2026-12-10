@@ -39,6 +39,9 @@ struct Palette: View {
                 Row(item: item, isSelected: index == model.selected, isEmpty: query.isEmpty, width: width - 2,
                     accent: accent, theme: theme)
                     .onTapGesture { model.perform(item, app: app) }
+                    // The selection follows the pointer, as in a Mac menu, so it's the one highlight.
+                    .onHover { if $0, model.selected != index { model.selected = index } }
+                    .hoverEffectDisabled()
             }
             Text(" ")
             Text(" \(key("↑↓")) choose   \(key("⏎")) open   \(key("⎋")) close").foregroundStyle(theme.secondary)

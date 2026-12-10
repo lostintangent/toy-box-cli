@@ -31,7 +31,8 @@ struct ChannelTranscript: View {
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
                                             read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering,
-                                            copies: model.copiedCode)
+                                            copies: model.copiedCode, reactors: model.reactors,
+                                            showReactors: { model.showReactors($0) })
         ZStack(alignment: .topLeading) {
             Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
                      onMeasure: { model.measure($0, height: $1) },
@@ -43,7 +44,7 @@ struct ChannelTranscript: View {
             if let menu = model.menu(views: view != nil) {
                 ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) }, selected: menu.selected,
                            accent: context.accent, theme: context.theme,
-                           choose: { model.choose($0, reply: reply, view: view) })
+                           choose: { model.choose($0, reply: reply, view: view) }, select: { model.selectAction($0) })
                     .padding(EdgeInsets(top: menu.top, leading: context.margin + context.avatarColumn, bottom: 0, trailing: 0))
             }
         }
@@ -66,7 +67,7 @@ struct ChannelTranscript: View {
                     : Text(" \(Text("↓").foregroundStyle(theme.secondary)) Latest \(Text(Glyphs.key("⌃J", tmux: capabilities.tmux)).foregroundStyle(theme.secondary)) ")
                 HStack(spacing: 0) {
                     Text("  ")
-                    words.background(theme.raise).onTapGesture { model.scrollToEnd() }
+                    words.onTapGesture { model.scrollToEnd() }.background(theme.raise)
                 }
             }
         }
@@ -78,6 +79,12 @@ struct ChannelTranscript: View {
         let messageID: String
         let reply: Int
         var arrived: Date?
+    }
+
+    /// The reaction chip whose reactors are open, by its message and its kind.
+    struct Reactors: Equatable {
+        let messageID: String
+        let reaction: String
     }
 
     /// A row on screen, the row of the content it starts at, and how browsing marks it.

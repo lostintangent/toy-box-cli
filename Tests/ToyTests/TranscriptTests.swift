@@ -146,6 +146,30 @@ struct TranscriptTests {
         #expect(app.focus.current == .composer)
     }
 
+    /// A click on a reaction chip names who reacted under it, in ToyBoxKit's words, without taking the keyboard, and
+    /// the bar says Esc closes it. A second click on the chip closes it, and so does Esc, which then does nothing more.
+    @Test func aReactionChipNamesWhoReacted() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 44)) { app.body }
+        app.focus.current = .composer
+        func chip() throws -> Point {
+            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let row = try #require(rows.firstIndex { $0.contains("👍") })
+            return Point(column: ColumnWidth.of(String(rows[row][..<rows[row].range(of: "👍")!.lowerBound])), row: row)
+        }
+        host.click(at: try chip())
+        #expect(host.screen.contains("👍 Agreed"))
+        #expect(app.focus.current == .composer)
+        #expect(host.statusBar.contains("⎋ close"))
+        host.click(at: try chip())
+        #expect(!host.screen.contains("👍 Agreed"))
+
+        host.click(at: try chip())
+        host.press(.escape)
+        #expect(!host.screen.contains("👍 Agreed"))
+        #expect(app.focus.current == .composer)
+    }
+
     /// A post you start takes the transcript to the latest, wherever you'd scrolled back to.
     @Test func sendingGoesToTheLatest() async throws {
         let app = try await Studio.app()

@@ -351,6 +351,6 @@ private struct CodeHeader: View {
 
     private func label(copied: Bool, words: Bool) -> Text {
         copied ? Text(words ? "✓ Copied" : "✓").foregroundStyle(theme.finished)
-            : Text(words ? "❐ Copy Code" : "❐").foregroundStyle(theme.secondary)
+            : Text(words ? "❐ Copy Code" : "❐").foregroundStyle(theme.secondary, hovered: .default)
     }
 }

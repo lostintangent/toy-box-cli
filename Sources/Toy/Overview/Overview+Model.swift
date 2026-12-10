@@ -134,6 +134,11 @@ extension Overview {
             return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
         }
 
+        /// Puts the open menu's selection on the action at `index`, as the pointer coming onto it does.
+        func selectAction(_ index: Int) {
+            if let menu, menu.selected != index { self.menu?.selected = index }
+        }
+
         /// Does the open menu's action at `index`, as a click on it does.
         func choose(_ index: Int, app: ToyApp) {
             guard let menu else { return }

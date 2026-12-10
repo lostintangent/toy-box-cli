@@ -57,7 +57,11 @@ struct Shell: View {
             app.undock(list: panes.isChannelListDocked, overview: panes.isOverviewDocked)
         }
         // Once the composer has the keyboard, however it got it, nothing is browsed.
-        .onChange(of: app.focus.current) { if app.focus.current == .composer { app.transcript?.stopBrowsing() } }
+        .onChange(of: app.focus.current) {
+            if app.focus.current == .composer { app.transcript?.stopBrowsing() }
+            // The reactors are a glance at what's on screen, so moving the keyboard elsewhere closes them.
+            app.transcript?.showReactors(nil)
+        }
         // Restart ends the run once its frame says so, keeping the screen, and `run` starts the new version in this
         // one's place, which takes the screen over where it stands.
         .onChange(of: app.update.state == .restarting) { if app.update.state == .restarting { quitKeepingScreen() } }
@@ -103,6 +107,8 @@ struct Shell: View {
             }
             return .handled
         }
+        // What the pointer is over lights a step past the surface under it, as the Mac's rows and controls do.
+        .hoverHighlight(theme.isDark ? 0.04 : 0.03)
     }
 
     /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,
@@ -146,6 +152,11 @@ struct Shell: View {
                     .padding(.top, 1)
                     .focused(app.focus, equals: .transcript)
                     .onKeyPress { key in
+                        // Esc closes a chip's reactors before it does anything else.
+                        if key == .escape, transcript.reactors != nil {
+                            transcript.showReactors(nil)
+                            return .handled
+                        }
                         if transcript.press(key, reply: reply, view: view) == .handled { return .handled }
                         guard key == Key(.escape) || key == Key(.down) else { return .ignored }
                         // Esc goes back to writing, and so does ↓ past the newest message.
@@ -173,6 +184,9 @@ struct Shell: View {
                              },
                              revealRequest: { app.browseRequest() }) { key in
                         switch key {
+                        case .escape where transcript.reactors != nil:
+                            // Esc closes a chip's reactors before it does anything else.
+                            transcript.showReactors(nil)
                         case _ where key == .escape || key == .up && !composer.draft.hasContent:
                             // Esc leaves the composer to browse, on the newest message, and so does ↑ from an empty
                             // one, which has no line above to move to.

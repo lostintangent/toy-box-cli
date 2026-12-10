@@ -52,7 +52,8 @@ struct Overview: View {
         if let open = model.menu {
             let actions = Self.actions(for: open.row, app: app).map { ($0.key, $0.title, $0.isDestructive) }
             context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme,
-                                                 choose: { model.choose($0, app: app) }))
+                                                 choose: { model.choose($0, app: app) },
+                                                 select: { model.selectAction($0) }))
         }
         return Self.lines(context)
     }

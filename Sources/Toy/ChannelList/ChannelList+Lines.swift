@@ -137,10 +137,14 @@ extension ChannelList {
         }
 
         var body: some View {
+            // The open channel fills itself, and any other sits on the pane, so the pointer's fill shows under it.
+            if isOpen { lines.background(theme.selection) } else { lines }
+        }
+
+        private var lines: some View {
             let bar = Text(hasCursor ? Glyphs.cursor : " ").foregroundStyle(accent)
-            let surface = isOpen ? theme.selection : theme.panel
             // The channel's avatar heads both lines, its name's and its detail's.
-            HStack(alignment: .top, spacing: 0) {
+            return HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     Text("\(bar) ")
                     Text("\(bar) ")
@@ -180,7 +184,6 @@ extension ChannelList {
                     }
                 }
             }
-            .background(surface)
         }
     }
 

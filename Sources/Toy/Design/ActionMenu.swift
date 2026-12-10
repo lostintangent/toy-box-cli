@@ -2,7 +2,7 @@ import Starling
 
 /// What you can do with the row you're on, in a `Panel` under it, in the transcript and the overview alike: each
 /// action's key in bold, the destructive ones in red, and the one Enter does on the selection's fill with the
-/// accent's bar. A click on an action does it.
+/// accent's bar. A click on an action does it, and the pointer moves the selection.
 struct ActionMenu: View, Equatable {
     let actions: [(key: String, title: String, isDestructive: Bool)]
     let selected: Int
@@ -10,6 +10,8 @@ struct ActionMenu: View, Equatable {
     let theme: Theme
     /// Does the action at an index.
     let choose: @MainActor (Int) -> Void
+    /// Puts the menu's selection on an index, as the pointer coming onto it does.
+    let select: @MainActor (Int) -> Void
 
     var body: some View {
         let keys = actions.map { ColumnWidth.of($0.key) }.max() ?? 1
@@ -24,6 +26,9 @@ struct ActionMenu: View, Equatable {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(isSelected ? theme.selection : theme.raise)
                     .onTapGesture { choose(index) }
+                    // The selection follows the pointer, as in a Mac menu, so it's the one highlight.
+                    .onHover { if $0 { select(index) } }
+                    .hoverEffectDisabled()
             }
         }
     }

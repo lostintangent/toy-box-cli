@@ -170,6 +170,11 @@ struct StatusBar: View {
                                                          writes: app.composer != nil, reaches: reaches,
                                                          isEmpty: app.composer?.isEmpty == true)))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
+        // While a chip's reactors are open, Esc closes them.
+        if app.transcript?.reactors != nil, [.composer, .transcript].contains(app.focus.current) {
+            keys.removeAll { $0.key == "⎋" }
+            keys.append((key: "⎋", word: "close"))
+        }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
         func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
         let room = columns - (way.map(span) ?? 0)

@@ -49,8 +49,9 @@ extension MessageParts {
 
     /// A message's reactions as chips on the raise, as the Apple apps' `TranscriptReactionPill`: each kind's emoji,
     /// then up to three reactors as the stack, in the order they reacted, and how many more. Chips sit two columns
-    /// apart and wrap.
+    /// apart and wrap. A click on one names who reacted in a panel under it, and a second click closes it.
     struct Reactions: View {
+        let message: ChannelMessage
         let groups: [ChannelReactionGroup]
         let context: TranscriptRow.Context
 
@@ -65,6 +66,7 @@ extension MessageParts {
                     HStack(spacing: 2) {
                         ForEach(lines[line], id: \.self) { index in
                             let group = groups[index]
+                            let chip = ChannelTranscript.Reactors(messageID: message.id, reaction: group.reaction)
                             // The stack's own half cell of edge is the gap after the emoji.
                             HStack(spacing: 0) {
                                 Text(" \(group.presentation.emoji)")
@@ -74,7 +76,12 @@ extension MessageParts {
                                 }
                                 Text(" ")
                             }
+                            // The raise goes under what's tapped, so the pointer's fill shows over it.
+                            .onTapGesture { context.showReactors(chip) }
                             .background(theme.raise)
+                            .popover(isPresented: context.reactors == chip, arrowEdge: .bottom) {
+                                ReactorsPanel(group: group, theme: theme)
+                            }
                         }
                     }
                 }
@@ -86,6 +93,33 @@ extension MessageParts {
             let faces = min(group.agents.count, Self.faces)
             let more = group.agents.count > Self.faces ? 2 + String(group.agents.count - Self.faces).count : 0
             return 1 + ColumnWidth.of(group.presentation.emoji) + 2 * faces + 1 + more + 1
+        }
+    }
+
+    /// Who reacted with one kind, in a raised panel under its chip: the emoji and ToyBoxKit's words for it in bold,
+    /// then each reactor's avatar and name, in the order they reacted. It's as wide as its longest line and a column
+    /// each side, 20 to 34 columns with its border, and a long name is cut short. Nothing in it lights, since nothing
+    /// in it is clicked.
+    struct ReactorsPanel: View {
+        let group: ChannelReactionGroup
+        let theme: Theme
+
+        var body: some View {
+            let heading = "\(group.presentation.emoji) \(group.presentation.label)"
+            let longest = ([ColumnWidth.of(heading)] + group.agents.map { 3 + ColumnWidth.of($0.name) }).max() ?? 0
+            Panel(width: min(34, max(20, longest + 4))) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(heading).bold().lineLimit(1)
+                    ForEach(group.agents.indices, id: \.self) { index in
+                        HStack(spacing: 0) {
+                            Tile(group.agents[index], theme: theme)
+                            Text(" \(group.agents[index].name)").lineLimit(1).truncationMode(.tail)
+                        }
+                    }
+                }
+                .padding(.horizontal, 1)
+            }
+            .hoverEffectDisabled()
         }
     }
 
@@ -119,6 +153,7 @@ extension MessageParts {
                     ForEach(rows[row].indices, id: \.self) { index in
                         // A click shows it in the viewer.
                         picture(rows[row][index], box: box).onTapGesture { context.view(message, row * perRow + index) }
+                            .hoverEffectDisabled()
                     }
                 }
             }
@@ -144,11 +179,11 @@ extension MessageParts {
                 Text(attachment.displayName).lineLimit(1).truncationMode(.middle)
                 Text("\(kind) ").foregroundStyle(theme.secondary).lineLimit(1)
             }
-            .background(theme.raise)
+            // The raise goes under what's tapped, so the pointer's fill shows over it.
             if attachment.isPicture {
-                chip.onTapGesture { context.open(attachment) }
+                chip.onTapGesture { context.open(attachment) }.background(theme.raise)
             } else {
-                chip
+                chip.background(theme.raise)
             }
         }
     }
