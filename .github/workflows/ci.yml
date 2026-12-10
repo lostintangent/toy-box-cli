@@ -28,6 +28,10 @@ concurrency:
 permissions:
   contents: read
 
+# The two jobs run side by side. Each keeps its build folder and SwiftPM's manifests, by the Xcode build and the
+# revisions Package.resolved records, so a push builds only toy and an exact match has nothing to resolve. A restored
+# build rebuilds what changed, as an incremental build does. The daily run builds newer revisions than Package.resolved
+# records, so it keeps nothing.
 jobs:
   test:
     name: Build and test
@@ -41,21 +45,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The build folder keeps the packages, their manifests and what they built, by the revisions Package.resolved
-      # records, the toolchain and this workflow, so a push builds only toy. A restored build rebuilds what changed, as
-      # an incremental build does.
-      - name: Name the toolchain
-        id: toolchain
-        run: echo "hash=$(swift --version 2> /dev/null | head -1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Name the Xcode build
+        id: xcode
+        run: |
+          version="$DEVELOPER_DIR/../version.plist"
+          echo "build=$(plutil -extract ProductBuildVersion raw "$version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: build
         with:
           path: |
             .build
             ~/Library/Caches/org.swift.swiftpm/manifests
-          key: build-${{ steps.toolchain.outputs.hash }}-${{ hashFiles('Package.resolved', '.github/workflows/ci.yml') }}
-          restore-keys: build-${{ steps.toolchain.outputs.hash }}-
+          key: test-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: test-${{ steps.xcode.outputs.build }}-
       - name: Resolve the toy-box-apple and Starling it builds with
+        if: steps.build.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             swift package update
@@ -67,7 +71,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      # Anywhere runs toy inside tmux too, which installs while toy builds.
+      # One E2E test runs toy inside tmux too, which installs while toy builds.
       - name: Build and test
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -76,7 +80,7 @@ jobs:
           if ! command -v tmux > /dev/null; then brew install tmux > "$RUNNER_TEMP/tmux.log" 2>&1 & tmux=$!; fi
           swift build --build-tests
           if [[ -n "$tmux" ]] && ! wait "$tmux"; then cat "$RUNNER_TEMP/tmux.log"; exit 1; fi
-          scripts/test.sh
+          scripts/test.sh --no-build
       # A snapshot this Mac draws differently from the one recorded keeps what it drew with the run, to compare.
       - name: Record the snapshots this Mac draws
         if: failure()
@@ -92,13 +96,72 @@ jobs:
           path: ${{ runner.temp }}/snapshots.diff
           if-no-files-found: ignore
           retention-days: 7
-      # A hosted Mac judges no bars, so this only builds the benchmarks, to check they still build.
-      # A debug build makes the next release build in its folder start over, so the release builds in one of its own.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.build.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
+  # The release build, as the Release workflow ships it once CI has passed on its commit. A hosted Mac judges no bars,
+  # so this only builds the benchmarks, to check they still build.
+  release:
+    name: Build for release
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the Xcode build
+        id: xcode
+        run: |
+          version="$DEVELOPER_DIR/../version.plist"
+          echo "build=$(plutil -extract ProductBuildVersion raw "$version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: build
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          key: release-${{ steps.xcode.outputs.build }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: release-${{ steps.xcode.outputs.build }}-
+      - name: Resolve the toy-box-apple and Starling it builds with
+        if: steps.build.outputs.cache-hit != 'true' || github.event_name == 'schedule'
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            swift package update
+          else
+            swift package resolve --force-resolved-versions
+          fi
       - name: Build toy and the benchmarks for release, and check what they reach
-        env:
-          SCRATCH_PATH: .build/release-build
         run: scripts/bench.sh --build-only
-      # The daily run builds newer revisions than Package.resolved records, so it keeps nothing.
+      # The binary that ships, run once against toy-box-apple's demo server, which runs on bun.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Show the release toy's channel list from the demo server
+        run: |
+          demo=.build/checkouts/toy-box-apple/scripts/demo-server/index.ts address=http://127.0.0.1:3210
+          TOY_BOX_DEMO_PORT=3210 bun "$demo" > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for _ in $(seq 100); do curl -fs --max-time 1 -o /dev/null "$address/api/v1/channels" && break; sleep 0.1; done
+          TOY_DATA="$RUNNER_TEMP/toy" .build/dist/toy --once "$address" | tee "$RUNNER_TEMP/once.txt"
+          grep -q "Studio demo" "$RUNNER_TEMP/once.txt"
+      # The Release workflow signs and publishes this binary and its dSYM once CI has passed on the commit, so a push to
+      # main and a dispatch keep them. A zip keeps the binary executable.
+      - name: Zip the release build
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: ditto -c -k --norsrc --noextattr --noacl .build/dist "$RUNNER_TEMP/toy-build.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        with:
+          name: toy-build-${{ github.sha }}
+          path: ${{ runner.temp }}/toy-build.zip
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.build.outputs.cache-hit != 'true' && github.event_name != 'schedule'
         with:
