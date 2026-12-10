@@ -713,14 +713,11 @@ function drawAgentRow(g, id, ix, iy, iw, P, T) {
     else if (st.state === "error") { if (!i) g.text(lx, ly, "!", { fg: T.error, bg: P, b: true }); g.text(lx + 2, ly, l, { fg: T.error, bg: P }); }
     else g.text(lx, ly, l, { fg: st.state === "waiting" ? T.waiting : T.secondary, bg: P });
   });
-  // The command it waits on, in ink after the mark, as the Mac's details show it.
-  const cmd = st.wakeCommand ? wrap([[st.wakeCommand, {}]], iw - 6).map((l) => l.map(([t]) => t).join("")) : [];
-  cmd.forEach((l, i) => { const ly = iy + 1 + lines.length + i; if (!i) terminalMark(g, ix + 4, ly, P, T.secondary); g.text(ix + 6, ly, l, { fg: T.fg, bg: P }); });
-  return 1 + lines.length + cmd.length;
+  return 1 + lines.length;
 }
 function drawAgentsPanel(g, L, T, ids, place) {
   const P = T.raise, w = place.w, iw = w - 4;
-  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length + (S.status[id].wakeCommand ? wrap([[S.status[id].wakeCommand, {}]], iw - 6).length : 0)));
+  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length));
   const h = 4 + heights.reduce((n, k) => n + k, 0) + (ids.length - 1);
   const { x, y } = place.at(h);
   g.fill(x, y, w, h, P); g.box(x, y, w, h, { fg: T.rule, bg: P });
