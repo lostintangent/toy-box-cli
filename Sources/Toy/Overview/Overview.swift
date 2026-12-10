@@ -28,8 +28,13 @@ struct Overview: View {
                 // The cursor stops on the rows that do something.
                 let stops = Set(lines.map(\.id).filter { !Self.actions(for: $0, app: app).isEmpty })
                 List(lines, selection: Binding(get: { model.cursor }, set: { model.select($0) })) { line in
-                    if stops.contains(line.id) { line.onTapGesture { model.click(line.id, app: app) } }
-                    else { line.selectionDisabled() }
+                    if case .agent(let row) = line {
+                        member(row.member, on: line.onTapGesture { model.click(line.id, app: app) })
+                    } else if stops.contains(line.id) {
+                        line.onTapGesture { model.click(line.id, app: app) }
+                    } else {
+                        line.selectionDisabled()
+                    }
                 }
                 .scrollPosition(model.scroll)
             }
@@ -40,6 +45,29 @@ struct Overview: View {
         // Inside the focus, so an open menu takes ↑ and ↓ before the list does.
         .onKeyPress { key in model.press(key, app: app) }
         .focused(app.focus, equals: .overview)
+        // Leaving the overview closes a member the cursor showed.
+        .onChange(of: app.focus.current == .overview) { _, isHere in if !isHere, model.member != nil { model.member = nil } }
+    }
+
+    /// A team member's row, which shows them whole while the pointer rests on it. The members share the one open, so
+    /// one shows at a time. Where 30 columns or more are free beside the overview, it sits a column left of its edge
+    /// with its top on the member's first line, up to 40 wide. Otherwise it opens under the row, inside the overview.
+    @ViewBuilder private func member(_ member: Member, on row: some View) -> some View {
+        let model = app.overview
+        let id = member.agent.id
+        let isShown = Binding(get: { model.member == id },
+                              set: { if $0 { model.member = id } else if model.member == id { model.member = nil } })
+        // The overview's edge is its first column, and the row starts after it.
+        let beside = size.columns - width - 1
+        if beside >= 30 {
+            row.popover(isPresented: isShown, arrowEdge: .leading, presentsOnHover: true) {
+                MemberPopover(members: [member], width: min(MemberPopover.widest, beside)).padding(.trailing, 2)
+            }
+        } else {
+            row.popover(isPresented: isShown, arrowEdge: .bottom, presentsOnHover: true) {
+                MemberPopover(members: [member], width: min(MemberPopover.widest, width - 2))
+            }
+        }
     }
 
     /// The rows, with the open menu's actions under its row.

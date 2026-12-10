@@ -16,12 +16,15 @@ extension Overview {
         var isHiddenWhenDocked = false
         /// The sections collapsed to their headings, across channels, until `toy` quits.
         var collapsed: Set<Section> = []
+        /// The team member shown whole beside the overview, by their ID.
+        var member: String?
         @ObservationIgnored let scroll = ScrollPosition()
 
         /// Starts the overview over for a channel just opened.
         func visit(_ target: ChannelTarget) {
             cursor = nil
             menu = nil
+            member = nil
             disclosure = ChannelTask.Disclosure()
             scroll.scrollTo(edge: .top)
         }
@@ -82,6 +85,11 @@ extension Overview {
         func select(_ row: Line.ID?) {
             cursor = row
             menu = nil
+            // A member shown whole follows the cursor to the next member at once, as Quick Look follows the
+            // selection, and closes once it leaves the team.
+            if member != nil {
+                if case .agent(let id)? = row { member = id } else { member = nil }
+            }
         }
 
         /// Gives the keyboard back to what had it before, closing the drawer. The channel list's drawer, which the
@@ -153,7 +161,10 @@ extension Overview {
 
         private func open(_ actions: [Action], of row: Line.ID?, app: ToyApp) {
             if actions.count == 1 { perform(actions[0], app: app) }
-            else if let row, actions.count > 1 { menu = (row, 0) }
+            else if let row, actions.count > 1 {
+                member = nil
+                menu = (row, 0)
+            }
         }
 
         private func perform(_ key: Key, of actions: [Action], app: ToyApp) -> KeyPress.Result {

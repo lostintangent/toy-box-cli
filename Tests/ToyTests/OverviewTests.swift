@@ -27,6 +27,61 @@ struct OverviewTests {
         try expectSnapshot(host.svg(), named: "overview-\(size.columns)-\(colorScheme)")
     }
 
+    /// The pointer resting on a team member shows them whole beside the overview. Once one shows, the overview's cursor
+    /// moves it from member to member at once, and moving off the team closes it.
+    @Test func aMemberRestedOnShowsThemWholeAndFollowsTheCursor() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 52), playing: .dark) { app.body }
+        host.moveToTheOverview()
+        let overview = 200 - Panes(columns: 200, widths: app.widths).overview
+        host.move(to: try #require(host.points(of: "Iris").first { $0.column > overview }))
+        host.advance(by: .milliseconds(500))
+        #expect(app.overview.member == "iris")
+        #expect(host.screen.contains("with Reduce Motion on"))
+        try expectSnapshot(host.svg(), named: "member-200-dark")
+
+        host.press(Key("j"))
+        #expect(app.overview.member == "ada")
+        host.press(Key("k"))
+        #expect(app.overview.cursor == .agent("launch-site"))
+        #expect(app.overview.member == "launch-site")
+        host.press(Key("k"))
+        #expect(app.overview.member == nil)
+    }
+
+    /// In the drawer, where there's no room beside the overview, a member shows under their row, and a wait shows each
+    /// of its parts: the message, when they check again, and the command they wait on.
+    @Test func aWaitShowsEachOfItsPartsUnderTheRow() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 58, rows: 40), playing: .light) { app.body }
+        host.press(Key("o", .control))
+        host.advance(by: .milliseconds(200))
+        let lead = try #require(host.point(of: "your pick"))
+        host.move(to: lead)
+        host.advance(by: .milliseconds(500))
+        #expect(app.overview.member == "launch-site")
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let command = try #require(rows.firstIndex { $0.contains("$ gh run watch") })
+        #expect(command > lead.row)
+        #expect(rows[command - 1].contains("◷ 8m"))
+        try expectSnapshot(host.svg(), named: "member-58-light")
+    }
+
+    /// The pointer resting on who's working above the composer lists each of them whole, upward from the row.
+    @Test func whosWorkingListsEachOfThemWhole() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 58, rows: 40), playing: .dark) { app.body }
+        let presence = try #require(host.point(of: "Ada and Iris are working"))
+        host.move(to: presence)
+        host.advance(by: .milliseconds(500))
+        #expect(app.transcript?.showsWorking == true)
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let ada = try #require(rows.firstIndex { $0.contains("Wiring the waitlist form") })
+        let iris = try #require(rows.firstIndex { $0.contains("Testing signup on an iPhone") })
+        #expect(ada < iris && iris < presence.row)
+        try expectSnapshot(host.svg(), named: "working-58-dark")
+    }
+
     @Test func controlOSlidesTheDrawerOutOnTheLeadAndEscGivesTheKeyboardBack() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 96, rows: 40), reduceMotion: true) { app.body }

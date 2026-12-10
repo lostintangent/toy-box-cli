@@ -65,7 +65,7 @@ extension Overview {
             case .folder: .folder
             case .preview: .preview
             case .heading(let heading): .heading(heading.section)
-            case .agent(let row): .agent(row.agent.id)
+            case .agent(let row): .agent(row.member.agent.id)
             case .addAgent: .addAgent
             case .task(let row): .task(row.key)
             case .artifact(let row): .artifact(row.artifact.id)
@@ -146,15 +146,8 @@ extension Overview {
 
         let roster = store.roster
         let showsTeam = heading(.team, count: "\(roster.count)")
-        let isAvailable = !store.phase.isUnavailable
         for agent in showsTeam ? roster.teamOrder : [] {
-            let presence = store.presence[agent.id]
-            let countdown = ChannelAgent.Countdown.wake(for: presence, isAvailable: isAvailable).map {
-                ChannelAgent.Countdown(wake: $0, now: context.now, locale: context.locale).text
-            }
-            lines.append(.agent(AgentRow(agent: agent, status: ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable),
-                                         isIdle: isAvailable && presence != nil, countdown: countdown,
-                                         waitsOnCommand: isAvailable && presence?.wakeCommand != nil,
+            lines.append(.agent(AgentRow(member: Member(agent, in: store, now: context.now, locale: context.locale),
                                          hasCursor: hasCursor(.agent(agent.id)), menu: menu(.agent(agent.id)),
                                          accent: accent, theme: theme)))
             if !context.isShort { lines.append(.gap(.agent(agent.id))) }
@@ -337,19 +330,14 @@ extension Overview {
     /// waiting one says what for in amber, one with an error has `!` and the error in red, and an idle one has their
     /// role in the secondary ink.
     struct AgentRow: View, Equatable {
-        let agent: ChannelAgent
-        let status: ChannelAgent.StatusLine
-        /// Whether a quiet status means the agent is idle, rather than that nothing's known.
-        let isIdle: Bool
-        let countdown: String?
-        /// Whether they wait on a command, whose exit wakes them, as the Mac marks it.
-        let waitsOnCommand: Bool
+        let member: Member
         let hasCursor: Bool
         let menu: ActionMenu?
         let accent: Color
         let theme: Theme
 
         var body: some View {
+            let agent = member.agent
             Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: HStack(alignment: .top, spacing: 0) {
                 Tile(agent, theme: theme, rows: 2)
                 Text(" ")
@@ -357,11 +345,15 @@ extension Overview {
                     HStack(spacing: 0) {
                         Text(agent.name).bold().lineLimit(1).truncationMode(.tail)
                         Spacer(minLength: 1)
-                        if countdown != nil || waitsOnCommand {
+                        if member.countdown != nil || member.command != nil {
                             HStack(spacing: 0) {
-                                if let countdown { Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1) }
-                                if countdown != nil, waitsOnCommand { Text(" ") }
-                                if waitsOnCommand { Symbol(name: .terminal, ink: theme.secondary, fallback: Glyphs.command) }
+                                if let countdown = member.countdown {
+                                    Text("◷ \(countdown)").foregroundStyle(theme.secondary).lineLimit(1)
+                                }
+                                if member.countdown != nil, member.command != nil { Text(" ") }
+                                if member.command != nil {
+                                    Symbol(name: .terminal, ink: theme.secondary, fallback: Glyphs.command)
+                                }
                             }
                             .layoutPriority(1)
                         }
@@ -377,9 +369,10 @@ extension Overview {
 
         @ViewBuilder
         private var statusLine: some View {
+            let status = member.status
             switch status.cue {
             case .working:
-                ProgressView().foregroundStyle(theme.mark(agent.avatar?.color ?? Tile.channelFill,
+                ProgressView().foregroundStyle(theme.mark(member.agent.avatar?.color ?? Tile.channelFill,
                                                           on: hasCursor ? theme.selection : theme.panel))
                 Text(" ")
                 Text(status.text).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail).shimmer()
@@ -389,15 +382,8 @@ extension Overview {
                 Text("\(Text("!").bold()) \(Text(status.text))").foregroundStyle(theme.error).lineLimit(1)
                     .truncationMode(.tail)
             case .none:
-                Text(Self.words(agent, status: status, isIdle: isIdle)).foregroundStyle(theme.secondary).lineLimit(1)
-                    .truncationMode(.tail)
+                Text(member.words).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             }
-        }
-
-        /// What an agent's row says: its status, or an idle agent's role while it has nothing to say.
-        static func words(_ agent: ChannelAgent, status: ChannelAgent.StatusLine, isIdle: Bool) -> String {
-            let role = agent.role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return status.cue == .none && isIdle && !role.isEmpty ? role : status.text
         }
     }
 

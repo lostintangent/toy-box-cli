@@ -14,8 +14,10 @@ extension ChannelTranscript {
     @Observable
     final class Model {
         let store: ChannelStore
-        /// Moves with every change to what the transcript draws, which is all a view observes of it.
+        /// Moves with every change to what the transcript draws, which is all the transcript observes of it.
         private(set) var version = 0
+        /// Whether who's working is listed above the presence row.
+        var showsWorking = false
         /// The list's rows: dividers, messages, system lines, messages on their way and the paging row. Each is at the
         /// same index as its item in `place`.
         @ObservationIgnored private(set) var rows: [TranscriptListRow] = []

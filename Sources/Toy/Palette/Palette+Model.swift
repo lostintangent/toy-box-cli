@@ -198,7 +198,7 @@ extension Palette {
             return store.roster.teamOrder.map { agent in
                 let presence = store.presence[agent.id]
                 let status = ChannelAgent.StatusLine(presence: presence, isAvailable: isAvailable)
-                let words = Overview.AgentRow.words(agent, status: status, isIdle: isAvailable && presence != nil)
+                let words = Overview.Member.words(agent, status: status, isIdle: isAvailable && presence != nil)
                 return Item(group: .agents, icon: .agent(agent), title: agent.name,
                             detail: Text(words).foregroundStyle(theme.secondary),
                             perform: { $0.overview.show(.agent(agent.id), isDocked: isDocked, app: $0) })
