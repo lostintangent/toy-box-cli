@@ -51,8 +51,9 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 | --- | --- |
 | The composer's field | Gives it the keyboard from anywhere: the docked list or overview, browsing, or find. The caret goes to the cell clicked, or to the end of that line when the click is past it, or to the end of the draft below its last line or on its border. The list's `▌` and the overview's selection go, since they only show where the keyboard is. |
 | The composer's edges | The tray's items, `? Input needed` and an attachment's chip do their own thing and leave the keyboard where it was. The rest of the edge counts as the field. |
-| The dim under a drawer, the palette, the keys or a menu | Closes it. When the click lands on the composer's field, the same click gives it the keyboard too, with the caret where it landed. |
+| The dim under a drawer, the palette or the keys | Closes it. When the click lands on the composer's field, the same click gives it the keyboard too, with the caret where it landed. |
 | The list's `/ filter` | Starts filtering, as `/` does, with the keyboard in the field the heading becomes. In a drawer the list is already showing, so the click only starts the filter. |
+| Outside an open menu or the reactors | Closes it, and does nothing more, as a click away from a Mac menu does, so the menu never stays open after the keyboard has gone. A click on the composer's field lands there too, and one on another row's menu or another reaction chip opens that one instead. A menu dims nothing, since it covers only the rows under it. |
 | A pane's toggle at the status bar's end | Shows or hides the pane, as [the bars](#the-bars) say, without giving a docked pane the keyboard |
 | A row in the channel list or overview | Gives that pane the keyboard with the cursor on that row, and does what ⏎ does there, so a click on an overview section's heading collapses or opens it. A channel that opens hands the keyboard to the composer, as ⏎ does. |
 | A quick reply | Sends it, as its number does: the chip takes the selection's fill and [answering a request](#motion) plays. A click can't be mistaken for typing, so it sends even with a draft, which it leaves alone, and the keyboard stays where it was. |
@@ -256,7 +257,7 @@ Outside its shape an avatar is transparent, so the surface under it shows throug
 
 | State | The avatar |
 | --- | --- |
-| Under a drawer, the palette or a menu | A variant at 45% opacity, so it dims as the text beside it does. It steps there once, as the dimming starts, and back once as it ends, never through the fade's frames, and each variant is sent before the frame that uses it, so no frame shows an avatar missing. Images in messages dim the same way. |
+| Under a drawer, the palette, the keys or the viewer | A variant at 45% opacity, so it dims as the text beside it does. It steps there once, as the dimming starts, and back once as it ends, never through the fade's frames, and each variant is sent before the frame that uses it, so no frame shows an avatar missing. Images in messages dim the same way. |
 | Arriving | It steps through 25, 50, 75 and 100% opacity during its row's 240 ms fade. With reduced motion it appears at once. |
 | Covered | Whatever draws over its cells hides that part of it, as with text |
 
@@ -379,7 +380,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 Esc, or ↑ from an empty composer, leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message, as ↓ and ↑ do, and ↓ on the newest message goes back to the composer.
 
-Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. Esc closes it.
+Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. Esc closes it, and so does a click outside it, as [a click](#the-frame) says.
 
 | Message | Actions |
 | --- | --- |
@@ -566,7 +567,7 @@ The channel's own actions are in the palette, in the Mac's words: Edit Channel�
 | **A message arrives** | Its row fades in from the canvas to its own colors, and its avatar steps through 25, 50, 75 and 100% opacity | 240 ms, ease-out cubic | It appears |
 | **Scrolling** | The scroll position springs to its target in whole rows. A new input retargets the spring without stopping it. | Critically damped, about 0.2 s | It jumps |
 | **A drawer** | It slides in from its edge in whole columns as the transcript dims | 180 ms in with ease-out cubic, 140 ms out with ease-in | It appears, and the transcript dims at once |
-| **The palette, a menu, the keys, the viewer** | Everything under it dims | 120 ms | At once |
+| **The palette, the keys, the viewer** | Everything under it dims | 120 ms | At once |
 | **A count changes** | It steps through the numbers between, then flashes from ink back to its color | 40 ms a step, then 400 ms | It changes |
 | **An attention mark arrives** | It flashes from ink to its color | 300 ms | It appears |
 | **Answering a request** | The chosen chip takes the selection's fill at once, as a pressed button does, and holds it while your reply goes. Then your reply arrives, the wash fades to the canvas, the tag cross-fades from `? Needs your reply` to `✓ Replied`, and the quick replies close up as the fade ends. The status bar's count ticks down. | At once, then 300 ms | All at once |
