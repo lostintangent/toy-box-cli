@@ -515,7 +515,7 @@ function attentionGlyph(a, T) { return { waiting: ["?", T.waiting], finished: ["
 function drawChannelList(g, L, T) {
   const s = L.list; if (!s) return;
   const off = s.docked ? 0 : drawerOffset("list", s.w); const x0 = s.x - off, y0 = L.top, h = L.bottom - L.top, w = s.w;
-  g.fill(x0, y0, w, h, T.panel); g.vline(x0 + w - 1, y0, h, { fg: T.rule, bg: T.panel });
+  g.fill(x0, y0, w, h, T.panel); g.vline(x0 + w - 1, y0, h, { fg: S.hover === "edge:list" ? T.accent : T.rule, bg: T.panel });
   const iw = w - 1, focused = S.focus === "list"; let y = y0 + 1;
   g.text(x0 + 2, y, "Toy Box", { fg: T.fg, bg: T.panel, b: true });
   g.text(x0 + iw - 9, y, "/ filter", { fg: T.secondary, bg: T.panel }); y += 2;
@@ -623,7 +623,7 @@ function drawOverview(g, L, T) {
   const o = L.over; if (!o) return;
   const off = o.docked ? 0 : drawerOffset("overview", o.w); const ox = o.x + off, y0 = L.top, h = L.bottom - L.top;
   const P = T.panel, x = ox + 3, w = o.w - 5;
-  g.fill(ox, y0, o.w, h, P); g.vline(ox, y0, h, { fg: T.rule, bg: P });
+  g.fill(ox, y0, o.w, h, P); g.vline(ox, y0, h, { fg: S.hover === "edge:overview" ? T.accent : T.rule, bg: P });
   let y = y0 + 1;
   const purpose = wrap(inline("Ship the landing page for the 1.0 launch, with a waitlist signup that works on any phone.", { fg: T.fg, bg: P }, T, P), w);
   for (const l of purpose.slice(0, 3)) g.segs(x, y++, l);
