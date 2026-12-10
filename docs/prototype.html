@@ -406,6 +406,15 @@ function pin(g, x, y, surface, T) {
   g.placements.push(p);
   const c = g.at(x, y); if (c) { c.ch = " "; c.fg = undefined; c.img = p; c.imgPart = "0,0"; }
 }
+// Where avatars draw as images, a folder's name follows the Mac's folder.fill in one cell, in its ink.
+const FOLDER = "M0 2.4C0 1.1 1.1 0 2.4 0H7.1C7.8 0 8.4 0.3 8.9 0.8L10.5 2.6H17.6C18.9 2.6 20 3.7 20 5V13.6C20 14.9 18.9 16 17.6 16H2.4C1.1 16 0 14.9 0 13.6Z";
+function folder(g, x, y, surface, ink) {
+  if (!avatarsDrawn()) return false;
+  const p = { id: "folder", folder: true, x, y, rows: 1, visible: 1, cols: 1, alpha: 1, surface, ink };
+  g.placements.push(p);
+  const c = g.at(x, y); if (c) { c.ch = " "; c.fg = undefined; c.img = p; c.imgPart = "0,0"; }
+  return true;
+}
 // A channel's avatar is a rounded square of its fill with its mark, as ChannelMark draws it.
 const channelAvatar = (c) => ({ name: c.name, initial: c.name[0], fill: c.fill, ink: "#ffffff", mark: c.mark, shape: "square" });
 
@@ -479,6 +488,7 @@ function drawStatusBar(g, L, T) {
   if (S.focus === "composer" && !S.layer && !S.draft) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
   // The reactors hold Esc while they're open, without taking the keyboard.
   if (S.reactors) keys = [...keys.filter(([key]) => key !== "⎋"), ["⎋", "close"]];
+  if (S.focus === "overview" && AGENTS[S.overCursor] && !S.overMenu) keys = [...keys.slice(0, 3), ["␣", S.memberPeek ? "hide" : "status"], ...keys.slice(3)];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
   if (S.layer === "viewer" && VIEWED[S.viewed || "one"].pictures.length < 2) keys = keys.slice(1);
   // F2's way back leads while Your Messages is on, so it never drops off a narrow bar.
@@ -631,7 +641,10 @@ function drawChannelList(g, L, T) {
         if (working.length > faces) g.text(end + 1, y + 1, "+" + (working.length - faces), { fg: T.secondary, bg });
         ax = sx - 1;
       }
-      g.text(x0 + 6, y + 1, clip(c.sub, ax - x0 - 6), { fg: T.secondary, bg });
+      // A folder is its icon and its name where images draw, and its name with a trailing / where they don't.
+      if (c.sub.endsWith("/")) { const icon = folder(g, x0 + 6, y + 1, bg, T.secondary), fx = icon ? x0 + 8 : x0 + 6;
+        g.text(fx, y + 1, clip(icon ? c.sub.slice(0, -1) : c.sub, ax - fx), { fg: T.secondary, bg }); }
+      else g.text(x0 + 6, y + 1, clip(c.sub, ax - x0 - 6), { fg: T.secondary, bg });
       y += 2; blank = false;
       if (!L.short) { y++; blank = true; }
     });
@@ -668,6 +681,58 @@ function drawReactors(g, chipX, chipY, [kind, who], area, T) {
 // ─── The overview ───
 // An agent's actions open under its row. The lead can only be replied to.
 let overMenuAt = null;
+// Resting on a team member, or Space on the row under the overview's cursor, shows them whole beside the overview,
+// and resting on who's working above the composer lists each of them. Both are the same raised panel of the same
+// rows: the avatar, the name and the status, wrapped rather than cut short. It's a glance, so it takes no keys.
+const OVER_ROWS = {};
+let PRESENCE_AT = null;
+const PEEK_W = 40;
+function agentLines(id, iw) {
+  const a = AGENTS[id], st = S.status[id];
+  const words = st.state === "working" ? st.text : st.state === "waiting" ? "Waiting for " + st.text : st.state === "error" ? st.text : a.role;
+  return wrap([[words, {}]], st.state === "working" || st.state === "error" ? iw - 2 : iw).map((l) => l.map(([t]) => t).join(""));
+}
+function drawAgentRow(g, id, ix, iy, iw, P, T) {
+  const a = AGENTS[id], st = S.status[id];
+  tile(g, ix, iy, a, P, T, 1, 2); g.text(ix + 4, iy, a.name, { fg: T.fg, bg: P, b: true });
+  if (st.state === "waiting" && st.since) g.text(ix + iw - len(st.since) - 2, iy, "◷ " + st.since, { fg: T.secondary, bg: P });
+  const lines = agentLines(id, iw - 4);
+  lines.forEach((l, i) => {
+    const ly = iy + 1 + i, lx = ix + 4;
+    if (st.state === "working") { if (!i) g.text(lx, ly, spinner(), { fg: T.mark(a.fill, P), bg: P }); shimmer(g, lx + 2, ly, l, T.secondary, T.fg, iw - 6, P); }
+    else if (st.state === "error") { if (!i) g.text(lx, ly, "!", { fg: T.error, bg: P, b: true }); g.text(lx + 2, ly, l, { fg: T.error, bg: P }); }
+    else g.text(lx, ly, l, { fg: st.state === "waiting" ? T.waiting : T.secondary, bg: P });
+  });
+  return 1 + lines.length;
+}
+function drawAgentsPanel(g, L, T, ids, place) {
+  const P = T.raise, w = place.w, iw = w - 4;
+  const heights = ids.map((id) => Math.max(2, 1 + agentLines(id, iw - 4).length));
+  const h = 4 + heights.reduce((n, k) => n + k, 0) + (ids.length - 1);
+  const { x, y } = place.at(h);
+  g.fill(x, y, w, h, P); g.box(x, y, w, h, { fg: T.rule, bg: P });
+  let yy = y + 2;
+  ids.forEach((id, i) => { drawAgentRow(g, id, x + 2, yy, iw, P, T); yy += heights[i] + 1; });
+}
+function drawMemberPeek(g, L, T) {
+  const id = S.memberPeek, row = id && OVER_ROWS[id];
+  if (row && L.over && !S.layer) {
+    // Beside the overview, its top on the row's first line, or under the row inside a drawer too narrow for it.
+    const beside = row.x - 2 >= 30, w = beside ? Math.min(PEEK_W, row.x - 2) : row.w - 2;
+    drawAgentsPanel(g, L, T, [id], { w, at: (h) => {
+      const x = beside ? row.x - 1 - w : row.x + 1;
+      let y = beside ? row.y : row.y + 2;
+      if (!beside && y + h > L.bottom) y = row.y - h;
+      return { x, y: Math.max(L.top, Math.min(y, L.bottom - h)) };
+    } });
+  }
+  // Who's working opens upward from the presence row, its left edge on the stack's.
+  const p = PRESENCE_AT, working = Object.keys(S.status).filter((k) => S.status[k].state === "working");
+  if (S.presencePeek && p && working.length && !S.layer) {
+    const w = Math.min(PEEK_W, p.room);
+    drawAgentsPanel(g, L, T, working, { w, at: (h) => ({ x: p.x, y: Math.max(L.top, p.y - h) }) });
+  }
+}
 function drawOverviewMenu(g, T) {
   const m = overMenuAt; if (!m) return;
   drawMenu(g, m.x, m.y, m.id === "lead" ? [["r", "Reply to Lead"]] : [["r", "Reply to " + m.name], ["e", "Edit Agent…"], ["d", "Remove Agent…", true]], T);
@@ -697,6 +762,7 @@ function drawOverview(g, L, T) {
   for (const id of teamOpen ? ["lead", "ada", "iris", "kit", "pixel"] : []) {
     if (y > L.bottom - 3) break;
     const a = AGENTS[id], st = S.status[id];
+    OVER_ROWS[id] = { x: ox, y, w: o.w };
     // The row you're on, while the overview has focus: the selection's fill and the accent bar inside the rule.
     const sel = S.focus === "overview" && S.overCursor === id, bg = sel ? T.selection : S.hover === "over:" + id ? T.hover(P) : P;
     if (bg !== P) g.fill(ox + 1, y, o.w - 1, 2, bg);
@@ -992,6 +1058,7 @@ function drawPresence(g, L, T, x, y, w, compact) {
   const working = Object.entries(S.status).filter(([, s]) => s.state === "working");
   if (!working.length) return;
   const end = x + w;
+  PRESENCE_AT = { x, y, room: L.main.w - (x - L.main.x) - 2 };
   x = stack(g, x, y, working.slice(0, 3).map(([id]) => AGENTS[id]), T.bg, T) + 1;
   x = shimmer(g, x, y, whoIsWorking(working.map(([id]) => AGENTS[id].name)), T.secondary, T.fg, end - x);
   const text = working.length === 1 && working[0][1].text;
@@ -1397,6 +1464,7 @@ function build(L, T) {
     if (drawerList) drawChannelList(g, L, T); if (drawerOver) { drawOverview(g, L, T); drawOverviewMenu(g, T); }
   }
   drawRequestPeek(g, L, T);
+  drawMemberPeek(g, L, T);
   drawStatusBar(g, L, T);
   if (S.layer === "viewer") drawViewer(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
@@ -1464,6 +1532,7 @@ function drawAvatar(p, T, g) {
   if (g) { ctx.beginPath(); for (let rr = 0; rr < visible; rr++) for (let k = 0; k < (p.cols ?? 3); k++) { const c = g.at(x + k, y + rr); if (c && c.img === p) ctx.rect((x + k) * cellW, (y + rr) * cellH, cellW, cellH); } ctx.clip(); }
   if (p.stack) { drawStack(p, T); ctx.restore(); return; }
   if (p.pin) { drawPin(p); ctx.restore(); return; }
+  if (p.folder) { drawFolder(p); ctx.restore(); return; }
   ctx.globalAlpha = p.alpha;
   ctx.beginPath();
   if (p.who.shape === "square") ctx.roundRect(cx - r, cy - r, side, side, side * 0.26); else ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1489,6 +1558,11 @@ function drawPin(p) {
   const hgt = cellH * 0.6, k = hgt / 28, wid = 20 * k;
   ctx.globalAlpha = p.alpha; ctx.translate(p.x * cellW + (cellW - wid) / 2, p.y * cellH + (cellH - hgt) / 2); ctx.scale(k, k);
   ctx.fillStyle = p.ink; ctx.fill(new Path2D(PIN));
+}
+function drawFolder(p) {
+  const wid = cellW * 0.9, k = wid / 20, hgt = 16 * k;
+  ctx.globalAlpha = p.alpha; ctx.translate(p.x * cellW + (cellW - wid) / 2, p.y * cellH + (cellH - hgt) / 2 + cellH * 0.04); ctx.scale(k, k);
+  ctx.fillStyle = p.ink; ctx.fill(new Path2D(FOLDER));
 }
 function drawStack(p, T) {
   const side = cellH - 2, r = side / 2, step = side * 0.8, gap = side * 0.075, n = p.stack.length;
@@ -1585,6 +1659,7 @@ function toggleDrawer(which) {
 function closeTop() {
   if (S.peek?.replying) { S.peek.replying = false; return true; }
   if (S.peek) { S.peek = null; return true; }
+  if (S.memberPeek) { S.memberPeek = null; return true; }
   if (S.layer) { S.layer = null; return true; }
   if (S.actions) { S.actions = false; return true; }
   if (S.overMenu) { S.overMenu = false; return true; }
@@ -1623,12 +1698,15 @@ canvas.addEventListener("keydown", (e) => {
   else if (S.focus === "overview" && !S.overMenu && (k === "ArrowLeft" || k === "h")) { if (!layout().over?.docked) toggleDrawer("overview"); S.focus = "browse"; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowLeft" || k === "h") && S.sidebar !== false) { if (!layout().list) toggleDrawer("list"); S.focus = "list"; S.listCursor = S.selectedChannel; }
   else if (S.focus === "browse" && !S.actions && (k === "ArrowRight" || k === "l") && S.overview !== false) { if (!layout().over) toggleDrawer("overview"); S.focus = "overview"; S.overCursor = S.overCursor || "lead"; }
+  else if (S.focus === "overview" && !S.overMenu && k === " " && AGENTS[S.overCursor]) S.memberPeek = S.memberPeek ? null : S.overCursor;
   else if (S.focus === "overview" && !S.overMenu && ["ArrowDown", "ArrowUp", "j", "k", "Enter"].includes(k)) {
     // The headings are stops, and a collapsed section's rows aren't.
     const closed = S.collapsed || [], stops = ["Team members", ...(closed.includes("Team members") ? [] : ["lead", "ada", "iris", "kit", "pixel"]), "Task list", "Artifacts", "Routines"];
     const i = Math.max(0, stops.indexOf(S.overCursor));
     if (k === "Enter") { if (SECTIONS.includes(S.overCursor)) S.collapsed = closed.includes(S.overCursor) ? closed.filter((t) => t !== S.overCursor) : [...closed, S.overCursor]; else S.overMenu = true; }
-    else S.overCursor = stops[Math.max(0, Math.min(stops.length - 1, i + (k === "ArrowDown" || k === "j" ? 1 : -1)))];
+    else { S.overCursor = stops[Math.max(0, Math.min(stops.length - 1, i + (k === "ArrowDown" || k === "j" ? 1 : -1)))];
+      // Like Quick Look, an open member popover follows the cursor to the next member, and closes past the team.
+      if (S.memberPeek) S.memberPeek = AGENTS[S.overCursor] ? S.overCursor : null; }
   }
   else if (S.peek?.keyboard && !S.peek.replying) {
     const req = PEEKS[S.peek.channel], i = Number(k) - 1;

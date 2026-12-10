@@ -229,6 +229,16 @@ M4 0H16C17.2 0 17.8 1.2 17.1 2.1C15.4 3.6 13.6 4.6 13.6 6.6V10.2C17.6 11.4 20 14
 
 Every pinned row shares one image, kept as an avatar's variants are, by the cell size, the appearance and the opacity, so it dims with its row under a drawer. Everywhere else, it's `⍒`.
 
+### The folder
+
+**Where avatars draw as images, a channel's folder has an icon too.** It's the Mac's folder token's symbol, filled as `folder.fill` is, in one cell before the name and a space: a body with rounded corners and a tab at its top left, in the secondary ink and transparent around it. It's drawn 90% of the cell wide, as wide as a letter is, centered in the cell and a hair below center so it sits on the text's middle, from this path on a 20 by 16 grid:
+
+```
+M0 2.4C0 1.1 1.1 0 2.4 0H7.1C7.8 0 8.4 0.3 8.9 0.8L10.5 2.6H17.6C18.9 2.6 20 3.7 20 5V13.6C20 14.9 18.9 16 17.6 16H2.4C1.1 16 0 14.9 0 13.6Z
+```
+
+The Mac draws the outline `folder`, but at one cell an outline's strokes fall under a pixel, so `toy` fills it, as the pin is `pin.fill`. Every folder shares one image, kept as the pin's is. With the icon there's no trailing `/`, since the icon says it's a folder. Everywhere else, the name keeps its `/`.
+
 ## Avatars
 
 **Where the terminal draws images, an avatar is the server's own: its mark on its fill.** Everywhere else it's a tile, its initial on its fill. Both take the same three columns, so text never moves when one stands in for the other.
@@ -299,7 +309,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 | The heading | "Toy Box" in bold, as the iPhone titles its sidebar, with `/ filter` at its end in the secondary ink |
 | A server | Every server has its section, even the only one, so a peer arriving never reshapes the list, as on the Mac. Its name is bold, in the secondary ink. A healthy server's name starts at the edge. A failing one is led by `!` in red and followed by "Can't connect", or led by a spinner and followed by "Reconnecting…". Its heading ends with its mark in the attention column, `▾` in the secondary ink while it's open and `▸` while it's folded, as the overview's headings have theirs, so a mouse user can see that it folds. Enter on the heading, or a click on it, folds or opens the section, and the status bar reads `⏎ hide` or `⏎ show` there. A folded section shows `?` two columns before its mark while any of its channels waits, so the mark never moves. |
 | The order | A server's pinned channels come first, then the rest by their latest activity, with no headings between them. Its archived channels fold into an Archived row after its channels: "Archived" and the count in the secondary ink from column 2, with the same mark at its end. Enter or a click opens it, and the archived channels follow it, by their latest activity. |
-| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the folder's name in the secondary ink with a trailing `/`, as `ls -F` marks a folder (`api/`), as the Mac and the web show it, or with no folder the purpose, then who's working as [a stack](#the-stack), then the attention mark in the last column. |
+| A channel | Two lines. The first has the tile, the name and, at its end, the time. A pinned channel has [the pin](#the-pin) in the secondary ink a column before its time, as the Apple apps put theirs. The name is bold when the channel waits on you or is unread. The second line has the folder, as the Mac and the web show it, or with no folder the purpose, in the secondary ink. Where avatars draw as images, a folder is [the folder icon](#the-folder) and its name. Where they don't, it's the name with a trailing `/`, as `ls -F` marks a folder (`api/`). Then who's working as [a stack](#the-stack), then the attention mark in the last column. |
 | The time | ToyBoxKit's `ChannelActivityTime`, in its words: "8:30 PM" today, "Yesterday", "Tuesday" within the week, then "12/1/26" |
 | The open channel | The selection's fill on both lines. Where there are no fills, in 16 colors and with no color, its name is underlined instead. |
 | The cursor | While the list has focus, `▌` in the accent on both lines of the channel it's on. It starts on the open channel, or, when that channel is folded away, on the server heading or the Archived row that holds it, so the cursor always shows. ↑ and ↓ or `j` and `k` move it without opening anything, Enter opens its channel, and Esc gives focus back to the composer. A click on a channel opens it, as on the Mac, and leaves the cursor there. So the fill always means open and the bar always means where you are. |
@@ -460,6 +470,8 @@ Presence takes the row above the composer:
 - Then who's working, said once in the iPhone app's words: `Ada is working`, `Ada and Iris are working`, or `Ada and 2 others are working`. Names come in roster order, as the stack does. This phrase shimmers, and it's the row's only motion.
 - With one agent working, the status they wrote follows after a `·`: `Ada is working · Wiring the waitlist form`. With more, or with no status of their own, the phrase stands alone, so the row never says "Working" twice. The overview says what each one is doing.
 
+**Resting the pointer on the row lists who's working,** each whole, as [the overview's members](#the-overview) show one, so a narrow terminal, where the overview is a drawer, still tells you what each agent is doing. It opens upward from the row, its left edge on the stack's, 40 columns wide at most, and lists each working agent in roster order with a blank row between them. It's the member popover's panel and rows, and it follows the same pointer rules.
+
 A status keeps the case its agent wrote it in, and stays still in the secondary ink. A compact transcript says who's working but not on what. While `toy` is disconnected the row reads "Status unavailable while disconnected", as the Apple apps do. Through a reconnect, presence holds what it last knew.
 
 ## The overview
@@ -484,6 +496,12 @@ A rule separates the sections. The empty states are the web's: "No tasks yet.", 
 - **The rows inside a collapsed section** aren't stops, so `j` and `k` pass over them. Whatever shows you a row inside one opens its section first: choosing an agent or a task in the palette, and the tray's Tasks.
 - **The collapsed set** holds while `toy` runs, across channels, servers and the drawer, as the Mac keeps one set for its window. Nothing is saved, so every launch starts with all four open. In a drawer and under 25 rows the sections collapse the same way, and a collapsed one is how to fit the Task list under a long team.
 - **Collapsing and opening happen at once,** as a parent task's fold does, and the sections below move up or down in the same frame.
+
+**Resting the pointer on a team member shows them whole,** since a long status is cut short in the row. It's a raised panel with a rounded rule border, 40 columns wide at most, with a column and a blank row inside each edge, and it holds the row as it is, unclipped: the avatar, the name in bold with `◷ 8m` at its end while they wait, then the status wrapped under the name, a working one with its spinner and shimmer, a waiting one in amber, an error with `!` in red, and an idle one's role in the secondary ink. It updates as the status does.
+
+- **Where:** beside the overview, a column left of its edge, its top border on the member's first line and moved up as far as it needs to stay above the status bar. Where fewer than 30 columns are free there, as in a 58-column drawer, it opens under the row inside the overview, or over it without room under it.
+- **The pointer:** it opens after the pointer rests half a second, and crossing into it within 0.3 s keeps it open, as [the request popover](#answering-from-the-list) does. It holds nothing to click, so it takes no clicks, and its rows don't light.
+- **The keyboard:** Space on a member under the overview's cursor opens it, and the status bar reads `␣ status` there, or `␣ hide` while it's open. Like Quick Look, it follows the cursor to the next member and closes past the team. Space or Esc closes it. It never takes the keyboard from the overview.
 
 → from browsing gives the overview the keyboard, and ← gives it back. The row you're on gets the selection's fill and the accent bar in the column inside the rule, as when browsing, and `j` and `k` move only between rows that do something. Enter does a row's one action, or opens its actions when it has several, as [Managing channels](#managing-channels) describes. The status bar reads as [the bars](#the-bars) say.
 
