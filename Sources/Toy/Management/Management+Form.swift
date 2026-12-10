@@ -64,7 +64,8 @@ extension Management {
                 .focused(model.field, equals: .purpose)
                 Text(" ")
                 Picker(model.isMember ? "Model" : "Lead model", selection: bindable.modelKey) {
-                    ForEach(choices.indices, id: \.self) { Text(choices[$0].name).tag("\(choices[$0].provider)/\(choices[$0].id)") }
+                    // Each says its provider, as the Mac's and iPhone's do, since two providers can offer one model.
+                    ForEach(choices.indices, id: \.self) { Text(choices[$0].label).tag("\(choices[$0].provider)/\(choices[$0].id)") }
                 } currentValueLabel: {
                     Text(model.modelStatus)
                 }

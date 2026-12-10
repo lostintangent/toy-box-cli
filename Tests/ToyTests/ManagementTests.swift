@@ -98,7 +98,8 @@ struct ManagementTests {
     }
 
     /// The model's pickers change the model the form sends: → steps to the next model, whose rows replace the last
-    /// one's, ← steps its reasoning, and the menu chooses the one typed.
+    /// one's, ← steps its reasoning, and the menu chooses the one typed, naming each model's provider, since two can
+    /// offer one model.
     @Test func thePickersChooseTheModel() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
@@ -116,8 +117,11 @@ struct ManagementTests {
         host.press(Key(.up))
         host.press(Key(" "))
         host.type("opus")
+        #expect(host.screen.contains("Claude Opus 5.5 · GitHub Copilot"))
+        #expect(host.screen.contains("Claude Opus 5.5 · Claude Code"))
         host.press(Key(.enter))
         #expect(management.model?.name == "claude-opus-5.5")
+        #expect(management.model?.provider == "copilot")
     }
 
     /// Waits for the open form's models to load.

@@ -304,7 +304,8 @@ extension Studio {
            "supportedReasoningEfforts":["low","medium","high","xhigh"],"defaultReasoningEffort":"high",
            "supportedContextTiers":[{"name":"default"},{"name":"long_context","tokenWindow":1000000}]},
           {"id":"claude-sonnet-5.5","name":"Claude Sonnet 5.5","provider":"copilot","providerName":"GitHub Copilot",
-           "supportedReasoningEfforts":["low","medium","high"],"defaultReasoningEffort":"medium"}],
+           "supportedReasoningEfforts":["low","medium","high"],"defaultReasoningEffort":"medium"},
+          {"id":"claude-opus-5.5","name":"Claude Opus 5.5","provider":"claude","providerName":"Claude Code"}],
          "defaultModel":{"provider":"copilot","name":"claude-opus-5.5"}}
         """#
 
