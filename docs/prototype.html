@@ -107,6 +107,8 @@ function makeTheme(terminal, appearance) {
   const dark = luminance(bg) < luminance(fg), k = dark ? 0 : 1, toward = dark ? "#ffffff" : "#000000";
   const T = { dark, bg, fg, ansi: term.ansi };
   for (const [name, amounts] of Object.entries(SURFACES)) T[name] = mix(bg, fg, amounts[k]);
+  // The pointer's hover: the surface under it, a step lighter.
+  T.hover = (surface) => mix(surface, fg, dark ? 0.04 : 0.03);
   T.request = mix(bg, AMBER, dark ? 0.1 : 0.09);
   T.notSent = mix(bg, RED, 0.1);
   const surfaces = [bg, T.panel, T.raise, T.selection, T.yours, T.request];
@@ -548,7 +550,7 @@ function drawChannelList(g, L, T) {
     CHANNELS.forEach((c, i) => {
       if (c.server !== server || y > L.bottom - 4) return;
       // The open channel has the selection's fill. The cursor, while the list has focus, is the accent bar.
-      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : T.panel;
+      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : S.hover === "list:" + i ? T.hover(T.panel) : T.panel;
       g.fill(x0, y, iw, 2, bg); if (cursor) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
       tile(g, x0 + 2, y, channelAvatar(c), bg, T, 1, 2);
       const strong = c.attention === "waiting" || c.attention === "unread";
@@ -627,8 +629,9 @@ function drawOverview(g, L, T) {
     if (y > L.bottom - 3) break;
     const a = AGENTS[id], st = S.status[id];
     // The row you're on, while the overview has focus: the selection's fill and the accent bar inside the rule.
-    const sel = S.focus === "overview" && S.overCursor === id, bg = sel ? T.selection : P;
-    if (sel) { g.fill(ox + 1, y, o.w - 1, 2, bg); g.vline(ox + 1, y, 2, { fg: T.accent, bg }, "▌"); if (S.overMenu) overMenuAt = { x, y: y + 2, id, name: a.name }; }
+    const sel = S.focus === "overview" && S.overCursor === id, bg = sel ? T.selection : S.hover === "over:" + id ? T.hover(P) : P;
+    if (bg !== P) g.fill(ox + 1, y, o.w - 1, 2, bg);
+    if (sel) { g.vline(ox + 1, y, 2, { fg: T.accent, bg }, "▌"); if (S.overMenu) overMenuAt = { x, y: y + 2, id, name: a.name }; }
     tile(g, x, y, a, bg, T, 1, 2); g.text(x + 4, y, a.name, { fg: T.fg, bg, b: true });
     if (st.state === "waiting" && st.since) g.text(x + w - len(st.since) - 2, y, "◷ " + st.since, { fg: T.secondary, bg });
     const dx = x + 4, dw = w - 4;
@@ -693,8 +696,9 @@ const graphicsOK = () => S.depth === "truecolor" || S.depth === "256";
 // A reaction's chip, as the Apple apps' pill: the emoji, then up to three reactors as the stack who's working uses,
 // and +N for the rest. The stack's own half cell of edge is the gap after the emoji.
 function reactionSegs(reactions, T) {
-  const segs = [], P = T.raise;
+  const segs = [];
   for (const [kind, who] of reactions) {
+    const P = S.hover === "reaction:" + kind ? T.hover(T.raise) : T.raise;
     segs.push([" " + REACTIONS[kind], { bg: P }]);
     const faces = who.slice(0, 3).map((id) => AGENTS[id]);
     segs.push(["▐" + "x▌".repeat(faces.length), { stack: faces, bg: P, T }]);
@@ -1224,8 +1228,8 @@ function drawHelp(g, L, T) {
 
 // A code block's Copy Code, ending at column `end` of its header: ❐ Copy Code, or ✓ Copied for a moment after.
 function copyCode(g, end, y, copied, T) {
-  const word = copied ? "✓ Copied" : "❐ Copy Code";
-  g.text(end - len(word) + 1, y, word, { fg: copied ? T.finished : T.secondary, bg: T.raise });
+  const word = copied ? "✓ Copied" : "❐ Copy Code", lit = !copied && S.hover === "copy";
+  g.text(end - len(word) + 1, y, word, { fg: copied ? T.finished : lit ? T.fg : T.secondary, bg: lit ? T.hover(T.raise) : T.raise });
 }
 
 // ─── Find ───

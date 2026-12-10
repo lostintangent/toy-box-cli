@@ -60,6 +60,14 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
 
+**The pointer lights what a click would do,** as the Mac's hover fill does, so you see what a click hits before you make it.
+
+- **The hover fill** is the surface under the thing, a step lighter: 4% more of the ink in dark and 3% in light, so the panel's 4% becomes 8%, and a chip's raise of 7% becomes 11%. It fills the thing's own cells, a whole row's width and both its lines for a row. A row keeps its own inks, and a control written in the secondary ink, such as `❐ Copy Code`, `/ filter` or `+ New channel`, turns to ink while it's lit, as the Mac's do. It stays below the selection's fill, so text keeps its contrast on it, and it never draws `▌`, so it never reads as where the keyboard is.
+- **It lights** the list's channels, server headings, Archived and `+ New channel`. It lights the overview's rows, section headings with their fold marks, and `+ Add an agent`. It lights reaction chips, quick replies, `❐ Copy Code`, the tray's items, `? Input needed`, `↓ Latest`, `/ filter`, the toggles, the bar's channel name and `↻ Restart`. Pictures and links don't take it, since a picture can't be filled and the terminal marks its own links.
+- **What's selected stays selected.** The open channel, the overview's selected row and a chosen chip keep their fill under the pointer.
+- **In the palette and a menu, the selection follows the pointer,** as in a Mac menu. They have one highlight, which the mouse and ↑↓ share, so a row under the pointer takes the selection's fill and the accent bar, and Enter or a click does it.
+- **It changes at once,** with no fade, and only when the pointer crosses onto something else, so moving within a row draws nothing. A key clears it until the mouse moves again, since a terminal hides the pointer while you type. After the wheel scrolls, the hover moves to whatever is now under the pointer. It clears when the pointer leaves the window.
+
 ### Moving between panes
 
 **← and → move the keyboard between the channel list, the messages and the overview, in the order they sit on screen,** and `h` and `l` do too, beside `j` and `k`. Each key does one thing: the arrows move, and ⌃B and ⌃O only show and hide. They work wherever you aren't typing, and from an empty composer too, which has no caret to move, as 1 to 4 answer the request only from an empty one. Once there's a draft, and in a field or the list's filter, ← and → move the caret, so it's Esc, then ←. In the composer `h` and `l` are always letters.
@@ -159,6 +167,7 @@ There are two inks, and no third, fainter one. Placeholders, hints and times use
 | Secondary | The nearest gray that keeps 4.5:1 | The terminal's foreground, with hierarchy left to bold | The foreground |
 | Avatars | Tiles in the nearest colors | The initial in reverse video over the nearest of the terminal's six hues | The initial in reverse video |
 | The selection | The fill and the bar | The bar | The bar |
+| Hover | The fill, in the nearest color | None, since nothing is quieter than the selection there | None |
 | Images | Half blocks in the nearest colors | A caption with `▤`, and `o` opens it | A caption |
 
 ## Glyphs
