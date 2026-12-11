@@ -23,8 +23,9 @@ struct Palette: View {
         Panel(width: width) {
             HStack(spacing: 0) {
                 Text(" \(Text("›").bold().foregroundStyle(accent)) ")
-                TextEditor(text: Binding(get: { model.query ?? "" }, set: { model.query = $0 }),
-                           prompt: Text("Channels, actions, artifacts, agents and tasks").foregroundStyle(theme.secondary))
+                TextField("Search", text: Binding(get: { model.query ?? "" }, set: { model.query = $0 }),
+                          prompt: Text("Channels, actions, artifacts, agents and tasks").foregroundStyle(theme.secondary))
+                    .textFieldStyle(.plain)
                     .focused(app.focus, equals: .palette)
             }
             Divider().foregroundStyle(theme.rule)

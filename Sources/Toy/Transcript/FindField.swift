@@ -16,7 +16,9 @@ struct FindField: View {
     var body: some View {
         HStack(spacing: 0) {
             Text("Find ").bold()
-            TextEditor(text: Bindable(model.find).query, prompt: Text("Search this channel").foregroundStyle(theme.secondary))
+            TextField("Find", text: Bindable(model.find).query,
+                      prompt: Text("Search this channel").foregroundStyle(theme.secondary))
+                .textFieldStyle(.plain)
                 .focused(focus, equals: .find)
                 .onKeyPress { key in
                     guard key == Key(.escape) else { return model.press(inFind: key) }

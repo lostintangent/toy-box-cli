@@ -51,8 +51,9 @@ struct ChannelList: View {
                 HStack(spacing: 0) {
                     Text("  ")
                     if model.filter != nil {
-                        TextEditor(text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
-                                   prompt: Text("Filter channels").foregroundStyle(theme.secondary))
+                        TextField("Filter", text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
+                                  prompt: Text("Filter channels").foregroundStyle(theme.secondary))
+                            .textFieldStyle(.plain)
                     } else {
                         Text("Toy Box").bold()
                         Spacer(minLength: 1)

@@ -12,14 +12,15 @@ extension Composer {
     @Observable
     final class Model {
         let session: ChannelComposerSession
+        /// What's selected in the draft, or where its cursor is, which the field binds.
+        var selection: TextSelection?
         /// Where the cursor is in the draft, in characters, which a mention and ⌫ read, and which completing a
-        /// mention, Reply and `$EDITOR` move. It's never past the draft's end, which a send clears. The field edits
-        /// the draft's text itself.
+        /// mention, Reply and `$EDITOR` move. It's where the selection ends, and never past the draft's end, which a
+        /// send clears. The field edits the draft's text itself.
         var cursor: Int {
-            get { min(storedCursor, draft.text.count) }
-            set { storedCursor = newValue }
+            get { min(selection?.range.upperBound ?? draft.text.count, draft.text.count) }
+            set { selection = TextSelection(insertionPoint: newValue) }
         }
-        private var storedCursor: Int
         /// The mention choice the menu is on, which Tab and Enter complete.
         private(set) var mentionIndex = 0
         /// Whether nothing is typed or attached, which changes only as the draft empties or fills, so the status bar
@@ -31,7 +32,7 @@ extension Composer {
 
         init(store: ChannelStore, draft: ComposerDraft) {
             session = ChannelComposerSession(store: store, draft: draft)
-            storedCursor = draft.text.count
+            selection = TextSelection(insertionPoint: draft.text.count)
             isEmpty = !draft.hasContent
         }
 

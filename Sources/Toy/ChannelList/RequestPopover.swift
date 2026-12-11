@@ -99,8 +99,10 @@ struct RequestPopover: View {
         let accent = theme.accent(app.servers.catalogs.first(at: entry.target.serverURL)?.accentColor)
         return HStack(alignment: .top, spacing: 0) {
             Text("› ").foregroundStyle(accent)
-            TextEditor(text: Bindable(cards).words,
-                       prompt: Text("Reply to \(entry.requester?.name ?? "the request")").foregroundStyle(theme.secondary))
+            TextField("Reply", text: Bindable(cards).words,
+                      prompt: Text("Reply to \(entry.requester?.name ?? "the request")").foregroundStyle(theme.secondary),
+                      axis: .vertical)
+                .textFieldStyle(.plain)
                 .lineLimit(1...5)
         }
         .padding(.horizontal, 1)

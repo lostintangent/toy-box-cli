@@ -39,8 +39,9 @@ struct Composer: View {
                 if let error = model.draft.error {
                     Text("\(Text("!").bold()) \(error)").foregroundStyle(theme.error).lineLimit(2)
                 }
-                TextEditor(text: Bindable(model.draft).text, cursor: Bindable(model).cursor,
-                           prompt: Text(placeholder).foregroundStyle(theme.secondary))
+                TextField("Message", text: Bindable(model.draft).text, selection: Bindable(model).selection,
+                          prompt: Text(placeholder).foregroundStyle(theme.secondary), axis: .vertical)
+                .textFieldStyle(.plain)
                 .onKeyPress { key in model.press(key) == .handled ? .handled : onKey(key) }
                 .onPaste { model.paste($0) }
                 .onChange(of: model.draft.hasContent, initial: true) { model.draftChanged() }
