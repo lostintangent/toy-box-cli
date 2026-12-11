@@ -9,11 +9,15 @@ import Testing
     @Test func opensOnTheChannelThatNeedsYouThenSwitchesToAnotherAndBack() async throws {
         let server = try await DemoServer()
         let toy = try Toy([server.address])
-        // The request's two pictures hold their cells while they load and draw in them as each arrives, side by side,
-        // and then the transcript holds still.
+        // The request's two pictures hold their cells while they load and draw in them as each arrives, side by side.
+        // Ada's preview has no size, so its name stands in until it's in, in whichever order they arrive. Once all
+        // three are in, the transcript holds still.
         let landing = Toy.transcript(of: try await toy.terminal.wait(for: "Studio demo, with its total and pictures") {
-            $0.statusBar.contains("Studio demo") && $0.statusBar.contains("? 1 needs you")
-                && Toy.transcript(of: $0).contains { $0.contains(/▀+ +▀+/) }
+            let transcript = Toy.transcript(of: $0)
+            return $0.statusBar.contains("Studio demo") && $0.statusBar.contains("? 1 needs you")
+                && transcript.contains { $0.contains(/▀+ +▀+/) }
+                && transcript.contains { $0.contains("Messages and reconnects now use") }
+                && !transcript.contains { $0.contains("workshop preview.png") }
         })
         // From the composer, Esc browses the messages and ← gives the docked list the keyboard.
         try await toy.terminal.press(.escape, .left)
