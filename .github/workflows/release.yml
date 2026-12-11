@@ -11,9 +11,10 @@ name: Release
 # its notarization ticket, so Gatekeeper finds the ticket online the first time a downloaded toy opens.
 #
 # To release, set the version in Sources/Main/Info.plist and commit it, then tag that commit and push the tag. The tag's
-# message after its first line is the release's notes: a "## New Features" list, a "## Bugs/Polish" list, or both.
+# message after its first line is the release's notes: a "## New Features" list, a "## Bugs/Polish" list, or both. git
+# drops a message's lines that start with # unless it's told to keep them, as here:
 #
-#   git tag -a v0.1.0 -F notes.md && git push origin v0.1.0
+#   git tag -a v0.1.0 --cleanup=whitespace -F notes.md && git push origin v0.1.0
 #
 # If a later push cancelled CI on that commit, dispatch CI on the tag, then run this again:
 #
