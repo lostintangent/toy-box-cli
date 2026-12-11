@@ -99,8 +99,8 @@ extension Overview {
         let disclosure: ChannelTask.Disclosure
         /// The row the cursor is on, while the overview has the keyboard.
         let cursor: Line.ID?
-        /// The actions open under a row.
-        var menu: (row: Line.ID, view: ActionMenu)?
+        /// The row whose menu is open.
+        var menu: Line.ID?
         /// The pane's width, whose first column is its edge's rule.
         let width: Int
         let accent: Color
@@ -142,13 +142,13 @@ extension Overview {
             return !isCollapsed
         }
         func hasCursor(_ id: Line.ID) -> Bool { context.cursor == id }
-        func menu(_ id: Line.ID) -> ActionMenu? { context.menu?.row == id ? context.menu?.view : nil }
+        func isLit(_ id: Line.ID) -> Bool { context.menu == id }
 
         let roster = store.roster
         let showsTeam = heading(.team, count: "\(roster.count)")
         for agent in showsTeam ? roster.teamOrder : [] {
             lines.append(.agent(AgentRow(member: Member(agent, in: store, now: context.now, locale: context.locale),
-                                         hasCursor: hasCursor(.agent(agent.id)), menu: menu(.agent(agent.id)),
+                                         hasCursor: hasCursor(.agent(agent.id)), isLit: isLit(.agent(agent.id)),
                                          accent: accent, theme: theme)))
             if !context.isShort { lines.append(.gap(.agent(agent.id))) }
         }
@@ -187,7 +187,7 @@ extension Overview {
                                             now: context.now, locale: context.locale)
             lines.append(.artifact(ArtifactRow(artifact: artifact, detail: detail,
                                                hasCursor: hasCursor(.artifact(artifact.id)),
-                                               menu: menu(.artifact(artifact.id)), accent: accent, theme: theme)))
+                                               isLit: isLit(.artifact(artifact.id)), accent: accent, theme: theme)))
             lines.append(.gap(.artifact(artifact.id)))
         }
 
@@ -199,7 +199,8 @@ extension Overview {
         for routine in showsRoutines ? routines : [] {
             let schedule = RoutineSchedule(routine.schedule).summary(locale: context.locale)
             lines.append(.routine(RoutineRow(routine: routine, schedule: schedule,
-                                             hasCursor: hasCursor(.routine(routine.id)), menu: menu(.routine(routine.id)),
+                                             hasCursor: hasCursor(.routine(routine.id)),
+                                             isLit: isLit(.routine(routine.id)),
                                              accent: accent, theme: theme)))
             lines.append(.gap(.routine(routine.id)))
         }
@@ -209,15 +210,17 @@ extension Overview {
 
 extension Overview {
     /// A row inside the overview's margins: the cursor's column and a space before it, and two columns after it. The
-    /// row the cursor is on wears the selection's fill, with the accent's bar beside every line it covers.
+    /// row the cursor is on wears the selection's fill, with the accent's bar beside every line it covers, and one
+    /// whose menu is open keeps the pointer's fill.
     struct Margins<Content: View>: View {
         let hasCursor: Bool
+        var isLit = false
         let accent: Color
         let theme: Theme
         let content: Content
 
         var body: some View {
-            Selected(isSelected: hasCursor, accent: accent, theme: theme,
+            Selected(isSelected: hasCursor, isLit: isLit, surface: theme.panel, accent: accent, theme: theme,
                      content: content.padding(.horizontal, 2).frame(maxWidth: .infinity, alignment: .leading))
         }
     }
@@ -332,13 +335,14 @@ extension Overview {
     struct AgentRow: View, Equatable {
         let member: Member
         let hasCursor: Bool
-        let menu: ActionMenu?
+        /// Whether its menu is open.
+        let isLit: Bool
         let accent: Color
         let theme: Theme
 
         var body: some View {
             let agent = member.agent
-            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: HStack(alignment: .top, spacing: 0) {
+            Margins(hasCursor: hasCursor, isLit: isLit, accent: accent, theme: theme, content: HStack(alignment: .top, spacing: 0) {
                 Tile(agent, theme: theme, rows: 2)
                 Text(" ")
                 VStack(alignment: .leading, spacing: 0) {
@@ -364,7 +368,6 @@ extension Overview {
                     }
                 }
             })
-            .actionMenu(menu, leading: 6)
         }
 
         @ViewBuilder
@@ -495,17 +498,17 @@ extension Overview {
         let artifact: ChannelArtifact
         let detail: String
         let hasCursor: Bool
-        let menu: ActionMenu?
+        /// Whether its menu is open.
+        let isLit: Bool
         let accent: Color
         let theme: Theme
 
         var body: some View {
-            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
+            Margins(hasCursor: hasCursor, isLit: isLit, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
                 Text("\(Text("▤").foregroundStyle(theme.link)) \(Text(artifact.title).underline())").lineLimit(1)
                     .truncationMode(.tail)
                 Text("  " + detail).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
-            .actionMenu(menu, leading: 4)
         }
 
         /// Who shared it, as the Mac names them: "You", or the agent.
@@ -534,20 +537,20 @@ extension Overview {
         let routine: ChannelRoutine
         let schedule: String
         let hasCursor: Bool
-        let menu: ActionMenu?
+        /// Whether its menu is open.
+        let isLit: Bool
         let accent: Color
         let theme: Theme
 
         var body: some View {
             let title = routine.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            Margins(hasCursor: hasCursor, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
+            Margins(hasCursor: hasCursor, isLit: isLit, accent: accent, theme: theme, content: VStack(alignment: .leading, spacing: 0) {
                 Text("\(Text("◷").foregroundStyle(theme.secondary)) \(Text(title))").lineLimit(1).truncationMode(.tail)
                 if schedule != routine.schedule {
                     Text("  " + schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
                 }
                 Text("  " + routine.schedule).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.tail)
             })
-            .actionMenu(menu, leading: 4)
         }
     }
 

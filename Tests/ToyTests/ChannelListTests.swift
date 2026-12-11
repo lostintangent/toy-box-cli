@@ -49,6 +49,29 @@ struct ChannelListTests {
         #expect(!screen.contains("Pinned") && !screen.contains("Recent"))
     }
 
+    /// A right-click on a channel opens the Mac's sidebar actions for it at the pointer, set apart before Delete,
+    /// without opening the channel, moving the cursor or taking the keyboard, and keeps its row lit while it's open.
+    /// Pin Channel pins it.
+    @Test func aRightClickOnAChannelOffersItsActions() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let (focus, cursor) = (app.focus.current, app.channelList.cursor)
+        host.click(at: try #require(host.point(of: "Recipe box")), button: .right)
+        #expect(host.screen.contains("Pin Channel"))
+        #expect(host.screen.contains("Archive Channel"))
+        #expect(host.screen.contains("Delete Channel…"))
+        #expect(app.openChannel?.channelID == "launch-site")
+        #expect(app.focus.current == focus && app.channelList.cursor == cursor)
+        #expect(host.statusBar.contains("choose"))
+        try expectSnapshot(host.svg(), named: "channel-menu-140-dark")
+        host.click(at: try #require(host.point(of: "Pin Channel")))
+        #expect(!host.screen.contains("Pin Channel"))
+        let catalog = try #require(app.servers.catalogs.first)
+        for await group in Observations({ catalog.channels.first { $0.id == "recipe-box" }?.group }) where group == .pinned {
+            break
+        }
+    }
+
     @Test func aFoldedServerShowsOnlyThatAChannelOutsideArchivedWaits() async throws {
         let quiet = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
             channel("Plans"), channel("Lisbon", group: .archived, waiting: true),

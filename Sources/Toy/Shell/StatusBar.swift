@@ -161,9 +161,8 @@ struct StatusBar: View {
                        replies: actions.contains { if case .reply = $0 { true } else { false } })
         // The arrows name only the panes they reach.
         let reaches = (list: app.reaches(.channelList, panes: panes), overview: app.reaches(.overview, panes: panes))
-        // An open menu's rows show their own keys, and Enter does the one you're on.
-        let showsMenu = app.focus.current == .transcript && app.transcript?.showsMenu == true
-            || app.focus.current == .overview && app.overview.menu != nil
+        // An open menu has the keyboard wherever it opened, its rows show their own keys, and Enter does the one you're on.
+        let showsMenu = app.transcript?.showsMenu == true || app.overview.menu != nil || app.channelList.menu != nil
         var keys = (back + open + (showsMenu ? [("↑↓", "choose"), ("⎋", "close")]
                                              : Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
                                                          pictures: app.viewer.shown?.pictures.count ?? 0,

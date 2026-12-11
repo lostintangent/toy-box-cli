@@ -193,8 +193,26 @@ struct OverviewTests {
         #expect(!host.screen.contains("No purpose defined yet."))
     }
 
+    /// A right-click on a member opens their actions at the pointer, set apart before Edit Agent…, without moving the
+    /// overview's cursor or showing them whole while it's open.
+    @Test func aRightClickOnAMemberOffersTheirActions() async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
+        // Iris's row in the overview, at the screen's right.
+        let iris = try #require(host.points(of: "Iris").max { $0.column < $1.column })
+        host.click(at: iris, button: .right)
+        #expect(host.screen.contains("Reply to Iris"))
+        #expect(host.screen.contains("Remove Agent…"))
+        #expect(app.overview.cursor != .agent("iris"))
+        host.move(to: iris)
+        host.advance(by: .seconds(1))
+        #expect(app.overview.member == nil)
+        host.press(Key(.escape))
+        #expect(!host.screen.contains("Reply to Iris"))
+    }
+
     /// A click on an action in an open menu does it, and a click outside closes it and does nothing more, in the
-    /// overview's menus and the transcript's alike.
+    /// overview's menus and the transcript's alike. A right-click on another row opens its menu instead.
     @Test func aClickChoosesAnActionAndAClickOutsideOnlyCloses() async throws {
         let app = try await Studio.busyApp()
         let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
@@ -214,9 +232,13 @@ struct OverviewTests {
         try click("Two hero directions")
         #expect(!host.screen.contains("Copy Link"))
         #expect(app.focus.current == .overview)
-        // A click on another row with actions switches to its menu, even beside its words.
+        // A click on another row with actions only closes it too, and a right-click opens that row's menu instead.
         host.press(Key(.enter))
         try click("Writes the launch copy", beside: true)
+        #expect(!host.screen.contains("Copy Link"))
+        #expect(!host.screen.contains("Reply to Kit"))
+        host.press(Key(.enter))
+        host.click(at: try #require(host.point(of: "Writes the launch copy")), button: .right)
         #expect(!host.screen.contains("Copy Link"))
         #expect(host.screen.contains("Reply to Kit"))
         host.press(Key(.escape))

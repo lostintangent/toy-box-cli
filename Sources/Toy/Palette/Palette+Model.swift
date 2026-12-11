@@ -158,10 +158,8 @@ extension Palette {
                let group = catalog.channels.first(where: { $0.id == target.channelID }).map(\.group) {
                 action("✎", "Edit Channel…", key: "") { $0.management.present(.editChannel(target), app: $0) }
                 action("+", "Add Agent…", key: "") { $0.management.present(.addMember(target, name: ""), app: $0) }
-                // A channel is in one group at a time, so pinning an archived one moves it straight to Pinned. Each shows
-                // at once and is sent once, as the catalog does it.
                 func file(_ group: Channel.Group?) -> @MainActor (ToyApp) -> Void {
-                    { _ in Task<Void, Never> { await catalog.edit(EditChannelInput(group: group.map { .set($0) } ?? .clear), for: target.channelID) } }
+                    { _ in ChannelList.file(target.channelID, in: group, of: catalog) }
                 }
                 action("✎", group == .pinned ? "Unpin Channel" : "Pin Channel", key: "", file(group == .pinned ? nil : .pinned))
                 action("✎", group == .archived ? "Unarchive Channel" : "Archive Channel", key: "",

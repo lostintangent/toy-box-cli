@@ -9,9 +9,14 @@ extension Overview {
         let key: String
         let title: String
         var isDestructive = false
+        /// Whether a divider comes before it in the menu, where the Mac's has one.
+        var followsDivider = false
         /// What the status bar calls Enter while this is the row's only action.
         let word: String
         let perform: @MainActor (ToyApp) -> Void
+
+        /// The key as its menu takes it.
+        var shortcut: Key { key == "⏎" ? Key(.enter) : Key(Character(key)) }
     }
 
     /// What a row does, looked up in the open channel's store. A row with one action does it on Enter, and a row with
@@ -38,7 +43,7 @@ extension Overview {
             guard id != store.roster.first?.id else { return [reply(to: agent)] }
             return [
                 reply(to: agent),
-                Action(key: "e", title: "Edit Agent…", word: "edit") {
+                Action(key: "e", title: "Edit Agent…", followsDivider: true, word: "edit") {
                     management.present(.editMember(target, agentId: id), app: $0)
                 },
                 Action(key: "d", title: "Remove Agent…", isDestructive: true, word: "remove") {
@@ -63,8 +68,13 @@ extension Overview {
             guard let artifact = store.artifacts.first(where: { $0.id == id }) else { return [] }
             let link = artifact.url.flatMap(store.api.resourceURL)
             var actions = [Action(key: "o", title: "Open Artifact", word: "open") { $0.overview.read(artifact, app: $0) }]
-            if let link { actions.append(Action(key: "c", title: "Copy Link", word: "copy") { _ in Clipboard.copy(link.absoluteString) }) }
-            actions.append(Action(key: "d", title: "Remove from Channel", isDestructive: true, word: "remove") { _ in
+            if let link {
+                actions.append(Action(key: "c", title: "Copy Link", followsDivider: true, word: "copy") { _ in
+                    Clipboard.copy(link.absoluteString)
+                })
+            }
+            actions.append(Action(key: "d", title: "Remove from Channel", isDestructive: true, followsDivider: true,
+                                  word: "remove") { _ in
                 // As on the Mac, it's sent once without asking, and the row leaves when the stream says it's gone.
                 Task {
                     do { try await store.api.removeArtifact(channelId: store.id, artifactId: artifact.id) }
@@ -79,7 +89,8 @@ extension Overview {
                 Action(key: "r", title: "Run Now", word: "run") { _ in
                     Task { try? await store.api.runRoutine(channelId: store.id, routineId: id) }
                 },
-                Action(key: "d", title: "Delete Routine…", isDestructive: true, word: "delete") {
+                Action(key: "d", title: "Delete Routine…", isDestructive: true, followsDivider: true,
+                       word: "delete") {
                     management.present(.deleteRoutine(target, routineId: id), app: $0)
                 },
             ]

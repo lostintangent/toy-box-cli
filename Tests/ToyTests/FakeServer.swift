@@ -10,7 +10,8 @@ import ToyBoxKit
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
 /// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
 /// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
-/// It makes a channel posted to it, which `created(on:)` counts, and notes how far each channel is read, which
+/// It makes a channel posted to it, which `created(on:)` counts, answers an edit to a channel's group with the channel
+/// in that group, and notes how far each channel is read, which
 /// `read(through:in:on:)` waits for. `send(_:revision:in:on:)` streams a new message to a
 /// channel's open streams, and `update(_:on:)` a new catalog to the server's.
 nonisolated final class FakeServer: URLProtocol {
@@ -190,6 +191,13 @@ nonisolated final class FakeServer: URLProtocol {
             let parts = path.split(separator: "/").map(String.init)
             guard parts.count >= 4, let state = answers.channels[parts[3]] else { return notFound() }
             switch parts.dropFirst(4).first {
+            case nil where request.httpMethod == "PATCH":
+                // Pinning and archiving, which send the channel's group, or null for none.
+                let sent = request.httpBodyStream.map(Self.read)
+                    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                guard var channel = answers.catalog?.channels.first(where: { $0.id == parts[3] }) else { return notFound() }
+                channel.group = (sent?["group"] as? String).flatMap(Channel.Group.init(rawValue:))
+                respond("application/json", try! JSONEncoder().encode(channel), finishes: true)
             case nil:
                 let snapshot = try! JSONEncoder().encode(ChannelSnapshot(revision: state.revision, state: state))
                 respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)

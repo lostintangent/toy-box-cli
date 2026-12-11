@@ -34,25 +34,16 @@ struct ChannelTranscript: View {
                                             read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering,
                                             copies: model.copiedCode, reactors: model.reactors,
                                             showReactors: { model.showReactors($0) })
-        ZStack(alignment: .topLeading) {
-            Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
-                     onMeasure: { model.measure($0, height: $1) },
-                     onResize: { model.resize(to: (columns: $0.columns, rows: $0.rows)) },
-                     onScroll: { model.scroll(by: $0) }) { shown in
-                TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isExpanded: shown.isExpanded,
-                              expand: { model.expand(shown.row.id) })
-            }
-            if let menu = model.menu(views: view != nil) {
-                // The menu hangs from a point on the message's edge, so a click anywhere outside the menu closes it.
-                EmptyView()
-                    .actionMenu(ActionMenu(actions: menu.actions.map { ($0.label, $0.title, $0.isDestructive) },
-                                           selected: menu.selected, accent: context.accent, theme: context.theme,
-                                           choose: { model.choose($0, reply: reply, view: view) },
-                                           select: { model.selectAction($0) }, close: { model.closeMenu() }),
-                                edge: menu.edge, leading: context.margin + context.avatarColumn)
-                    .padding(.top, menu.row)
-            }
+        Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
+                 onMeasure: { model.measure($0, height: $1) },
+                 onResize: { model.resize(to: (columns: $0.columns, rows: $0.rows)) },
+                 onScroll: { model.scroll(by: $0) }) { shown in
+            TranscriptRow(row: shown.row, context: context, isSelected: shown.isSelected, isLit: shown.isLit,
+                          isExpanded: shown.isExpanded, expand: { model.expand(shown.row.id) },
+                          menu: TranscriptRow.Menu(model: model, reply: reply, view: view))
         }
+        // Each message's menu marks the action you're on in the server's accent.
+        .tint(accent)
         .onChange(of: isFocused, initial: true) { model.look(isFocused) }
     }
 
@@ -98,20 +89,10 @@ struct ChannelTranscript: View {
         let row: TranscriptListRow
         let top: Int
         let isSelected: Bool
+        /// Whether its menu is open.
+        let isLit: Bool
         let isExpanded: Bool
         var id: String { row.id }
-    }
-
-    /// The actions open for the message you're on, the one Enter does, and where the menu hangs from: the message's
-    /// bottom or top edge, and that edge's row of the band.
-    struct Menu {
-        /// The rows its rounded border takes, above and below the actions.
-        static let borders = 2
-
-        let actions: [Action]
-        let selected: Int
-        let edge: Edge
-        let row: Int
     }
 
     /// Something you can do with the message you're on, and the key that does it.
@@ -135,11 +116,11 @@ struct ChannelTranscript: View {
         }
 
         let key: Key
-        /// The key as the menu writes it.
-        let label: String
         let title: String
         let kind: Kind
         /// Whether it can't be undone, which the menu says in red.
         var isDestructive = false
+        /// Whether a divider comes before it in the menu, as the Mac's sets Delete apart.
+        var followsDivider = false
     }
 }

@@ -19,6 +19,8 @@ extension ChannelList {
         @ObservationIgnored let scroll = ScrollPosition()
         /// The waiting channel's request open beside the list.
         let requests = RequestPopover.Model()
+        /// The channel whose menu a right-click opened.
+        var menu: ChannelTarget?
 
         /// Enter opens the channel the cursor's on, or folds a server's section, or opens or closes its Archived.
         /// `/` starts a filter, and Esc clears it. The list moves the cursor, without opening anything.

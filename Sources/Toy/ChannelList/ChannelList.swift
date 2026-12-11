@@ -28,11 +28,14 @@ struct ChannelList: View {
         let waiting = Self.waiting(app)
         let lines = { (showsPlaceholders: Bool) in
             List(Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? cursor : nil,
-                            answering: model.requests.open, showsPlaceholders: showsPlaceholders, width: width,
-                            isShort: Panes.isShort(rows: size.rows), theme: theme, now: app.now(), calendar: app.calendar),
+                            answering: model.requests.open, menu: model.menu, showsPlaceholders: showsPlaceholders,
+                            width: width, isShort: Panes.isShort(rows: size.rows), theme: theme, now: app.now(),
+                            calendar: app.calendar),
                  selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
                 if case .channel(let row) = line {
-                    request(row.row.target, waiting: waiting, on: line.onTapGesture { model.click(line.id, app: app) })
+                    request(row.row.target, waiting: waiting,
+                            on: menu(on: line.onTapGesture { model.click(line.id, app: app) }, of: row.row.target,
+                                     accent: row.accent))
                 } else if line.isStop {
                     line.onTapGesture { model.click(line.id, app: app) }
                 } else {
@@ -117,6 +120,40 @@ struct ChannelList: View {
         } else {
             row
         }
+    }
+
+    /// A channel's row, with the Mac's sidebar actions for it in the menu a right-click opens, in its words and order:
+    /// Pin or Unpin, Archive or Unarchive, Edit and, set apart, Delete. They have no keys, as the Mac's have none, so a
+    /// stray key in the list never starts one.
+    private func menu(on row: some View, of target: ChannelTarget, accent: Color) -> some View {
+        let model = app.channelList
+        let isOpen = Binding(get: { model.menu == target },
+                             set: { if $0 { model.menu = target } else if model.menu == target { model.menu = nil } })
+        return row.contextMenu(isPresented: isOpen) {
+            if model.menu == target, let catalog = app.servers.catalogs.first(at: target.serverURL),
+               let group = catalog.channels.first(where: { $0.id == target.channelID }).map(\.group) {
+                Button(group == .pinned ? "Unpin Channel" : "Pin Channel") {
+                    Self.file(target.channelID, in: group == .pinned ? nil : .pinned, of: catalog)
+                }
+                Button(group == .archived ? "Unarchive Channel" : "Archive Channel") {
+                    Self.file(target.channelID, in: group == .archived ? nil : .archived, of: catalog)
+                }
+                Button("Edit Channel…") { app.management.present(.editChannel(target), app: app) }
+                Divider()
+                Button("Delete Channel…", role: .destructive) {
+                    app.management.present(.deleteChannel(target), app: app)
+                }
+            }
+        }
+        .tint(accent)
+    }
+
+    /// Puts a channel in a group, or in none, as pinning and archiving and their undoing do. A channel is in one group
+    /// at a time, so pinning an archived one moves it straight to Pinned. It shows at once and is sent once, as the
+    /// catalog does it.
+    static func file(_ channelID: String, in group: Channel.Group?, of catalog: ChannelCatalogStore) {
+        let change: FieldChange<Channel.Group> = group.map { .set($0) } ?? .clear
+        Task<Void, Never> { await catalog.edit(EditChannelInput(group: change), for: channelID) }
     }
 
     /// Every server's waiting requests whose words are known, by channel, which a row can answer from beside the list.

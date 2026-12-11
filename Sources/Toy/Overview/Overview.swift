@@ -29,12 +29,13 @@ struct Overview: View {
                 // The cursor stops on the rows that do something.
                 let stops = Set(lines.map(\.id).filter { !Self.actions(for: $0, app: app).isEmpty })
                 List(lines, selection: Binding(get: { model.cursor }, set: { model.select($0) })) { line in
-                    if case .agent(let row) = line {
-                        member(row.member, on: line.onTapGesture { model.click(line.id, app: app) })
-                    } else if stops.contains(line.id) {
-                        line.onTapGesture { model.click(line.id, app: app) }
-                    } else {
-                        line.selectionDisabled()
+                    let clicked = line.onTapGesture { model.click(line.id, app: app) }
+                    switch line {
+                    // Members, artifacts and routines have menus, as the Mac's do.
+                    case .agent(let row): member(row.member, on: menu(on: clicked, of: line.id, indent: 6, accent: accent))
+                    case .artifact, .routine: menu(on: clicked, of: line.id, indent: 4, accent: accent)
+                    default:
+                        if stops.contains(line.id) { clicked } else { line.selectionDisabled() }
                     }
                 }
                 .scrollPosition(model.scroll)
@@ -86,19 +87,30 @@ struct Overview: View {
         }
     }
 
-    /// The rows, with the open menu's actions under its row.
+    /// A member's, an artifact's or a routine's row, with its actions in the menu Enter or a right-click opens. Enter
+    /// hangs it under the row, `indent` columns in.
+    private func menu(on row: some View, of id: Line.ID, indent: Int, accent: Color) -> some View {
+        let model = app.overview
+        return row.contextMenu(isPresented: model.showsMenu(of: id, app: app), indent: indent) {
+            if model.menu == id {
+                let actions = Self.actions(for: id, app: app)
+                ForEach(actions.indices, id: \.self) { index in
+                    let action = actions[index]
+                    if action.followsDivider { Divider() }
+                    Button(action.title, role: action.isDestructive ? .destructive : nil) { model.perform(action, app: app) }
+                        .keyboardShortcut(action.shortcut)
+                }
+            }
+        }
+        .tint(accent)
+    }
+
+    /// The rows, with the one whose menu is open lit.
     static func lines(model: Model, app: ToyApp, store: ChannelStore, width: Int, accent: Color, theme: Theme, now: Date,
                       isShort: Bool = false) -> [Line] {
-        var context = Context(store: store, disclosure: model.disclosure,
-                              cursor: app.focus.current == .overview ? model.cursor : nil, width: width, accent: accent,
-                              theme: theme, now: now, locale: app.calendar.locale ?? .current, isShort: isShort,
-                              collapsed: model.collapsed)
-        if let open = model.menu {
-            let actions = Self.actions(for: open.row, app: app).map { ($0.key, $0.title, $0.isDestructive) }
-            context.menu = (open.row, ActionMenu(actions: actions, selected: open.selected, accent: accent, theme: theme,
-                                                 choose: { model.choose($0, app: app) },
-                                                 select: { model.selectAction($0) }, close: { model.closeMenu() }))
-        }
-        return Self.lines(context)
+        Self.lines(Context(store: store, disclosure: model.disclosure,
+                           cursor: app.focus.current == .overview ? model.cursor : nil, menu: model.menu, width: width,
+                           accent: accent, theme: theme, now: now, locale: app.calendar.locale ?? .current,
+                           isShort: isShort, collapsed: model.collapsed))
     }
 }

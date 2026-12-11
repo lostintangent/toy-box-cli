@@ -344,6 +344,29 @@ struct TranscriptTests {
         #expect(!host.screen.contains("3 new"))
     }
 
+    /// A right-click on a message opens its actions at the pointer, lighting it across its rows, while the composer
+    /// keeps the keyboard and nothing is browsed, and an action's key does it. A right-click on a line with nothing to
+    /// do opens nothing.
+    @Test func aRightClickOnAMessageOffersItsActions() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let host = TestHost(size: Size(columns: 96, rows: 40), playing: .light) { app.body }
+        app.focus.current = .composer
+        host.click(at: try #require(host.point(of: "Two hero directions")), button: .right)
+        #expect(host.screen.contains("Copy Message"))
+        #expect(app.focus.current == .composer)
+        #expect(transcript.selected == nil)
+        try expectSnapshot(host.svg(), named: "transcript-menu-96-light")
+        host.press(Key("c"))
+        #expect(host.copied.last?.hasPrefix("@lead Two hero directions.") == true)
+        #expect(!host.screen.contains("Copy Message"))
+        #expect(!host.statusBar.contains("choose"))
+
+        host.click(at: try #require(host.point(of: "New")), button: .right)
+        #expect(!host.screen.contains("Copy Message"))
+        #expect(!transcript.showsMenu)
+    }
+
     /// Esc goes from the list to the composer, and from there into the transcript, on its newest message. k and j
     /// move by message, Enter opens what you can do with the one you're on, b bookmarks it, and Esc closes the actions
     /// and then goes back to writing.

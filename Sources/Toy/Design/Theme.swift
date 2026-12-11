@@ -113,9 +113,10 @@ struct Theme: Equatable {
     /// How far the pointer's fill moves a surface toward the ink, a little less on light terminals.
     var hover: Double { isDark ? 0.04 : 0.03 }
 
-    /// A surface as the pointer lights it, which a row keeps while what it opened under the pointer stays open.
+    /// A surface as the pointer lights it, which a row keeps while what it opened under the pointer stays open. The
+    /// default surface is the canvas.
     func lit(_ surface: Color) -> Color {
-        guard let rgb = RGB(surface), let ink = foreground else { return surface }
+        guard let rgb = surface == .default ? canvas : RGB(surface), let ink = foreground else { return surface }
         return rgb.mixed(with: ink, hover).color
     }
 

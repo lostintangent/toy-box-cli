@@ -10,14 +10,26 @@ struct TranscriptRow: View, Equatable {
     let context: Context
     /// Whether it's the message you're on while browsing, which wears the selection's fill and the accent's bar.
     var isSelected = false
+    /// Whether its menu is open, which keeps the pointer's fill across it.
+    var isLit = false
     /// Whether a collapsed message shows all its lines.
     var isExpanded = false
     /// Shows a collapsed message whole, as a click on how many more lines it has does.
     var expand: () -> Void = {}
+    /// The message's actions, in the menu ⏎ or a right-click opens.
+    let menu: Menu
 
     static func == (lhs: TranscriptRow, rhs: TranscriptRow) -> Bool {
         lhs.row == rhs.row && lhs.context == rhs.context && lhs.isSelected == rhs.isSelected
-            && lhs.isExpanded == rhs.isExpanded
+            && lhs.isLit == rhs.isLit && lhs.isExpanded == rhs.isExpanded
+    }
+
+    /// What a message's menu reads its actions from and does them with. The menu's binding and its actions are made
+    /// only as the row draws, so a row that hasn't changed costs nothing more.
+    struct Menu {
+        let model: ChannelTranscript.Model
+        let reply: (ChannelAgent) -> Void
+        let view: ((ChannelMessage, Int) -> Void)?
     }
 
     /// What every row draws with. It's a value, so a row whose row and context haven't changed doesn't draw again.
@@ -153,8 +165,23 @@ struct TranscriptRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Selected(isSelected: isSelected, accent: context.accent, theme: context.theme,
+            // The menu hangs under the message's words, past its avatar, and not under the gap below.
+            Selected(isSelected: isSelected, isLit: isLit, accent: context.accent, theme: context.theme,
                      content: content.padding(.horizontal, context.margin))
+                .contextMenu(isPresented: menu.model.showsMenu(of: row, views: menu.view != nil),
+                             indent: context.margin + context.avatarColumn) {
+                    if isLit {
+                        let actions = menu.model.actions(for: row, views: menu.view != nil)
+                        ForEach(actions.indices, id: \.self) { index in
+                            let action = actions[index]
+                            if action.followsDivider { Divider() }
+                            Button(action.title, role: action.isDestructive ? .destructive : nil) {
+                                menu.model.perform(action, on: row, reply: menu.reply, view: menu.view)
+                            }
+                            .keyboardShortcut(action.key)
+                        }
+                    }
+                }
             // The gap below, a blank row between messages and none between stacked system lines. The paging row
             // always keeps one off what follows.
             if row.gapBelow >= TranscriptSpacing.entry || row.id == TranscriptListRow.olderHistoryID { Text(" ") }

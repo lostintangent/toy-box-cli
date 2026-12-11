@@ -115,6 +115,9 @@ struct Shell: View {
         .hoverHighlight(theme.hover)
         // A field's selected words keep their ink on the selection's fill, as the row you're on does.
         .textSelectionColor(theme.selection)
+        // Menus are raised panels in the rule, whose row you're on takes the selection's fill, and whose destructive
+        // actions are red.
+        .menuColors(fill: theme.raise, selection: theme.selection, rule: theme.rule, destructive: theme.error)
     }
 
     /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,

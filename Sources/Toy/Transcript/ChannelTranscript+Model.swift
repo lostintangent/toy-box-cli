@@ -68,10 +68,10 @@ extension ChannelTranscript {
         @ObservationIgnored private(set) var answering: Answer?
         /// The collapsed messages you've shown whole.
         @ObservationIgnored private var expanded: Set<String> = []
-        /// Whether the selected message's actions are open under it.
-        @ObservationIgnored private var showsActions = false
-        /// The action in the open menu that Enter does.
-        @ObservationIgnored private var menuIndex = 0
+        /// The message whose actions are open in its menu, by its row's ID: the one you're on, under it, or any a
+        /// right-click opened at the pointer. It's observed on its own, so the status bar follows it without following
+        /// every scroll.
+        private var menu: String?
         /// The time that times on screen are told from, which tests set.
         @ObservationIgnored let now: () -> Date
         /// The days, time zone and locale that times are written and messages are dated in.
@@ -211,7 +211,7 @@ extension ChannelTranscript {
             return visible.indices.map { index in
                 let row = rows[index]
                 return Shown(row: row, top: Int(place.items[index].frame.minY), isSelected: row.id == selected,
-                             isExpanded: expanded.contains(row.id))
+                             isLit: row.id == menu, isExpanded: expanded.contains(row.id))
             }
         }
 
@@ -230,28 +230,16 @@ extension ChannelTranscript {
             return store.messages.reversed().prefix { $0.sequence > mark }.count
         }
 
-        /// The actions open for the message you're on: under it, or over it when there's no room below. With
+        /// Whether a message's actions are open in its menu, which ⏎ opens on the message you're on and a right-click
+        /// on any that has some, and which closes as one is chosen, or as a click outside or Esc closes it. With
         /// `views`, pictures draw, so a message's can be viewed.
-        func menu(views: Bool) -> Menu? {
-            guard showsActions, let index = selected.flatMap({ rowIndexes[$0] }), place.items.indices.contains(index)
-            else { return nil }
-            let actions = actions(for: rows[index], views: views)
-            guard !actions.isEmpty else { return nil }
-            let frame = place.items[index].frame
-            let top = place.contentOffset.y
-            let visible = Int(place.visibleSize.height)
-            let height = actions.count + Menu.borders
-            let below = Int(frame.maxY - top) - (rows[index].gapBelow >= TranscriptSpacing.entry ? 1 : 0)
-            let above = Int(frame.minY - top)
-            let hangsBelow = below + height <= visible || above < height
-            return Menu(actions: actions, selected: min(menuIndex, actions.count - 1), edge: hangsBelow ? .bottom : .top,
-                        row: min(max(hangsBelow ? below : above, 0), visible))
-        }
-
-        /// Closes the open menu, as a click outside it does.
-        func closeMenu() {
-            showsActions = false
-            changed()
+        func showsMenu(of row: TranscriptListRow, views: Bool) -> Binding<Bool> {
+            Binding(get: { [weak self] in self?.menu == row.id },
+                    set: { [weak self] isOpen in
+                        guard let self, isOpen ? !actions(for: row, views: views).isEmpty : menu == row.id else { return }
+                        menu = isOpen ? row.id : nil
+                        changed()
+                    })
         }
 
         // MARK: Browsing
@@ -292,32 +280,16 @@ extension ChannelTranscript {
             revealingRequest?.cancel()
             if let selected { lastSelected = selected }
             selected = nil
-            showsActions = false
+            menu = nil
             changed()
         }
 
-        /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on, where they move
-        /// instead and Enter does the one you're on. Each action's key does it, open or not, and Esc closes them.
-        /// `view` shows a message's picture in the viewer, and is nil where pictures are files.
+        /// j and k, or the arrows, move by message. Enter opens what you can do with the one you're on in its menu,
+        /// which has the keyboard while it's open. Each action's key does it without the menu too. `view` shows a
+        /// message's picture in the viewer, and is nil where pictures are files.
         func press(_ key: Key, reply: (ChannelAgent) -> Void, view: ((ChannelMessage, Int) -> Void)?) -> KeyPress.Result {
             let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
             let actions = row.map { self.actions(for: $0, views: view != nil) } ?? []
-            if showsActions, let row {
-                switch key {
-                case Key(.escape): showsActions = false
-                // An open menu keeps the keyboard, so ← and → don't leave it.
-                case Key(.left), Key(.right), Key("h"), Key("l"): break
-                case Key("j"), Key(.down): menuIndex = min(menuIndex + 1, actions.count - 1)
-                case Key("k"), Key(.up): menuIndex = max(menuIndex - 1, 0)
-                case Key(.enter) where actions.indices.contains(menuIndex):
-                    perform(actions[menuIndex], on: row, reply: reply, view: view)
-                default:
-                    guard let action = actions.first(where: { $0.key == key }) else { return .ignored }
-                    perform(action, on: row, reply: reply, view: view)
-                }
-                changed()
-                return .handled
-            }
             switch key {
             // ↓ past the newest message goes back to writing, which the frame does with what's left alone.
             case Key(.down) where selected != nil && selected == rows.last(where: Self.isMessage)?.id: return .ignored
@@ -325,8 +297,8 @@ extension ChannelTranscript {
             case Key("k"), Key(.up): move(by: -1)
             case Key("r") where store.historyError != nil && showsOlderHistory: retryOlder()
             case Key(.enter):
-                showsActions = !actions.isEmpty
-                menuIndex = 0
+                guard !actions.isEmpty else { return .handled }
+                menu = selected
                 changed()
             default:
                 guard let row, let action = actions.first(where: { $0.key == key && $0.key != Key(.enter) }) else {
@@ -348,20 +320,6 @@ extension ChannelTranscript {
             reactors = chip == reactors ? nil : chip
         }
 
-        /// Puts the open menu's selection on the action at `index`, as the pointer coming onto it does.
-        func selectAction(_ index: Int) {
-            guard showsActions, menuIndex != index else { return }
-            menuIndex = index
-            changed()
-        }
-
-        /// Does the open menu's action at `index` for the message you're on, as a click on it does.
-        func choose(_ index: Int, reply: (ChannelAgent) -> Void, view: ((ChannelMessage, Int) -> Void)?) {
-            guard showsActions, let row = selected.flatMap({ rowIndexes[$0] }).map({ rows[$0] }) else { return }
-            let actions = actions(for: row, views: view != nil)
-            if actions.indices.contains(index) { perform(actions[index], on: row, reply: reply, view: view) }
-        }
-
         private func move(by step: Int) {
             let messages = rows.filter(Self.isMessage).map(\.id)
             guard !messages.isEmpty else { return }
@@ -371,7 +329,7 @@ extension ChannelTranscript {
 
         private func select(_ id: String?) {
             selected = id
-            showsActions = false
+            menu = nil
             if let id, let index = rowIndexes[id], place.items.indices.contains(index) {
                 let frame = place.items[index].frame
                 let top = place.contentOffset.y
@@ -387,45 +345,46 @@ extension ChannelTranscript {
         /// view its pictures where `views` says they draw, and open its first attachment. One that didn't send can be
         /// sent again, copied or deleted.
         func actions(for row: TranscriptListRow, views: Bool) -> [Action] {
-            let copy = { (text: String) in Action(key: Key("c"), label: "c", title: "Copy Message", kind: .copy(text)) }
+            let copy = { (text: String) in Action(key: Key("c"), title: "Copy Message", kind: .copy(text)) }
             if case .sending(let id) = row.content, let message = store.sending.first(where: { $0.id == id }) {
                 guard message.state == .notSent else { return [copy(message.text)] }
-                return [Action(key: Key("r"), label: "r", title: "Retry", kind: .sendAgain(id)), copy(message.text),
-                        Action(key: Key("d"), label: "d", title: "Delete", kind: .withdraw(id), isDestructive: true)]
+                return [Action(key: Key("r"), title: "Retry", kind: .sendAgain(id)), copy(message.text),
+                        Action(key: Key("d"), title: "Delete", kind: .withdraw(id), isDestructive: true,
+                               followsDivider: true)]
             }
             guard case .item(let item) = row.content, let message = item.messages.last else { return [] }
             var actions: [Action] = []
             let width = TranscriptRow.textWidth(columns: Int(place.visibleSize.width))
             if case .agent(_, let entry) = item.content, entry.collapsible, !expanded.contains(row.id),
                Markdown.fold(entry.body, width: width, at: MessageParts.Collapsed.rows) != nil {
-                actions.append(Action(key: Key(.enter), label: "⏎", title: "Show all", kind: .showAll))
+                actions.append(Action(key: Key(.enter), title: "Show all", kind: .showAll))
             }
             // Nobody's there to reply to for a removed agent.
             if case .agent(let agentID, _) = item.content {
                 let agent = ChannelAgent(id: agentID, in: store.roster)
                 if agent.deleted != true {
-                    actions.append(Action(key: Key("r"), label: "r", title: "Reply to \(agent.name)", kind: .reply(agent)))
+                    actions.append(Action(key: Key("r"), title: "Reply to \(agent.name)", kind: .reply(agent)))
                 }
             }
             if item.bookmarkable {
                 actions.append(copy(message.text))
                 let codes = CopiedCode.codes(in: message.text)
                 if !codes.isEmpty {
-                    actions.append(Action(key: Key("y"), label: "y", title: "Copy Code", kind: .copyCode(codes)))
+                    actions.append(Action(key: Key("y"), title: "Copy Code", kind: .copyCode(codes)))
                 }
             }
             let isBookmarked = store.bookmarks.contains(message.sequence)
             if item.bookmarkable {
-                actions.append(Action(key: Key("b"), label: "b", title: isBookmarked ? "Remove Bookmark" : "Bookmark",
+                actions.append(Action(key: Key("b"), title: isBookmarked ? "Remove Bookmark" : "Bookmark",
                                       kind: .bookmark(!isBookmarked, message.sequence)))
             }
             let pictures = Self.pictures(of: message)
             if views, !pictures.isEmpty {
-                actions.append(Action(key: Key("v"), label: "v", title: pictures.count == 1 ? "View Picture" : "View Pictures",
+                actions.append(Action(key: Key("v"), title: pictures.count == 1 ? "View Picture" : "View Pictures",
                                       kind: .view(message)))
             }
             if let attachment = message.attachments?.first {
-                actions.append(Action(key: Key("o"), label: "o", title: "Open", kind: .open(attachment)))
+                actions.append(Action(key: Key("o"), title: "Open", kind: .open(attachment)))
             }
             return actions
         }
@@ -435,11 +394,8 @@ extension ChannelTranscript {
             message.attachments?.filter(\.isPicture) ?? []
         }
 
-        /// Whether the actions of the message you're on are open in a menu, which the status bar follows.
-        var showsMenu: Bool {
-            _ = version
-            return showsActions
-        }
+        /// Whether a message's actions are open in its menu, which the status bar follows.
+        var showsMenu: Bool { menu != nil }
 
         /// Marks the quick reply at `index` as your answer to `request`, whose chip shows it until your reply arrives.
         func choose(_ index: Int, of request: ChannelMessage) {
@@ -461,8 +417,9 @@ extension ChannelTranscript {
             }
         }
 
-        private func perform(_ action: Action, on row: TranscriptListRow, reply: (ChannelAgent) -> Void,
-                             view: ((ChannelMessage, Int) -> Void)?) {
+        /// Does an action for a message, from its key or its menu.
+        func perform(_ action: Action, on row: TranscriptListRow, reply: (ChannelAgent) -> Void,
+                     view: ((ChannelMessage, Int) -> Void)?) {
             switch action.kind {
             case .showAll: expanded.insert(row.id)
             case .reply(let agent): reply(agent)
@@ -475,7 +432,6 @@ extension ChannelTranscript {
             case .view(let message): view?(message, 0)
             case .open(let attachment): open(attachment)
             }
-            showsActions = false
             changed()
         }
 
@@ -501,7 +457,7 @@ extension ChannelTranscript {
         func startFinding() {
             guard !find.isPresented else { return }
             selected = nil
-            showsActions = false
+            menu = nil
             find.present()
             interaction.isFinding = true
             prepareFind()

@@ -22,7 +22,6 @@ struct Management: View {
             }
         }
         .foregroundStyle(.default, theme.secondary)
-        .menuColors(fill: theme.raise, selection: theme.selection, rule: theme.rule)
         .focused(app.focus, equals: .management)
         .onKeyPress { key in model.press(key, app: app) }
     }

@@ -100,26 +100,27 @@ extension Overview {
             if app.giveBack(from: .overview) == .transcript { app.transcript?.resumeBrowsing() }
         }
 
-        /// The row whose actions are open in a menu under it, and the one Enter does.
-        private(set) var menu: (row: Line.ID, selected: Int)?
+        /// The row whose actions are open in its menu: the cursor's, under it, or any a right-click opened at the
+        /// pointer.
+        private(set) var menu: Line.ID?
 
-        /// Enter does what the cursor's row does, or opens its actions when it has more than one, and each action's key
-        /// does it from the row too. An open menu takes ↑↓ or j and k, and Esc closes it, or else gives the keyboard
-        /// back. The list moves the cursor.
+        /// Whether a row's actions are open in its menu, which Enter opens on the cursor's row when it has more than
+        /// one and a right-click on a member, an artifact or a routine, and which closes as one is chosen, or as a
+        /// click outside or Esc closes it. Opening it closes a member shown whole.
+        func showsMenu(of row: Line.ID, app: ToyApp) -> Binding<Bool> {
+            Binding(get: { [weak self] in self?.menu == row },
+                    set: { [weak self] isOpen in
+                        guard let self, isOpen ? !Overview.actions(for: row, app: app).isEmpty : menu == row else { return }
+                        if isOpen { member = nil }
+                        menu = isOpen ? row : nil
+                    })
+        }
+
+        /// Enter does what the cursor's row does, or opens its actions in its menu when it has more than one, which has
+        /// the keyboard while it's open, and each action's key does it from the row too. Esc gives the keyboard back.
+        /// The list moves the cursor.
         func press(_ key: Key, app: ToyApp) -> KeyPress.Result {
             let actions = cursor.map { Overview.actions(for: $0, app: app) } ?? []
-            if let menu {
-                switch key {
-                case Key(.down), Key("j"): self.menu?.selected = min(menu.selected + 1, actions.count - 1)
-                case Key(.up), Key("k"): self.menu?.selected = max(menu.selected - 1, 0)
-                case Key(.enter) where actions.indices.contains(menu.selected): perform(actions[menu.selected], app: app)
-                case Key(.escape): self.menu = nil
-                // An open menu keeps the keyboard, so ← and → don't leave it.
-                case Key(.left), Key(.right), Key("h"), Key("l"): break
-                default: return perform(key, of: actions, app: app)
-                }
-                return .handled
-            }
             switch key {
             case Key(.enter): open(actions, of: cursor, app: app)
             case Key(.escape): leave(app: app)
@@ -142,28 +143,11 @@ extension Overview {
             return actions.count == 1 ? actions[0].word : actions.isEmpty ? nil : "actions"
         }
 
-        /// Puts the open menu's selection on the action at `index`, as the pointer coming onto it does.
-        func selectAction(_ index: Int) {
-            if let menu, menu.selected != index { self.menu?.selected = index }
-        }
-
-        /// Closes the open menu, as a click outside it does.
-        func closeMenu() {
-            menu = nil
-        }
-
-        /// Does the open menu's action at `index`, as a click on it does.
-        func choose(_ index: Int, app: ToyApp) {
-            guard let menu else { return }
-            let actions = Overview.actions(for: menu.row, app: app)
-            if actions.indices.contains(index) { perform(actions[index], app: app) }
-        }
-
         private func open(_ actions: [Action], of row: Line.ID?, app: ToyApp) {
             if actions.count == 1 { perform(actions[0], app: app) }
             else if let row, actions.count > 1 {
                 member = nil
-                menu = (row, 0)
+                menu = row
             }
         }
 
@@ -175,8 +159,8 @@ extension Overview {
             return .handled
         }
 
-        private func perform(_ action: Action, app: ToyApp) {
-            menu = nil
+        /// Does an action, from its key or its menu.
+        func perform(_ action: Action, app: ToyApp) {
             action.perform(app)
         }
 
