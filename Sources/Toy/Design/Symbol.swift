@@ -1,4 +1,3 @@
-import CoreGraphics
 import Starling
 
 /// A one-cell mark drawn from one of design.md's paths, as the Mac's SF Symbols are, where avatars draw as images: the

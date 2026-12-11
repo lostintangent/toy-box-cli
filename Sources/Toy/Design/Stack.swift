@@ -1,4 +1,3 @@
-import CoreGraphics
 import Starling
 
 /// Up to three avatars in a row, the first in front, as the iPhone's `AgentAvatarStack` draws who's working. It takes
