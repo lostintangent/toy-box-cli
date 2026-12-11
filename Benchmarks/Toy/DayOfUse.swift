@@ -13,7 +13,8 @@ extension ToyBench {
     /// does: three servers, as in the memory benchmark, and a person going through the fixture's channels at 200
     /// columns, 24 visits in all, each opened from the palette, paged back through its history and walked down its
     /// overview, then leaving `toy` to sit. So a channel kept after you leave it shows as growth. It measures the
-    /// footprint once `toy` has been idle a few seconds, and the most it held along the way.
+    /// footprint once it settles, as the memory benchmark does, since until then it counts memory `toy` has already
+    /// freed, and the most it held along the way.
     static func dayOfUse(_ toy: String, server: String, data: String) async throws -> [Measurement] {
         let channels = try await catalog(server)
         let other = try await StandInServer(named: "studio", channels: 99, peers: [])
@@ -60,9 +61,7 @@ extension ToyBench {
             try await press(.escape, until: "the composer") { statusBar(of: $0).contains("⌃G editor") }
         }
         let peak = peakFootprint(of: terminal.processIdentifier)
-        // Long enough for `toy` to settle and give back what it can once it's idle.
-        try await Task.sleep(for: .seconds(5))
-        let footprint = footprint(of: terminal.processIdentifier)
+        let footprint = try await settledFootprint(of: terminal.processIdentifier)
         _ = try await terminal.quit()
         return [
             Measurement(name: "Memory after a day of use, idle", unit: "MB", value: footprint, bar: 40),

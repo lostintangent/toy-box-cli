@@ -64,10 +64,10 @@ extension ToyBench {
     }
 
     /// A process's footprint once it stops falling: read every half second until 40 s pass without it falling by more
-    /// than a megabyte, or for two minutes at most. What the burst freed goes back to macOS in stages over the next
+    /// than a megabyte, or for two minutes at most. What a burst freed goes back to macOS in stages over the next
     /// minute, as the kernel reclaims what malloc let go of, and the footprint counts it until then, so a reading at a
     /// fixed moment lands anywhere between 200 and 300 MB. Its stages come as much as 35 s apart.
-    private static func settledFootprint(of process: pid_t) async throws -> Double {
+    static func settledFootprint(of process: pid_t) async throws -> Double {
         let start = ContinuousClock.now
         var low = footprint(of: process), fell = start
         while start.duration(to: .now) < .seconds(120), fell.duration(to: .now) < .seconds(40) {
