@@ -204,11 +204,13 @@ extension MessageParts {
                 let pictures = self.pictures
                 ZStack {
                     if pictures.isSlow(attachment, box: box, cell: cell) {
-                        HStack(spacing: 0) {
+                        // A column inside each side keeps it off the tile's edges.
+                        HStack(spacing: 1) {
                             ProgressView()
-                            Text(" \(attachment.displayName)").lineLimit(1).truncationMode(.middle)
+                            Text(attachment.displayName).lineLimit(1).truncationMode(.middle)
                         }
                         .foregroundStyle(theme.secondary)
+                        .padding(.horizontal, 1)
                     }
                 }
                 .frame(width: size.columns, height: size.rows)

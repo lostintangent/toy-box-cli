@@ -346,7 +346,7 @@ struct TranscriptTests {
     }
 
     /// A sized picture that's slow to load shows only its cells on the raise at first, then a spinner and its name on
-    /// their middle row.
+    /// their middle row, a column in from each side and cut in the middle to fit.
     @Test func aSlowSizedPictureSaysWhatItIs() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
@@ -363,7 +363,7 @@ struct TranscriptTests {
         await host.wait(for: MessageParts.Attachments.patience)
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
         let words = try #require(rows.firstIndex { $0.contains("The headline layout.") })
-        #expect(rows.firstIndex { $0.contains("⋯ hero-headline.png") } == words + 4)
+        #expect(rows.firstIndex { $0.contains(" ⋯ hero-hea…ine.png") } == words + 4)
         try expectSnapshot(host.svg(), named: "transcript-picture-loading-96-light")
     }
 
