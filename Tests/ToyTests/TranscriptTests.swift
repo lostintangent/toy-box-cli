@@ -319,6 +319,54 @@ struct TranscriptTests {
         #expect(rows[words..<presence].filter { $0.contains("▀▀▀") }.count == 6)
     }
 
+    /// A picture whose size the server states holds the cells it will take while it loads, so the transcript doesn't
+    /// move when it arrives.
+    @Test func aSizedPictureHoldsItsPlaceWhileItLoads() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let store = transcript.store
+        let address = store.api.baseURL.absoluteString
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        FakeServer.serve(["/pictures/a.png": try #require(Data(base64Encoded: Studio.picture(of: [.a])))], on: address)
+        FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:40:00Z",
+                                       sender: .agent("pixel"), content: .text("The headline layout."),
+                                       attachments: [ChannelAttachment(name: "a.png", url: "/pictures/a.png",
+                                                                       mimeType: "image/png", width: 180, height: 160)]),
+                        revision: 10, in: "launch-site", on: address)
+        for await count in Observations({ store.messages.count }) where count == 10 { break }
+        func rows() -> [Substring] { host.screen.split(separator: "\n", omittingEmptySubsequences: false) }
+        let loading = rows()
+        let words = try #require(loading.firstIndex { $0.contains("The headline layout.") })
+        let pictures = transcript.pictures
+        for await arrivals in Observations({ pictures.arrivals }) where arrivals == 1 { break }
+        let arrived = rows()
+        #expect(arrived.firstIndex { $0.contains("The headline layout.") } == words)
+        #expect(arrived[(words + 1)...].prefix { $0.contains("▀") }.count == 8)
+        #expect(arrived.firstIndex { $0.contains("are working") } == loading.firstIndex { $0.contains("are working") })
+    }
+
+    /// A sized picture that's slow to load shows only its cells on the raise at first, then a spinner and its name on
+    /// their middle row.
+    @Test func aSlowSizedPictureSaysWhatItIs() async throws {
+        let app = try await Studio.app()
+        let transcript = try #require(app.transcript)
+        let store = transcript.store
+        let address = store.api.baseURL.absoluteString
+        let host = TestHost(size: Size(columns: 96, rows: 40), playing: .light) { app.body }
+        FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:40:00Z",
+                                       sender: .agent("pixel"), content: .text("The headline layout."),
+                                       attachments: [ChannelAttachment(name: "hero-headline.png", url: "/pictures/slow.png",
+                                                                       mimeType: "image/png", width: 180, height: 160)]),
+                        revision: 10, in: "launch-site", on: address)
+        for await count in Observations({ store.messages.count }) where count == 10 { break }
+        #expect(!host.screen.contains("hero-headline.png"))
+        await host.wait(for: MessageParts.Attachments.patience)
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let words = try #require(rows.firstIndex { $0.contains("The headline layout.") })
+        #expect(rows.firstIndex { $0.contains("⋯ hero-headline.png") } == words + 4)
+        try expectSnapshot(host.svg(), named: "transcript-picture-loading-96-light")
+    }
+
     /// Scrolled away from the newest message, the pill counts what arrives below.
     @Test func whatArrivesBelowIsCountedWhileYoureAway() async throws {
         let app = try await Studio.app()

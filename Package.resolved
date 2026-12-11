@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/lostintangent/thrush",
       "state" : {
-        "revision" : "5f3d37e6736b004b0eb40e4e2dd0523341aa9103",
-        "version" : "0.14.1"
+        "revision" : "263a870f994cc6c1484be07f74f09d278b4812ca",
+        "version" : "0.16.1"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/lostintangent/toy-box-apple",
       "state" : {
         "branch" : "main",
-        "revision" : "57a5eef8f571ab79853c2d5bb9bfc7a3037bb21d"
+        "revision" : "288d1cd37fb069e0f10dbe080cc42fc143f76640"
       }
     }
   ],

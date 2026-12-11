@@ -160,6 +160,10 @@ extension MessageParts {
 
         @Environment(\.capabilities) private var capabilities
         @Environment(\.cellPixels) private var cellPixels
+        @Environment(\.clock) private var clock
+
+        /// How long a sized picture loads before its spinner and name show, as the viewer waits.
+        static let patience = Duration.milliseconds(300)
 
         var body: some View {
             // With 16 colors or none, pictures are files.
@@ -189,10 +193,30 @@ extension MessageParts {
             }
         }
 
-        /// A picture alone, or its name in the secondary ink while it loads.
+        /// A picture alone. While it loads, one the server has sized holds the cells it will take on the raise, so
+        /// nothing moves as it arrives, and after a moment a spinner and its name sit on their middle row, as the
+        /// viewer shows a slow picture. One without a size shows its name in the secondary ink.
         @ViewBuilder private func picture(_ attachment: ChannelAttachment, box: Size) -> some View {
-            if let loaded = self.pictures.picture(attachment, box: box, cell: cellPixels ?? TerminalImage.usualCell) {
+            let cell = cellPixels ?? TerminalImage.usualCell
+            if let loaded = self.pictures.picture(attachment, box: box, cell: cell) {
                 Image(loaded)
+            } else if let size = self.pictures.size(of: attachment, box: box, cell: cell) {
+                let pictures = self.pictures
+                ZStack {
+                    if pictures.isSlow(attachment, box: box, cell: cell) {
+                        HStack(spacing: 0) {
+                            ProgressView()
+                            Text(" \(attachment.displayName)").lineLimit(1).truncationMode(.middle)
+                        }
+                        .foregroundStyle(theme.secondary)
+                    }
+                }
+                .frame(width: size.columns, height: size.rows)
+                .background(theme.raise)
+                .task(id: attachment.url ?? attachment.name) {
+                    do { try await clock.sleep(for: Self.patience) } catch { return }
+                    pictures.markSlow(attachment, box: box, cell: cell)
+                }
             } else {
                 Text(attachment.displayName).foregroundStyle(theme.secondary).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: box.columns, alignment: .leading)
