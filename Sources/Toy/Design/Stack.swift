@@ -46,24 +46,25 @@ struct Stack: View, Equatable {
     private static func draw(_ avatars: [Avatar], cell: Size, opacity: Double) -> TerminalImage? {
         let columns = 2 * avatars.count + 1
         let side = Double(cell.rows - 2), step = side * 0.8, gap = side * 0.075
-        guard side > 2, let context = Avatar.context(width: columns * cell.columns, height: cell.rows) else { return nil }
-        let left = (Double(columns * cell.columns) - (side + step * Double(avatars.count - 1))) / 2
-        let bottom = (Double(cell.rows) - side) / 2
-        context.setAlpha(opacity)
-        context.beginTransparencyLayer(auxiliaryInfo: nil)
-        // The last is drawn first, behind the rest, and each in front clears a ring around itself before it's drawn.
-        for (index, avatar) in avatars.enumerated().reversed() {
-            let rect = CGRect(x: left + step * Double(index), y: bottom, width: side, height: side)
-            if index < avatars.count - 1 {
-                context.saveGState()
-                context.setBlendMode(.clear)
-                context.fillEllipse(in: rect.insetBy(dx: -gap, dy: -gap))
-                context.restoreGState()
+        guard side > 2 else { return nil }
+        return ImageRenderer(content: Canvas { context, size in
+            let left = (size.width - (side + step * Double(avatars.count - 1))) / 2
+            let top = (size.height - side) / 2
+            context.opacity = opacity
+            context.drawLayer { layer in
+                // The last is drawn first, behind the rest, and each in front clears a ring around itself before it's
+                // drawn.
+                for (index, avatar) in avatars.enumerated().reversed() {
+                    let rect = CGRect(x: left + step * Double(index), y: top, width: side, height: side)
+                    if index < avatars.count - 1 {
+                        var cut = layer
+                        cut.blendMode = .clear
+                        cut.fill(Path(ellipseIn: rect.insetBy(dx: -gap, dy: -gap)), with: .color(.default))
+                    }
+                    avatar.draw(in: &layer, rect: rect)
+                }
             }
-            avatar.draw(in: context, rect: rect)
-        }
-        context.endTransparencyLayer()
-        return TerminalImage(context, size: Size(columns: columns, rows: 1))
+        }, size: Size(columns: columns, rows: 1), cell: cell).image
     }
 
     static func == (lhs: Stack, rhs: Stack) -> Bool { lhs.tiles == rhs.tiles }

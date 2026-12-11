@@ -53,40 +53,37 @@ struct Symbol: View, Equatable {
     }
 
     private static func draw(_ name: Name, ink: Color, cell: Size, opacity: Double) -> TerminalImage? {
-        guard let rgb = RGB(ink), let shape = try? SVGPath.parse(name.path),
-              let context = Avatar.context(width: cell.columns, height: cell.rows) else { return nil }
-        let (columns, rows) = (Double(cell.columns), Double(cell.rows))
-        context.setAlpha(opacity)
-        context.setFillColor(CGColor(srgbRed: rgb.red / 255, green: rgb.green / 255, blue: rgb.blue / 255, alpha: 1))
-        // SVG runs down the page, and CoreGraphics up it, from each mark's top left.
-        func fill(left: Double, top: Double, scale: Double, rule: CGPathFillRule) {
-            context.saveGState()
-            context.translateBy(x: left, y: rows - top)
-            context.scaleBy(x: scale, y: -scale)
-            context.addPath(shape)
-            context.fillPath(using: rule)
-            context.restoreGState()
-        }
-        switch name {
-        case .pin:
-            // 60% of the cell tall and centered in it, its needle on a pixel's center and at least one wide, so it
-            // never fades to gray.
-            let scale = rows * 0.6 / 28
-            let needle = (columns - 20 * scale) / 2 + 10 * scale
-            let top = (rows - 28 * scale) / 2
-            fill(left: (columns - 20 * scale) / 2 + (needle.rounded(.down) + 0.5 - needle), top: top, scale: scale,
-                 rule: .winding)
-            let width = max(1, (1.6 * scale).rounded())
-            context.fill(CGRect(x: needle.rounded(.down) + 0.5 - width / 2, y: rows - top - 28 * scale, width: width,
-                                height: 10 * scale))
-        case .folder, .terminal:
-            // 90% of the cell wide, as wide as a letter is, centered and 4% of the cell below center, so it sits on
-            // the text's middle.
-            let scale = columns * 0.9 / 20
-            fill(left: (columns - 20 * scale) / 2, top: (rows - 16 * scale) / 2 + rows * 0.04, scale: scale,
-                 rule: .evenOdd)
-        }
-        return TerminalImage(context, size: Size(columns: 1, rows: 1))
+        guard RGB(ink) != nil, let shape = try? SVGPath.parse(name.path) else { return nil }
+        return ImageRenderer(content: Canvas { context, size in
+            let (columns, rows) = (size.width, size.height)
+            context.opacity = opacity
+            // Each mark from its top left.
+            func fill(left: Double, top: Double, scale: Double, style: FillStyle) {
+                var mark = context
+                mark.translateBy(x: left, y: top)
+                mark.scaleBy(x: scale, y: scale)
+                mark.fill(shape, with: .color(ink), style: style)
+            }
+            switch name {
+            case .pin:
+                // 60% of the cell tall and centered in it, its needle on a pixel's center and at least one wide, so it
+                // never fades to gray.
+                let scale = rows * 0.6 / 28
+                let needle = (columns - 20 * scale) / 2 + 10 * scale
+                let top = (rows - 28 * scale) / 2
+                fill(left: (columns - 20 * scale) / 2 + (needle.rounded(.down) + 0.5 - needle), top: top, scale: scale,
+                     style: FillStyle())
+                let width = max(1, (1.6 * scale).rounded())
+                context.fill(Path(CGRect(x: needle.rounded(.down) + 0.5 - width / 2, y: top + 18 * scale, width: width,
+                                         height: 10 * scale)), with: .color(ink))
+            case .folder, .terminal:
+                // 90% of the cell wide, as wide as a letter is, centered and 4% of the cell below center, so it sits
+                // on the text's middle.
+                let scale = columns * 0.9 / 20
+                fill(left: (columns - 20 * scale) / 2, top: (rows - 16 * scale) / 2 + rows * 0.04, scale: scale,
+                     style: FillStyle(eoFill: true))
+            }
+        }, size: Size(columns: 1, rows: 1), cell: cell).image
     }
 
     private struct Key: Hashable {

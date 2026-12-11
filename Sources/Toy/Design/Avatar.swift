@@ -1,9 +1,8 @@
 import CoreGraphics
-import CoreText
 import Foundation
 import Starling
 
-/// An avatar as `toy` rasterizes it with CoreGraphics, as the Apple apps' `AvatarFace` and `ChannelMark` draw them, for
+/// An avatar as `toy` draws it on a canvas, as the Apple apps' `AvatarFace` and `ChannelMark` draw them, for
 /// a terminal that draws Unicode placeholders: a circle or a rounded square of its fill, lit softly from the top, with
 /// its mark stroked or its letter in its ink, or a channel's uploaded image filling the shape inside a hairline. Outside
 /// its shape it's transparent, so the surface under it shows.
@@ -48,109 +47,74 @@ struct Avatar: Hashable {
     private static let made = ImageCache<Key>(keeping: 256)
 
     private func draw(rows: Int, cell: Size, opacity: Double) -> TerminalImage? {
-        let (width, height) = (3 * cell.columns, rows * cell.rows)
         let side = Double(rows >= 2 ? min(3 * cell.columns, 2 * cell.rows) - cell.columns / 2 : cell.rows - 2)
-        guard side > 2, let context = Self.context(width: width, height: height) else { return nil }
-        context.setAlpha(opacity)
-        context.beginTransparencyLayer(auxiliaryInfo: nil)
-        draw(in: context, rect: CGRect(x: (Double(width) - side) / 2, y: (Double(height) - side) / 2, width: side, height: side))
-        context.endTransparencyLayer()
-        return TerminalImage(context, size: Size(columns: 3, rows: rows))
-    }
-
-    /// A transparent sRGB canvas `width` by `height` pixels.
-    static func context(width: Int, height: Int) -> CGContext? {
-        CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard side > 2 else { return nil }
+        return ImageRenderer(content: Canvas { context, size in
+            context.opacity = opacity
+            context.drawLayer { layer in
+                draw(in: &layer, rect: CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side,
+                                              height: side))
+            }
+        }, size: Size(columns: 3, rows: rows), cell: cell).image
     }
 
     /// Draws the avatar in `rect`, a square.
-    func draw(in context: CGContext, rect: CGRect) {
-        guard let fill = Self.components(fill), let ink = Self.components(ink) else { return }
+    func draw(in context: inout GraphicsContext, rect: CGRect) {
+        guard let fill = RGB(fill), RGB(ink) != nil else { return }
         let side = rect.width
         let outline = switch shape {
-        case .circle: CGPath(ellipseIn: rect, transform: nil)
-        case .roundedSquare: CGPath(roundedRect: rect, cornerWidth: side * 0.26, cornerHeight: side * 0.26, transform: nil)
+        case .circle: Path(ellipseIn: rect)
+        case .roundedSquare: Path(roundedRect: rect, cornerRadius: side * 0.26)
         }
 
         if let picture {
             // The image scaled to fill the shape, cut at its longer side, as the Apple apps fill theirs.
-            context.saveGState()
-            context.addPath(outline)
-            context.clip()
-            context.interpolationQuality = .high
+            var inside = context
+            inside.clip(to: outline)
             let scale = max(side / Double(picture.width), side / Double(picture.height))
             let (pictureWidth, pictureHeight) = (Double(picture.width) * scale, Double(picture.height) * scale)
-            context.draw(picture, in: CGRect(x: rect.midX - pictureWidth / 2, y: rect.midY - pictureHeight / 2,
-                                             width: pictureWidth, height: pictureHeight))
-            context.restoreGState()
-            if let hairline = self.outline.flatMap(Self.components) {
+            inside.draw(Picture(cgImage: picture), in: CGRect(x: rect.midX - pictureWidth / 2,
+                                                              y: rect.midY - pictureHeight / 2,
+                                                              width: pictureWidth, height: pictureHeight))
+            if let hairline = self.outline, RGB(hairline) != nil {
                 let inset = rect.insetBy(dx: 0.5, dy: 0.5)
-                context.addPath(CGPath(roundedRect: inset, cornerWidth: inset.width * 0.26, cornerHeight: inset.width * 0.26,
-                                       transform: nil))
-                context.setStrokeColor(CGColor(srgbRed: hairline[0], green: hairline[1], blue: hairline[2], alpha: 0.1))
-                context.setLineWidth(1)
-                context.strokePath()
+                var faint = context
+                faint.opacity = 0.1
+                faint.stroke(Path(roundedRect: inset, cornerRadius: inset.width * 0.26), with: .color(hairline))
             }
             return
         }
 
         // The fill, a little lighter at the top, as if lit from above.
-        context.saveGState()
-        context.addPath(outline)
-        context.clip()
-        // A whole level of each, as a color the terminal and a canvas share.
-        let top = fill.map { (($0 + (1 - $0) * 0.12) * 255).rounded() / 255 }
-        let colors = [CGColor(srgbRed: top[0], green: top[1], blue: top[2], alpha: fillOpacity),
-                      CGColor(srgbRed: fill[0], green: fill[1], blue: fill[2], alpha: fillOpacity)] as CFArray
-        if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1]) {
-            context.drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.maxY),
-                                       end: CGPoint(x: rect.midX, y: rect.minY), options: [])
-        }
-        context.restoreGState()
+        var lit = context
+        lit.opacity = fillOpacity
+        let top = Color.rgb(UInt8((fill.red + (255 - fill.red) * 0.12).rounded()),
+                            UInt8((fill.green + (255 - fill.green) * 0.12).rounded()),
+                            UInt8((fill.blue + (255 - fill.blue) * 0.12).rounded()))
+        lit.fill(outline, with: .linearGradient(Gradient(colors: [top, self.fill]),
+                                                startPoint: CGPoint(x: rect.midX, y: rect.minY),
+                                                endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
 
-        let inkColor = CGColor(srgbRed: ink[0], green: ink[1], blue: ink[2], alpha: 1)
         if isYou {
             // A head and shoulders, cleared from the fill within its circle.
-            context.saveGState()
-            context.addPath(outline)
-            context.clip()
-            context.setBlendMode(.clear)
-            context.fillEllipse(in: CGRect(x: rect.midX - side * 0.17, y: rect.maxY - side * 0.55, width: side * 0.34,
-                                           height: side * 0.34))
-            context.fillEllipse(in: CGRect(x: rect.midX - side * 0.36, y: rect.minY - side * 0.28, width: side * 0.72,
-                                           height: side * 0.6))
-            context.restoreGState()
+            var cut = context
+            cut.clip(to: outline)
+            cut.blendMode = .clear
+            cut.fill(Path(ellipseIn: CGRect(x: rect.midX - side * 0.17, y: rect.minY + side * 0.21, width: side * 0.34,
+                                            height: side * 0.34)), with: .color(ink))
+            cut.fill(Path(ellipseIn: CGRect(x: rect.midX - side * 0.36, y: rect.maxY - side * 0.32, width: side * 0.72,
+                                            height: side * 0.6)), with: .color(ink))
         } else if let mark, let path = try? SVGPath.parse(mark) {
             let scale = side * 0.64 / 24
-            context.saveGState()
-            // SVG runs down the page, and CoreGraphics up it.
-            context.translateBy(x: rect.midX, y: rect.midY)
-            context.scaleBy(x: scale, y: -scale)
-            context.translateBy(x: -12, y: -12)
-            context.addPath(path)
-            context.setLineWidth(2.25)
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            context.setStrokeColor(inkColor)
-            context.strokePath()
-            context.restoreGState()
+            var stroked = context
+            stroked.translateBy(x: rect.midX, y: rect.midY)
+            stroked.scaleBy(x: scale, y: scale)
+            stroked.translateBy(x: -12, y: -12)
+            stroked.stroke(path, with: .color(ink),
+                           style: StrokeStyle(lineWidth: 2.25, lineCap: .round, lineJoin: .round))
         } else if let letter {
-            let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, side * 0.42, nil)
-                ?? CTFontCreateWithName("Helvetica-Bold" as CFString, side * 0.42, nil)
-            let text = NSAttributedString(string: letter, attributes: [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): inkColor,
-            ])
-            let line = CTLineCreateWithAttributedString(text)
-            let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-            context.textPosition = CGPoint(x: rect.midX - bounds.midX, y: rect.midY - bounds.midY)
-            CTLineDraw(line, context)
+            context.draw(Text(letter).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(ink),
+                         at: CGPoint(x: rect.midX, y: rect.midY))
         }
-    }
-
-    /// A color's levels from 0 to 1, as CoreGraphics takes them.
-    private static func components(_ color: Color) -> [Double]? {
-        RGB(color).map { [$0.red / 255, $0.green / 255, $0.blue / 255] }
     }
 }

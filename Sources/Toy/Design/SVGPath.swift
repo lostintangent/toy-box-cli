@@ -1,7 +1,7 @@
-// This mirrors toy-box-apple's ToyBoxUI `SVGPath`, building a `CGMutablePath` where that builds a SwiftUI `Path`,
-// so a fix in either one belongs in the other too.
-import CoreGraphics
+// This mirrors toy-box-apple's ToyBoxUI `SVGPath`, building Starling's `Path` where that builds SwiftUI's, so a fix
+// in either one belongs in the other too.
 import Foundation
+import Starling
 
 nonisolated enum SVGPathError: Error, Equatable, LocalizedError {
     case invalidPath(offset: Int)
@@ -13,10 +13,10 @@ nonisolated enum SVGPathError: Error, Equatable, LocalizedError {
     }
 }
 
-/// An avatar's mark, SVG path data in a 24-unit box, as a CoreGraphics path. It reads paths as the Apple apps'
-/// `SVGPath` does, arcs included.
+/// An avatar's mark, SVG path data in a 24-unit box, as a path. It reads paths as the Apple apps' `SVGPath` does, arcs
+/// included.
 nonisolated enum SVGPath {
-    static func parse(_ data: String) throws -> CGPath {
+    static func parse(_ data: String) throws -> Path {
         var parser = Parser(data)
         return try parser.parse()
     }
@@ -25,7 +25,7 @@ nonisolated enum SVGPath {
 private nonisolated struct Parser {
     var bytes: [UInt8]
     var index = 0
-    let path = CGMutablePath()
+    var path = Path()
     var current = CGPoint.zero
     var start = CGPoint.zero
     var cubicControl: CGPoint?
@@ -34,7 +34,7 @@ private nonisolated struct Parser {
 
     init(_ data: String) { bytes = Array(data.utf8) }
 
-    mutating func parse() throws -> CGPath {
+    mutating func parse() throws -> Path {
         var command: UInt8?
         var hasMove = false
         while true {
@@ -122,7 +122,7 @@ private nonisolated struct Parser {
             quadraticControl = nextQuadratic
             previousCommand = upper
         }
-        return path.copy() ?? path
+        return path
     }
 
     mutating func point(relative: Bool) throws -> CGPoint {
