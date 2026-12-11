@@ -486,7 +486,7 @@ function drawStatusBar(g, L, T) {
   // Check for Updates… reports here, three columns before the total, and the keys give way to it.
   const update = updateSegs(T, L.cols < 100), right = totalX - (update.length ? 3 + segLen(update) : 0);
   if (update.length) g.segs(right, y, update);
-  let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
+  let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu || S.context ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
   // A waiting row under the cursor offers its request, as Space previews in Finder.
   if (S.focus === "list" && !S.peek && CHANNELS[S.listCursor]?.attention === "waiting") keys = [...keys.slice(0, 3), ["␣", "answer"], ...keys.slice(3)];
@@ -494,7 +494,7 @@ function drawStatusBar(g, L, T) {
   // An empty composer's arrows lead to the panes, in the place a new line's key takes once there's a draft.
   const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
   // With nothing typed, ↑ browses as Esc does, so it takes Esc's key, and the arrows take the new line's.
-  if (S.focus === "composer" && !S.layer && !S.draft) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
+  if (S.focus === "composer" && !S.layer && !S.draft && !S.context) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
   // The reactors hold Esc while they're open, without taking the keyboard.
   if (S.reactors) keys = [...keys.filter(([key]) => key !== "⎋"), ["⎋", "close"]];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
@@ -623,7 +623,7 @@ function drawChannelList(g, L, T) {
     CHANNELS.forEach((c, i) => {
       if (c.server !== server || y > L.bottom - 4) return;
       // The open channel has the selection's fill. The cursor, while the list has focus, is the accent bar.
-      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : S.hover === "list:" + i || S.peek?.channel === i ? T.hover(T.panel) : T.panel;
+      const open = i === S.selectedChannel, cursor = focused && i === S.listCursor; const bg = open ? T.selection : S.hover === "list:" + i || S.peek?.channel === i || S.context?.channel === i ? T.hover(T.panel) : T.panel;
       LIST_ROWS[i] = { x: x0, y, w };
       g.fill(x0, y, iw, 2, bg); if (cursor) g.vline(x0, y, 2, { fg: T.accent, bg }, "▌");
       tile(g, x0 + 2, y, channelAvatar(c), bg, T, 1, 2);
@@ -666,11 +666,28 @@ function drawChannelList(g, L, T) {
 // A message's or a row's actions: a raised panel with each action's key, the first one selected.
 // A destructive action is red.
 const menuWidth = (items) => Math.max(...items.map(([, v]) => len(v))) + 9;
-function drawMenu(g, bx, by, items, T) {
-  const w = menuWidth(items), h = items.length + 2;
+function drawMenu(g, bx, by, items, T, selected = 0) {
+  const keyed = items.some(([k]) => k), w = menuWidth(items) - (keyed ? 0 : 3), h = items.length + 2;
   g.fill(bx, by, w, h, T.raise); g.box(bx, by, w, h, { fg: T.rule, bg: T.raise });
-  items.forEach(([k, v, danger], i) => { const ry = by + 1 + i, bg = i === 0 ? T.selection : T.raise; g.fill(bx + 1, ry, w - 2, 1, bg); if (i === 0) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
-    g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + 6, ry, v, { fg: danger ? T.error : T.fg, bg }); });
+  items.forEach(([k, v, danger], i) => { const ry = by + 1 + i, bg = i === selected ? T.selection : T.raise; g.fill(bx + 1, ry, w - 2, 1, bg); if (i === selected) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
+    if (keyed) g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + (keyed ? 6 : 3), ry, v, { fg: danger ? T.error : T.fg, bg }); });
+}
+
+// A right-click opens the row's menu at the pointer: its top border on the row under the pointer and its left border
+// in the pointer's column, so the line you clicked stays in view, moved left or over that line only as far as it needs
+// to stay above the status bar. What it's for keeps the hover fill, and nothing is selected until the pointer or an
+// arrow picks a row. A channel's rows have no keys, as the Mac's sidebar menu has none.
+function channelMenu(c) {
+  return [["", c.group === "Pinned" ? "Unpin Channel" : "Pin Channel"], ["", c.group === "Archived" ? "Unarchive Channel" : "Archive Channel"],
+    ["", "Edit Channel…"], ["", "Delete Channel…", true]];
+}
+function drawContextMenu(g, L, T) {
+  const m = S.context, row = m && LIST_ROWS[m.channel]; if (!row) return;
+  // The pointer's cell, given within the row it right-clicked.
+  m.x = row.x + (m.col ?? 8); m.y = row.y + (m.line ?? 0);
+  const items = channelMenu(CHANNELS[m.channel]), w = menuWidth(items) - 3, h = items.length + 2;
+  const x = Math.max(0, Math.min(m.x, L.cols - w)), y = m.y + 1 + h <= L.bottom ? m.y + 1 : m.y - h;
+  drawMenu(g, x, y, items, T, m.selected ?? -1);
 }
 
 // The reactors: a raised panel headed by the emoji and ToyBoxKit's label for it, then each reactor's avatar
@@ -1481,6 +1498,7 @@ function build(L, T) {
   }
   drawRequestPeek(g, L, T);
   drawMemberPeek(g, L, T);
+  drawContextMenu(g, L, T);
   drawStatusBar(g, L, T);
   if (S.layer === "viewer") drawViewer(g, L, T);
   if (S.layer === "palette") drawPalette(g, L, T);
@@ -1676,6 +1694,7 @@ function closeTop() {
   if (S.peek?.replying) { S.peek.replying = false; return true; }
   if (S.peek) { S.peek = null; return true; }
   if (S.memberPeek) { S.memberPeek = null; return true; }
+  if (S.context) { S.context = null; return true; }
   if (S.layer) { S.layer = null; return true; }
   if (S.actions) { S.actions = false; return true; }
   if (S.overMenu) { S.overMenu = false; return true; }
@@ -1695,6 +1714,8 @@ canvas.addEventListener("keydown", (e) => {
   else if (ctrl && k === "j") { S.scrollTarget = 0; S.newBelow = 0; }
   else if (ctrl && k === "f") { S.layer = "find"; S.findQuery = ""; }
   else if (k === "F2") S.view = S.view === "yours" ? "all" : "yours";
+  else if (S.context && (k === "ArrowDown" || k === "ArrowUp")) { const n = channelMenu(CHANNELS[S.context.channel]).length, at = S.context.selected ?? -1; S.context.selected = k === "ArrowDown" ? (at + 1) % n : at < 0 ? n - 1 : (at - 1 + n) % n; }
+  else if (S.context && k === "Enter") S.context = null;
   else if (k === "Escape") { if (!closeTop()) { S.focus = S.focus === "browse" ? "composer" : "browse"; const seqs = messageSeqs(); S.selectedMessage = seqs[seqs.length - 1]; } }
   else if (S.layer === "palette") {
     if (k === "ArrowDown") S.paletteIndex++; else if (k === "ArrowUp") S.paletteIndex = Math.max(0, S.paletteIndex - 1);

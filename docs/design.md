@@ -61,6 +61,13 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 A form, or a panel that asks first, holds until ⏎ or ⎋, as the Mac's sheets do, so a stray click never loses what you typed.
 
+**A right-click opens a row's menu at the pointer,** as a Mac's context menu does. It's the menu ⏎ opens on a message or an overview row, with the same rows, keys and red, and a channel's, which only a right-click opens.
+
+- **Where:** its top border sits on the row under the pointer, with its left border in the pointer's column, so the line you clicked stays in view. Without room under it, its bottom border sits on the row over the pointer, and without room to the right, it moves left only as far as it needs to. It stays above the status bar and floats over a pane's edge and a drawer's dim, undimmed.
+- **What it's for** keeps the hover fill while it's open, and a message takes it across every row it covers, as the selection's fill runs when browsing, so you can see what the menu acts on. Nothing else moves: the open channel, the cursor and the keyboard's place stay as they were.
+- **Choosing:** it has the keyboard while it's open, and the status bar reads `↑↓ choose` `⎋ close`. No row is selected until the pointer moves onto one, or ↓ selects the first and ↑ the last, as in a Mac menu. A click, ⏎ or a row's key does it. Holding the button, moving onto a row and letting go does it too, as on the Mac. A click outside or ⎋ closes it and gives the keyboard back, and a right-click on another row opens that row's instead.
+- **Elsewhere** a right-click does nothing, so it never does a left click's job by surprise. ⇧ with a right-click opens the terminal's own menu.
+
 **The pointer lights what a click would do,** as the Mac's hover fill does, so you see what a click hits before you make it.
 
 - **The hover fill** is the surface under the thing, a step lighter: 4% more of the ink in dark and 3% in light, so the panel's 4% becomes 8%, and a chip's raise of 7% becomes 11%. It fills the thing's own cells, a whole row's width and both its lines for a row. A row keeps its own inks, and a control written in the secondary ink, such as `❐ Copy Code`, `/ filter` or `+ New channel`, turns to ink while it's lit, as the Mac's do. It stays below the selection's fill, so text keeps its contrast on it, and it never draws `▌`, so it never reads as where the keyboard is.
@@ -325,6 +332,7 @@ The stack changes at once when someone starts or stops working, and dims under a
 | A server's first load | Nothing for 300 ms, then three placeholder channels, spaced as channels are: a blank tile, and thin bars where the name, the time and the purpose go, in upper half blocks of the selection's color. With 16 colors or none, there are no placeholders. |
 | A server that isn't connected | Its channels stay, with their names, times and attention, but no one working, since presence is unavailable until it's back |
 | New channel | `+ New channel` at the foot, with `⌃N` |
+| A channel's menu | [A right-click](#the-frame) on a channel opens the Mac's sidebar actions for it, in its words and order: Pin Channel or Unpin Channel, Archive Channel or Unarchive Channel, Edit Channel…, and Delete Channel… in red. Its rows have no keys, as the Mac's have none, so a stray key in the list never starts one, and each title starts a column after the cursor's. |
 
 In cells, for a list `w` columns wide whose last column is the edge:
 
@@ -417,7 +425,7 @@ The words are the web's, from ToyBoxKit, and what's in bold here is in ink.
 
 Esc, or ↑ from an empty composer, leaves the composer and selects the newest message. The message you're on gets the selection's fill and the accent bar in the transcript's first column, beside every row it covers. `j` and `k` move by message, as ↓ and ↑ do, and ↓ on the newest message goes back to the composer.
 
-Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. Esc closes it, and so does a click outside it, as [a click](#the-frame) says.
+Enter opens the message's actions in a menu under it, or above it when there's no room. It's a raised panel with a rounded rule border that lines up with the message's text, or ends at the right margin under yours, and covers the rows under it. Each row is the cursor's column, a space, the action's key in bold, two spaces and the action, with two columns after the longest. The first row starts selected, and the key works without the menu too. [A right-click](#the-frame) on a message opens the same menu at the pointer. Esc closes it, and so does a click outside it, as [a click](#the-frame) says.
 
 | Message | Actions |
 | --- | --- |
@@ -592,7 +600,7 @@ The footer holds `⏎ create`, `⏎ add` or `⏎ save`, then the field's own key
 
 **Asking first.** Remove Agent…, Delete Channel… and Delete Routine… ask in a panel 58 columns wide at most: the Mac's question in bold, as "Remove Ada?", its consequence in the secondary ink, then `⏎ remove` or `⏎ delete` with the word in bold red, and `⎋ cancel`. While it sends, the key becomes a spinner and "Removing…" or "Deleting…". If it fails, the title becomes "Couldn't Remove Agent", and the footer offers only `⎋ close`. As on the Mac, removing an artifact and pinning or archiving a channel happen without asking.
 
-**Actions.** A row in the overview with one thing to do does it on Enter. The lead starts a reply, a parent task folds or unfolds, the purpose opens Edit Channel, the preview's address opens in the browser, and `+ Add an agent` opens Add Agent. A row with more opens its actions in the transcript's menu, under the row, and each action's key works without the menu too:
+**Actions.** A row in the overview with one thing to do does it on Enter. The lead starts a reply, a parent task folds or unfolds, the purpose opens Edit Channel, the preview's address opens in the browser, and `+ Add an agent` opens Add Agent. A row with more opens its actions in the transcript's menu, under the row, or at the pointer on [a right-click](#the-frame), and each action's key works without the menu too:
 
 | Row | Actions |
 | --- | --- |
