@@ -21,10 +21,9 @@ extension ChannelTranscript {
         /// The list's rows: dividers, messages, system lines, messages on their way and the paging row. Each is at the
         /// same index as its item in `place`.
         @ObservationIgnored private(set) var rows: [TranscriptListRow] = []
-        /// The rows' IDs as `place` last took them, so a build that changes only what rows hold doesn't move them.
-        @ObservationIgnored private var rowIDs: [String] = []
-        /// Each row's index by its ID.
-        @ObservationIgnored private var rowIndexes: [String: Int] = [:]
+        /// Each row's index by its ID, made when something first looks one up after the rows move, since messages
+        /// that arrive while nobody browses never need it, and in a long channel it takes a while to make.
+        @ObservationIgnored private var rowIndexes: [String: Int]?
         /// Where each row sits and where the reader is, in rows of the terminal.
         @ObservationIgnored private(set) var place = Transcript<String>()
         /// Whether the transcript has landed where the channel opens, which it shows nothing before.
@@ -191,15 +190,23 @@ extension ChannelTranscript {
                                                                 roster: store.roster)
             let rows = TranscriptListRow.rows(items, sending: sending.map { ($0.id, dividers[$0.id.uuidString]) },
                                               showsOlderHistory: store.hasOlderMessages)
+            let previous = self.rows
             self.rows = rows
-            let ids = rows.map(\.id)
-            guard ids != rowIDs else { return }
-            rowIDs = ids
-            rowIndexes = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            // A build that changes only what rows hold doesn't move them.
+            guard rows.count != previous.count || !rows.elementsEqual(previous, by: { $0.id == $1.id }) else { return }
+            rowIndexes = nil
             let placed = rows.map { Transcript.Item(id: $0.id, estimatedHeight: Self.estimatedHeight(of: $0),
                                                     holdsPlace: $0.holdsPlace) }
             if filter == builtFilter { place.apply(placed) } else { place.applyUsingReloadData(placed) }
             builtFilter = filter
+        }
+
+        /// The index of the row with `id`, in `rows` and `place` alike.
+        private func index(of id: String) -> Int? {
+            if rowIndexes == nil {
+                rowIndexes = Dictionary(rows.indices.map { (rows[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
+            }
+            return rowIndexes?[id]
         }
 
         /// The rows that meet the visible band, each with the content row it starts at.
@@ -254,7 +261,7 @@ extension ChannelTranscript {
         /// the messages.
         func resumeBrowsing() {
             guard selected == nil else { return }
-            guard let last = lastSelected, rowIndexes[last] != nil else { return browse() }
+            guard let last = lastSelected, index(of: last) != nil else { return browse() }
             select(last)
         }
 
@@ -288,7 +295,7 @@ extension ChannelTranscript {
         /// which has the keyboard while it's open. Each action's key does it without the menu too. `view` shows a
         /// message's picture in the viewer, and is nil where pictures are files.
         func press(_ key: Key, reply: (ChannelAgent) -> Void, view: ((ChannelMessage, Int) -> Void)?) -> KeyPress.Result {
-            let row = selected.flatMap { rowIndexes[$0] }.map { rows[$0] }
+            let row = selected.flatMap(index(of:)).map { rows[$0] }
             let actions = row.map { self.actions(for: $0, views: view != nil) } ?? []
             switch key {
             // ↓ past the newest message goes back to writing, which the frame does with what's left alone.
@@ -330,7 +337,7 @@ extension ChannelTranscript {
         private func select(_ id: String?) {
             selected = id
             menu = nil
-            if let id, let index = rowIndexes[id], place.items.indices.contains(index) {
+            if let id, let index = index(of: id), place.items.indices.contains(index) {
                 let frame = place.items[index].frame
                 let top = place.contentOffset.y
                 if frame.minY < top || frame.maxY > top + place.visibleSize.height {
@@ -406,7 +413,7 @@ extension ChannelTranscript {
         /// What you can do with the message you're on, which the status bar names some of, and draws again as you move.
         func selectedActions(views: Bool) -> [Action] {
             _ = version
-            return selected.flatMap { rowIndexes[$0] }.map { actions(for: rows[$0], views: views) } ?? []
+            return selected.flatMap(index(of:)).map { actions(for: rows[$0], views: views) } ?? []
         }
 
         /// Opens an attachment once it's loaded: a picture in Preview, and any other file with Quick Look.
@@ -661,7 +668,7 @@ extension ChannelTranscript {
         }
 
         func measure(_ id: String, height: Int) {
-            guard let index = rowIndexes[id], place.items.indices.contains(index) else { return }
+            guard let index = index(of: id), place.items.indices.contains(index) else { return }
             let item = place.items[index]
             guard !item.isMeasured || Int(item.frame.height) != height else { return }
             place.updateHeight(CGFloat(height), forItem: id)
