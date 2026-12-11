@@ -99,7 +99,8 @@ struct Avatar: Hashable {
         context.saveGState()
         context.addPath(outline)
         context.clip()
-        let top = fill.map { $0 + (1 - $0) * 0.12 }
+        // A whole level of each, as a color the terminal and a canvas share.
+        let top = fill.map { (($0 + (1 - $0) * 0.12) * 255).rounded() / 255 }
         let colors = [CGColor(srgbRed: top[0], green: top[1], blue: top[2], alpha: fillOpacity),
                       CGColor(srgbRed: fill[0], green: fill[1], blue: fill[2], alpha: fillOpacity)] as CFArray
         if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1]) {
