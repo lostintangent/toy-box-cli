@@ -887,7 +887,7 @@ function attachmentLines(m, add, x0, bw, T, fade, sel, rightEdge) {
     const many = images.length > 1, cols = many ? Math.min(24, Math.floor((bw - 2 * (images.length - 1)) / images.length)) : Math.min(36, bw), rows = many ? 6 : 8;
     const total = images.length * cols + (images.length - 1) * 2, x = rightEdge === undefined ? x0 : rightEdge - total;
     // Only the pictures: no name or size under them. Viewing them is the status bar's v.
-    for (let r = 0; r < rows; r++) add({ x, images: images.map((im, i) => ({ dx: i * (cols + 2), row: r, rows, cols, u0: im.u0, u1: im.u1 })), fade, sel });
+    for (let r = 0; r < rows; r++) add({ x, images: images.map((im, i) => ({ dx: i * (cols + 2), row: r, rows, cols, u0: im.u0, u1: im.u1, name: im.name })), fade, sel });
   } else files.unshift(...images.map((im) => ({ name: im.name, kind: "PNG image" })));
   for (const f of files) {
     const chip = [[" ▤ ", { fg: T.secondary, bg: T.raise }], [f.name, { fg: T.fg, bg: T.raise }], ["  " + f.kind + " ", { fg: T.secondary, bg: T.raise }]];
@@ -1011,7 +1011,7 @@ function drawTranscript(g, L, T) {
     const lx = cx + (l.x || 0);
     if (l.wash) { g.wash(lx - 1, y, l.wash.w + 1, 1, l.wash.bg); g.put(lx - 1, y, "▎", { fg: l.wash.edge, bg: l.wash.bg }); }
     if (l.code) g.wash(lx + (l.wash ? 1 : 0), y, l.code + 1, 1, T.raise);
-    if (l.images) { for (const im of l.images) drawImage(g, lx + im.dx, y, im, T, l.fade ?? 1); continue; }
+    if (l.images) { for (const im of l.images) (S.picturesLoading ? drawLoadingPicture : drawImage)(g, lx + im.dx, y, im, T, l.fade ?? 1); continue; }
     const fade = l.fade ?? 1;
     const style = (st) => { const s = { ...st }; const base = l.wash ? l.wash.bg : l.bubble ? l.bubble.bg : l.sel ? T.selection : undefined;
       if (!("bg" in s) || s.bg === undefined) s.bg = base; if (fade < 1) { s.fg = mix(T.bg, s.fg || T.fg, fade); } return s; };
@@ -1087,6 +1087,16 @@ function drawImage(g, x, y, im, T, fade = 1) {
     g.put(x + c, y, "▀", { fg: top, bg: bottom, image: true });
   }
   if (graphicsProtocol()) for (let c = 0; c < im.cols; c++) { const cell = g.at(x + c, y); if (cell) cell.image = { row: im.row, rows: im.rows, col: c, cols: im.cols, u0, u1, alpha: S.reduced ? 1 : Math.ceil(fade * 4) / 4 }; }
+}
+// A picture the server has sized holds its final cells while it loads, on the raise, so nothing moves when it
+// lands. After 300 ms a spinner and its name sit in the middle, as the viewer shows them, cut in the middle to fit.
+function drawLoadingPicture(g, x, y, im, T) {
+  g.fill(x, y, im.cols, 1, T.raise);
+  if (S.picturesLoading !== "slow" || im.row !== Math.floor((im.rows - 1) / 2)) return;
+  const room = im.cols - 4, name = im.name || "picture.png";
+  const cut = len(name) <= room ? name : room < 3 ? "" : name.slice(0, Math.ceil((room - 1) / 2)) + "…" + name.slice(name.length - Math.floor((room - 1) / 2));
+  const words = spinner() + (cut ? " " + cut : ""), at = x + Math.floor((im.cols - len(words)) / 2);
+  g.text(at, y, words, { fg: T.secondary, bg: T.raise });
 }
 const graphicsProtocol = () => S.terminal === "ghostty" && S.depth === "truecolor";
 
