@@ -665,11 +665,15 @@ function drawChannelList(g, L, T) {
 // ─── Menus ───
 // A message's or a row's actions: a raised panel with each action's key, the first one selected.
 // A destructive action is red.
-const menuWidth = (items) => Math.max(...items.map(([, v]) => len(v))) + 9;
+// A divider, written "-", is a row of the rule a column in from each side, where the Mac's menu has a separator.
+// The selection passes over it.
+const menuWidth = (items) => Math.max(...items.filter((it) => it !== "-").map(([, v]) => len(v))) + 9;
 function drawMenu(g, bx, by, items, T, selected = 0) {
-  const keyed = items.some(([k]) => k), w = menuWidth(items) - (keyed ? 0 : 3), h = items.length + 2;
+  const keyed = items.some((it) => it !== "-" && it[0]), w = menuWidth(items) - (keyed ? 0 : 3), h = items.length + 2;
   g.fill(bx, by, w, h, T.raise); g.box(bx, by, w, h, { fg: T.rule, bg: T.raise });
-  items.forEach(([k, v, danger], i) => { const ry = by + 1 + i, bg = i === selected ? T.selection : T.raise; g.fill(bx + 1, ry, w - 2, 1, bg); if (i === selected) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
+  items.forEach((it, i) => { const ry = by + 1 + i;
+    if (it === "-") { g.text(bx + 2, ry, "─".repeat(w - 4), { fg: T.rule, bg: T.raise }); return; }
+    const [k, v, danger] = it, bg = i === selected ? T.selection : T.raise; g.fill(bx + 1, ry, w - 2, 1, bg); if (i === selected) g.put(bx + 1, ry, "▌", { fg: T.accent, bg });
     if (keyed) g.text(bx + 3, ry, k, { fg: T.fg, bg, b: true }); g.text(bx + (keyed ? 6 : 3), ry, v, { fg: danger ? T.error : T.fg, bg }); });
 }
 
@@ -679,7 +683,7 @@ function drawMenu(g, bx, by, items, T, selected = 0) {
 // arrow picks a row. A channel's rows have no keys, as the Mac's sidebar menu has none.
 function channelMenu(c) {
   return [["", c.group === "Pinned" ? "Unpin Channel" : "Pin Channel"], ["", c.group === "Archived" ? "Unarchive Channel" : "Archive Channel"],
-    ["", "Edit Channel…"], ["", "Delete Channel…", true]];
+    ["", "Edit Channel…"], "-", ["", "Delete Channel…", true]];
 }
 function drawContextMenu(g, L, T) {
   const m = S.context, row = m && LIST_ROWS[m.channel]; if (!row) return;
@@ -766,7 +770,7 @@ function drawMemberPeek(g, L, T) {
 }
 function drawOverviewMenu(g, T) {
   const m = overMenuAt; if (!m) return;
-  drawMenu(g, m.x, m.y, m.id === "lead" ? [["r", "Reply to Lead"]] : [["r", "Reply to " + m.name], ["e", "Edit Agent…"], ["d", "Remove Agent…", true]], T);
+  drawMenu(g, m.x, m.y, m.id === "lead" ? [["r", "Reply to Lead"]] : [["r", "Reply to " + m.name], "-", ["e", "Edit Agent…"], ["d", "Remove Agent…", true]], T);
 }
 const TASK_GLYPH = { done: ["✓", "finished"], in_progress: ["◐", "secondary"], blocked: ["!", "error"], pending: ["○", "secondary"] };
 function drawOverview(g, L, T) {
@@ -1050,11 +1054,11 @@ function drawTranscript(g, L, T) {
     let last = -1; for (let i = 0; i < viewH; i++) if (lines[start + i]?.sel) last = i;
     const m = messageSource().find((x) => x.seq === S.selectedMessage);
     if (last >= 0 && m) {
-      const items = m.state === "notSent" ? [["r", "Retry"], ["c", "Copy Message"], ["d", "Delete"]]
+      const items = m.state === "notSent" ? [["r", "Retry"], ["c", "Copy Message"], "-", ["d", "Delete"]]
         : [...(m.collapsible && !m.expanded ? [["⏎", "Show all"]] : []), ...(m.kind === "agent" && !m.deleted ? [["r", "Reply to " + agentOf(m).name]] : []), ["c", "Copy Message"], ...(/^```/m.test(m.text || "") ? [["y", "Copy Code"]] : []), ["b", m.bookmarked ? "Remove Bookmark" : "Bookmark"], ...((m.image || m.images) ? [["o", "Open " + (m.images ? m.images[0].name : m.image.name)]] : [])];
       const bw2 = menuWidth(items), bh = items.length + 2;
       const by = top + 1 + last + 1 + bh <= bottom ? top + 1 + last + 1 : top + 1 + last - bh - 2;
-      drawMenu(g, m.kind === "user" ? x0 + W - px - bw2 : cx + av, by, items.map(([k, v]) => [k, v, v === "Delete"]), T);
+      drawMenu(g, m.kind === "user" ? x0 + W - px - bw2 : cx + av, by, items.map((it) => it === "-" ? it : [it[0], it[1], it[1] === "Delete"]), T);
     }
   }
   // Scrolled away, the pill takes the presence row's far end, where the Mac puts Jump to Latest beside who's
@@ -1714,7 +1718,10 @@ canvas.addEventListener("keydown", (e) => {
   else if (ctrl && k === "j") { S.scrollTarget = 0; S.newBelow = 0; }
   else if (ctrl && k === "f") { S.layer = "find"; S.findQuery = ""; }
   else if (k === "F2") S.view = S.view === "yours" ? "all" : "yours";
-  else if (S.context && (k === "ArrowDown" || k === "ArrowUp")) { const n = channelMenu(CHANNELS[S.context.channel]).length, at = S.context.selected ?? -1; S.context.selected = k === "ArrowDown" ? (at + 1) % n : at < 0 ? n - 1 : (at - 1 + n) % n; }
+  else if (S.context && (k === "ArrowDown" || k === "ArrowUp")) {
+    const items = channelMenu(CHANNELS[S.context.channel]), n = items.length, step = k === "ArrowDown" ? 1 : -1;
+    let at = S.context.selected ?? (step > 0 ? -1 : n); do at = (at + step + n) % n; while (items[at] === "-"); S.context.selected = at;
+  }
   else if (S.context && k === "Enter") S.context = null;
   else if (k === "Escape") { if (!closeTop()) { S.focus = S.focus === "browse" ? "composer" : "browse"; const seqs = messageSeqs(); S.selectedMessage = seqs[seqs.length - 1]; } }
   else if (S.layer === "palette") {
