@@ -189,8 +189,8 @@ jobs:
         with:
           name: toy-${{ github.run_id }}
       # The notes are the tag's message after its first line, which holds New Features, Bugs/Polish or both, then the
-      # toy-box-apple and Starling revisions it's built with. A lightweight tag has no message, so its notes are only
-      # those revisions.
+      # toy-box-apple and Starling revisions it's built with, quoted. A lightweight tag has no message, so its notes are
+      # only those revisions.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,7 +206,7 @@ jobs:
               sed -e '/./,$!d' <<< "$news"
               echo
             fi
-            echo "Built with toy-box-apple at [${CORE:0:7}](https://github.com/lostintangent/toy-box-apple/commit/$CORE)" \
+            echo "> Built with toy-box-apple at [${CORE:0:7}](https://github.com/lostintangent/toy-box-apple/commit/$CORE)" \
               "and Starling at [${STARLING:0:7}](https://github.com/lostintangent/starling/commit/$STARLING)."
           } > notes.md
           options=()
