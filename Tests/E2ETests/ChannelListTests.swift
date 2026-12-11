@@ -9,10 +9,11 @@ import Testing
     @Test func opensOnTheChannelThatNeedsYouThenSwitchesToAnotherAndBack() async throws {
         let server = try await DemoServer()
         let toy = try Toy([server.address])
-        // The request's pictures draw in place of their names once they've loaded, and then the transcript holds still.
+        // The request's two pictures hold their cells while they load and draw in them as each arrives, side by side,
+        // and then the transcript holds still.
         let landing = Toy.transcript(of: try await toy.terminal.wait(for: "Studio demo, with its total and pictures") {
             $0.statusBar.contains("Studio demo") && $0.statusBar.contains("? 1 needs you")
-                && Toy.transcript(of: $0).contains { $0.contains("▀▀▀") } && !$0.screen.contains(".png")
+                && Toy.transcript(of: $0).contains { $0.contains(/▀+ +▀+/) }
         })
         // From the composer, Esc browses the messages and ← gives the docked list the keyboard.
         try await toy.terminal.press(.escape, .left)
