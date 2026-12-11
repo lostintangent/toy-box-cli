@@ -170,16 +170,14 @@ struct TranscriptRow: View, Equatable {
                      content: content.padding(.horizontal, context.margin))
                 .contextMenu(isPresented: menu.model.showsMenu(of: row, views: menu.view != nil),
                              indent: context.margin + context.avatarColumn) {
-                    if isLit {
-                        let actions = menu.model.actions(for: row, views: menu.view != nil)
-                        ForEach(actions.indices, id: \.self) { index in
-                            let action = actions[index]
-                            if action.followsDivider { Divider() }
-                            Button(action.title, role: action.isDestructive ? .destructive : nil) {
-                                menu.model.perform(action, on: row, reply: menu.reply, view: menu.view)
-                            }
-                            .keyboardShortcut(action.key)
+                    let actions = menu.model.actions(for: row, views: menu.view != nil)
+                    ForEach(actions.indices, id: \.self) { index in
+                        let action = actions[index]
+                        if action.followsDivider { Divider() }
+                        Button(action.title, role: action.isDestructive ? .destructive : nil) {
+                            menu.model.perform(action, on: row, reply: menu.reply, view: menu.view)
                         }
+                        .keyboardShortcut(action.key)
                     }
                 }
             // The gap below, a blank row between messages and none between stacked system lines. The paging row

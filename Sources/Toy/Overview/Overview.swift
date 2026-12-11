@@ -32,13 +32,15 @@ struct Overview: View {
                     let clicked = line.onTapGesture { model.click(line.id, app: app) }
                     switch line {
                     // Members, artifacts and routines have menus, as the Mac's do.
-                    case .agent(let row): member(row.member, on: menu(on: clicked, of: line.id, indent: 6, accent: accent))
-                    case .artifact, .routine: menu(on: clicked, of: line.id, indent: 4, accent: accent)
+                    case .agent(let row): member(row.member, on: menu(on: clicked, of: line.id, indent: 6))
+                    case .artifact, .routine: menu(on: clicked, of: line.id, indent: 4)
                     default:
                         if stops.contains(line.id) { clicked } else { line.selectionDisabled() }
                     }
                 }
                 .scrollPosition(model.scroll)
+                // A menu marks the action you're on in the server's accent.
+                .tint(accent)
             }
         }
         .frame(width: width)
@@ -89,20 +91,17 @@ struct Overview: View {
 
     /// A member's, an artifact's or a routine's row, with its actions in the menu Enter or a right-click opens. Enter
     /// hangs it under the row, `indent` columns in.
-    private func menu(on row: some View, of id: Line.ID, indent: Int, accent: Color) -> some View {
+    private func menu(on row: some View, of id: Line.ID, indent: Int) -> some View {
         let model = app.overview
         return row.contextMenu(isPresented: model.showsMenu(of: id, app: app), indent: indent) {
-            if model.menu == id {
-                let actions = Self.actions(for: id, app: app)
-                ForEach(actions.indices, id: \.self) { index in
-                    let action = actions[index]
-                    if action.followsDivider { Divider() }
-                    Button(action.title, role: action.isDestructive ? .destructive : nil) { model.perform(action, app: app) }
-                        .keyboardShortcut(action.shortcut)
-                }
+            let actions = Self.actions(for: id, app: app)
+            ForEach(actions.indices, id: \.self) { index in
+                let action = actions[index]
+                if action.followsDivider { Divider() }
+                Button(action.title, role: action.isDestructive ? .destructive : nil) { model.perform(action, app: app) }
+                    .keyboardShortcut(action.shortcut)
             }
         }
-        .tint(accent)
     }
 
     /// The rows, with the one whose menu is open lit.

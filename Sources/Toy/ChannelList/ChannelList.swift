@@ -131,7 +131,7 @@ struct ChannelList: View {
         let isOpen = Binding(get: { model.menu == target },
                              set: { if $0 { model.menu = target } else if model.menu == target { model.menu = nil } })
         return row.contextMenu(isPresented: isOpen) {
-            if model.menu == target, let catalog = app.servers.catalogs.first(at: target.serverURL),
+            if let catalog = app.servers.catalogs.first(at: target.serverURL),
                let group = catalog.channels.first(where: { $0.id == target.channelID }).map(\.group) {
                 Button(group == .pinned ? "Unpin Channel" : "Pin Channel") {
                     Self.file(target.channelID, in: group == .pinned ? nil : .pinned, of: catalog)
@@ -146,6 +146,7 @@ struct ChannelList: View {
                 }
             }
         }
+        // Each server's channels mark the action you're on in its own accent.
         .tint(accent)
     }
 
