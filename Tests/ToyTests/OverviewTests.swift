@@ -193,6 +193,23 @@ struct OverviewTests {
         #expect(!host.screen.contains("No purpose defined yet."))
     }
 
+    /// In the drawer, where the cursor resting on the lead shows them whole, a click on another member still moves the
+    /// cursor there and opens their actions, and a right-click opens them at the pointer, closing the lead's panel.
+    @Test(arguments: [TestHost.MouseButton.left, .right])
+    func aMemberInTheDrawerTakesAClickWhileTheLeadShows(button: TestHost.MouseButton) async throws {
+        let app = try await Studio.busyApp()
+        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        host.press(Key("o", .control))
+        await host.wait(for: .milliseconds(600))
+        #expect(app.drawer == .overview && app.overview.member == "launch-site")
+        let iris = try #require(host.points(of: "Iris").max { $0.column < $1.column })
+        host.click(at: iris, button: button)
+        #expect(app.overview.menu == .agent("iris"))
+        #expect(app.overview.member == nil)
+        #expect(host.screen.contains("Reply to Iris"))
+        #expect(app.overview.cursor == (button == .left ? .agent("iris") : .agent("launch-site")))
+    }
+
     /// A right-click on a member opens their actions at the pointer, set apart before Edit Agent…, without moving the
     /// overview's cursor or showing them whole while it's open.
     @Test func aRightClickOnAMemberOffersTheirActions() async throws {
