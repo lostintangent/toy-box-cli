@@ -15,7 +15,7 @@ let package = Package(
     targets: [
         // The app, in folders named for what a person sees.
         .target(name: "Toy", dependencies: [
-            .product(name: "Starling", package: "starling"),
+            .product(name: "Starling", package: "starling"), .product(name: "StarlingSyntax", package: "starling"),
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "TranscriptKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),

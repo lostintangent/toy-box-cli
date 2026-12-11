@@ -1,5 +1,6 @@
 import Foundation
 import Starling
+import StarlingSyntax
 import ToyBoxClient
 import ToyBoxKit
 import TranscriptKit
@@ -297,7 +298,8 @@ struct Markdown: View, Equatable {
                 VStack(alignment: .leading) {
                     CodeHeader(language: language, code: code, width: width - 2, copies: markdown.copies, theme: theme)
                     if lines.map({ $0 > 0 }) ?? true {
-                        CodeHighlighting.text(Self.cut(code, to: lines, width: width - 2), language: language, theme: theme)
+                        Text(code: Self.cut(code, to: lines, width: width - 2),
+                             language: Language(named: language) ?? .common, styles: theme.syntax)
                     }
                 }
                 .padding(.horizontal, 1)

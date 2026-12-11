@@ -75,6 +75,18 @@ import TranscriptKit
         #expect(host.terminal.style(at: Point(column: 28, row: 4)).background == theme.raise)
     }
 
+    /// A Markdown block keeps to toy's inks: its marks and a link's destination in the secondary ink, a code span in
+    /// the string color, and a link's label plain, since nothing in a code block opens.
+    @Test func aMarkdownBlockKeepsToToysInks() throws {
+        let host = host("```md\n- see `toy` at [docs](x)\n```", columns: 30, rows: 3)
+        func style(_ words: String) throws -> Style { host.terminal.style(at: try #require(host.point(of: words))) }
+        #expect(try style("- see").foreground == theme.secondary)
+        #expect(try style("`toy`").foreground == theme.finished)
+        #expect(try style("[docs]").foreground == .default)
+        #expect(try !style("[docs]").attributes.contains(.underline))
+        #expect(try style("(x)").foreground == theme.secondary)
+    }
+
     /// A mention is bold, and one inside code is code, as TranscriptKit finds them.
     @Test func aMentionInCodeIsCode() {
         let ada = ChannelAgent(id: "ada", name: "Ada")
@@ -83,13 +95,5 @@ import TranscriptKit
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).attributes == [])
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).background == theme.raise)
-    }
-
-    @Test func sqlKeywordsCountInAnyCase() {
-        let text = CodeHighlighting.text("SELECT name from people", language: "sql", theme: theme)
-        let host = TestHost(size: Size(columns: 30, rows: 1), reduceMotion: true) { text }
-        #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
-        #expect(host.terminal.style(at: Point(column: 12, row: 0)).attributes == .bold)
-        #expect(host.terminal.style(at: Point(column: 7, row: 0)).attributes == [])
     }
 }

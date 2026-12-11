@@ -1,5 +1,6 @@
 import Foundation
 import Starling
+import StarlingSyntax
 
 /// `toy`'s colors, layered from the terminal's own background and foreground as the Apple apps layer
 /// their fills over the window, so `toy` belongs to whatever theme it runs in. The canvas and the ink
@@ -239,5 +240,25 @@ extension Color {
     init?(hex: String?) {
         guard let rgb = RGB(hex: hex) else { return nil }
         self = rgb.color
+    }
+}
+
+extension Theme {
+    /// How code blocks draw, as the design asks, in toy's two inks and the string color: keywords, headings and strong
+    /// words in bold, strings and code spans in the string color, comments and Markdown's marks in the secondary ink,
+    /// emphasis in italic and struck words struck. A link's label stays plain, since nothing in a code block opens.
+    var syntax: SyntaxStyles {
+        let (string, secondary) = (finished, secondary)
+        return SyntaxStyles { kind, text in
+            switch kind {
+            case .keyword, .heading, .strong: text.bold()
+            case .string, .codeSpan: text.foregroundStyle(string)
+            case .comment, .linkDestination, .listMarker, .taskMarker, .quoteMarker, .fence:
+                text.foregroundStyle(secondary)
+            case .emphasis: text.italic()
+            case .strikethrough: text.strikethrough()
+            case .linkLabel: text
+            }
+        }
     }
 }
