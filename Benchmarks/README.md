@@ -61,7 +61,7 @@ gh workflow run benchmark.yml --ref BRANCH -f base=main
 
 ## Today's numbers
 
-ToyBench ran three times at f46e844, a release build with cross-module optimization, with toy-box-apple at 288d1cd and Starling at 09fb59c, on the reference Mac with macOS 27.2.1, at a one-minute load average of 4 to 7, and each number is the median of the three. StarlingBench ran three times at 09fb59c, and its times are the median of three 99th percentiles of 200 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, typing more than a hundred keys in the composer, and scrolling 120 notches.
+ToyBench ran three times at f46e844, a release build with cross-module optimization, with toy-box-apple at 288d1cd and Starling at 09fb59c, on the reference Mac with macOS 27.2.1, at a one-minute load average of 4 to 7, and each number is the median of the three. StarlingBench ran three times at 09fb59c, and its times are the median of three 99th percentiles of 200 samples. Launch times are the median of 30 launches in CPU time, event times the median of 30 events on the wall clock, typing more than a hundred keys in the composer, and scrolling 120 notches. The binary was built at b439a8f and stripped as a release is, down to the symbols the dynamic linker needs.
 
 | Bar | Measured | Against |
 | --- | ---: | ---: |
@@ -82,7 +82,7 @@ ToyBench ran three times at f46e844, a release build with cross-module optimizat
 | Memory after a day of use, at its most | 53 MB | |
 | Build and diff a full 200 by 60 frame | 0.23 ms | 4 ms |
 | Scroll a 5,000-message transcript by a line | 0.41 ms | 4 ms |
-| The binary | 7.0 MB | 15 MB |
+| The binary | 6.3 MB | 15 MB |
 
 **Everything meets its bar.** A key costs 0.70 ms of `toy`'s CPU. At rest, `toy` retires 0.22M instructions a second, 0.02% of a core, all of it reading the server's keepalive on its two streams every 5 s. With an agent working, it draws 12 frames a second for 13.1M instructions a second, about half the bar, which was 1.3% to 1.7% of a core across the three runs. A wheel notch takes an eighth of its bar, and on the wall clock its median was 7.1 to 7.5 ms across the three runs and its slowest 13 to 23 ms, depending on where macOS ran `toy`.
 

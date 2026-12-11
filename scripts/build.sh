@@ -92,14 +92,15 @@ bin=$("${build[@]}" --show-bin-path)
 if [[ "$info" -nt "$bin/toy" || "$installer" -nt "$bin/toy" ]]; then rm -f "$bin/toy"; fi
 "${build[@]}"
 
-# The shipped binary keeps no symbols but the ones it exports, and the dSYM keeps the rest.
+# The shipped binary keeps only the symbols the dynamic linker needs, as an app does, which is 11% smaller than
+# keeping its globals too. The dSYM keeps them all, so a crash report symbolicates against the release's.
 out="$scratch/dist"
 mkdir -p "$out"
 stage=$(mktemp -d "$out/stage.XXXXXX")
 trap 'rm -rf "$stage" "$dumps"' EXIT
 dsymutil "$bin/toy" -o "$stage/toy.dSYM"
 cp "$bin/toy" "$stage/toy"
-strip -Sx "$stage/toy"
+strip "$stage/toy"
 
 # What a Mac running toy needs of the binary: Apple silicon alone, macOS 27, nothing to load but the system's
 # libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, the install script toy update
