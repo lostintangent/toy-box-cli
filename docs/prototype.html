@@ -1649,7 +1649,7 @@ function fit() {
   canvas.style.width = cols * cellW + "px"; canvas.style.height = rows * cellH + "px";
   canvas.width = Math.round(cols * cellW * dpr); canvas.height = Math.round(rows * cellH * dpr);
   // The tab's title counts the channels with something for you, as the Dock badge does, after the Inbox's mark.
-  const marked = CHANNELS.filter((c, i) => c.group !== "Archived" && c.attention && (i !== S.selectedChannel || c.attention === "waiting")).length, mark = inboxMark();
+  const marked = CHANNELS.filter((c, i) => c.group !== "Archived" && (c.attention === "waiting" || (c.attention === "unread" && i !== S.selectedChannel))).length, mark = inboxMark();
   document.getElementById("wtitle").textContent = `${mark ? attentionGlyph(mark, THEME())[0] + " " + marked + " · " : ""}Launch site — toy — ${cols}×${rows}`;
   prev = null;
 }
