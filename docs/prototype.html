@@ -459,7 +459,8 @@ function inboxMark() {
 function totalsSegs(T, bg, compact) {
   const mark = inboxMark(); if (!mark) return [];
   const [glyph, color] = attentionGlyph(mark, T), flash = S.countFlash ? mix(T.fg, color, ease((now() - S.countFlash) / 400)) : color;
-  return [[glyph, { fg: flash, bg, b: true }], [" Inbox", { fg: color, bg }]];
+  // Under 100 columns the mark stands alone, so the keys keep their room.
+  return [[glyph, { fg: flash, bg, b: true }], ...(compact ? [] : [[" Inbox", { fg: color, bg }]])];
 }
 
 // ─── The status bar ───
@@ -612,10 +613,13 @@ function drawRequestPeek(g, L, T) {
   // The reply, from one to five lines: to the lead while it asks you something, or to the team.
   const prompt = asks ? "Reply to " + AGENTS.lead.name : "Message the team";
   const field = Math.max(1, Math.min(5, wrap([[p.draft || prompt, {}]], iw - 2).length));
-  // Past 18 rows the messages scroll, and past fewer where the room is short, since they give up rows first.
+  // Past 24 rows the messages scroll, and past fewer where the room is short, since they give up rows first. They open
+  // scrolled so the newest request's quick replies show, or at the top without one.
   const fixed = 2 + 1 + 1 + field + 1 + (items.length || caughtUp ? 0 : -1);
-  const content = caughtUp ? 1 : lines.length, most = Math.max(1, Math.min(18, L.bottom - L.top - fixed));
-  const shownRows = Math.min(content, most), top = Math.max(0, Math.min(p.scroll || 0, content - shownRows));
+  const content = caughtUp ? 1 : lines.length, most = Math.max(1, Math.min(24, L.bottom - L.top - fixed));
+  const shownRows = Math.min(content, most);
+  if (p.scroll == null) { let last = -1; lines.forEach((l, i) => { if (l.chips) last = i; }); p.scroll = last < 0 ? 0 : Math.max(0, last + 2 - shownRows); }
+  const top = Math.max(0, Math.min(p.scroll, content - shownRows));
   const h = fixed + (items.length || caughtUp ? shownRows : 0);
   const x = beside ? right : 1;
   let y = beside ? row.y : row.y + 2;
