@@ -450,10 +450,16 @@ function drawerOffset(which, w) {
 }
 
 // What needs you, across every server. Who's working is the presence row's, so the bar doesn't count it.
+// The Inbox, as the apps' tray sums it up: the strongest mark across every channel, never a count. `?` while any
+// channel waits on you, `•` while any holds a message for you, and nothing once you're caught up.
+function inboxMark() {
+  const shown = CHANNELS.filter((c, i) => c.group !== "Archived" && (i !== S.selectedChannel || c.attention === "waiting"));
+  return shown.some((c) => c.attention === "waiting") ? "waiting" : shown.some((c) => c.attention === "unread") ? "unread" : null;
+}
 function totalsSegs(T, bg, compact) {
-  const out = [];
-  if (S.shownWaiting > 0) out.push(["? " + S.shownWaiting, { fg: S.countFlash ? mix(T.fg, T.waiting, ease((now() - S.countFlash) / 400)) : T.waiting, bg, b: true }], [compact ? "" : (S.shownWaiting === 1 ? " needs you" : " need you"), { fg: T.waiting, bg }]);
-  return out;
+  const mark = inboxMark(); if (!mark) return [];
+  const [glyph, color] = attentionGlyph(mark, T), flash = S.countFlash ? mix(T.fg, color, ease((now() - S.countFlash) / 400)) : color;
+  return [[glyph, { fg: flash, bg, b: true }], [" Inbox", { fg: color, bg }]];
 }
 
 // ─── The status bar ───
@@ -489,12 +495,18 @@ function drawStatusBar(g, L, T) {
   let keys = KEYS[S.layer === "viewer" ? "viewer" : S.actions || S.overMenu || S.context ? "menu" : S.focus === "overview" && !L.over?.docked ? "overviewDrawer" : S.focus] || KEYS.composer;
   if (S.focus === "list" && L.list?.docked) keys = [...keys.slice(0, -1), ["⎋", "write"]];
   // A waiting row under the cursor offers its request, as Space previews in Finder.
-  if (S.focus === "list" && !S.peek && CHANNELS[S.listCursor]?.attention === "waiting") keys = [...keys.slice(0, 3), ["␣", "answer"], ...keys.slice(3)];
-  if (S.peek?.keyboard) keys = S.peek.replying ? [["⏎", "send"], ["⎋", "back"]] : [["1–" + PEEKS[S.peek.channel].replies.length, "answer"], ["r", "reply"], ["⏎", "open"], ["⎋", "close"]];
+  // Any row but the open channel's offers its inbox, as Space previews in Finder.
+  if (S.focus === "list" && !S.peek && S.listCursor !== S.selectedChannel) keys = [...keys.slice(0, 3), ["␣", "inbox"], ...keys.slice(3)];
+  if (S.peek?.keyboard) {
+    const p = S.peek, items = inboxLive(p.channel), reqs = items.filter((it) => it.request), most = reqs.reduce((n, it) => n + it.replies.length, 0);
+    keys = p.browsing != null ? [["↑↓", "move"], ...(items[p.browsing]?.request ? [] : [["⏎", "read"]]), ["o", "open"], ["⎋", "reply"]]
+      : p.draft ? [["⏎", "send"], ["⇧⏎", "new line"], ["⎋", "close"]]
+      : [...(most ? [[most === 1 ? "1" : "1–" + most, reqs.length > 1 ? "add" : "answer"]] : []), ...(items.length ? [["↑", "messages"]] : []), ["⏎", "open"], ["⎋", "close"]];
+  }
   // An empty composer's arrows lead to the panes, in the place a new line's key takes once there's a draft.
   const arrows = (S.sidebar !== false ? "←" : "") + (S.overview !== false ? "→" : "");
   // With nothing typed, ↑ browses as Esc does, so it takes Esc's key, and the arrows take the new line's.
-  if (S.focus === "composer" && !S.layer && !S.draft && !S.context) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
+  if (S.focus === "composer" && !S.layer && !S.draft && !S.context && !S.peek?.keyboard) keys = [["↑", "messages"], ...(arrows ? [[arrows, "panes"]] : []), ...keys.filter(([key]) => key !== "⇧⏎" && key !== "⎋")];
   // The reactors hold Esc while they're open, without taking the keyboard.
   if (S.reactors) keys = [...keys.filter(([key]) => key !== "⎋"), ["⎋", "close"]];
   if (S.focus === "overview" && SECTIONS.includes(S.overCursor)) keys = keys.map(([key, word]) => key === "⏎" ? [key, (S.collapsed || []).includes(S.overCursor) ? "show" : "hide"] : [key, word]);
@@ -533,53 +545,144 @@ function updateSegs(T, narrow) {
 
 // ─── The channel list ───
 function attentionGlyph(a, T) { return { waiting: ["?", T.waiting], finished: ["✓", T.finished], unread: ["•", T.unread] }[a]; }
-// ─── The request popover ───
-// Resting on a waiting row opens its request beside the list, as the Mac's sidebar does, so it can be answered
-// without opening the channel. It sits on the request's wash in a rule border.
+// ─── A channel's inbox ───
+// Resting on a row, or Space on the list's cursor, opens its channel's inbox beside the list, as the Mac's sidebar
+// and the web's do, and as the phone opens a marked row's in place: what's for you, oldest first, then the
+// channel's reply, which is always there. A quiet channel's inbox is its reply alone. The open channel's row
+// opens nothing, since its transcript already shows it all.
 const LIST_ROWS = {};
-const PEEKS = {
-  2: { from: "lead", at: "8:18 PM", text: "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?", replies: ["May 8–11", "May 15–18", "Hold both for a day"] },
+const INBOXES = {
+  2: [
+    { from: "kit", at: "8:02 PM", text: "I found two windows that work for the flights. Lead has the details." },
+    { from: "lead", at: "8:18 PM", request: true, text: "I've narrowed it to two windows. **May 8–11** has the cheaper flights and the Santo António festival. **May 15–18** is quieter, and the Alfama apartment is free. Which should I book?", replies: ["May 8–11", "May 15–18", "Hold both for a day"] },
+  ],
+  4: [
+    { from: "lead", at: "5:48 PM", text: "This week's digest is drafted: four launches, two fixes and the hiring update." },
+    { from: "kit", at: "6:10 PM", text: "I tightened the intro and moved the hiring note to the end. It reads in under two minutes now." },
+  ],
+  6: [ { from: "lead", at: "5:02 PM", text: "The trail list is sorted by distance. Want elevation next to each one?" } ],
 };
+// With two requests open, a suggested reply joins your draft instead of sending, so one message answers both.
+const INBOX_TWO = [
+  { from: "lead", at: "8:12 PM", request: true, text: "Should the apartment have a washer?", replies: ["Yes", "Doesn't matter"] },
+  { from: "lead", at: "8:18 PM", request: true, text: "Which window should I book: **May 8–11** or **May 15–18**?", replies: ["May 8–11", "May 15–18"] },
+];
+function inboxOf(ch) { return (S.inboxCase === "two" && ch === 2 ? INBOX_TWO : INBOXES[ch]) || []; }
+// What's still in it: a message read through leaves after its fade.
+const inboxLive = (ch) => inboxOf(ch).filter((it) => !(it.readAt && (S.reduced || now() - it.readAt > 200)));
 function drawRequestPeek(g, L, T) {
-  const p = S.peek, row = p && LIST_ROWS[p.channel], req = p && PEEKS[p.channel];
-  if (!row || !req || !L.list || S.layer) return;
+  const p = S.peek, row = p && LIST_ROWS[p.channel];
+  if (!row || !L.list || S.layer || p.channel === S.selectedChannel) return;
+  const items = inboxLive(p.channel), asks = items.filter((it) => it.request).length;
+  if (items.length) p.held = true;
   // Beside the list when 40 columns are free there, as the Mac's popover sits beside its row. Otherwise under the
   // row, across the frame, or over it when there's no room under.
   const right = row.x + row.w + 1, room = L.cols - right - 1, beside = room >= 40;
-  const w = Math.min(50, beside ? room : L.cols - 2), iw = w - 4;
-  const bg = T.request, edge = { fg: T.rule, bg };
-  const body = markdown(req.text, iw, T, { bg }, "request");
-  // Past 15 lines the question scrolls, with ↓ in the border beside its last line while there's more.
-  const top = Math.min(p.scroll || 0, Math.max(0, body.length - 15)), shown = body.slice(top, top + 15), more = body.length - top - shown.length;
-  // The quick replies, numbered as in the transcript, then Reply, wrapping as the width needs.
-  const chips = [...req.replies.map((r, i) => [String(i + 1), r, i]), ["r", "Reply", -1]], rows = [[]];
-  let used = 0;
-  for (const c of chips) { const cw = len(c[0]) + len(c[1]) + 3; if (used && used + cw > iw) { rows.push([]); used = 0; } rows[rows.length - 1].push(c); used += cw + 1; }
-  const field = p.replying ? Math.max(1, Math.min(5, wrap([[p.draft || "Reply to Lead", {}]], iw - 2).length)) : 0;
-  const h = 2 + shown.length + 1 + (p.replying ? field : rows.length) + 2;
+  const w = beside ? Math.min(50, room) : L.cols - 2, iw = w - 4, bg = T.raise;
+  // Each message as lines placed from the panel's content column, with the block it belongs to.
+  const lines = [];
+  const at = (item, segs, x = 0, extra = {}) => lines.push({ item, segs, x, ...extra });
+  // Numbers run on across the open requests, oldest first, so each picks one reply.
+  let number = 0;
+  items.forEach((it, idx) => {
+    if (idx) at(-1, []);
+    const time = [[it.at, { fg: T.secondary }]];
+    if (it.request) {
+      at(idx, [["? Needs your reply", { fg: T.waiting, b: true }]], 0, { time });
+      const wash = { wash: true }, body = markdown(it.text, iw - 3, T, { bg: T.request }, "request");
+      at(idx, [], 0, wash);
+      for (const l of body) at(idx, l.segs, 2, wash);
+      at(idx, [], 0, wash);
+      // Its quick replies, numbered as in the transcript. With several requests open, each joins your reply, and
+      // `+` says so.
+      const chips = it.replies.map((r) => [String(++number), r, asks > 1]);
+      let row = [], used = 0; const rows = [row];
+      for (const c of chips) { const cw = len(c[0]) + len(c[1]) + 3 + (c[2] ? 2 : 0); if (used && used + cw > iw - 3) { row = []; rows.push(row); used = 0; } row.push(c); used += cw + 1; }
+      for (const r of rows) at(idx, [], 2, { ...wash, chips: r, request: it });
+      at(idx, [], 0, wash);
+    } else {
+      // Unread, with a dot in the first column. The lead is the inbox's usual voice, so only a member is named.
+      const lead = it.from === "lead", ww = lead ? iw - 2 - len(it.at) - 2 : iw - 2;
+      const body = wrap(inline(it.text, {}, T), ww);
+      if (!lead) at(idx, [["", {}]], 2, { dot: true, who: AGENTS[it.from], time });
+      body.forEach((l, i) => at(idx, l, 2, { dot: lead && i === 0, time: lead && i === 0 ? time : null }));
+    }
+  });
+  const caughtUp = !items.length && p.held;
+  // The reply, from one to five lines: to the lead while it asks you something, or to the team.
+  const prompt = asks ? "Reply to " + AGENTS.lead.name : "Message the team";
+  const field = Math.max(1, Math.min(5, wrap([[p.draft || prompt, {}]], iw - 2).length));
+  // Past 18 rows the messages scroll, and past fewer where the room is short, since they give up rows first.
+  const fixed = 2 + 1 + 1 + field + 1 + (items.length || caughtUp ? 0 : -1);
+  const content = caughtUp ? 1 : lines.length, most = Math.max(1, Math.min(18, L.bottom - L.top - fixed));
+  const shownRows = Math.min(content, most), top = Math.max(0, Math.min(p.scroll || 0, content - shownRows));
+  const h = fixed + (items.length || caughtUp ? shownRows : 0);
   const x = beside ? right : 1;
   let y = beside ? row.y : row.y + 2;
   if (!beside && y + h > L.bottom) y = row.y - h;
   y = Math.max(L.top, Math.min(y, L.bottom - h));
-  g.fill(x, y, w, h, bg); g.box(x, y, w, h, edge);
-  // Only the question and its replies: the row beside it already says whose channel it is, as on the Mac.
+  g.fill(x, y, w, h, bg); g.box(x, y, w, h, { fg: T.rule, bg });
+  S.inboxRect = { x, y, w, h };
   let yy = y + 2;
-  for (const l of shown) { g.segs(x + 2, yy++, l.segs.map(([t, st]) => [t, { ...st, bg }])); }
-  if (more) g.put(x + w - 1, yy - 1, "↓", { fg: T.secondary, bg });
-  if (top) g.put(x + w - 1, y + 2, "↑", { fg: T.secondary, bg });
-  yy++;
-  if (p.replying) {
-    // Reply turns the chips into a field, as the Mac's does, and Enter sends.
-    g.fill(x + 2, yy, iw, field, T.raise);
-    g.text(x + 3, yy, "›", { fg: T.accent, bg: T.raise, b: true });
-    if (p.draft) g.text(x + 5, yy, p.draft, { fg: T.fg, bg: T.raise }); else g.text(x + 5, yy, "Reply to " + AGENTS[req.from].name, { fg: T.secondary, bg: T.raise });
-    const cur = g.at(x + 5 + len(p.draft || ""), yy); if (cur && p.keyboard) cur.cursor = true;
-  } else {
-    for (const r of rows) { let cx = x + 2;
-      for (const [k, label, i] of r) { const chosen = p.answered && p.chosen === i, lit = S.hover === "peek:" + i, cb = chosen ? T.selection : lit ? T.hover(T.raise) : T.raise;
-        cx = g.text(cx, yy, " " + k, { fg: i < 0 ? T.fg : T.waiting, bg: cb, b: true }); cx = g.text(cx, yy, " " + label + " ", { fg: T.fg, bg: cb }) + 1; }
-      yy++; }
+  if (caughtUp) {
+    const words = "✓ You’re caught up";
+    g.text(x + Math.floor((w - len(words)) / 2), yy, words, { fg: T.secondary, bg }); yy++;
+  } else for (const l of lines.slice(top, top + shownRows)) {
+    const it = items[l.item], sel = p.browsing != null && p.browsing === l.item, lit = S.hover === "inbox:" + l.item && !it?.request;
+    const rb = sel ? T.selection : lit ? T.hover(bg) : bg;
+    if (l.item >= 0) { g.fill(x + 1, yy, w - 2, 1, rb); if (sel) g.put(x + 1, yy, "▌", { fg: T.accent, bg: rb }); }
+    // An open request sits on the transcript's wash, with its amber edge.
+    if (l.wash) { g.fill(x + 2, yy, iw, 1, T.request); g.put(x + 2, yy, "▎", { fg: T.waiting, bg: T.request }); }
+    const lb = l.wash ? T.request : rb;
+    if (l.dot) g.put(x + 2, yy, "•", { fg: T.unread, bg: rb, b: true });
+    let cx = x + 2 + (l.dot || l.who ? 2 : l.x);
+    if (l.who) { tile(g, cx, yy, l.who, rb, T); g.text(cx + 4, yy, l.who.name, { fg: T.fg, bg: rb, b: true }); }
+    else if (l.chips) {
+      for (const [k, label, joins] of l.chips) { const chosen = p.chosen === label;
+        const cb = chosen ? T.selection : S.hover === "chip:" + label ? T.hover(T.raise) : T.raise;
+        cx = g.text(cx, yy, " " + k, { fg: T.waiting, bg: cb, b: true }); cx = g.text(cx, yy, " " + label + (joins ? " " : " "), { fg: T.fg, bg: cb });
+        if (joins) cx = g.text(cx, yy, "+ ", { fg: T.secondary, bg: cb }); cx++; }
+    } else g.segs(cx, yy, l.segs.map(([t, st]) => [t, { fg: T.fg, ...st, bg: lb }]));
+    if (l.time) { const tt = l.time[0][0]; g.text(x + w - 2 - len(tt), yy, tt, { fg: T.secondary, bg: lb }); }
+    // A message you've just read fades to the panel before it leaves.
+    if (it?.readAt && !S.reduced) { const a = 1 - ease(Math.min(1, (now() - it.readAt) / 200));
+      for (let cx2 = x + 1; cx2 < x + w - 1; cx2++) { const c = g.at(cx2, yy); if (c) { c.fg = mix(bg, c.fg || T.fg, a); c.bg = mix(bg, c.bg || bg, a); } } }
+    yy++;
   }
+  if (!caughtUp && top + shownRows < content) g.put(x + w - 1, yy - 1, "↓", { fg: T.secondary, bg });
+  if (!caughtUp && top) g.put(x + w - 1, y + 2, "↑", { fg: T.secondary, bg });
+  if (items.length || caughtUp) yy++;
+  // The reply is a well of the canvas's color, with `›` in the accent while it has the keyboard.
+  const typing = p.keyboard && p.browsing == null;
+  g.fill(x + 2, yy, iw, field, T.bg);
+  g.text(x + 3, yy, "›", { fg: typing ? T.accent : T.secondary, bg: T.bg, b: true });
+  const words = wrap([[p.draft || prompt, { fg: p.draft ? T.fg : T.secondary }]], iw - 3);
+  words.slice(0, field).forEach((l, i) => g.segs(x + 5, yy + i, l.map(([t, st]) => [t, { ...st, bg: T.bg }])));
+  if (typing) { const last = words[Math.min(field, words.length) - 1], cell = g.at(x + 5 + (p.draft ? segLen(last) : 0), yy + (p.draft ? Math.min(field, words.length) - 1 : 0)); if (cell) cell.cursor = true; }
+}
+// Reads the channel through a message, which leaves, fading, with every unread one before it. A requests stays.
+function readThrough(p, index) {
+  const items = inboxLive(p.channel);
+  items.forEach((it, i) => { if (i <= index && !it.request) it.readAt = now(); });
+  p.browsing = null;
+  later(220, () => {
+    const left = inboxLive(p.channel), c = CHANNELS[p.channel];
+    c.attention = left.some((it) => it.request) ? "waiting" : left.length ? "unread" : null;
+    // You're caught up, and it closes 3 seconds later while the reply is empty.
+    if (!left.length) later(3000, () => { if (S.peek === p && !p.draft) S.peek = null; });
+  });
+}
+// A reply, or a suggested reply that sends: the popover closes and its row wears the done check for 2 seconds.
+function sendFromInbox(p) {
+  const c = CHANNELS[p.channel];
+  for (const it of inboxOf(p.channel)) it.readAt = it.readAt || now();
+  if (c.attention === "waiting") S.waitingTotal--;
+  c.attention = null; c.sentAt = now(); S.peek = null;
+}
+function chooseInInbox(p, item, i) {
+  const asks = inboxLive(p.channel).filter((it) => it.request).length, label = item.replies[i];
+  if (asks > 1) { p.draft = (p.draft ? p.draft + " " : "") + label; p.keyboard = true; p.browsing = null; return; }
+  p.chosen = label; later(500, () => sendFromInbox(p));
 }
 
 function drawChannelList(g, L, T) {
@@ -603,10 +706,13 @@ function drawChannelList(g, L, T) {
     nx = g.text(nx, y, server, { fg: T.secondary, bg: T.panel, b: true });
     if (state === "failed") g.text(nx + 1, y, "Can't connect", { fg: T.secondary, bg: T.panel });
     if (state === "reconnecting") g.text(nx + 1, y, "Reconnecting…", { fg: T.secondary, bg: T.panel });
-    // The heading ends with its fold mark in the attention column, with ? before it while a folded server's channel waits.
+    // The heading ends with its fold mark in the attention column. Folded, it marks what its rows would: ? before it
+    // while a channel waits, or • while one holds a message for you. Archived channels mark neither.
     const folded = (S.folded || []).includes(server);
     g.text(x0 + iw - 2, y, folded ? "▸" : "▾", { fg: T.secondary, bg: T.panel });
-    if (folded && CHANNELS.some((c) => c.server === server && c.attention === "waiting")) g.text(x0 + iw - 4, y, "?", { fg: T.waiting, bg: T.panel, b: true });
+    const hidden = CHANNELS.filter((c) => c.server === server && c.group !== "Archived");
+    const foldMark = hidden.some((c) => c.attention === "waiting") ? "waiting" : hidden.some((c) => c.attention === "unread") ? "unread" : null;
+    if (folded && foldMark) { const [glyph, color] = attentionGlyph(foldMark, T); g.text(x0 + iw - 4, y, glyph, { fg: color, bg: T.panel, b: true }); }
     y++;
     if (folded) { blank = false; return; }
     if (state === "connecting") {
@@ -633,7 +739,7 @@ function drawChannelList(g, L, T) {
       g.text(x0 + iw - 1 - len(stamp), y, stamp, { fg: T.secondary, bg });
       if (pinned) pin(g, x0 + iw - 1 - len(stamp), y, bg, T);
       let ax = x0 + iw - 2;
-      const att = attentionGlyph(open ? (c.attention === "waiting" && S.waitingTotal < 2 ? null : c.attention === "waiting" ? "waiting" : null) : c.attention, T);
+      const att = c.sentAt && now() - c.sentAt < 2000 ? ["✓", T.finished] : attentionGlyph(open ? (c.attention === "waiting" && S.waitingTotal < 2 ? null : c.attention === "waiting" ? "waiting" : null) : c.attention, T);
       if (att) { g.text(ax, y + 1, att[0], { fg: att[1], bg, b: true }); ax -= 2; }
       // Presence is unavailable while a server isn't connected, so its rows show no one working.
       const working = state === "live" ? (c.working || []) : [];
@@ -682,7 +788,8 @@ function drawMenu(g, bx, by, items, T, selected = 0) {
 // to stay above the status bar. What it's for keeps the hover fill, and nothing is selected until the pointer or an
 // arrow picks a row. A channel's rows have no keys, as the Mac's sidebar menu has none.
 function channelMenu(c) {
-  return [["", c.group === "Pinned" ? "Unpin Channel" : "Pin Channel"], ["", c.group === "Archived" ? "Unarchive Channel" : "Archive Channel"],
+  // Mark as Read leads while there's something it clears, as the Mac's does.
+  return [...(c.attention === "unread" || c.attention === "finished" ? [["", "Mark as Read"], "-"] : []),["", c.group === "Pinned" ? "Unpin Channel" : "Pin Channel"], ["", c.group === "Archived" ? "Unarchive Channel" : "Archive Channel"],
     ["", "Edit Channel…"], "-", ["", "Delete Channel…", true]];
 }
 function drawContextMenu(g, L, T) {
@@ -1537,7 +1644,9 @@ function fit() {
   cellW = Math.round(ctx.measureText("M").width * dpr) / dpr; cellH = Math.round(fs * ratio * dpr) / dpr;
   canvas.style.width = cols * cellW + "px"; canvas.style.height = rows * cellH + "px";
   canvas.width = Math.round(cols * cellW * dpr); canvas.height = Math.round(rows * cellH * dpr);
-  document.getElementById("wtitle").textContent = `${S.waitingTotal ? "? " + S.waitingTotal + " · " : ""}Launch site — toy — ${cols}×${rows}`;
+  // The tab's title counts the channels with something for you, as the Dock badge does, after the Inbox's mark.
+  const marked = CHANNELS.filter((c, i) => c.group !== "Archived" && c.attention && (i !== S.selectedChannel || c.attention === "waiting")).length, mark = inboxMark();
+  document.getElementById("wtitle").textContent = `${mark ? attentionGlyph(mark, THEME())[0] + " " + marked + " · " : ""}Launch site — toy — ${cols}×${rows}`;
   prev = null;
 }
 // Box drawing and blocks are drawn as shapes, as Ghostty and iTerm2 draw them, so lines join and tiles have no seams.
@@ -1705,7 +1814,7 @@ function toggleDrawer(which) {
   if (which === "list") S.sidebar = true; else S.overview = true; S.drawer = { which, open: true, start: now() };
 }
 function closeTop() {
-  if (S.peek?.replying) { S.peek.replying = false; return true; }
+  if (S.peek && S.peek.browsing != null) { S.peek.browsing = null; return true; }
   if (S.peek) { S.peek = null; return true; }
   if (S.memberPeek) { S.memberPeek = null; return true; }
   if (S.context) { S.context = null; return true; }
@@ -1765,17 +1874,27 @@ canvas.addEventListener("keydown", (e) => {
       else if (S.memberPeek) S.memberPeek = at;
       else later(500, () => { if (S.focus === "overview" && S.overCursor === at) S.memberPeek = at; }); }
   }
-  else if (S.peek?.keyboard && !S.peek.replying) {
-    const req = PEEKS[S.peek.channel], i = Number(k) - 1;
-    if (req.replies[i]) { S.peek.answered = true; S.peek.chosen = i; const ch = S.peek.channel; later(900, () => { if (S.peek?.channel === ch) S.peek = null; CHANNELS[ch].attention = null; S.waitingTotal--; }); }
-    else if (k === "r") S.peek.replying = true;
-    else if (k === "Enter") { S.selectedChannel = S.peek.channel; S.peek = null; closeTop(); S.focus = "composer"; }
-    else handled = false;
+  else if (S.peek?.keyboard) {
+    const p = S.peek, items = inboxLive(p.channel), draft = p.draft || "";
+    const openChannel = () => { S.selectedChannel = p.channel; S.peek = null; closeTop(); S.focus = "composer"; };
+    if (p.browsing != null) {
+      if (k === "ArrowUp") p.browsing = Math.max(0, p.browsing - 1);
+      else if (k === "ArrowDown") p.browsing = p.browsing >= items.length - 1 ? null : p.browsing + 1;
+      else if (k === "Enter" && items[p.browsing] && !items[p.browsing].request) readThrough(p, p.browsing);
+      else if (k === "o") openChannel();
+      else handled = false;
+    } else {
+      // With the reply empty, a number answers, ↑ reads the messages and Enter opens the channel.
+      const choices = items.filter((it) => it.request).flatMap((it) => it.replies.map((_, i) => [it, i])), n = Number(k);
+      if (!draft && n >= 1 && n <= choices.length) chooseInInbox(p, ...choices[n - 1]);
+      else if (!draft && k === "ArrowUp" && items.length) p.browsing = items.length - 1;
+      else if (k === "Enter") { if (draft) sendFromInbox(p); else openChannel(); }
+      else if (k === "Backspace") p.draft = draft.slice(0, -1);
+      else if (k.length === 1 && !ctrl) p.draft = draft + k;
+      else handled = false;
+    }
   }
-  else if (S.peek?.replying) {
-    if (k === "Backspace") S.peek.draft = (S.peek.draft || "").slice(0, -1); else if (k === "Enter") { S.peek.replying = false; S.peek.answered = true; S.peek.chosen = -2; } else if (k.length === 1) S.peek.draft = (S.peek.draft || "") + k; else handled = false;
-  }
-  else if (S.focus === "list" && k === " " && CHANNELS[S.listCursor]?.attention === "waiting" && PEEKS[S.listCursor]) S.peek = { channel: S.listCursor, keyboard: true };
+  else if (S.focus === "list" && k === " " && S.listCursor !== S.selectedChannel) S.peek = { channel: S.listCursor, keyboard: true };
   else if (S.focus === "list") {
     if (k === "ArrowDown" || k === "j") S.listCursor = Math.min(CHANNELS.length - 1, S.listCursor + 1);
     else if (k === "ArrowUp" || k === "k") S.listCursor = Math.max(0, S.listCursor - 1);
