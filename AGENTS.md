@@ -39,6 +39,7 @@
 - Dogfood a change to what `toy` draws, how it lays out, moves or takes input before you ask for review. Run it in Ghostty and Terminal.app at 200, 140, 96 and 58 columns, in dark and light, with `--reduce-motion`, and attach snapshots or a short recording saying what you tried and what you couldn't check.
 - Benchmark reports stay out of the repository. Runs write them under `.build/benchmarks`, and [Measuring toy](Benchmarks/README.md) keeps only today's numbers.
 - Releases batch a meaningful set of work rather than following each fix, and ship one at a time, each when the user approves it. A fix waits on main for the next batch unless it's urgent. Before cutting one, Lead checks that `Package.resolved` pins the newest Starling and toy-box-apple revisions the release's work needs, and that no member still has a change for it landing.
+- Each release's `toy-macos.zip`, holding one arm64 executable named `toy` at its root, and the `toy-macos.zip.sha256` beside it, are a contract. `scripts/install.sh` downloads them, and Mutation installs `toy` from `releases/latest/download/toy-macos.zip` the first time someone types it, so keep their names and layout.
 - Commit messages use the imperative mood and end with the Copilot trailers.
 
 ## Testing
