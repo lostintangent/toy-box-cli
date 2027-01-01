@@ -135,7 +135,7 @@ struct ChannelInboxTests {
     }
 
     /// An inbox emptied other than by reading it with the reply empty, as by a read on another device, says you're
-    /// caught up above the reply, holding the messages' rows, until you leave it.
+    /// caught up in the middle of the rows its messages held, so the reply stays put, until you leave it.
     @Test func anInboxEmptiedElsewhereSaysYoureCaughtUpUntilYouLeave() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
@@ -152,8 +152,13 @@ struct ChannelInboxTests {
         for await isEmpty in Observations({ catalogs.first?.channels.first { $0.id == "weekly-digest" }?.inbox.isEmpty })
         where isEmpty == true { break }
         await host.wait(for: .seconds(5))
-        #expect(host.screen.contains("✓ You’re caught up"))
+        let line = try #require(host.point(of: "✓ You’re caught up"))
         #expect(host.point(of: "› Message the team") == reply)
+        // A blank row under the top border, then the rows the messages held, then a blank row over the reply.
+        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let top = try #require(rows.indices.last { $0 < line.row && rows[$0].contains("╭") })
+        let (above, below) = (line.row - (top + 2), reply.row - 2 - line.row)
+        #expect(above + below >= 2 && (above == below || above == below - 1))
         #expect(app.channelList.inbox.open == digest)
         host.press(.escape)
         #expect(app.channelList.inbox.open == nil)

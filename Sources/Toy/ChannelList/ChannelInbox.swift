@@ -50,8 +50,11 @@ struct ChannelInbox: View {
                     .layoutPriority(-1)
                     Text(" ")
                 } else if isCaughtUp {
+                    // In the middle of the rows the messages held, the upper of the two where they're even, so the reply
+                    // stays put.
                     Text("✓ You’re caught up").foregroundStyle(theme.secondary).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, (model.heldRows - 1) / 2)
                         .frame(height: model.heldRows, alignment: .top)
                     Text(" ")
                 }
