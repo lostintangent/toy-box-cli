@@ -77,21 +77,11 @@ struct Composer: View {
     /// The draft's pictures above it as the transcript's file chips, two columns apart and wrapping, with
     /// `⌫ remove` after the last while the cursor is at the draft's start, where ⌫ removes it. A click removes any.
     @ViewBuilder private var attachments: some View {
-        let attachments = model.draft.attachments
-        if !attachments.isEmpty {
-            let width = max(1, columns - 4)
-            let removes = focus.current == .composer && model.cursor == 0
-            let chips = attachments.map { (attachment: $0, width: min(width, Self.chipWidth($0))) }
-            let rows = Chips.lines(chips.map(\.width) + (removes ? [Self.removeWidth] : []), within: width)
-            ForEach(rows.indices, id: \.self) { row in
-                HStack(spacing: 2) {
-                    ForEach(rows[row], id: \.self) { index in
-                        if index < chips.count {
-                            chip(chips[index].attachment).frame(width: chips[index].width)
-                        } else {
-                            Text("\(Text("⌫").bold()) \(Text("remove").foregroundStyle(theme.secondary))")
-                        }
-                    }
+        if !model.draft.attachments.isEmpty {
+            Flow {
+                ForEach(model.draft.attachments) { chip($0) }
+                if focus.current == .composer, model.cursor == 0 {
+                    Text("\(Text("⌫").bold()) \(Text("remove").foregroundStyle(.secondary))")
                 }
             }
         }
@@ -101,25 +91,16 @@ struct Composer: View {
     /// One that can't be read is red and led by `!`.
     private func chip(_ attachment: ComposerAttachment) -> some View {
         let unreadable = model.draft.isUnreadable(attachment)
+        let size = ByteCountFormatter.string(fromByteCount: Int64(attachment.data.count), countStyle: .file)
         return HStack(spacing: 0) {
             Text(" \(Text(unreadable ? "!" : "▤").foregroundStyle(unreadable ? theme.error : theme.secondary)) ")
             Text(attachment.name).foregroundStyle(unreadable ? theme.error : .default).lineLimit(1).truncationMode(.middle)
-            Text("  \(Self.size(attachment)) ").foregroundStyle(unreadable ? theme.error : theme.secondary).lineLimit(1)
+            Text("  \(size) ").foregroundStyle(unreadable ? theme.error : theme.secondary).lineLimit(1)
         }
         .onTapGesture { model.draft.removeAttachment(id: attachment.id) }
         .hoverEffectDisabled(false)
         .background(theme.raise)
     }
-
-    private static func size(_ attachment: ComposerAttachment) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(attachment.data.count), countStyle: .file)
-    }
-
-    private static func chipWidth(_ attachment: ComposerAttachment) -> Int {
-        3 + ColumnWidth.of(attachment.name) + 2 + ColumnWidth.of(size(attachment)) + 1
-    }
-
-    private static let removeWidth = ColumnWidth.of("⌫ remove")
 
     /// The web's words for what to write, naming the lead while a request waits on you.
     private var placeholder: String {
@@ -128,41 +109,55 @@ struct Composer: View {
     }
 
     /// The tray, one space in from the corners: the newest artifact and the preview from the left, and the tasks in
-    /// the far corner, as `? Input needed` holds the bottom's. What doesn't fit gives way as `Tray` says.
+    /// the far corner, as `? Input needed` holds the bottom's. It never shows a stub: where it doesn't all fit it gives up
+    /// the tasks' diff, then the preview, then the end of the artifact's title down to 16 columns, then the artifact, and
+    /// the tasks last.
     private func topEdge(border: Color) -> some View {
-        let store = model.store
-        let artifacts = store.artifacts.newestFirst
-        let progress = store.tasks.progress
-        let diff = store.tasks.diff.map { Overview.Diff($0, locale: locale) }
-        let preview = Preview(store.details, api: store.api)
-        let tray = Panes.isShort(rows: size.rows) ? Tray() : Tray(
-            artifact: artifacts.first.map { ($0.title, artifacts.count - 1) }, preview: preview?.title,
-            tasks: progress.total > 0 ? "Tasks \(progress.done)/\(progress.total)" : nil,
-            diff: diff.map { ColumnWidth.of("\($0.added) \($0.removed)") })
-        let fit = tray.fitted(within: columns)
-        // What fits takes its whole width, the left first, and the rule takes the rest.
+        let store = model.store, tasks = store.tasks.progress.total > 0, isShort = Panes.isShort(rows: size.rows)
+        return ViewThatFits {
+            if !isShort {
+                edge(border, artifact: .max, preview: true, tasks: tasks, diff: true)
+                edge(border, artifact: .max, preview: true, tasks: tasks)
+                edge(border, artifact: .max, tasks: tasks)
+                edge(border, artifact: 16, tasks: tasks)
+                edge(border, tasks: tasks)
+            }
+            edge(border)
+        }
+    }
+
+    /// The top edge with what of the tray it's given: the newest artifact in at least `artifact` columns, or none for 0,
+    /// the preview, the tasks done, and their diff.
+    private func edge(_ border: Color, artifact: Int = 0, preview: Bool = false, tasks: Bool = false, diff: Bool = false)
+        -> some View {
+        let store = model.store, artifacts = store.artifacts.newestFirst, progress = store.tasks.progress
+        let link = preview ? Preview(store.details, api: store.api) : nil, newest = artifact > 0 ? artifacts.first : nil
+        let changes = diff ? store.tasks.diff.map { Overview.Diff($0, locale: locale) } : nil
         return HStack(spacing: 0) {
             Text("╭").foregroundStyle(border)
+            // What fits takes its whole width, the left first, and the rule takes the rest.
             HStack(spacing: 0) {
-                if let newest = artifacts.first, let title = fit.artifact {
-                    Text(" \(Text("▤").foregroundStyle(theme.secondary)) ")
-                    Text(newest.title).lineLimit(1).truncationMode(.tail).frame(width: title)
+                if let newest {
+                    let width = ColumnWidth.of(newest.title), least = min(width, artifact)
+                    Text(" \(Text("▤").foregroundStyle(.secondary)) ")
+                    Text(newest.title).lineLimit(1).truncationMode(.tail)
+                        .frame(minWidth: least, idealWidth: least, maxWidth: width)
                         .onTapGesture { openArtifact(newest) }
                         .hoverEffectDisabled(false)
-                    if artifacts.count > 1 { Text(" +\(artifacts.count - 1)").foregroundStyle(theme.secondary) }
+                    if artifacts.count > 1 { Text(" +\(artifacts.count - 1)").foregroundStyle(.secondary) }
                     Text(" ")
                 }
-                if fit.preview, let preview {
-                    Text(fit.artifact == nil ? " " : "\(Text("─").foregroundStyle(border)) ")
-                    Text(preview.title).underline().foregroundStyle(theme.link).link(preview.url.absoluteString).lineLimit(1)
+                if let link {
+                    Text(newest == nil ? " " : "\(Text("─").foregroundStyle(border)) ")
+                    Text(link.title).underline().foregroundStyle(theme.link).link(link.url.absoluteString).lineLimit(1)
                     Text(" ")
                 }
             }
             .layoutPriority(2)
-            Rule().foregroundStyle(border)
-            if fit.tasks, progress.total > 0 {
-                let words = fit.diff ? diff.map { Text(" \($0.text(theme))") } ?? Text("") : Text("")
-                Text(" \(Text("Tasks").foregroundStyle(theme.secondary)) \(progress.done)/\(progress.total)\(words) ")
+            Rule().foregroundStyle(border).frame(minWidth: 1)
+            if tasks {
+                let words = changes.map { Text(" \($0.text(theme))") } ?? Text("")
+                Text(" \(Text("Tasks").foregroundStyle(.secondary)) \(progress.done)/\(progress.total)\(words) ")
                     .lineLimit(1).layoutPriority(1)
                     .onTapGesture { showTasks() }
                     .hoverEffectDisabled(false)
@@ -236,56 +231,5 @@ private struct MentionMenu: View {
     private func tile(_ choice: AgentMentions.Choice) -> Tile {
         if let agent = choice.agent { return Tile(agent, theme: theme) }
         return Tile(initial: choice.isCreate ? "+" : "@", fill: Color(hex: Tile.channelFill)!, ink: .rgb(255, 255, 255))
-    }
-}
-
-extension Composer {
-    /// What the tray holds, and what of it fits on the top edge. It never shows a stub: when it doesn't all fit it gives
-    /// up the tasks' diff, then the preview, then the end of the artifact's title down to 16 columns, then the artifact,
-    /// and the tasks last.
-    struct Tray {
-        /// The newest artifact's title, and how many more there are.
-        var artifact: (title: String, more: Int)?
-        var preview: String?
-        /// `Tasks 1/5`.
-        var tasks: String?
-        /// The tasks' diff's columns.
-        var diff: Int?
-
-        /// What shows on an edge `columns` wide, corners included: the artifact's title's columns, and whether the
-        /// preview, the tasks and their diff do.
-        func fitted(within columns: Int) -> (artifact: Int?, preview: Bool, tasks: Bool, diff: Bool) {
-            let title = artifact.map { ColumnWidth.of($0.title) }
-            let cut = min(title ?? 0, 16)
-            let tries: [(artifact: Int?, preview: Bool, tasks: Bool, diff: Bool)] = [
-                (title, preview != nil, tasks != nil, diff != nil),
-                (title, preview != nil, tasks != nil, false),
-                (title, false, tasks != nil, false),
-                (title.map { _ in cut }, false, tasks != nil, false),
-                (nil, false, tasks != nil, false),
-            ]
-            for fit in tries where width(fit) <= columns {
-                // A title cut short takes whatever room is left above its least.
-                if fit.artifact == cut, let title, cut < title {
-                    return (min(title, cut + columns - width(fit)), false, fit.tasks, false)
-                }
-                return fit
-            }
-            return (nil, false, false, false)
-        }
-
-        /// The columns an edge takes with `fit`: its corners, its words a space in from them and apart, and a rule's
-        /// cell at least between the two ends.
-        private func width(_ fit: (artifact: Int?, preview: Bool, tasks: Bool, diff: Bool)) -> Int {
-            var left: [Int] = []
-            if let title = fit.artifact, let artifact {
-                left.append(2 + title + (artifact.more > 0 ? 2 + String(artifact.more).count : 0))
-            }
-            if fit.preview, let preview { left.append(ColumnWidth.of(preview)) }
-            var columns = 3
-            if !left.isEmpty { columns += 2 + left.reduce(0, +) + 3 * (left.count - 1) }
-            if fit.tasks, let tasks { columns += 2 + ColumnWidth.of(tasks) + (fit.diff ? 1 + (diff ?? 0) : 0) }
-            return columns
-        }
     }
 }

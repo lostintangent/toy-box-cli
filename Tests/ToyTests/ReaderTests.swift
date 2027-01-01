@@ -15,12 +15,12 @@ struct ReaderTests {
         let host = TestHost(size: size, playing: colorScheme) { app.body }
         try await read("copy", in: app, host: host)
         #expect(host.screen.contains("Why it's different"))
-        try expectSnapshot(host.svg(), named: "reader-\(size.columns)-\(colorScheme)")
+        try host.expectSnapshot("reader-\(size.columns)-\(colorScheme)")
     }
 
     @Test func anArtifactOpensFromTheOverviewAndEscPutsTheTranscriptBack() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         try await read("copy", in: app, host: host)
         #expect(app.focus.current == .reader)
         #expect(app.drawer != .overview)
@@ -34,7 +34,7 @@ struct ReaderTests {
     /// An SVG is a link to the browser, which `o` opens too, and the status bar says so.
     @Test func anSVGOpensInTheBrowserThroughALinkOrO() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         var opened: [URL] = []
         app.reader.opens = { opened.append($0) }
         try await read("hero", in: app, host: host)
@@ -53,7 +53,7 @@ struct ReaderTests {
         app.overview.cursor = .artifact(id)
         host.press(Key("o"))
         let session = app.reader.session
-        for await settled in Observations({ !session.isLoading }) where settled { break }
+        try await eventually("the artifact") { !session.isLoading }
         host.advance(by: .milliseconds(200))
     }
 }

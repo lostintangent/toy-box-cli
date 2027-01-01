@@ -60,7 +60,7 @@ struct Avatar: Hashable {
 
     /// Draws the avatar in `rect`, a square.
     func draw(in context: inout GraphicsContext, rect: CGRect) {
-        guard let fill = RGB(fill), RGB(ink) != nil else { return }
+        guard fill.isExact, ink.isExact else { return }
         let side = rect.width
         let outline = switch shape {
         case .circle: Path(ellipseIn: rect)
@@ -76,7 +76,7 @@ struct Avatar: Hashable {
             inside.draw(Picture(cgImage: picture), in: CGRect(x: rect.midX - pictureWidth / 2,
                                                               y: rect.midY - pictureHeight / 2,
                                                               width: pictureWidth, height: pictureHeight))
-            if let hairline = self.outline, RGB(hairline) != nil {
+            if let hairline = self.outline, hairline.isExact {
                 let inset = rect.insetBy(dx: 0.5, dy: 0.5)
                 var faint = context
                 faint.opacity = 0.1
@@ -88,10 +88,8 @@ struct Avatar: Hashable {
         // The fill, a little lighter at the top, as if lit from above.
         var lit = context
         lit.opacity = fillOpacity
-        let top = Color.rgb(UInt8((fill.red + (255 - fill.red) * 0.12).rounded()),
-                            UInt8((fill.green + (255 - fill.green) * 0.12).rounded()),
-                            UInt8((fill.blue + (255 - fill.blue) * 0.12).rounded()))
-        lit.fill(outline, with: .linearGradient(Gradient(colors: [top, self.fill]),
+        let top = fill.mix(with: .rgb(255, 255, 255), by: 0.12)
+        lit.fill(outline, with: .linearGradient(Gradient(colors: [top, fill]),
                                                 startPoint: CGPoint(x: rect.midX, y: rect.minY),
                                                 endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
 

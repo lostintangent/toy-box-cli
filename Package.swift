@@ -16,6 +16,7 @@ let package = Package(
         // The app, in folders named for what a person sees.
         .target(name: "Toy", dependencies: [
             .product(name: "Starling", package: "starling"), .product(name: "StarlingSyntax", package: "starling"),
+            .product(name: "StarlingUpdate", package: "starling"),
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "TranscriptKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
@@ -28,15 +29,13 @@ let package = Package(
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
                 "-Xlinker", "\(Context.packageDirectory)/Sources/Main/Info.plist",
-                // The install script, which `toy update` runs to update itself.
-                "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__install_sh",
-                "-Xlinker", "\(Context.packageDirectory)/scripts/install.sh",
             ])]
         ),
         // The app's own logic and its surfaces' snapshots, against servers that answer in-process.
         .testTarget(name: "ToyTests", dependencies: [
             "Toy",
             .product(name: "Starling", package: "starling"), .product(name: "StarlingTesting", package: "starling"),
+            .product(name: "StarlingUpdate", package: "starling"),
             .product(name: "ToyBoxKit", package: "toy-box-apple"),
             .product(name: "ToyBoxClient", package: "toy-box-apple"),
         ], exclude: ["Snapshots"], swiftSettings: [.defaultIsolation(MainActor.self)]),

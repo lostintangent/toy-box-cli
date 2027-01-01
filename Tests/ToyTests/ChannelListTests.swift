@@ -46,7 +46,7 @@ struct ChannelListTests {
     @Test func aPinnedChannelLeadsWithAPin() async throws {
         let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Recipes"),
                                                                                    channel("Plans", group: .pinned)]))
-        let screen = TestHost(size: Size(columns: 200, rows: 20), reduceMotion: true) { app.body }.screen
+        let screen = TestHost(size: Size(columns: 200, rows: 20)) { app.body }.screen
         let plans = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Plans") })
         let recipes = try #require(screen.split(separator: "\n").firstIndex { $0.contains("Recipes") })
         #expect(plans < recipes)
@@ -60,22 +60,20 @@ struct ChannelListTests {
     /// Pin Channel pins it.
     @Test func aRightClickOnAChannelOffersItsActions() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let host = TestHost(playing: .dark) { app.body }
         let (focus, cursor) = (app.focus.current, app.channelList.cursor)
-        host.click(at: try #require(host.point(of: "Recipe box")), button: .right)
+        try host.click("Recipe box", button: .right)
         #expect(host.screen.contains("Pin Channel"))
         #expect(host.screen.contains("Archive Channel"))
         #expect(host.screen.contains("Delete Channel…"))
         #expect(app.openChannel?.channelID == "launch-site")
         #expect(app.focus.current == focus && app.channelList.cursor == cursor)
         #expect(host.statusBar.contains("choose"))
-        try expectSnapshot(host.svg(), named: "channel-menu-140-dark")
-        host.click(at: try #require(host.point(of: "Pin Channel")))
+        try host.expectSnapshot("channel-menu-140-dark")
+        try host.click("Pin Channel")
         #expect(!host.screen.contains("Pin Channel"))
         let catalog = try #require(app.servers.catalogs.first)
-        for await group in Observations({ catalog.channels.first { $0.id == "recipe-box" }?.group }) where group == .pinned {
-            break
-        }
+        try await eventually("the channel, pinned") { catalog.channels.first { $0.id == "recipe-box" }?.group == .pinned }
     }
 
     /// Mark as Read leads a channel's menu, set apart, while it has something to clear, and reads the whole channel,
@@ -129,9 +127,9 @@ struct ChannelListTests {
     /// server's channel waits, and a click on it folds or opens it, as Enter does, which the status bar names.
     @Test func aServersHeadingMarksItsFoldAndAClickFoldsIt() async throws {
         let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
-        let host = TestHost(size: Size(columns: 140, rows: 30), reduceMotion: true) { app.body }
-        func heading() throws -> (row: Int, text: Substring) {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
+        func heading() throws -> (row: Int, text: String) {
+            let rows = host.rows
             let row = try #require(rows.firstIndex { $0.contains("Studio") })
             return (row, rows[row])
         }
@@ -153,9 +151,9 @@ struct ChannelListTests {
                                                 channels: [channel("Plans"), channel("Lisbon", group: .archived)]))
         let catalog = try #require(app.servers.catalogs.first)
         app.open(try #require(catalog.target("lisbon")))
-        let host = TestHost(size: Size(columns: 140, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 30)) { app.body }
         app.focus.current = .channelList
-        func line(_ text: String) -> Substring? { host.screen.split(separator: "\n").first { $0.contains(text) } }
+        func line(_ text: String) -> String? { host.rows.first { $0.contains(text) } }
         #expect(line("Archived 1")?.hasPrefix("▌") == true)
         #expect(host.statusBar.contains("⏎ show"))
         app.channelList.folded = [catalog.api.baseURL]
@@ -173,14 +171,14 @@ struct ChannelListTests {
             members: names.map { ChannelAgent(id: $0.lowercased(), name: $0, channelId: "plans") },
             working: ["plans"] + names.map { $0.lowercased() }
         ))
-        func plans(columns: Int) throws -> (rows: [Substring], index: Int) {
+        func plans(columns: Int) throws -> (rows: [String], index: Int) {
             let sections = ChannelList.sections(app.servers, open: nil)
-            let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: nil,
+            let theme = Theme(canvas: Color(hex: 0x282C34), ink: Color(hex: 0xFFFFFF), isDark: true,
                               depth: .truecolor)
             let lines = ChannelList.lines(of: sections, open: nil, cursor: nil, width: columns, theme: theme,
                                           now: .now, calendar: Studio.calendar)
-            let host = TestHost(size: Size(columns: columns, rows: 12), reduceMotion: true) { List(lines) { $0 } }
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+            let host = TestHost(size: Size(columns: columns, rows: 12)) { List(lines) { $0 } }
+            let rows = host.rows
             return (rows, try #require(rows.firstIndex { $0.contains("Plans") }))
         }
         let wide = try plans(columns: 40)
@@ -196,7 +194,7 @@ struct ChannelListTests {
     /// never go to a list you can't see.
     @Test func theListWithTheKeyboardBecomesADrawerAsTheTerminalNarrows() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost { app.body }
         #expect(app.focus.current == .channelList)
         host.resize(to: Size(columns: 58, rows: 40))
         #expect(host.screen.contains("Toy Box"))
@@ -207,9 +205,9 @@ struct ChannelListTests {
     /// A click on `/ filter` starts a filter with the keyboard in its field, as `/` does.
     @Test func aClickOnFilterStartsOne() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost { app.body }
         app.focus.current = .composer
-        let heading = try #require(host.screen.split(separator: "\n").first { $0.contains("/ filter") })
+        let heading = try #require(host.rows.first { $0.contains("/ filter") })
         let column = heading.distance(from: heading.startIndex, to: heading.range(of: "/ filter")!.lowerBound)
         host.click(at: Point(column: column + 2, row: 1))
         #expect(app.focus.current == .channelListFilter)

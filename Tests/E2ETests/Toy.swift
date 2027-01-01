@@ -34,13 +34,9 @@ final class Toy {
         try? FileManager.default.removeItem(atPath: socket)
     }
 
-    static func binary() throws -> URL {
+    static func binary() -> URL {
         if let path = ProcessInfo.processInfo.environment["TOY"] { return URL(filePath: path) }
-        let toy = Bundle(for: Toy.self).bundleURL.deletingLastPathComponent().appending(path: "toy")
-        guard FileManager.default.isExecutableFile(atPath: toy.path) else {
-            throw PseudoTerminal.Failure("There's no toy at \(toy.path).")
-        }
-        return toy
+        return PseudoTerminal.product("toy")
     }
 
     private static func tmux() throws -> String {

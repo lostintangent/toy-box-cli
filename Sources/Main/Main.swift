@@ -25,24 +25,18 @@ struct Main {
         """
 
     static func main() async {
+        ToyApp.updater.handleCommandLine()
         let arguments = Array(CommandLine.arguments.dropFirst())
-        switch arguments.first {
-        case "update":
-            guard arguments.count == 1 else { fail("toy update takes nothing more.") }
-            exit(await ToyApp.update())
-        case "completions":
+        if arguments.first == "completions" {
             guard arguments.count == 2, let script = Completions.script(for: arguments[1]) else {
                 fail("toy completions takes one of \(Completions.shells.joined(separator: ", ")).")
             }
             return print(script, terminator: "")
-        default: break
         }
         var address: String?
         var once = false, reduceMotion = false, noColor = false
         for argument in arguments {
             switch argument {
-            case "--version":
-                return print("toy \(ToyApp.version)")
             case "--help", "-h":
                 return print(usage)
             case "--once": once = true

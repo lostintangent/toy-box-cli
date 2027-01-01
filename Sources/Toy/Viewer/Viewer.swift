@@ -29,7 +29,6 @@ struct Viewer: View {
             Divider().foregroundStyle(theme.rule)
             picture(in: space).frame(width: inner, height: space.rows + 2)
         }
-        .focused(app.focus, equals: .viewer)
         .onKeyPress { app.viewer.press($0, app: app) }
     }
 

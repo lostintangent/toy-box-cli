@@ -32,7 +32,7 @@ struct ChannelInbox: View {
             let most = min(max(total, 1), Self.rows)
             let shown = min(model.shown ?? most, most)
             let top = model.top(messages, shown: shown)
-            Panel(width: width, marks: messages.isEmpty ? [:] : Self.marks(top: top, shown: shown, total: total)) {
+            Panel(width: width) {
                 Text(" ")
                 if !messages.isEmpty {
                     Viewport(model.placed(messages), id: \.message.id, top: \.top, offset: top,
@@ -61,6 +61,17 @@ struct ChannelInbox: View {
                 reply(session, inbox: inbox, isConnected: catalog.connection == .connected)
                 Text(" ")
             }
+            // Marks in the border beside the messages' first and last rows, `↑` while there's more above and `↓` below.
+            .overlay(alignment: .topTrailing) {
+                if !messages.isEmpty {
+                    VStack(spacing: 0) {
+                        Spacer().frame(height: 2)
+                        if top > 0 { mark("↑") } else { Spacer().frame(height: 1) }
+                        Spacer().frame(height: max(0, shown - 2))
+                        if top + shown < total { mark("↓") }
+                    }
+                }
+            }
             // A click anywhere inside keeps it open and gives the reply the keyboard.
             .onTapGesture { model.pin(app: app) }
             .hoverEffectDisabled()
@@ -82,13 +93,9 @@ struct ChannelInbox: View {
         }
     }
 
-    /// The border's marks beside the messages' first and last rows, a blank row under the top border: `↑` while
-    /// there's more above, and `↓` while there's more below.
-    static func marks(top: Int, shown: Int, total: Int) -> [Int: String] {
-        var marks: [Int: String] = [:]
-        if top > 0 { marks[1] = "↑" }
-        if top + shown < total { marks[shown] = "↓" }
-        return marks
+    /// A mark in the border, in the secondary ink on the panel.
+    private func mark(_ glyph: String) -> some View {
+        Text(glyph).foregroundStyle(.secondary).background(.fill)
     }
 
     /// A message for you. An unread one has `•` in bold unread blue in the first column, with its words two columns
@@ -170,7 +177,7 @@ struct ChannelInbox: View {
             body(of: message, agents: inbox.agents, catalog: catalog, width: inner)
             if !message.suggestedReplies.isEmpty {
                 Text(" ")
-                MessageParts.QuickReplyChips(request: message, quickReplies: quickReplies, width: inner, theme: theme,
+                MessageParts.QuickReplyChips(request: message, quickReplies: quickReplies, theme: theme,
                                              isConnected: isConnected,
                                              selected: model.chosen.flatMap { $0.request == message.sequence ? $0.index : nil },
                                              choose: { model.choose($0, in: inbox, on: catalog, app: app) })
@@ -536,8 +543,7 @@ extension ChannelInbox {
                     .map { $0.request != true } == true
                 return [("↑↓", "move")] + (onMessage ? [("⏎", "read")] : []) + [("o", "open"), ("⎋", "reply")]
             }
-            guard let open, let inbox = inbox(open, app: app), let catalog = app.servers.catalogs.first(at: open.serverURL)
-            else { return [("⎋", "close")] }
+            guard let open, let inbox = inbox(open, app: app) else { return [("⎋", "close")] }
             if cards.composer(for: inbox).draft.hasContent {
                 return [("⏎", "send"), ("⇧⏎", "new line"), ("⎋", "close")]
             }

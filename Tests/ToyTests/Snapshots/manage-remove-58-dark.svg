@@ -253,7 +253,7 @@
 <text x="36 45 54 63 81 90 99 108 117 126 135 153 162 171 189 198 207 216 225 234 252 261 270 279 297 306 315 324 333 342 360 369 378 387 405 414 423" y="284" fill="#b1b2b5">ThisremovesthememberfromLaunchsiteand</text>
 <rect x="495" y="270" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,270.0 L499.5,279.0 M499.5,279.0 L499.5,288.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="504" y="270" width="18" height="18" fill="#2c3038"/>
+<rect x="504" y="270" width="18" height="18" fill="#34373f"/>
 <rect x="13.5" y="288.0" width="4.5" height="18.0" fill="#4f352c"/>
 <rect x="18" y="288" width="18" height="18" fill="#373b42"/>
 <path d="M22.5,288.0 L22.5,297.0 M22.5,297.0 L22.5,306.0 " stroke="#53565d" stroke-width="1" fill="none"/>
@@ -261,7 +261,7 @@
 <text x="36 45 54 63 72 81 90 108 117 126 144 153 162 171 180 189 198 216 225 234 243 252 261 270 279 297 306 315 324 333 342 360 369 378 387 396 405 414 423 441 450 459" y="302" fill="#b1b2b5">deletesitsprivatesession.Publicmessagesand</text>
 <rect x="495" y="288" width="9" height="18" fill="#373b42"/>
 <path d="M499.5,288.0 L499.5,297.0 M499.5,297.0 L499.5,306.0 " stroke="#53565d" stroke-width="1" fill="none"/>
-<rect x="504" y="288" width="18" height="18" fill="#2c3038"/>
+<rect x="504" y="288" width="18" height="18" fill="#34373f"/>
 <text x="9" y="320" fill="#54575d">t</text>
 <rect x="18" y="306" width="18" height="18" fill="#373b42"/>
 <path d="M22.5,306.0 L22.5,315.0 M22.5,315.0 L22.5,324.0 " stroke="#53565d" stroke-width="1" fill="none"/>

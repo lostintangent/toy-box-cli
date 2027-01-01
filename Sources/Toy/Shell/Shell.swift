@@ -13,7 +13,6 @@ struct Shell: View {
     @Environment(\.size) private var size
     @Environment(\.theme) private var theme
     @Environment(\.runInTerminal) private var runInTerminal
-    @Environment(\.quitKeepingScreen) private var quitKeepingScreen
     @Environment(\.capabilities) private var capabilities
 
     var body: some View {
@@ -23,33 +22,26 @@ struct Shell: View {
         let store = app.transcript?.store
         let showsOverview = store != nil && !overview.isHiddenWhenDocked
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                if panes.isChannelListDocked && !list.isHiddenWhenDocked {
-                    ChannelList(app: app, width: panes.channelList, isDrawer: false)
-                        .overlay(alignment: .trailing) { PaneEdge(app: app, pane: .channelList, width: panes.channelList) }
+            transcript(columns: panes.transcript(columns: size.columns, showsChannelList: !list.isHiddenWhenDocked,
+                                                 showsOverview: showsOverview))
+                .drawer(isPresented: Binding(get: { panes.isChannelListDocked ? !list.isHiddenWhenDocked
+                                                        : app.drawer == .channelList },
+                                             set: { if !$0 { app.closeDrawer() } }),
+                        edge: .leading, width: panes.channelList, isDocked: panes.isChannelListDocked,
+                        background: theme.panel, onResize: { app.resize(.channelList, to: $0) }) {
+                    ChannelList(app: app, width: panes.channelList, isDrawer: !panes.isChannelListDocked)
                 }
-                transcript(columns: panes.transcript(columns: size.columns, showsChannelList: !list.isHiddenWhenDocked,
-                                                     showsOverview: showsOverview))
-                if panes.isOverviewDocked && showsOverview, let store {
-                    Overview(app: app, store: store, width: panes.overview)
-                        .overlay(alignment: .leading) { PaneEdge(app: app, pane: .overview, width: panes.overview) }
+                .drawer(isPresented: Binding(get: { panes.isOverviewDocked ? showsOverview
+                                                        : app.drawer == .overview && store != nil },
+                                             set: { if !$0 { overview.leave(app: app) } }),
+                        edge: .trailing, width: panes.overview, isDocked: panes.isOverviewDocked,
+                        background: theme.panel, onResize: { app.resize(.overview, to: $0) }) {
+                    if let store { Overview(app: app, store: store, width: panes.overview) }
                 }
-            }
-            .drawer(isPresented: Binding(get: { !panes.isChannelListDocked && app.drawer == .channelList },
-                                         set: { if !$0 { app.closeDrawer() } }),
-                    edge: .leading, width: panes.channelList) {
-                ChannelList(app: app, width: panes.channelList, isDrawer: true)
-            }
-            .drawer(isPresented: Binding(get: { !panes.isOverviewDocked && app.drawer == .overview && store != nil },
-                                         set: { if !$0 { overview.leave(app: app) } }),
-                    edge: .trailing, width: panes.overview) {
-                if let store { Overview(app: app, store: store, width: panes.overview) }
-            }
             // The viewer floats over everything above the status bar, which dims under it, and the status bar stays
             // bright with the viewer's keys. A click outside it closes it, and lands in the composer's field too.
-            .dimmed(app.viewer.shown != nil, onTap: { app.viewer.close(app: app) })
-            .overlay {
-                if let shown = app.viewer.shown { floating { Viewer(app: app, shown: shown) } }
+            .sheet(isPresented: Binding(get: { app.viewer.shown != nil }, set: { if !$0 { app.viewer.close(app: app) } })) {
+                if let shown = app.viewer.shown { Viewer(app: app, shown: shown) }
             }
         }
         // The status bar runs along the bottom, and what floats over the frame, as a request beside the list, keeps
@@ -66,23 +58,18 @@ struct Shell: View {
             // The reactors are a glance at what's on screen, so moving the keyboard elsewhere closes them.
             app.transcript?.showReactors(nil)
         }
-        // Restart ends the run once its frame says so, keeping the screen, and `run` starts the new version in this
-        // one's place, which takes the screen over where it stands.
-        .onChange(of: app.update.state == .restarting) { if app.update.state == .restarting { quitKeepingScreen() } }
         // The tab's title and progress, and the notifications, which take no cells of their own.
         .background { Tab(app: app) }
         // The palette, the keys and the panels that manage a channel float over everything, which dims under them. A
         // click outside closes the palette or the keys, and lands in the composer's field too. A form keeps what's
         // typed, so a click outside it does nothing.
-        .dimmed(app.palette.isOpen || app.palette.showsKeys || app.management.flow != nil, onTap: closesPanel)
-        .overlay(alignment: .top) {
-            if app.palette.isOpen {
-                floating(alignment: .top) { Palette(app: app) }
-            } else if app.palette.showsKeys {
-                floating { Keys(app: app) }
-            } else if let flow = app.management.flow {
-                floating { Management(app: app, flow: flow) }
-            }
+        .sheet(isPresented: Binding(get: { app.palette.isOpen || app.palette.showsKeys },
+                                    set: { if !$0 { app.palette.close(app: app) } }),
+               alignment: app.palette.isOpen ? .top : .center) {
+            if app.palette.isOpen { Palette(app: app) } else { Keys(app: app) }
+        }
+        .sheet(isPresented: Binding(get: { app.management.flow != nil }, set: { _ in })) {
+            if let flow = app.management.flow { Management(app: app, flow: flow) }
         }
         .onKeyPress { key in
             switch key {
@@ -111,28 +98,16 @@ struct Shell: View {
             }
             return .handled
         }
+        // A docked pane's edge takes the server's accent under the pointer, as a handle.
+        .tint(theme.accent(app.openCatalog?.accentColor))
         // What the pointer is over lights a step past the surface under it, as the Mac's rows and controls do.
         .hoverHighlight(theme.hover)
-        // A field's selected words keep their ink on the selection's fill, as the row you're on does.
-        .textSelectionColor(theme.selection)
+        .foregroundStyle(.default, theme.secondary)
+        // What went right, as an update that's in, is in the finished green that holds its contrast on the bar.
+        .color(.success, theme.finished)
         // Menus are raised panels in the rule, whose row you're on takes the selection's fill, and whose destructive
         // actions are red.
         .menuColors(fill: theme.raise, selection: theme.selection, rule: theme.rule, destructive: theme.error)
-    }
-
-    /// What a click on the frame under a panel does: it closes the palette or the keys, and does nothing under a form,
-    /// which keeps what's typed.
-    private var closesPanel: (@MainActor () -> Void)? {
-        guard app.management.flow == nil else { return nil }
-        return { [app] in app.palette.close(app: app) }
-    }
-
-    /// A panel over the dimmed frame, where a click outside it goes through to the dim.
-    private func floating(alignment: Alignment = .center, @ViewBuilder _ panel: () -> some View) -> some View {
-        ZStack(alignment: alignment) {
-            Spacer().frame(maxWidth: .infinity, maxHeight: .infinity)
-            panel()
-        }
     }
 
     /// The open channel's transcript, `columns` wide, which browsing gives the keyboard, with presence under it. Each
@@ -222,34 +197,5 @@ struct Shell: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
-
-/// A docked pane's inner edge, the rule you drag to resize it. Under the pointer and while you drag it takes the
-/// server's accent, with the resize pointer where the terminal shows one, and the pane follows the pointer on every
-/// frame. Letting go keeps the width it's left at.
-private struct PaneEdge: View {
-    let app: ToyApp
-    let pane: ToyApp.Pane
-    /// The pane's width as it's laid out now.
-    let width: Int
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        let isDragged = app.resizing?.pane == pane
-        let accent = theme.accent(app.openCatalog?.accentColor)
-        Canvas { region in
-            for row in 0..<region.size.rows { _ = region.draw("│", at: Point(column: 0, row: row)) }
-        }
-        // It takes the accent under the pointer as it does while dragged, so it reads as a handle.
-        .foregroundStyle(isDragged ? accent : theme.rule, hovered: accent)
-        .frame(width: 1)
-        .background(theme.panel)
-        // The terminals that can show the resize pointer show it over the edge.
-        .pointerStyle(.columnResize)
-        .gesture(DragGesture()
-            .onChanged { app.resize(pane, from: width, by: $0.translation.columns) }
-            .onEnded { _ in app.endResizing(at: width) })
     }
 }

@@ -29,14 +29,11 @@ extension Viewer {
             app.closeDrawer()
             shown = Shown(source: TranscriptImageSource(message: message, agents: transcript.store.roster),
                           pictures: pictures, loader: transcript.pictures, index: index, since: app.now())
-            app.give(.viewer)
         }
 
         /// Puts everything back as it was, and gives the keyboard back to what had it.
         func close(app: ToyApp) {
-            guard shown != nil else { return }
             shown = nil
-            app.giveBack(from: .viewer)
         }
 
         /// ← and → move between the pictures, stopping at the first and the last, `o` opens the one on show in

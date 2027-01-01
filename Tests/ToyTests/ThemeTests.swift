@@ -17,7 +17,7 @@ struct ThemeTests {
                               "#6A6A6A", "#AB4F09", "#047854", "#2F68C5", "#CD2323"]),
     ])
     func matchesTheDesign(background: UInt32, foreground: UInt32, expected: [String]) {
-        let theme = Theme(background: Color(hex: background), foreground: Color(hex: foreground), colorScheme: nil,
+        let theme = Theme(canvas: Color(hex: background), ink: Color(hex: foreground), isDark: foreground == 0xFFFFFF,
                           depth: .truecolor)
         let colors = [theme.panel, theme.raise, theme.selection, theme.yours, theme.rule, theme.request, theme.notSent,
                       theme.secondary, theme.waiting, theme.finished, theme.unread, theme.error]
@@ -25,12 +25,12 @@ struct ThemeTests {
     }
 
     @Test func theAccentDeepensOnWhiteToStayAMark() {
-        let theme = Theme(background: Color(hex: 0xFFFFFF), foreground: Color(hex: 0), colorScheme: nil, depth: .truecolor)
+        let theme = Theme(canvas: Color(hex: 0xFFFFFF), ink: Color(hex: 0), isDark: false, depth: .truecolor)
         #expect(hex(theme.accent) == "#A0830D")
     }
 
     @Test func sixteenColorsPaintNoSurfacesAndUseTheTerminalsOwnHues() {
-        let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: nil, depth: .ansi)
+        let theme = Theme(canvas: Color(hex: 0x282C34), ink: Color(hex: 0xFFFFFF), isDark: true, depth: .ansi)
         #expect([theme.panel, theme.selection, theme.request, theme.secondary] == [.default, .default, .default, .default])
         #expect([theme.waiting, theme.finished, theme.unread, theme.error] == [.palette(3), .palette(2), .palette(12), .palette(1)])
     }

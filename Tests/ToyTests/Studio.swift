@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import Starling
 import StarlingTesting
+import StarlingUpdate
 import Testing
 import UniformTypeIdentifiers
 import ToyBoxKit
@@ -240,33 +241,21 @@ extension Studio {
     /// read in Cupertino's time zone wherever the tests run, and mac-studio's older history fails to load. The app
     /// keeps its drafts and outbox in `folder`.
     static func app(folder: URL = .temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)",
-                                                                directoryHint: .isDirectory)) async throws -> ToyApp {
+                                                                directoryHint: .isDirectory),
+                    update: Updater.State = .idle) async throws -> ToyApp {
         let mini = FakeServer.host(FakeServer.server(named: "mac-mini"), catalog: Studio.mini, channels: [Studio.holidaySeason])
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio,
                                      channels: [Studio.launchSite, Studio.gallery], historyFails: true)
-        let app = try ToyApp.scratch(studio, now: Studio.now, folder: folder)
+        let app = try ToyApp.scratch(studio, now: Studio.now, folder: folder, update: update)
         let servers = app.servers
-        for await isLive in Observations({ servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } })
-        where isLive { break }
+        try await eventually("both servers, live") { servers.shown.count == 2 && servers.shown.allSatisfy { $0.connection == .connected } }
         let launchSite = try #require(app.servers.catalogs.first?.target("launch-site"))
         app.open(launchSite)
         let transcript = try #require(app.transcript)
-        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+        try await eventually("where it lands") { transcript.knowsLanding }
         app.channelList.show(try #require(app.servers.catalogs.first?.target("trip-to-lisbon")))
         return app
     }
-}
-
-/// Checks an SVG of the cells against its recorded snapshot in `Snapshots`, or records it with `TOY_RECORD_SNAPSHOTS` set.
-func expectSnapshot(_ svg: String, named name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
-    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Snapshots/\(name).svg")
-    if ProcessInfo.processInfo.environment["TOY_RECORD_SNAPSHOTS"] != nil {
-        try svg.write(to: file, atomically: true, encoding: .utf8)
-        return
-    }
-    let recorded = try String(contentsOf: file, encoding: .utf8)
-    #expect(svg == recorded, "\(name) differs from its snapshot. Record it again with TOY_RECORD_SNAPSHOTS=1.",
-            sourceLocation: sourceLocation)
 }
 
 extension Studio {
@@ -283,13 +272,12 @@ extension Studio {
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
         // Live, and named, so the bars never show the server's address in its name's place.
-        for await isLive in Observations({ servers.shown.first?.connection == .connected && servers.shown.first?.name == "mac-studio" })
-        where isLive { break }
+        try await eventually("mac-studio, live and named") { servers.shown.first?.connection == .connected && servers.shown.first?.name == "mac-studio" }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
         let transcript = try #require(app.transcript)
-        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+        try await eventually("where it lands") { transcript.knowsLanding }
         let store = transcript.store
-        for await count in Observations({ store.routines.count }) where count == 1 { break }
+        try await eventually("the routine") { store.routines.count == 1 }
         return app
     }
 
@@ -404,8 +392,8 @@ extension Studio {
 
 extension TestHost {
     /// A host for Ghostty's default dark, or Terminal.app's light, in truecolor, whose wall clock starts at `wallClock`.
-    /// It holds motion still, as every test does unless motion is what it checks.
-    convenience init<Content: View>(size: Size, playing colorScheme: ColorScheme, reduceMotion: Bool = true,
+    convenience init<Content: View>(size: Size = Size(columns: 140, rows: 40), playing colorScheme: ColorScheme,
+                                    reduceMotion: Bool = true,
                                     capabilities: Capabilities = Capabilities(colorDepth: .truecolor),
                                     wallClock: Date = Date(timeIntervalSince1970: 0),
                                     @ViewBuilder content: @escaping @MainActor () -> Content) {

@@ -19,13 +19,13 @@ struct ViewerTests {
         // Keys drop from the end of a narrow bar.
         #expect(host.statusBar.contains("v view") || size.columns < 100)
         host.press(Key("v"))
-        #expect(app.focus.current == .viewer)
+        #expect(app.viewer.shown != nil)
         #expect(host.screen.contains("hero-directions.png"))
         #expect(host.statusBar.contains("o open"))
         #expect(!host.statusBar.contains("pictures"))
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "viewer-\(size.columns)-\(scheme)")
+        try host.expectSnapshot("viewer-\(size.columns)-\(scheme)")
         host.press(Key(.escape))
         #expect(app.viewer.shown == nil)
         #expect(app.focus.current == .transcript)
@@ -37,7 +37,7 @@ struct ViewerTests {
     @Test func arrowsMoveBetweenAMessagesPictures() async throws {
         let app = try await gallery()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let host = TestHost(playing: .dark) { app.body }
         let opened = TranscriptTests.Opened()
         transcript.opens = { file, isPicture in opened.files.append((file.lastPathComponent, isPicture)) }
         browse(to: "message-31", in: host, app: app)
@@ -52,7 +52,7 @@ struct ViewerTests {
         #expect(host.screen.contains("signup-done.png · "))
         #expect(host.screen.contains(" · 2 of 2"))
         host.press(Key("o"))
-        for await count in Observations({ opened.files.count }) where count == 1 { break }
+        try await eventually("the file, opened") { opened.files.count == 1 }
         #expect(opened.files.first?.0 == "signup-done.png")
         host.press(Key("v"))
         #expect(app.viewer.shown == nil)
@@ -63,10 +63,10 @@ struct ViewerTests {
     /// no room for `←→ pictures`.
     @Test func aNarrowHeaderKeepsWhichPictureItIs() async throws {
         let app = try await gallery()
-        let host = TestHost(size: Size(columns: 58, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
         browse(to: "message-31", in: host, app: app)
         host.press(Key("v"))
-        let header = try #require(host.screen.split(separator: "\n").first { $0.contains("signup-empty.png") })
+        let header = try #require(host.rows.first { $0.contains("signup-empty.png") })
         #expect(header.contains("Ada  signup-empty.png · 1 of 2"))
         #expect(header.contains("⎋ close"))
         #expect(!header.contains("Today"))
@@ -75,9 +75,9 @@ struct ViewerTests {
     /// A click on a picture shows that one in the viewer, and a click outside the viewer closes it.
     @Test func aClickOnAPictureShowsItAndAClickOutsideCloses() async throws {
         let app = try await gallery()
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let host = TestHost(playing: .dark) { app.body }
         browse(to: "message-31", in: host, app: app)
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let rows = host.rows
         let caption = try #require(rows.firstIndex { $0.contains("The confirmation email goes out") })
         let pictures = rows[caption + 1]
         // The second picture starts after the first's half blocks and the gap between them.
@@ -96,7 +96,7 @@ struct ViewerTests {
     @Test func with16ColorsAPicturesFileOpensInPreview() async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark,
+        let host = TestHost(playing: .dark,
                             capabilities: Capabilities(colorDepth: .ansi)) { app.body }
         let opened = TranscriptTests.Opened()
         transcript.opens = { file, isPicture in opened.files.append((file.lastPathComponent, isPicture)) }
@@ -104,11 +104,11 @@ struct ViewerTests {
         #expect(!host.statusBar.contains("v view"))
         host.press(Key("v"))
         #expect(app.viewer.shown == nil)
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let rows = host.rows
         let chip = try #require(rows.firstIndex { $0.contains("hero-directions.png") })
         let column = try #require(rows[chip].range(of: "hero-directions.png")).lowerBound
         host.click(at: Point(column: rows[chip].distance(from: rows[chip].startIndex, to: column), row: chip))
-        for await count in Observations({ opened.files.count }) where count == 1 { break }
+        try await eventually("the file, opened") { opened.files.count == 1 }
         #expect(opened.files.first?.0 == "hero-directions.png")
         #expect(opened.files.first?.1 == true)
     }
@@ -118,7 +118,7 @@ struct ViewerTests {
         let app = try await Studio.app()
         app.open(try #require(app.servers.catalogs.first?.target("gallery")))
         let transcript = try #require(app.transcript)
-        for await knows in Observations({ transcript.knowsLanding }) where knows { break }
+        try await eventually("where it lands") { transcript.knowsLanding }
         app.drawer = nil
         return app
     }
@@ -135,5 +135,5 @@ struct ViewerTests {
 
 extension TestHost {
     /// The status bar, the last row.
-    var statusBar: String { String(screen.split(separator: "\n", omittingEmptySubsequences: false).last ?? "") }
+    var statusBar: String { rows.last ?? "" }
 }

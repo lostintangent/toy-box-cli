@@ -44,53 +44,48 @@ struct ChannelList: View {
             .scrollPosition(model.scroll)
         }
         let isLoading = capabilities.colorDepth > .ansi && sections.contains(where: \.isLoading)
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(" ")
-                HStack(spacing: 0) {
-                    Text("  ")
-                    if model.filter != nil {
-                        TextField("Filter", text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
-                                  prompt: Text("Filter channels").foregroundStyle(theme.secondary))
-                            .textFieldStyle(.plain)
-                    } else {
-                        Text("Toy Box").bold()
-                        Spacer(minLength: 1)
-                        Text("/ filter").foregroundStyle(theme.secondary, hovered: .default).onTapGesture { model.startFilter(app: app) }
-                    }
-                    Text("  ")
-                }
-                Text(" ")
-                if let empty = Self.emptyState(sections, isFiltering: model.filter != nil) {
-                    Text("  \(empty)").foregroundStyle(theme.secondary)
-                }
-                if isLoading {
-                    // A first load shows nothing for 300 ms, then its placeholders.
-                    TimelineView(.periodic(by: .milliseconds(300))) { context in
-                        lines(reduceMotion || context.time >= .milliseconds(300))
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(" ")
+            HStack(spacing: 0) {
+                Text("  ")
+                if model.filter != nil {
+                    TextField("Filter", text: Binding(get: { model.filter ?? "" }, set: { model.filter = $0 }),
+                              prompt: Text("Filter channels").foregroundStyle(theme.secondary))
+                        .textFieldStyle(.plain)
                 } else {
-                    // The times read again at each minute, and only the rows whose time changed draw again.
-                    TimelineView(.everyMinute) { _ in lines(false) }
-                }
-                Text(" ")
-                HStack(spacing: 0) {
-                    Text("  + New channel").foregroundStyle(theme.secondary, hovered: .default)
+                    Text("Toy Box").bold()
                     Spacer(minLength: 1)
-                    Text(Glyphs.key("⌃N", tmux: capabilities.tmux)).bold().foregroundStyle(theme.secondary)
-                    Text("  ")
+                    Text("/ filter").foregroundStyle(theme.secondary, hovered: .default).onTapGesture { model.startFilter(app: app) }
                 }
-                .onTapGesture { app.management.newChannel(app: app) }
-                Text(" ")
+                Text("  ")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Divider().foregroundStyle(theme.rule)
+            Text(" ")
+            if let empty = Self.emptyState(sections, isFiltering: model.filter != nil) {
+                Text("  \(empty)").foregroundStyle(theme.secondary)
+            }
+            if isLoading {
+                // A first load shows nothing for 300 ms, then its placeholders.
+                TimelineView(.periodic(by: .milliseconds(300))) { context in
+                    lines(reduceMotion || context.time >= .milliseconds(300))
+                }
+            } else {
+                // The times read again at each minute, and only the rows whose time changed draw again.
+                TimelineView(.everyMinute) { _ in lines(false) }
+            }
+            Text(" ")
+            HStack(spacing: 0) {
+                Text("  + New channel").foregroundStyle(theme.secondary, hovered: .default)
+                Spacer(minLength: 1)
+                Text(Glyphs.key("⌃N", tmux: capabilities.tmux)).bold().foregroundStyle(theme.secondary)
+                Text("  ")
+            }
+            .onTapGesture { app.management.newChannel(app: app) }
+            Text(" ")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // An inbox that closed as its reply sent gives the keyboard back, and the open channel's opens nothing.
         .onChange(of: model.inbox.open) { _, open in if open == nil { model.inbox.closed(app: app) } }
         .onChange(of: app.openChannel) { _, open in if open != nil, model.inbox.open == open { model.inbox.close(app: app) } }
-        .frame(width: width)
-        .background(theme.panel)
         // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.
         .focused(app.focus, equals: model.filter == nil ? .channelList : .channelListFilter)
         .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }

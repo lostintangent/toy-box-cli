@@ -585,13 +585,12 @@ With nothing typed, the palette lists recent channels first, in the Inbox's orde
 | Checking | A spinner and "Checking for updates…" in the secondary ink | Until it knows |
 | Updating | A spinner and "Updating to 0.1.2…" in the secondary ink | Until it's installed |
 | Up to date | `✓` in the finished green and "toy 0.1.1 is up to date" in the secondary ink | 5 s |
-| Updated | "Updated to 0.1.2" in ink, then `↻ Restart` in bold ink. Under 100 columns only `↻ Restart` shows. | Until you restart or quit |
-| Homebrew's | "Homebrew updates this toy: brew upgrade toy" in ink | 8 s |
-| Failed | `!` in bold red and "Couldn't check for updates", or "Couldn't update to 0.1.2", in ink | 8 s |
+| Updated | "Updated to 0.1.2" in ink, then `↻ Restart` in bold ink. Where there's no room for both, only `↻ Restart` shows. | Until you restart or quit |
+| Failed | `!` in bold red and why, in ink, in sentence case without a period, as in "Couldn't find the newest release", "Couldn't download 0.1.2", "0.1.2's download isn't signed as dev.toybox.toy" or, for Homebrew's, "Homebrew installed toy, so run brew upgrade toy". It's cut with `…` at its end only where it doesn't fit. `toy update` says the whole sentence. | 8 s |
 
 Choosing it again while it runs does nothing. Once an update is in, the palette's action becomes **Restart to Update**, with `↻` and the new version in the finished green, leading the actions.
 
-**Restart** is a click on `↻ Restart` or Restart to Update. `toy` saves the draft, puts the terminal's modes back and starts the new version in its place. The terminal stays on the alternate screen, so the last frame holds, with a spinner and "Restarting…" in the update's place, until the new version's first frame replaces it, and the shell never flashes between them. The new version opens the same channel, with its draft and the composer focused, as launching into that channel does. If it can't start, the old one carries on and reads "Couldn't restart" with `!`.
+**Restart** is a click on `↻ Restart` or Restart to Update. `toy` saves the draft, puts the terminal's modes back and starts the new version in its place. The terminal stays on the alternate screen, so the last frame holds, with a spinner and "Restarting…" in the update's place, until the new version's first frame replaces it, and the shell never flashes between them. The new version opens the same channel, with its draft and the composer focused, as launching into that channel does. If it can't start, the old one carries on and reads "Couldn't restart, so open toy again to use the update" with `!`. Starling's `UpdateStatus` draws all of this, so every app built on it says the same.
 
 ## Managing channels
 

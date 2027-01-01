@@ -20,7 +20,7 @@ struct ManagementTests {
         host.type("Pricing page")
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "manage-new-channel-140-dark")
+        try host.expectSnapshot("manage-new-channel-140-dark")
     }
 
     /// Add Agent at 96 in light, with a name another agent has, which ToyBoxKit says why, so it can't be sent.
@@ -37,7 +37,7 @@ struct ManagementTests {
         #expect(!app.management.canSend(app: app))
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "manage-add-agent-96-light")
+        try host.expectSnapshot("manage-add-agent-96-light")
     }
 
     /// Enter on an agent opens their actions under their row, and each action's key does it from the menu or the row.
@@ -51,7 +51,7 @@ struct ManagementTests {
         #expect(app.overview.cursor == .agent("ada"))
         host.press(Key(.enter))
         #expect(host.screen.contains("Remove Agent…"))
-        try expectSnapshot(host.svg(), named: "manage-actions-200-dark")
+        try host.expectSnapshot("manage-actions-200-dark")
         host.press(Key("e"))
         try await models(app)
         #expect(host.screen.contains("Edit Ada"))
@@ -74,7 +74,7 @@ struct ManagementTests {
         #expect(host.screen.contains("Remove Ada?"))
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "manage-remove-58-dark")
+        try host.expectSnapshot("manage-remove-58-dark")
         host.press(Key(.escape))
         #expect(app.management.flow == nil)
         #expect(app.transcript?.store.roster.contains { $0.id == "ada" } == true)
@@ -85,14 +85,14 @@ struct ManagementTests {
     /// New Channel sends once and opens the channel it made.
     @Test func newChannelOpensWhatItMade() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         let server = try #require(app.servers.catalogs.first?.api.baseURL.absoluteString)
         host.press(Key("n", .control))
         try await models(app)
         host.type("Pricing page")
         host.press(Key(.enter))
         host.press(Key(.enter))
-        for await opened in Observations({ app.openChannel?.channelID == "pricing-page" }) where opened { break }
+        try await eventually("the new channel, open") { app.openChannel?.channelID == "pricing-page" }
         #expect(FakeServer.created(on: server) == 1)
         #expect(app.management.flow == nil)
     }
@@ -102,7 +102,7 @@ struct ManagementTests {
     /// offer one model.
     @Test func thePickersChooseTheModel() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         let management = app.management
         host.press(Key("n", .control))
         try await models(app)
@@ -127,8 +127,6 @@ struct ManagementTests {
     /// Waits for the open form's models to load.
     private func models(_ app: ToyApp) async throws {
         let management = app.management
-        for await loaded in Observations({ management.models != nil || management.modelsError != nil }) where loaded {
-            break
-        }
+        try await eventually("the models") { management.models != nil || management.modelsError != nil }
     }
 }

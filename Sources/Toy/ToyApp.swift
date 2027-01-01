@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import Observation
 import Starling
+import StarlingUpdate
 import ToyBoxClient
 import ToyBoxKit
 
@@ -12,6 +13,10 @@ public final class ToyApp: App {
     public nonisolated static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
     }
+
+    /// What keeps `toy` at its newest release.
+    public static let updater = Updater("lostintangent/toy-box-cli", name: "toy", version: version,
+                                        identifier: "dev.toybox.toy")
 
     /// Every server opened this run: the one `toy` connected through, then the peers it lists.
     let servers: ChannelServers
@@ -34,7 +39,7 @@ public final class ToyApp: App {
     /// The code blocks Copy Code copied, whose headers say so for a moment.
     let copiedCode: CopiedCode
     /// Check for Updates… and the restart into what it installed.
-    let update: Update
+    let updater: Updater
     /// What each server last held, for the notifications.
     @ObservationIgnored let notifications = Notifications()
     @ObservationIgnored let connections: ChannelConnections
@@ -64,7 +69,7 @@ public final class ToyApp: App {
     init(address: String?, defaults: UserDefaults, saves: Bool, outbox: ChannelOutbox,
          session: URLSession = ToyApp.session, now: @escaping () -> Date = { .now },
          calendar: Calendar = .autoupdatingCurrent, drafts draftsFolder: URL? = nil,
-         connectsAfterFirstFrame: Bool = false) throws {
+         connectsAfterFirstFrame: Bool = false, updater: Updater) throws {
         if let address { _ = try ChannelAPI(serverURL: address, session: session) }
         let saved = ChannelServers.saved(in: defaults)
         let checks = saves && address != nil
@@ -74,7 +79,7 @@ public final class ToyApp: App {
         self.connections = connections
         reader = Reader.Model(urlSession: session)
         copiedCode = CopiedCode(now: now)
-        update = Update(now: now)
+        self.updater = updater
         self.now = now
         self.calendar = calendar
         self.draftsFolder = draftsFolder
@@ -88,6 +93,11 @@ public final class ToyApp: App {
             .reduce(into: [:]) { widths, saved in Pane(rawValue: saved.key).map { widths[$0] = saved.value } }
         // A row's inbox replies in the channel's own draft, so its words are in the channel's composer too.
         channelList.inbox.draft = { [unowned self] in self.draft(for: $0) }
+        // A restart opens the channel you're on, once every draft's waiting typing is written.
+        updater.restartEnvironment = { [unowned self] in
+            ComposerDraft.finishSaving()
+            return openChannel.map { [Self.channelVariable: $0.identifier] } ?? [:]
+        }
     }
 
     /// Where `toy` keeps what it remembers across launches, or nil for a run that saves nothing.
@@ -103,23 +113,12 @@ public final class ToyApp: App {
     /// The width you dragged each docked pane to, which `Panes` holds back where a terminal is too narrow for it,
     /// and which outlives quitting.
     private(set) var widths: [Pane: Int]
-    /// The pane whose edge you're dragging, and its width when you pressed it.
-    private(set) var resizing: (pane: Pane, from: Int)?
     private static let widthsKey = "paneWidths"
 
-    /// Follows a drag on a docked pane's edge, `columns` from where it began, from the width the pane had then.
-    func resize(_ pane: Pane, from width: Int, by columns: Int) {
-        if resizing?.pane != pane { resizing = (pane, width) }
-        let from = resizing?.from ?? width
+    /// Keeps the width a docked pane's edge was dragged to, within what suits it.
+    func resize(_ pane: Pane, to width: Int) {
         let range = pane == .channelList ? Panes.listWidths : Panes.overviewWidths
-        widths[pane] = min(max(from + (pane == .channelList ? columns : -columns), range.lowerBound), range.upperBound)
-    }
-
-    /// Ends a drag on a pane's edge, keeping the width it was left at.
-    func endResizing(at width: Int) {
-        guard let pane = resizing?.pane else { return }
-        resizing = nil
-        widths[pane] = width
+        widths[pane] = min(max(width, range.lowerBound), range.upperBound)
         settings?.set(Dictionary(uniqueKeysWithValues: widths.map { ($0.key.rawValue, $0.value) }), forKey: Self.widthsKey)
     }
 
@@ -153,16 +152,10 @@ public final class ToyApp: App {
         case find
         case overview
         case reader
-        /// The viewer, over everything above the status bar.
-        case viewer
         /// A channel's inbox beside the list, pinned open, with the keyboard in its reply.
         case inbox
         /// The messages in a channel's inbox, moving among them.
         case inboxMessages
-        /// The palette's field, or the keys panel.
-        case palette
-        /// A form or a question that manages a channel.
-        case management
         /// The composer's field.
         case composer
     }
@@ -176,8 +169,8 @@ public final class ToyApp: App {
     /// The pane that's out as a drawer, which only matters at widths where it doesn't dock. One at a time.
     var drawer: Pane?
 
-    /// What had the keyboard before each surface took it: Find, the overview, the reader, the palette or a form,
-    /// which each give it back to when they let go.
+    /// What had the keyboard before each surface took it: Find, the overview or the reader, which each give it back to
+    /// when they let go.
     @ObservationIgnored private var keyboardBefore: [Focused: Focused] = [:]
 
     /// Gives `surface` the keyboard, keeping what had it to give it back to.

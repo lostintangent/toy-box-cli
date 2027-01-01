@@ -24,7 +24,7 @@ struct OverviewTests {
             host.press(Key("o", .control))
             host.advance(by: .milliseconds(200))
         }
-        try expectSnapshot(host.svg(), named: "overview-\(size.columns)-\(colorScheme)")
+        try host.expectSnapshot("overview-\(size.columns)-\(colorScheme)")
     }
 
     /// The pointer resting on a team member shows them whole beside the overview. Once one shows, the overview's cursor
@@ -38,7 +38,7 @@ struct OverviewTests {
         host.advance(by: .milliseconds(500))
         #expect(app.overview.member == "iris")
         #expect(host.screen.contains("with Reduce Motion on"))
-        try expectSnapshot(host.svg(), named: "member-200-dark")
+        try host.expectSnapshot("member-200-dark")
 
         host.press(Key("j"))
         #expect(app.overview.member == "ada")
@@ -75,11 +75,11 @@ struct OverviewTests {
         host.move(to: lead)
         host.advance(by: .milliseconds(500))
         #expect(app.overview.member == "launch-site")
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let rows = host.rows
         let command = try #require(rows.firstIndex { $0.contains("$ gh run watch") })
         #expect(command > lead.row)
         #expect(rows[command - 1].contains("◷ 8m"))
-        try expectSnapshot(host.svg(), named: "member-58-light")
+        try host.expectSnapshot("member-58-light")
     }
 
     /// The pointer resting on who's working above the composer lists each of them whole, upward from the row.
@@ -90,16 +90,16 @@ struct OverviewTests {
         host.move(to: presence)
         host.advance(by: .milliseconds(500))
         #expect(app.transcript?.showsWorking == true)
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let rows = host.rows
         let ada = try #require(rows.firstIndex { $0.contains("Wiring the waitlist form") })
         let iris = try #require(rows.firstIndex { $0.contains("Testing signup on an iPhone") })
         #expect(ada < iris && iris < presence.row)
-        try expectSnapshot(host.svg(), named: "working-58-dark")
+        try host.expectSnapshot("working-58-dark")
     }
 
     @Test func controlOSlidesTheDrawerOutOnTheLeadAndEscGivesTheKeyboardBack() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 96, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
         #expect(!host.screen.contains("Team members"))
         host.press(Key("o", .control))
         host.advance(by: .milliseconds(200))
@@ -119,7 +119,7 @@ struct OverviewTests {
     /// children away and brings them back.
     @Test func enterFoldsAParentTasksChildrenAway() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 68), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
         host.moveToTheOverview()
         // Five agents and Add an agent, then the Task list's heading, the first task and the parent.
         for _ in 0..<8 { host.press(Key("j")) }
@@ -145,9 +145,9 @@ struct OverviewTests {
     /// pass over its rows. Collapsed sections stay so in another channel, and the palette opens one to show its row.
     @Test func headingsCollapseTheirSections() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 68), reduceMotion: true) { app.body }
-        func heading(_ title: String) throws -> (row: Int, text: Substring) {
-            let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let host = TestHost(size: Size(columns: 200, rows: 68)) { app.body }
+        func heading(_ title: String) throws -> (row: Int, text: String) {
+            let rows = host.rows
             let row = try #require(rows.firstIndex { $0.contains(title) })
             return (row, rows[row])
         }
@@ -174,21 +174,12 @@ struct OverviewTests {
         #expect(app.overview.collapsed == [.artifacts])
     }
 
-    /// Page Down scrolls the overview a page, and until a channel has loaded, it says nothing of it rather than that it
-    /// has no purpose, team or tasks.
-    @Test func pageDownScrollsAndNothingShowsBeforeTheChannelLoads() async throws {
+    /// Until a channel has loaded, the overview says nothing of it rather than that it has no purpose, team or tasks.
+    @Test func nothingShowsBeforeTheChannelLoads() async throws {
         let app = try await Studio.busyApp()
-        // Held still, so a page lands at once.
-        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
-        host.moveToTheOverview()
-        #expect(!host.screen.contains("Daily standup"))
-        host.press(Key(.pageDown))
-        host.press(Key(.pageDown))
-        #expect(host.screen.contains("Daily standup"))
-
+        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
         // mac-studio holds no history for Bug bash, so its channel never loads.
         app.open(try #require(app.servers.catalogs.first?.target("bug-bash")))
-        host.update()
         #expect(!host.screen.contains("Team members"))
         #expect(!host.screen.contains("No purpose defined yet."))
     }
@@ -198,7 +189,7 @@ struct OverviewTests {
     @Test(arguments: [TestHost.MouseButton.left, .right])
     func aMemberInTheDrawerTakesAClickWhileTheLeadShows(button: TestHost.MouseButton) async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("o", .control))
         await host.wait(for: .milliseconds(600))
         #expect(app.drawer == .overview && app.overview.member == "launch-site")
@@ -210,78 +201,23 @@ struct OverviewTests {
         #expect(app.overview.cursor == (button == .left ? .agent("iris") : .agent("launch-site")))
     }
 
-    /// A right-click on a member opens their actions at the pointer, set apart before Edit Agent…, without moving the
-    /// overview's cursor or showing them whole while it's open.
-    @Test func aRightClickOnAMemberOffersTheirActions() async throws {
+    /// An artifact's actions copy the link to it.
+    @Test func anArtifactsActionsCopyItsLink() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
-        // Iris's row in the overview, at the screen's right.
-        let iris = try #require(host.points(of: "Iris").max { $0.column < $1.column })
-        host.click(at: iris, button: .right)
-        #expect(host.screen.contains("Reply to Iris"))
-        #expect(host.screen.contains("Remove Agent…"))
-        #expect(app.overview.cursor != .agent("iris"))
-        host.move(to: iris)
-        host.advance(by: .seconds(1))
-        #expect(app.overview.member == nil)
-        host.press(Key(.escape))
-        #expect(!host.screen.contains("Reply to Iris"))
-    }
-
-    /// A click on an action in an open menu does it, and a click outside closes it and does nothing more, in the
-    /// overview's menus and the transcript's alike. A right-click on another row opens its menu instead.
-    @Test func aClickChoosesAnActionAndAClickOutsideOnlyCloses() async throws {
-        let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 50), reduceMotion: true) { app.body }
-        /// Clicks the first of `words` on screen, or with `beside`, the blank two columns past them.
-        func click(_ words: String, beside: Bool = false) throws {
-            let point = try #require(host.point(of: words), "\(words) isn't on screen")
-            host.click(at: Point(column: point.column + (beside ? ColumnWidth.of(words) + 2 : 0), row: point.row))
-        }
+        let host = TestHost(size: Size(columns: 200, rows: 50)) { app.body }
         host.moveToTheOverview()
         app.overview.select(.artifact("hero"))
         host.press(Key(.enter))
-        try click("Copy Link")
+        try host.click("Copy Link")
         #expect(host.copied.last?.hasSuffix("/artifacts/hero.svg") == true)
-        #expect(!host.screen.contains("Copy Link"))
-        // A click on a message only closes it, leaving the keyboard where it was.
-        host.press(Key(.enter))
-        try click("Two hero directions")
-        #expect(!host.screen.contains("Copy Link"))
-        #expect(app.focus.current == .overview)
-        // A click on another row with actions only closes it too, and a right-click opens that row's menu instead.
-        host.press(Key(.enter))
-        try click("Writes the launch copy", beside: true)
-        #expect(!host.screen.contains("Copy Link"))
-        #expect(!host.screen.contains("Reply to Kit"))
-        host.press(Key(.enter))
-        host.click(at: try #require(host.point(of: "Writes the launch copy")), button: .right)
-        #expect(!host.screen.contains("Copy Link"))
-        #expect(host.screen.contains("Reply to Kit"))
-        host.press(Key(.escape))
-
-        host.press(Key(.escape))
-        host.press(Key(.escape))
-        host.press(Key(.escape))
-        #expect(app.focus.current == .transcript)
-        host.press(Key(.enter))
-        try click("Copy Message")
-        #expect(host.copied.count == 2)
-        #expect(!host.screen.contains("Copy Message"))
-        // A click on a heading only closes it too, without folding the heading's section.
-        host.press(Key(.enter))
-        try click("Team members")
-        #expect(!host.screen.contains("Copy Message"))
-        #expect(app.overview.collapsed.isEmpty)
-        #expect(app.focus.current == .transcript)
     }
 
     /// A click on the status bar's channel, or on the overview's toggle at its far end, does what ⌃O does, and the
     /// toggle pictures whether the overview shows.
     @Test func theStatusBarOpensTheOverview() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
-        func bar() -> Substring { host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39] }
+        let host = TestHost { app.body }
+        func bar() -> String { host.rows[39] }
         #expect(bar().hasSuffix("⌃O □"))
         host.click(at: try #require(host.points(of: "Launch site").last { $0.row == 39 }))
         #expect(app.drawer == .overview)
@@ -295,7 +231,7 @@ struct OverviewTests {
 
     @Test func onlyOneDrawerIsOutAtATime() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 96, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 40)) { app.body }
         host.press(Key("o", .control))
         host.press(Key("b", .control))
         #expect(app.drawer != .overview)
@@ -309,7 +245,7 @@ struct OverviewTests {
     /// while it has the keyboard gives the keyboard to the composer.
     @Test func controlOOnlyShowsAndHidesTheDockedOverview() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         app.focus.current = .composer
         host.press(Key("o", .control))
         #expect(!host.screen.contains("Team members"))

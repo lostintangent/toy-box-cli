@@ -22,10 +22,10 @@ struct StatusBarTests {
     /// On a narrow bar, Esc's key keeps its place at the end where it closes something, and the keys before it drop.
     @Test func escsWayBackHoldsItsPlaceAsTheBarNarrows() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 58, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 58, rows: 30)) { app.body }
         app.drawer = .channelList
         app.focus.current = .channelList
-        let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
+        let bar = host.rows[29]
         #expect(bar.contains("   ⎋ close   "))
         #expect(!bar.contains("⌃N new"))
         // The toggles never drop.
@@ -37,7 +37,7 @@ struct StatusBarTests {
     /// to the composer, and showing leaves the keyboard where it was.
     @Test func aClickOnAToggleOnlyShowsOrHidesItsPane() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         app.focus.current = .channelList
         // The corner cell counts as the toggle.
         host.click(at: Point(column: 0, row: 39))
@@ -51,17 +51,17 @@ struct StatusBarTests {
         host.click(at: Point(column: 198, row: 39))
         #expect(!app.overview.isHiddenWhenDocked)
         #expect(app.focus.current == .composer)
-        #expect(host.screen.split(separator: "\n", omittingEmptySubsequences: false)[39].hasSuffix("⌃O ◨"))
+        #expect(host.rows[39].hasSuffix("⌃O ◨"))
     }
 
     /// Inside tmux, a key that's tmux's prefix is written twice, since tmux passes it on only when it's pressed twice.
     @Test func tmuxsPrefixIsWrittenTwice() async throws {
         let app = try await Studio.app()
         let tmux = TmuxClient(terminal: "ghostty 1.4.0", prefixes: [Key("b", .control)])
-        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true,
+        let host = TestHost(size: Size(columns: 200, rows: 30),
                             capabilities: Capabilities(colorDepth: .truecolor, tmux: tmux)) { app.body }
         app.focus.current = .channelList
-        let bar = host.screen.split(separator: "\n", omittingEmptySubsequences: false)[29]
+        let bar = host.rows[29]
         #expect(bar.hasPrefix(" ◧ ⌃B⌃B   "))
         #expect(bar.contains("⌃N new"))
     }
@@ -92,7 +92,7 @@ struct StatusBarTests {
         app.open(try #require(app.servers.catalogs.last?.target("holiday-season")))
         host.update()
         #expect(bar().hasSuffix("    •   ⌃O □"))
-        try expectSnapshot(host.svg(), named: "status-bar-96-dark-unread")
+        try host.expectSnapshot("status-bar-96-dark-unread")
 
         for index in catalog.channels.indices { catalog.channels[index].inbox = [] }
         FakeServer.update(catalog, on: address)

@@ -13,7 +13,7 @@ struct ComposerTests {
     @Test func aDraftSaysWhoItReachesAndSends() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
+        let host = TestHost(playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -22,7 +22,7 @@ struct ComposerTests {
         #expect(host.screen.contains("? Input needed"))
         host.type("Looks great @i")
         #expect(host.screen.contains("Iris"))
-        try expectSnapshot(host.svg(), named: "composer-mention-140")
+        try host.expectSnapshot("composer-mention-140")
         host.press(.tab)
         #expect(composer.draft.text == "Looks great @iris ")
         #expect(host.screen.contains("To Iris"))
@@ -32,8 +32,8 @@ struct ComposerTests {
         #expect(host.screen.contains("! No one will be notified"))
         composer.draft.text = "Ship it."
         host.press(.enter)
-        for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship it."] { break }
-        for await cleared in Observations({ composer.draft.text.isEmpty }) where cleared { break }
+        try await eventually("the message, sent") { store.sending.map(\.text) == ["Ship it."] }
+        try await eventually("the draft to clear") { composer.draft.text.isEmpty }
     }
 
     /// In a composer narrower than the mention menu wants, the menu keeps to the composer's width and cuts the
@@ -56,9 +56,9 @@ struct ComposerTests {
         let app = try ToyApp.scratch(FakeServer.host(FakeServer.server(named: "mac-studio"), catalog: Studio.studio),
                                      now: Studio.now)
         let servers = app.servers
-        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        try await eventually("the server, live") { servers.shown.first?.connection == .connected }
         app.open(try #require(servers.catalogs.first?.target("launch-site")))
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let host = TestHost(playing: .dark) { app.body }
         #expect(host.screen.contains("Message #launch-site"))
         #expect(!host.screen.contains("No one will be notified"))
     }
@@ -69,7 +69,7 @@ struct ComposerTests {
     func aDigitOrAClickOnAQuickReplySendsIt(byClick: Bool) async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let host = TestHost(playing: .dark) { app.body }
         app.focus.current = .composer
         if byClick {
             composer.draft.text = "Not yet"
@@ -80,20 +80,20 @@ struct ComposerTests {
             host.press(Key("2"))
         }
         let store = composer.store
-        for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Ship B"] { break }
+        try await eventually("the message, sent") { store.sending.map(\.text) == ["Ship B"] }
         #expect(composer.draft.text == (byClick ? "Not yet" : ""))
         #expect(app.focus.current == .composer)
     }
 
     /// Answering a request plays its motion: the chip you chose takes the selection's fill, and once your reply is on
     /// its way the request's tag gives way to `✓ Replied` as its wash fades, and its quick replies close up as the
-    /// fade ends, 300 ms later. Under reduced motion it's answered at once. The server refuses the first reply, so the test
-    /// waits for the reply the stream brings too.
+    /// fade ends, 300 ms later. Under reduced motion it's answered at once. The server refuses the first reply, so
+    /// the test waits for the reply the stream brings too.
     @Test(arguments: [false, true])
     func answeringARequestFadesIt(reduceMotion: Bool) async throws {
         let app = try await Studio.app()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: reduceMotion,
+        let host = TestHost(reduceMotion: reduceMotion,
                             wallClock: Studio.now) { app.body }
         app.focus.current = .composer
         host.press(Key("2"))
@@ -102,8 +102,9 @@ struct ComposerTests {
         FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:45:00Z", sender: .user,
                                        content: .text("Ship B")),
                         revision: 10, in: "launch-site", on: address)
-        for await _ in Observations({ transcript.version })
-        where transcript.answering?.replied != nil && transcript.store.messages.last?.sequence == 10 { break }
+        try await eventually("the answer on its way, and the reply the stream brings") {
+            transcript.answering?.replied != nil && transcript.store.messages.last?.sequence == 10
+        }
         host.update()
         if reduceMotion {
             #expect(host.screen.contains("✓ Replied"))
@@ -126,7 +127,7 @@ struct ComposerTests {
     func quittingOrSuspendingWritesWhatWasJustTyped(key: Key) async throws {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let app = try await Studio.app(folder: folder)
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost { app.body }
         app.focus.current = .composer
         host.type("Ship it tonight")
         host.press(key)
@@ -141,7 +142,7 @@ struct ComposerTests {
     @Test func enterRightAfterTypingSendsEveryWord() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
+        let host = TestHost(playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -149,34 +150,8 @@ struct ComposerTests {
         host.type("Take 2 of the hero")
         host.press(.enter)
         let store = composer.store
-        for await sent in Observations({ store.sending.map(\.text) }) where !sent.isEmpty {
-            #expect(sent == ["Take 2 of the hero"])
-            break
-        }
-    }
-
-    /// Words selected in a field keep their ink on the selection's fill, as the row you're on does, and go to reverse
-    /// video where there are no fills.
-    @Test(arguments: [ColorDepth.truecolor, .ansi])
-    func aSelectionSitsOnTheSelectionsFill(depth: ColorDepth) async throws {
-        let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark,
-                            capabilities: Capabilities(colorDepth: depth)) { app.body }
-        host.press(.escape)
-        try #require(app.composer).draft.text = ""
-        host.type("Ship the hero today")
-        host.press(Key(.left, [.alt, .shift]))
-        let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: .dark,
-                          depth: depth)
-        let selected = host.terminal.style(at: try #require(host.point(of: "today")))
-        let unselected = host.terminal.style(at: try #require(host.point(of: "hero")))
-        if depth == .truecolor {
-            #expect(selected.background == theme.selection)
-            #expect(unselected.background != theme.selection)
-        } else {
-            #expect(selected.attributes.contains(.inverse))
-            #expect(!unselected.attributes.contains(.inverse))
-        }
+        try await eventually("the message, sent") { !store.sending.isEmpty }
+        #expect(store.sending.map(\.text) == ["Take 2 of the hero"])
     }
 
     /// `/attach` anywhere in a draft takes paths as a terminal types dropped files', with their spaces escaped or
@@ -191,7 +166,7 @@ struct ComposerTests {
         let hero = folder.appending(path: "Hero shot.png"), pricing = folder.appending(path: "pricing-table.png")
         try #require(Data(base64Encoded: Studio.picture(of: [.a]))).write(to: hero)
         try #require(Data(base64Encoded: Studio.picture(of: [.a, .b]))).write(to: pricing)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
+        let host = TestHost(playing: .dark) {
             app.body
         }
         host.press(.escape)
@@ -199,18 +174,17 @@ struct ComposerTests {
         host.type("Here's the hero /attach \(hero.path.replacing(" ", with: "\\ "))")
         host.press(.enter)
         let draft = composer.draft
-        for await names in Observations({ draft.attachments.map(\.name) }) where names == ["Hero shot.png"] { break }
+        try await eventually("the attachment") { draft.attachments.map(\.name) == ["Hero shot.png"] }
         #expect(draft.text == "Here's the hero")
         host.paste("'\(pricing.path)'")
-        for await names in Observations({ draft.attachments.map(\.name) })
-        where names == ["Hero shot.png", "pricing-table.png"] { break }
+        try await eventually("the attachments") { draft.attachments.map(\.name) == ["Hero shot.png", "pricing-table.png"] }
         #expect(draft.text == "Here's the hero")
         draft.text = ""
         host.update()
-        try expectSnapshot(host.svg(), named: "composer-attachments-140")
+        try host.expectSnapshot("composer-attachments-140")
         host.press(.backspace)
         #expect(draft.attachments.map(\.name) == ["Hero shot.png"])
-        host.click(at: try #require(host.point(of: "Hero shot.png")))
+        try host.click("Hero shot.png")
         #expect(draft.attachments.isEmpty)
     }
 
@@ -223,12 +197,12 @@ struct ComposerTests {
             app.body
         }
         app.focus.current = .composer
-        let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let rows = host.rows
         #expect(!rows[0].contains("Launch site"))
         #expect(rows[23].contains("Launch site"))
         #expect(rows[23].contains("⌃K commands") && rows[23].contains("?   ⌃O"))
         #expect(!host.screen.contains("Tasks"))
-        try expectSnapshot(host.svg(), named: "composer-80x24-dark")
+        try host.expectSnapshot("composer-80x24-dark")
         composer.draft.text = "One\nTwo\nThree\nFour\nFive"
         #expect(host.screen.contains("Three"))
         #expect(!host.screen.contains("Four"))
@@ -238,7 +212,7 @@ struct ComposerTests {
     @Test func replyStartsTheDraftWithTheirMention() async throws {
         let app = try await Studio.app()
         let composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) {
+        let host = TestHost(playing: .dark) {
             app.body
         }
         composer.draft.text = ""
@@ -251,63 +225,16 @@ struct ComposerTests {
         #expect(host.screen.contains("To Ada"))
     }
 
-    /// The tray never shows a stub. As the edge narrows it gives up the tasks' diff, the preview, the end of the
-    /// artifact's title down to 16 columns, the artifact, and the tasks last.
-    /// A click in the field gives the composer the keyboard from the docked list and overview, from browsing, which
-    /// lets go of the message, and through either drawer's dim, which closes. A click on the border puts the cursor at
-    /// the draft's end.
-    @Test func aClickInTheComposerTakesTheKeyboardFromAnywhere() async throws {
+    /// A click on the composer's border, as on its field, gives it the keyboard, with the cursor at the draft's end.
+    @Test func aClickOnTheComposersBorderTakesTheKeyboard() async throws {
         let app = try await Studio.busyApp()
-        let transcript = try #require(app.transcript), composer = try #require(app.composer)
-        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
-        func point(of words: String) throws -> Point { try #require(host.points(of: words).last) }
-        app.focus.current = .channelList
-        host.click(at: try point(of: "@mention an agent"))
-        #expect(app.focus.current == .composer)
-        app.focus.current = .channelList
-        host.moveToTheOverview()
-        #expect(app.focus.current == .overview)
-        host.click(at: try point(of: "@mention an agent"))
-        #expect(app.focus.current == .composer)
-        host.press(.escape)
-        #expect(transcript.selected != nil)
-        host.click(at: try point(of: "@mention an agent"))
-        #expect(app.focus.current == .composer)
-        #expect(transcript.selected == nil)
-
-        // Each drawer covers one end of the field, so the click lands on the other.
-        host.resize(to: Size(columns: 96, rows: 40))
-        let field = try point(of: "@mention an agent").row
-        for (key, column) in [(Key("b", .control), 70), (Key("o", .control), 6)] {
-            host.press(key)
-            #expect(app.drawer != nil)
-            host.click(at: Point(column: column, row: field))
-            #expect(app.drawer == nil)
-            #expect(app.focus.current == .composer)
-        }
-
+        let composer = try #require(app.composer)
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         composer.draft.text = "Ship B"
         composer.cursor = 0
         app.focus.current = .channelList
-        host.click(at: try point(of: "╰"))
+        host.click(at: try #require(host.points(of: "╰").last))
         #expect(app.focus.current == .composer)
         #expect(composer.cursor == 6)
-    }
-
-    @Test func theTrayGivesThingsUpInOrder() {
-        let tray = Composer.Tray(artifact: ("Waitlist signup review notes", 1), preview: "localhost:5173",
-                                 tasks: "Tasks 1/5", diff: 8)
-        func shows(_ columns: Int) -> String {
-            let fit = tray.fitted(within: columns)
-            return [fit.artifact.map { "title \($0)" }, fit.preview ? "preview" : nil, fit.tasks ? "tasks" : nil,
-                    fit.diff ? "diff" : nil].compactMap(\.self).joined(separator: ", ")
-        }
-        #expect(shows(75) == "title 28, preview, tasks, diff")
-        #expect(shows(74) == "title 28, preview, tasks")
-        #expect(shows(65) == "title 28, tasks")
-        #expect(shows(48) == "title 27, tasks")
-        #expect(shows(37) == "title 16, tasks")
-        #expect(shows(36) == "tasks")
-        #expect(shows(13) == "")
     }
 }

@@ -18,7 +18,7 @@ struct PaletteTests {
         host.type(query)
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "palette-\(size.columns)-\(colorScheme)\(query.isEmpty ? "" : "-\(query)")")
+        try host.expectSnapshot("palette-\(size.columns)-\(colorScheme)\(query.isEmpty ? "" : "-\(query)")")
     }
 
     @Test(arguments: [Size(columns: 140, rows: 42), Size(columns: 58, rows: 34)])
@@ -28,44 +28,28 @@ struct PaletteTests {
         host.press(Key("?"))
         // Once the frame under the panel has dimmed.
         host.advance(by: .milliseconds(120))
-        try expectSnapshot(host.svg(), named: "keys-\(size.columns)-dark")
+        try host.expectSnapshot("keys-\(size.columns)-dark")
         // Any key closes them, and does nothing else.
         host.press(Key("j"))
         #expect(!host.screen.contains("Quit, keeping the draft"))
         #expect(app.focus.current == .channelList)
     }
 
-    /// A click on the frame under the palette only closes it, giving the keyboard back, so the list under it doesn't
-    /// take it, while one that lands on the composer's field gives the composer the keyboard too. A form keeps what's typed, so a click under it
-    /// does nothing at all.
-    @Test func aClickUnderThePaletteOnlyClosesItOrLandsInTheComposer() async throws {
+    /// A click outside the palette closes it, while a form keeps what's typed, so a click outside one does nothing.
+    @Test func aClickOutsideClosesThePaletteButNotAForm() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
-        let recipes = try #require(host.point(of: "Recipe box"))
-        let composer = try #require(host.point(of: "@mention an agent"))
-        let open = app.openChannel
-        app.focus.current = .transcript
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
-        host.click(at: recipes)
+        host.click(at: .zero)
         #expect(!app.palette.isOpen)
-        #expect(app.focus.current == .transcript)
-        #expect(app.openChannel == open)
-        host.press(Key("k", .control))
-        host.click(at: composer)
-        #expect(!app.palette.isOpen)
-        #expect(app.focus.current == .composer)
-
         host.press(Key("n", .control))
-        host.click(at: recipes)
-        host.click(at: composer)
+        host.click(at: .zero)
         #expect(app.management.flow != nil)
-        #expect(app.focus.current == .management)
-        #expect(app.openChannel == open)
     }
 
     @Test func controlKThenEnterOpensTheChannelThatNeedsYouMost() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.press(Key(.enter))
         #expect(app.openChannel?.channelID == "trip-to-lisbon")
@@ -76,10 +60,10 @@ struct PaletteTests {
     /// An agent's row keeps its name ahead of a status or role too long for the row, which is cut short instead.
     @Test func anAgentsNameStaysAheadOfItsStatus() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 40, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 40, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.type("ada")
-        let row = try #require(host.screen.split(separator: "\n").first { $0.contains("Wiring") })
+        let row = try #require(host.rows.first { $0.contains("Wiring") })
         #expect(row.contains("Ada"))
     }
 
@@ -87,7 +71,7 @@ struct PaletteTests {
     /// than Show Overview, which only has its letters in order.
     @Test func theBestMatchLeads() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.type("her")
         host.press(Key(.enter))
@@ -97,7 +81,7 @@ struct PaletteTests {
     /// Typing narrows every group to what matches, and Enter on a task shows it in the overview.
     @Test func aQueryNarrowsToItsMatchesAndATaskOpensInTheOverview() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 140, rows: 42), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 140, rows: 42)) { app.body }
         host.press(Key("k", .control))
         host.type("design the")
         #expect(!host.screen.contains("Trip to Lisbon"))

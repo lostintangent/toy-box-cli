@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Starling
+import StarlingUpdate
 import ToyBoxClient
 import ToyBoxKit
 
@@ -33,14 +34,12 @@ extension Palette {
             app.closeDrawer()
             query = ""
             selected = 0
-            app.give(.palette)
         }
 
-        /// Closes the palette or the keys panel, giving the keyboard back to what had it.
+        /// Closes the palette or the keys panel.
         func close(app: ToyApp) {
             query = nil
             showsKeys = false
-            app.giveBack(from: .palette)
         }
 
         /// `?`: the keys that matter where you are, over everything until a key closes them.
@@ -48,7 +47,6 @@ extension Palette {
             if isOpen { close(app: app) }
             app.closeDrawer()
             showsKeys = true
-            app.give(.palette)
         }
 
         /// ↑↓ move the selection, Enter does what it's on and closes the palette, and Esc or ⌃K closes it.
@@ -168,14 +166,14 @@ extension Palette {
             }
             action("?", "Keys", key: "?") { $0.palette.showKeys(app: $0) }
             // Once an update is in, restarting into it leads the actions.
-            if case .installed(let version)? = app.update.state {
+            if case .installed(let version) = app.updater.state {
                 actions.insert(Item(group: .actions, icon: .glyph("↻", ink: .default), title: "Restart to Update",
                                     detail: Text(version).foregroundStyle(theme.finished),
-                                    perform: { $0.update.restart(on: $0.openChannel) }), at: 0)
+                                    perform: { $0.updater.restart() }), at: 0)
             } else {
                 actions.append(Item(group: .actions, icon: .glyph("↻", ink: nil), title: "Check for Updates…",
                                     detail: Text(ToyApp.version).foregroundStyle(theme.secondary),
-                                    perform: { $0.update.check() }))
+                                    perform: { $0.updater.check() }))
             }
             return actions
         }

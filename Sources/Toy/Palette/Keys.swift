@@ -49,7 +49,6 @@ struct Keys: View {
             .padding(.leading, 1)
             Text(" ")
         }
-        .focused(app.focus, equals: .palette)
         .onKeyPress { _ in
             app.palette.close(app: app)
             return .handled

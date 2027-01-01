@@ -16,7 +16,7 @@ import Testing
 
         // The wheel scrolls back over what was read, while the pill to the latest shows.
         screen = try await move(toy.terminal, from: screen, until: "History message 440:") {
-            try await toy.terminal.type("\u{1b}[<64;90;20M")
+            try await toy.terminal.scroll(.up, at: "History message")
         }
         // The server holds the last 100 messages, so message 350 shows only once toy pages back.
         screen = try await move(toy.terminal, from: screen, until: "History message 350:") {

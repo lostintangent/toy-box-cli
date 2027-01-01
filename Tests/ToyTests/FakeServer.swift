@@ -1,4 +1,5 @@
 import Foundation
+import StarlingUpdate
 import Synchronization
 import ToyBoxClient
 import ToyBoxKit
@@ -278,10 +279,12 @@ extension ToyApp {
     static func scratch(_ address: String?, defaults: UserDefaults = UserDefaults(suiteName: "/dev/null")!,
                         saves: Bool = false, now: Date = .now, calendar: Calendar = Studio.calendar,
                         folder: URL = .temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)",
-                                                                    directoryHint: .isDirectory)) throws -> ToyApp {
+                                                                    directoryHint: .isDirectory),
+                        update: Updater.State = .idle) throws -> ToyApp {
         // The outbox dates what it sends by the test's time too.
         return try ToyApp(address: address, defaults: defaults, saves: saves, outbox: ChannelOutbox(folder: folder, now: { now }),
                           session: FakeServer.session, now: { now }, calendar: calendar,
-                          drafts: folder.appending(path: "Drafts", directoryHint: .isDirectory))
+                          drafts: folder.appending(path: "Drafts", directoryHint: .isDirectory),
+                          updater: Updater("lostintangent/toy-box-cli", name: "toy", version: "0.1.8", state: update))
     }
 }

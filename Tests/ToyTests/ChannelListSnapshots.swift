@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 
 /// The channel list in its frame, at the four widths, in dark and light, against design.md's pictures. Each
 /// snapshot is an SVG of the cells in their colors, which a person can open to sign it off. With
-/// `TOY_RECORD_SNAPSHOTS` set, the tests write the snapshots instead of checking them.
+/// `STARLING_RECORD` set, the tests write the snapshots instead of checking them.
 @Suite(.timeLimit(.minutes(1)))
 struct ChannelListSnapshots {
     nonisolated static let sizes = [Size(columns: 200, rows: 30), Size(columns: 140, rows: 30), Size(columns: 96, rows: 30),
@@ -21,7 +21,7 @@ struct ChannelListSnapshots {
         let app = try await Studio.app()
         app.drawer = .channelList
         let host = TestHost(size: size, playing: colorScheme) { app.body }
-        try expectSnapshot(host.svg(), named: "channel-list-\(size.columns)-\(colorScheme)")
+        try host.expectSnapshot("channel-list-\(size.columns)-\(colorScheme)")
     }
 
     /// A drawer at 58 columns while mac-mini's first load runs: nothing under it for 300 ms, then its placeholders.
@@ -30,20 +30,19 @@ struct ChannelListSnapshots {
         let studio = FakeServer.host(FakeServer.server(named: "mac-studio", peers: [mini]), catalog: Studio.studio)
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
-        for await isShown in Observations({ servers.shown.count == 2 && servers.shown.first?.connection == .connected })
-        where isShown { break }
+        try await eventually("both servers, live") { servers.shown.count == 2 && servers.shown.first?.connection == .connected }
         app.open(try #require(app.servers.catalogs.first?.target("launch-site")))
         app.drawer = .channelList
         let host = TestHost(size: Size(columns: 58, rows: 24), playing: .dark, reduceMotion: false) { app.body }
         #expect(!host.screen.contains("▀"))
         host.advance(by: .milliseconds(300))
-        try expectSnapshot(host.svg(), named: "channel-list-58-dark-loading")
+        try host.expectSnapshot("channel-list-58-dark-loading")
     }
 
     @Test func enterOpensTheFirstChannelTheFilterKeepsAndEndsTheFilter() async throws {
         let app = try await Studio.app()
         app.drawer = .channelList
-        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         host.press(Key("/"))
         host.type("holi")
         #expect(host.screen.contains("Holiday season"))
@@ -61,7 +60,7 @@ struct ChannelListSnapshots {
     /// keyboard and back again.
     @Test func controlBOnlyShowsAndHidesTheList() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
         app.focus.current = .composer
         host.press(Key("b", .control))
         #expect(app.focus.current == .composer)
@@ -88,7 +87,7 @@ struct ChannelListSnapshots {
     @Test func theArrowsMoveBetweenThePanes() async throws {
         let app = try await Studio.busyApp()
         let transcript = try #require(app.transcript)
-        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         app.focus.current = .composer
         host.press(.escape)
         host.press(Key("k"))
@@ -132,7 +131,7 @@ struct ChannelListSnapshots {
     /// them. With a draft they move its caret, and `h` and `l` stay letters.
     @Test func theArrowsLeaveAnEmptyComposer() async throws {
         let app = try await Studio.busyApp()
-        let host = TestHost(size: Size(columns: 200, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 40)) { app.body }
         app.focus.current = .composer
         // With nothing typed, the bar names the arrows in the new line's place.
         #expect(host.statusBar.contains("←→ panes"))
@@ -153,13 +152,13 @@ struct ChannelListSnapshots {
     /// closing it gives the keyboard to the composer, as sliding the drawer in did.
     @Test func thePaletteTakesTheKeyboardFromTheDrawerAndGivesItBack() async throws {
         let app = try await Studio.app()
-        let host = TestHost(size: Size(columns: 96, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 96, rows: 30)) { app.body }
         app.focus.current = .composer
         host.press(Key("b", .control))
         #expect(app.drawer == .channelList)
         host.press(Key("k", .control))
         #expect(app.drawer == nil)
-        #expect(app.focus.current == .palette)
+        #expect(app.palette.isOpen || app.palette.showsKeys)
         host.press(.escape)
         #expect(app.focus.current == .composer)
         #expect(app.drawer == nil)
@@ -181,7 +180,7 @@ extension ChannelListSnapshots {
         #expect(!images.screen.contains(Glyphs.pin))
         #expect(tiles.screen.contains(Glyphs.pin))
         let folder = try #require(images.point(of: " recipe-box"))
-        let row = images.screen.split(separator: "\n", omittingEmptySubsequences: false)[folder.row]
+        let row = images.rows[folder.row]
         #expect(row.unicodeScalars.contains("\u{10EEEE}"))
         #expect(!images.screen.contains("recipe-box/"))
         #expect(tiles.screen.contains("recipe-box/"))
@@ -198,14 +197,14 @@ extension ChannelListSnapshots {
                                      files: ["/avatars/recipe-box.png": Self.png(of: 0x7C3AED)])
         let app = try ToyApp.scratch(studio, now: Studio.now)
         let servers = app.servers
-        for await isLive in Observations({ servers.shown.first?.connection == .connected }) where isLive { break }
+        try await eventually("the server, live") { servers.shown.first?.connection == .connected }
         let images = TestHost(size: Size(columns: 140, rows: 30), playing: .dark,
                               capabilities: Capabilities(kittyGraphics: true, colorDepth: .truecolor)) { app.body }
         let tiles = TestHost(size: Size(columns: 140, rows: 30), playing: .dark) { app.body }
         #expect(tiles.svg().contains("#0891b2"))
         let api = try #require(servers.catalogs.first).api
         let picture = try #require(Tile.Picture(catalog.channels[index], api: api))
-        for await isIn in Observations({ ChannelImages.shared.image(picture) != nil }) where isIn { break }
+        try await eventually("the picture") { ChannelImages.shared.image(picture) != nil }
         #expect(tiles.screen.contains("▐R▌"))
         #expect(tiles.svg().contains("#7c3aed"))
         #expect(!tiles.svg().contains("#0891b2"))

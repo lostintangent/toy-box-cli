@@ -29,7 +29,6 @@ extension Management {
             app.palette.close(app: app)
             presenter.present(flow)
             field.current = .name
-            app.give(.management)
             guard !flow.isDeletion else { return }
             if let store = store(app) { presenter.load(from: store) }
             loadModels(app: app)
@@ -48,7 +47,6 @@ extension Management {
             presenter.flow = nil
             models = nil
             modelsError = nil
-            app.giveBack(from: .management)
         }
 
         /// The channel the flow manages, which is open, so its store is there. New Channel has none.

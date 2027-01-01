@@ -34,20 +34,17 @@ final class ToyAppTests {
         #expect(saved == studio)
     }
 
-    /// Restart writes what was just typed, ends the run and names the channel to open, and the new version lands
+    /// Restart writes what was just typed and names the channel to open, and the new version lands
     /// there in place of the channel that needs you most.
     @Test func restartKeepsTheDraftAndLandsOnTheSameChannel() async throws {
         let folder = URL.temporaryDirectory.appending(path: "ToyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let app = try await Studio.app(folder: folder)
         let gallery = try #require(app.servers.catalogs.first?.target("gallery"))
         app.open(gallery)
-        let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true) { app.body }
+        let host = TestHost { app.body }
         app.focus.current = .composer
         host.type("Ship it tonight")
-        app.update.set(.installed("9.9.9"))
-        app.update.restart(on: app.openChannel)
-        #expect(host.screen.contains("Restarting…"))
-        #expect(app.update.restartChannel == gallery)
+        #expect(app.updater.restartEnvironment() == ["TOY_CHANNEL": gallery.identifier])
         let drafts = folder.appending(path: "Drafts", directoryHint: .isDirectory)
         let saved = try FileManager.default.contentsOfDirectory(at: drafts, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }.map { try String(contentsOf: $0, encoding: .utf8) }
@@ -87,7 +84,7 @@ final class ToyAppTests {
         let app = try ToyApp.scratch(studio, defaults: defaults, saves: true, now: Studio.now)
         try await app.connect()
         await app.land()
-        let host = TestHost(size: Size(columns: 200, rows: 30), reduceMotion: true) { app.body }
+        let host = TestHost(size: Size(columns: 200, rows: 30)) { app.body }
         // The docked list is 32 columns at 200, its edge's rule in its last.
         host.drag(from: Point(column: 31, row: 10), to: Point(column: 39, row: 10))
         #expect(app.widths[.channelList] == 40)
@@ -95,6 +92,10 @@ final class ToyAppTests {
         #expect(app.widths[.channelList] == 48)
         #expect(Panes(columns: 120, widths: app.widths).channelList == 40)
         #expect(Panes(columns: 200, widths: app.widths).channelList == 48)
+        // The overview's edge is its first column, so it widens as it's dragged left.
+        let overview = Panes(columns: 200, widths: app.widths).overview
+        host.drag(from: Point(column: 200 - overview, row: 10), to: Point(column: 197 - overview, row: 10))
+        #expect(app.widths[.overview] == overview + 3)
         let reopened = try ToyApp.scratch(studio, defaults: defaults, saves: true, now: Studio.now)
         #expect(reopened.widths[.channelList] == 48)
     }

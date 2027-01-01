@@ -98,7 +98,7 @@ struct ChannelInboxTests {
         #expect(host.screen.contains("› Message the team"))
         host.type("Send it Friday")
         #expect(host.statusBar.contains("⏎ send   ⇧⏎ new line   ⎋ close"))
-        try expectSnapshot(host.svg(), named: "inbox-96-dark-replying")
+        try host.expectSnapshot("inbox-96-dark-replying")
         host.press(.escape)
         #expect(app.channelList.inbox.open == nil)
 
@@ -126,7 +126,7 @@ struct ChannelInboxTests {
         host.update()
         #expect(host.screen.contains("I tightened the intro"))
         await host.wait(for: .milliseconds(100))
-        try expectSnapshot(host.svg(), named: "inbox-140-dark-reading")
+        try host.expectSnapshot("inbox-140-dark-reading")
         #expect(app.channelList.inbox.open != nil)
         await host.wait(for: .milliseconds(100))
         #expect(!host.screen.contains("I tightened the intro"))
@@ -178,7 +178,7 @@ struct ChannelInboxTests {
         #expect(host.screen.contains("narrowed it to two windows"))
         host.press(.up)
         #expect(host.statusBar.contains("↑↓ move   ⏎ read   o open   ⎋ reply"))
-        try expectSnapshot(host.svg(), named: "inbox-140-dark-moving")
+        try host.expectSnapshot("inbox-140-dark-moving")
         host.press(.down)
         host.press(.down)
         #expect(app.focus.current == .inbox)
@@ -224,7 +224,7 @@ struct ChannelInboxTests {
         #expect(app.channelList.inbox.cards.composer(for: inbox).draft.text == "May 15–18")
         #expect(app.channelList.inbox.open != nil)
         host.type(", and a washer")
-        try expectSnapshot(host.svg(), named: "inbox-140-light-several")
+        try host.expectSnapshot("inbox-140-light-several")
     }
 
     /// Where the room under the row is short of the whole inbox, its messages give up rows and scroll, so the reply
@@ -331,6 +331,6 @@ struct ChannelInboxTests {
         let message = try #require(host.point(of: "1 May 8–11"))
         let row = try #require(host.point(of: "Plan four days"))
         if size.columns < 60 { #expect(message.row > row.row) } else { #expect(message.column > row.column + 20) }
-        try expectSnapshot(host.svg(), named: "inbox-\(size.columns)-\(colorScheme)")
+        try host.expectSnapshot("inbox-\(size.columns)-\(colorScheme)")
     }
 }

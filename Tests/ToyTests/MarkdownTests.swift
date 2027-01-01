@@ -8,12 +8,12 @@ import TranscriptKit
 /// A message's Markdown as TranscriptKit parses it, drawn in cells.
 @MainActor
 @Suite struct MarkdownTests {
-    private let theme = Theme(background: Color(hex: 0x282C34), foreground: Color(hex: 0xFFFFFF), colorScheme: nil,
+    private let theme = Theme(canvas: Color(hex: 0x282C34), ink: Color(hex: 0xFFFFFF), isDark: true,
                               depth: .truecolor)
 
     private func host(_ source: String, columns: Int, rows: Int) -> TestHost {
         let markdown = Markdown(source, agents: [], theme: theme, width: columns)
-        return TestHost(size: Size(columns: columns, rows: rows), reduceMotion: true) { markdown }
+        return TestHost(size: Size(columns: columns, rows: rows)) { markdown }
     }
 
     @Test func blocksSitALineApartAndListsSitTogether() {
@@ -53,9 +53,9 @@ import TranscriptKit
         let fold = try! #require(markdown.fold(at: 5))
         #expect(fold.shown == 4 && fold.hidden == 4)
         let folded = Markdown(source, agents: [], theme: theme, width: 9, rows: fold.shown)
-        #expect(TestHost(size: Size(columns: 9, rows: 6), reduceMotion: true) { folded }.screen == "aaaa bbbb\ncccc dddd\n\nx")
+        #expect(TestHost(size: Size(columns: 9, rows: 6)) { folded }.screen == "aaaa bbbb\ncccc dddd\n\nx")
         let cut = Markdown("aaaa bbbb cccc dddd eeee ffff", agents: [], theme: theme, width: 9, rows: 2)
-        #expect(TestHost(size: Size(columns: 9, rows: 3), reduceMotion: true) { cut }.screen == "aaaa bbbb\ncccc dddd")
+        #expect(TestHost(size: Size(columns: 9, rows: 3)) { cut }.screen == "aaaa bbbb\ncccc dddd")
         #expect(Markdown("a\n\nb\n\nc", agents: [], theme: theme, width: 9).fold(at: 5) == nil)
     }
 
@@ -79,7 +79,7 @@ import TranscriptKit
     /// the string color, and a link's label plain, since nothing in a code block opens.
     @Test func aMarkdownBlockKeepsToToysInks() throws {
         let host = host("```md\n- see `toy` at [docs](x)\n```", columns: 30, rows: 3)
-        func style(_ words: String) throws -> Style { host.terminal.style(at: try #require(host.point(of: words))) }
+        func style(_ words: String) throws -> Style { try host.style(of: words) }
         #expect(try style("- see").foreground == theme.secondary)
         #expect(try style("`toy`").foreground == theme.finished)
         #expect(try style("[docs]").foreground == .default)
@@ -91,7 +91,7 @@ import TranscriptKit
     @Test func aMentionInCodeIsCode() {
         let ada = ChannelAgent(id: "ada", name: "Ada")
         let markdown = Markdown("@Ada and `@ada`", agents: [ada], theme: theme, width: 16)
-        let host = TestHost(size: Size(columns: 16, rows: 1), reduceMotion: true) { markdown }
+        let host = TestHost(size: Size(columns: 16, rows: 1)) { markdown }
         #expect(host.terminal.style(at: Point(column: 0, row: 0)).attributes == .bold)
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).attributes == [])
         #expect(host.terminal.style(at: Point(column: 9, row: 0)).background == theme.raise)

@@ -26,7 +26,6 @@ struct Palette: View {
                 TextField("Search", text: Binding(get: { model.query ?? "" }, set: { model.query = $0 }),
                           prompt: Text("Channels, actions, artifacts, agents and tasks").foregroundStyle(theme.secondary))
                     .textFieldStyle(.plain)
-                    .focused(app.focus, equals: .palette)
             }
             Divider().foregroundStyle(theme.rule)
             if items.isEmpty {

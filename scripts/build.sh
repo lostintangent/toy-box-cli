@@ -14,18 +14,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scratch=${SCRATCH_PATH:-.build}
 info=Sources/Main/Info.plist
-# The install script, which toy holds for toy update to run.
-installer=scripts/install.sh
 # The apps' channel core, which toy reaches only through these products, as any client would.
 core=toy-box-apple
 products='["ToyBoxKit", "TranscriptKit", "ToyBoxClient"]'
 megabytes=15
+
+# What toy's signed as. Every toy from 0.1.9 on installs an update only if it's signed so, so this never changes.
+identifier=dev.toybox.toy
 
 fail() { echo "$1" >&2; exit 1; }
 # Signs toy under the hardened runtime, as notarization requires. codesign takes the Info.plist's identifier.
 sign() {
     codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime --timestamp "$1"
     codesign --verify --strict "$1"
+    codesign --verify -R="identifier \"$identifier\"" "$1" 2>/dev/null ||
+        fail "toy is signed as $(codesign -dv "$1" 2>&1 | sed -n 's/^Identifier=//p') rather than $identifier."
 }
 
 version=$(plutil -extract CFBundleShortVersionString raw "$info")
@@ -80,6 +83,14 @@ then
     fail "toy reaches $core other than through $(jq -r 'join(", ")' <<< "$products")."
 fi
 if find "${sources[@]}" -type l -print | grep .; then fail "A file is linked in from outside toy."; fi
+# toy updates through the copy of Starling's installer it's built with, and installs through the one install.sh fetches,
+# so the two are the same revision.
+pinned=$(jq -r '.pins[] | select(.identity == "starling") | .state.revision' Package.resolved)
+fetched=$(sed -n 's/^starling=//p' scripts/install.sh)
+[[ "$fetched" == "$pinned" ]] ||
+    fail "scripts/install.sh fetches Starling's installer at ${fetched:-no revision}, but Package.resolved pins $pinned."
+[[ "$(plutil -extract CFBundleIdentifier raw "$info")" == "$identifier" ]] ||
+    fail "$info names toy $(plutil -extract CFBundleIdentifier raw "$info"), but toy's updates need $identifier."
 if [[ "${1:-}" == --checks ]]; then echo "toy reaches only what it should."; exit 0; fi
 
 # Cross-module optimization lets the compiler inline and specialize across modules, toy-box-apple's included. ToyBench
@@ -88,8 +99,8 @@ if [[ "${1:-}" == --checks ]]; then echo "toy reaches only what it should."; exi
 # with these flags too, so the two share one build.
 build=(swift build -c release --scratch-path "$scratch" -Xswiftc -cross-module-optimization --product toy)
 bin=$("${build[@]}" --show-bin-path)
-# The linker embeds files that SwiftPM doesn't watch, so a binary older than either is linked again.
-if [[ "$info" -nt "$bin/toy" || "$installer" -nt "$bin/toy" ]]; then rm -f "$bin/toy"; fi
+# The linker embeds the Info.plist, which SwiftPM doesn't watch, so a binary older than it is linked again.
+if [[ "$info" -nt "$bin/toy" ]]; then rm -f "$bin/toy"; fi
 "${build[@]}"
 
 # The shipped binary keeps only the symbols the dynamic linker needs, as an app does, which is 11% smaller than
@@ -103,8 +114,8 @@ cp "$bin/toy" "$stage/toy"
 strip "$stage/toy"
 
 # What a Mac running toy needs of the binary: Apple silicon alone, macOS 27, nothing to load but the system's
-# libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, the install script toy update
-# runs, and a size under the bar Benchmarks/README.md sets.
+# libraries, the Info.plist that keeps its drafts and outbox apart from the Mac app's, and a size under the bar
+# Benchmarks/README.md sets.
 archs=$(lipo -archs "$stage/toy")
 [[ "$archs" == arm64 ]] || fail "toy is for $archs rather than Apple silicon alone."
 minimum=$(vtool -show-build "$stage/toy" | awk '$1 == "minos" { print $2 }')
@@ -115,10 +126,6 @@ fi
 if ! segedit "$stage/toy" -extract __TEXT __info_plist "$stage/Info.plist" 2>/dev/null ||
         ! cmp -s "$stage/Info.plist" "$info"; then
     fail "toy doesn't hold $info."
-fi
-if ! segedit "$stage/toy" -extract __TEXT __install_sh "$stage/install.sh" 2>/dev/null ||
-        ! cmp -s "$stage/install.sh" "$installer"; then
-    fail "toy doesn't hold $installer."
 fi
 bytes=$(stat -f %z "$stage/toy")
 (( bytes < megabytes * 1000 * 1000 )) || fail "toy is $bytes bytes, over its $megabytes MB bar."

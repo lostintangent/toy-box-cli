@@ -1,5 +1,6 @@
 import Foundation
 import Starling
+import StarlingUpdate
 import ToyBoxClient
 import ToyBoxKit
 
@@ -16,11 +17,6 @@ struct StatusBar: View {
     @Environment(\.capabilities) private var capabilities
 
     var body: some View {
-        // What Check for Updates… said stops showing once its time is up.
-        TimelineView(.explicit(app.update.until.map { [$0] } ?? [])) { context in bar(at: context.date) }
-    }
-
-    private func bar(at date: Date) -> some View {
         let summary = Summary(app.servers)
         let panes = Panes(columns: size.columns, widths: app.widths)
         let channel = summary.connection == .connected ? app.openListedChannel : nil
@@ -31,14 +27,8 @@ struct StatusBar: View {
         let showsList = panes.isChannelListDocked ? !app.channelList.isHiddenWhenDocked : app.drawer == .channelList
         let showsOverview = app.transcript != nil
             && (panes.isOverviewDocked ? !app.overview.isHiddenWhenDocked : app.drawer == .overview)
-        // The list's toggle and three columns, and at the other end three columns, the Inbox and three more, and the
-        // overview's toggle and its column.
-        let ends = 1 + 2 + ColumnWidth.of(listKey) + 3 + 3 + ColumnWidth.of("⌃O") + 3
-            + (inbox.attention != nil ? inbox.columns + 3 : 0)
         // While every server is connected the bar names none of them, however many there are.
         let words = summary.connection == .connected && !app.servers.shown.isEmpty ? "" : summary.words
-        // The connection's mark and a column, then the channel's tile, a column and its name, or the servers' words.
-        let named = 2 + (channel.map { 4 + ColumnWidth.of($0.name) + (isYours ? 17 : 0) } ?? ColumnWidth.of(words))
         return HStack(spacing: 0) {
             // The corner cell counts as the toggle, so a click flung at the corner lands on it.
             HStack(spacing: 0) {
@@ -66,11 +56,10 @@ struct StatusBar: View {
                 Text(words).foregroundStyle(summary.connection == .connecting ? theme.secondary : .default)
                     .lineLimit(1).truncationMode(.tail)
             }
-            let update = app.update.shown(at: date)
-            keys(fitting: size.columns - ends - named - (update.map { Self.width(of: $0, isCompact: isCompact) + 3 } ?? 0))
-            Spacer(minLength: 0)
-            if let update {
-                report(update, isCompact: isCompact).lineLimit(1).truncationMode(.tail)
+            keys.layoutPriority(-1)
+            Spacer(minLength: 3)
+            if app.updater.state != .idle {
+                UpdateStatus(app.updater)
                 Text("   ")
             }
             if inbox.attention != nil {
@@ -85,51 +74,6 @@ struct StatusBar: View {
         .background(theme.panel)
     }
 
-    /// What Check for Updates… is doing, in `toy update`'s words. Once an update is in, `↻ Restart` starts it, and
-    /// under 100 columns it's all that shows.
-    @ViewBuilder private func report(_ state: Update.State, isCompact: Bool) -> some View {
-        switch state {
-        case .checking: spinning("Checking for updates…")
-        case .updating(let version): spinning("Updating to \(version)…")
-        case .restarting: spinning("Restarting…")
-        case .upToDate:
-            Text("\(Text("✓").foregroundStyle(theme.finished)) \(Text("toy \(ToyApp.version) is up to date").foregroundStyle(theme.secondary))")
-        case .installed(let version):
-            HStack(spacing: 0) {
-                if !isCompact { Text("Updated to \(version)   ") }
-                Text("↻ Restart").bold().onTapGesture { app.update.restart(on: app.openChannel) }
-            }
-        case .homebrews: Text("Homebrew updates this toy: brew upgrade toy")
-        case .failed(let version): failure(version.map { "Couldn't update to \($0)" } ?? "Couldn't check for updates")
-        case .restartFailed: failure("Couldn't restart")
-        }
-    }
-
-    private func spinning(_ words: String) -> some View {
-        HStack(spacing: 0) {
-            ProgressView().foregroundStyle(theme.secondary)
-            Text(" \(words)").foregroundStyle(theme.secondary)
-        }
-    }
-
-    private func failure(_ words: String) -> Text {
-        Text("\(Text("!").bold().foregroundStyle(theme.error)) \(words)")
-    }
-
-    /// The columns `report` takes.
-    private static func width(of state: Update.State, isCompact: Bool) -> Int {
-        switch state {
-        case .checking: 2 + ColumnWidth.of("Checking for updates…")
-        case .updating(let version): 2 + ColumnWidth.of("Updating to \(version)…")
-        case .restarting: 2 + ColumnWidth.of("Restarting…")
-        case .upToDate: 2 + ColumnWidth.of("toy \(ToyApp.version) is up to date")
-        case .installed(let version): (isCompact ? 0 : ColumnWidth.of("Updated to \(version)   ")) + ColumnWidth.of("↻ Restart")
-        case .homebrews: ColumnWidth.of("Homebrew updates this toy: brew upgrade toy")
-        case .failed(let version): 2 + ColumnWidth.of(version.map { "Couldn't update to \($0)" } ?? "Couldn't check for updates")
-        case .restartFailed: 2 + ColumnWidth.of("Couldn't restart")
-        }
-    }
-
     /// A pane's toggle: its picture, in ink while the pane shows and in the secondary ink while it's hidden, beside
     /// its key in bold.
     private func toggle(_ picture: String, isShown: Bool, key: String, keyFirst: Bool) -> Text {
@@ -139,11 +83,9 @@ struct StatusBar: View {
     }
 
     /// The keys that matter where you are: each key in bold ink and its word in the secondary ink, three columns
-    /// apart, as many as fit in `columns`. Esc's key holds its place at the end where it closes something or goes
-    /// back, and the keys before it drop instead.
-    private func keys(fitting columns: Int) -> Text {
-        var text = Text("")
-        var width = 0
+    /// apart, as many as fit. Esc's key holds its place at the end where it closes something or goes back, and the keys
+    /// before it drop instead.
+    private var keys: some View {
         let panes = Panes(columns: size.columns)
         // While only your messages show, the way back leads, so a narrow bar never drops it.
         let back = app.transcript?.filter == .yours ? [(key: "F2", word: "all messages")] : []
@@ -162,11 +104,14 @@ struct StatusBar: View {
                        replies: actions.contains { if case .reply = $0 { true } else { false } })
         // The arrows name only the panes they reach.
         let reaches = (list: app.reaches(.channelList, panes: panes), overview: app.reaches(.overview, panes: panes))
+        let pictures = app.viewer.shown.map { $0.pictures.count > 1 ? [("←→", "pictures")] : [] }
+        let sheet: [(key: String, word: String)]? = app.palette.isOpen || app.palette.showsKeys ? [("⎋", "close")]
+            : app.management.flow != nil ? [("⎋", "cancel")] : pictures.map { $0 + [("o", "open"), ("⎋", "close")] }
         // An open menu has the keyboard wherever it opened, its rows show their own keys, and Enter does the one you're on.
         let showsMenu = app.transcript?.showsMenu == true || app.overview.menu != nil || app.channelList.menu != nil
         var keys = (back + open + (showsMenu ? [("↑↓", "choose"), ("⎋", "close")]
-                                             : Self.keys(for: app.focus.current, panes: panes, enter: enter, message: message,
-                                                         pictures: app.viewer.shown?.pictures.count ?? 0,
+                                             : Self.keys(for: app.focus.current, sheet: sheet, panes: panes, enter: enter,
+                                                         message: message,
                                                          writes: app.composer != nil, reaches: reaches,
                                                          isEmpty: app.composer?.isEmpty == true,
                                                          opensInbox: app.channelList.opensInbox(app: app),
@@ -178,24 +123,23 @@ struct StatusBar: View {
             keys.append((key: "⎋", word: "close"))
         }
         let way = keys.firstIndex { $0.key == "⎋" && $0.word != "browse" }.map { keys.remove(at: $0) }
-        func span(_ key: (key: String, word: String)) -> Int { 3 + ColumnWidth.of(key.key) + 1 + ColumnWidth.of(key.word) }
-        let room = columns - (way.map(span) ?? 0)
-        for key in keys {
-            guard width + span(key) <= room else { break }
-            width += span(key)
-            text = Text("\(text)   \(Text(key.key).bold()) \(Text(key.word).foregroundStyle(theme.secondary))")
+        return ViewThatFits {
+            ForEach((0...keys.count).reversed(), id: \.self) { count in
+                (keys.prefix(count) + [way].compactMap(\.self)).reduce(Text("")) { text, key in
+                    Text("\(text)   \(Text(key.key).bold()) \(Text(key.word).foregroundStyle(theme.secondary))")
+                }
+            }
+            Text("")
         }
-        if let way, room >= 0 {
-            text = Text("\(text)   \(Text(way.key).bold()) \(Text(way.word).foregroundStyle(theme.secondary))")
-        }
-        return text
     }
 
-    private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
-                             message: (views: Bool, replies: Bool), pictures: Int, writes: Bool,
+    private static func keys(for focused: ToyApp.Focused?, sheet: [(key: String, word: String)]?, panes: Panes,
+                             enter: String?, message: (views: Bool, replies: Bool), writes: Bool,
                              reaches: (list: Bool, overview: Bool), isEmpty: Bool, opensInbox: Bool,
                              inbox: [(key: String, word: String)]) -> [(key: String, word: String)] {
         let arrows = (reaches.list ? "←" : "") + (reaches.overview ? "→" : "")
+        // A sheet has the keyboard while it's open, wherever it was.
+        if let sheet { return sheet }
         return switch focused {
         case .channelList?, nil:
             // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
@@ -207,7 +151,6 @@ struct StatusBar: View {
             [("↑↓", "move")] + (arrows.isEmpty ? [] : [(arrows, "panes")]) + [("⏎", "actions")]
                 + (message.views ? [("v", "view")] : []) + (message.replies ? [("r", "reply")] : [])
                 + [("⌃J", "latest"), ("⎋", "write")]
-        case .viewer?: (pictures > 1 ? [("←→", "pictures")] : []) + [("o", "open"), ("⎋", "close")]
         // Enter sends, which everyone knows, so it isn't listed.
         case .composer? where isEmpty:
             // With nothing typed, ↑ browses as Esc does, the arrows go to the panes, and a new line has nothing to
@@ -218,8 +161,6 @@ struct StatusBar: View {
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
         case .inbox?, .inboxMessages?: inbox
-        case .palette?: [("⎋", "close")]
-        case .management?: [("⎋", "cancel")]
         case .overview?:
             [("↑↓", "move"), ("←", "messages")] + (enter.map { [("⏎", $0)] } ?? [])
                 + (panes.isOverviewDocked ? [("⎋", "back")] : [("⎋", "close")])
@@ -265,9 +206,6 @@ extension StatusBar {
             attention = inboxes.contains { !$0.channel.requests.isEmpty } ? .waiting : inboxes.isEmpty ? nil : .unread
             self.isCompact = isCompact
         }
-
-        /// The columns it takes while it shows.
-        var columns: Int { isCompact ? 1 : ColumnWidth.of("? Inbox") }
 
         @Environment(\.theme) private var theme
 

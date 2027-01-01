@@ -33,8 +33,8 @@ extension MessageParts {
                          copies: context.copies)
                 Text(" ")
                 if !message.suggestedReplies.isEmpty {
-                    QuickReplyChips(request: message, quickReplies: quickReplies, width: width, theme: theme,
-                                    selected: chosen, choose: context.answer)
+                    QuickReplyChips(request: message, quickReplies: quickReplies, theme: theme, selected: chosen,
+                                    choose: context.answer)
                     if let keys = quickReplies.keys(of: message) {
                         Text(quickReplies.joins(message.sequence) ? "Press \(keys) to add to your reply"
                              : "Press \(keys), or type a reply")
@@ -56,7 +56,6 @@ extension MessageParts {
     struct QuickReplyChips: View {
         let request: ChannelMessage
         let quickReplies: QuickReplies
-        let width: Int
         let theme: Theme
         var isConnected = true
         /// The quick reply chosen, which takes the selection's fill.
@@ -72,11 +71,10 @@ extension MessageParts {
             let labels = replies.indices.map { index in
                 Text("\(Text(numbers[index]).bold().foregroundStyle(ink))\(Text(replies[index]).foregroundStyle(words))\(Text(joins).foregroundStyle(theme.secondary))")
             }
-            Chips(labels: labels, widths: replies.indices.map { ColumnWidth.of(numbers[$0] + replies[$0] + joins) },
-                  width: width, theme: theme, choose: { index in
-                      guard isConnected else { return }
-                      choose(QuickReplies.Choice(request: request.sequence, index: index, words: replies[index]))
-                  }, selected: selected)
+            Chips(labels: labels, choose: { index in
+                guard isConnected else { return }
+                choose(QuickReplies.Choice(request: request.sequence, index: index, words: replies[index]))
+            }, selected: selected)
         }
     }
 
@@ -93,43 +91,29 @@ extension MessageParts {
 
         var body: some View {
             let theme = context.theme
-            let lines = Chips.lines(groups.map(Self.columns), within: min(TranscriptRow.readingWidth, context.width))
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(lines.indices, id: \.self) { line in
-                    HStack(spacing: 2) {
-                        ForEach(lines[line], id: \.self) { index in
-                            let group = groups[index]
-                            let chip = ChannelTranscript.Reactors(messageID: message.id, reaction: group.reaction)
-                            // The stack's own half cell of edge is the gap after the emoji.
-                            HStack(spacing: 0) {
-                                Text(" \(group.presentation.emoji)")
-                                Stack(group.agents.prefix(Self.faces).map { Tile($0, theme: theme) })
-                                if group.agents.count > Self.faces {
-                                    Text(" +\(group.agents.count - Self.faces)").foregroundStyle(theme.secondary)
-                                }
-                                Text(" ")
-                            }
-                            // The raise goes under what's tapped, so the pointer's fill shows over it.
-                            .onTapGesture { context.showReactors(chip) }
-                            .background(theme.raise)
-                            // A click elsewhere only closes it, unless it lands on the composer's field or another
-                            // chip, which take it too.
-                            .popover(isPresented: Binding(get: { context.reactors == chip },
-                                                          set: { if !$0 { context.showReactors(nil) } }),
-                                     arrowEdge: .bottom) {
-                                ReactorsPanel(group: group, theme: theme)
-                            }
+            Flow(maxWidth: TranscriptRow.readingWidth) {
+                ForEach(groups, id: \.reaction) { group in
+                    let chip = ChannelTranscript.Reactors(messageID: message.id, reaction: group.reaction)
+                    // The stack's own half cell of edge is the gap after the emoji.
+                    HStack(spacing: 0) {
+                        Text(" \(group.presentation.emoji)")
+                        Stack(group.agents.prefix(Self.faces).map { Tile($0, theme: theme) })
+                        if group.agents.count > Self.faces {
+                            Text(" +\(group.agents.count - Self.faces)").foregroundStyle(.secondary)
                         }
+                        Text(" ")
+                    }
+                    // The raise goes under what's tapped, so the pointer's fill shows over it.
+                    .onTapGesture { context.showReactors(chip) }
+                    .background(.fill)
+                    // A click elsewhere only closes it, unless it lands on the composer's field or another chip, which
+                    // take it too.
+                    .popover(isPresented: Binding(get: { context.reactors == chip },
+                                                  set: { if !$0 { context.showReactors(nil) } }), arrowEdge: .bottom) {
+                        ReactorsPanel(group: group, theme: theme)
                     }
                 }
             }
-        }
-
-        /// A chip's columns: a space, the emoji, the stack's two for each face and one more, how many more, and a space.
-        private static func columns(_ group: ChannelReactionGroup) -> Int {
-            let faces = min(group.agents.count, Self.faces)
-            let more = group.agents.count > Self.faces ? 2 + String(group.agents.count - Self.faces).count : 0
-            return 1 + ColumnWidth.of(group.presentation.emoji) + 2 * faces + 1 + more + 1
         }
     }
 

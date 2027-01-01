@@ -52,7 +52,7 @@ struct Symbol: View, Equatable {
     }
 
     private static func draw(_ name: Name, ink: Color, cell: Size, opacity: Double) -> TerminalImage? {
-        guard RGB(ink) != nil, let shape = try? SVGPath.parse(name.path) else { return nil }
+        guard ink.isExact, let shape = try? SVGPath.parse(name.path) else { return nil }
         return ImageRenderer(content: Canvas { context, size in
             let (columns, rows) = (size.width, size.height)
             context.opacity = opacity
