@@ -113,8 +113,8 @@ struct ChannelInboxTests {
         for await sent in Observations({ store.sending.map(\.text) }) where sent == ["Send it Friday"] { break }
     }
 
-    /// A click on a message reads it and every one before it, and what it read fades to the panel before the rest
-    /// close up. Once nothing's left it says you're caught up, and closes 3 seconds later.
+    /// A click on a message reads it and every one before it, and what it read fades into the panel. Reading the last
+    /// with the reply empty closes the inbox as the fade ends.
     @Test func aClickReadsThroughAMessageAndItFades() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark, reduceMotion: false) { app.body }
@@ -127,10 +127,35 @@ struct ChannelInboxTests {
         #expect(host.screen.contains("I tightened the intro"))
         await host.wait(for: .milliseconds(100))
         try expectSnapshot(host.svg(), named: "inbox-140-dark-reading")
+        #expect(app.channelList.inbox.open != nil)
         await host.wait(for: .milliseconds(100))
         #expect(!host.screen.contains("I tightened the intro"))
+        #expect(!host.screen.contains("You’re caught up"))
+        #expect(app.channelList.inbox.open == nil)
+    }
+
+    /// An inbox emptied other than by reading it with the reply empty, as by a read on another device, says you're
+    /// caught up above the reply, holding the messages' rows, until you leave it.
+    @Test func anInboxEmptiedElsewhereSaysYoureCaughtUpUntilYouLeave() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        let digest = try #require(app.servers.catalogs.first?.target("weekly-digest"))
+        app.channelList.inbox.pin(digest, app: app)
+        host.update()
+        let reply = try #require(host.point(of: "› Message the team"))
+        var catalog = Studio.studio
+        let index = try #require(catalog.channels.firstIndex { $0.id == "weekly-digest" })
+        catalog.channels[index].inbox = []
+        catalog.channels[index].seenThrough = 10
+        FakeServer.update(catalog, on: digest.serverURL)
+        let catalogs = app.servers.catalogs
+        for await isEmpty in Observations({ catalogs.first?.channels.first { $0.id == "weekly-digest" }?.inbox.isEmpty })
+        where isEmpty == true { break }
+        await host.wait(for: .seconds(5))
         #expect(host.screen.contains("✓ You’re caught up"))
-        await host.wait(for: .seconds(3))
+        #expect(host.point(of: "› Message the team") == reply)
+        #expect(app.channelList.inbox.open == digest)
+        host.press(.escape)
         #expect(app.channelList.inbox.open == nil)
     }
 

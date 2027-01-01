@@ -45,7 +45,7 @@ import Testing
 
     /// A row's inbox reads what's for you without opening the channel. Space on Release checklist opens its inbox
     /// beside the list with the lead's newest updates, ↑ moves onto the newest, and Enter reads through it, so the
-    /// server reads the channel, the inbox says you're caught up, and the row's dot goes.
+    /// server reads the channel, the inbox closes as it empties, and the row's dot goes.
     @Test func aRowsInboxReadsWhatsForYouWithoutOpeningTheChannel() async throws {
         let server = try await DemoServer(fillsInboxes: true)
         let toy = try Toy([server.address])
@@ -72,8 +72,8 @@ import Testing
                 && $0.statusBar.contains("↑ messages")
         }
         try await toy.terminal.press(.up, .enter)
-        try await toy.terminal.wait(for: "Release checklist caught up, its dot gone") {
-            $0.screen.contains("You’re caught up") && row("Release c", in: $0).last?.contains("•") == false
+        try await toy.terminal.wait(for: "Release checklist's inbox closed, its dot gone") {
+            !$0.screen.contains("Step 7 of 7 is done.") && row("Release c", in: $0).last?.contains("•") == false
         }
         try await server.waitForCatalog("Release checklist read through its newest") {
             $0.channel(named: "Release checklist")?.seenThrough == 8

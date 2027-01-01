@@ -63,20 +63,14 @@ struct ChannelInbox: View {
             .hoverEffectDisabled()
             .onKeyPress { model.pressAmongMessages($0, in: inbox, on: catalog, app: app) }
             .focused(app.focus, equals: .inboxMessages)
-            // What a read took out fades to the panel, then the rest close up.
+            // What a read took out fades into the panel, then the rest close up, or the inbox closes if it read the last.
             .task(id: model.reading) {
                 guard model.reading != nil else { return }
                 for step in 1...Model.fadeSteps {
                     do { try await clock.sleep(for: Model.fadeTime / Model.fadeSteps) } catch { return }
                     model.faded(to: 1 - Double(step) / Double(Model.fadeSteps))
                 }
-                model.left()
-            }
-            // Once you're caught up, it closes 3 seconds later while the reply is empty.
-            .task(id: isCaughtUp && !session.draft.hasContent) {
-                guard isCaughtUp, !session.draft.hasContent else { return }
-                do { try await clock.sleep(for: .seconds(3)) } catch { return }
-                model.close(app: app)
+                model.left(app: app)
             }
             .onChange(of: messages.isEmpty ? nil : shown, initial: true) { _, rows in if let rows { model.hold(rows: rows) } }
             .onChange(of: reduceMotion, initial: true) { _, reduces in model.reducesMotion = reduces }
@@ -257,8 +251,10 @@ extension ChannelInbox {
         private(set) var leaving: [ChannelMessage] = []
         private(set) var fade = 1.0
         private(set) var reading: UUID?
-        /// Whether the open inbox has shown a message, so emptying it says you're caught up, and the rows its messages
-        /// took, which saying so holds.
+        /// Whether the read took the last of it with the reply empty, so the inbox closes as its fade ends.
+        @ObservationIgnored private var readsEmpty = false
+        /// Whether the open inbox has shown a message, so emptying it other than by reading it says you're caught up,
+        /// and the rows its messages took, which saying so holds.
         private(set) var held = false
         private(set) var heldRows = 1
         /// The rows of messages scrolled past, once the wheel or the keyboard has moved them, each message's height at
@@ -368,6 +364,7 @@ extension ChannelInbox {
             chosen = nil
             leaving = []
             reading = nil
+            readsEmpty = false
             held = false
             heldRows = 1
             scrolled = nil
@@ -377,11 +374,17 @@ extension ChannelInbox {
         }
 
         /// Reads the channel through `message`, which leaves, fading, with every message before it. A request stays
-        /// until it's answered.
+        /// until it's answered. Reading the last of it with the reply empty closes the inbox as the fade ends, as the
+        /// Mac's popover closes.
         func read(through message: ChannelMessage, in inbox: Inbox, on catalog: ChannelCatalogStore,
                   app: ToyApp) {
             guard message.request != true else { return }
             let read = inbox.messages.filter { $0.request != true && $0.sequence <= message.sequence }
+            readsEmpty = inbox.reading(through: message.sequence).messages.isEmpty
+                && !cards.composer(for: inbox).draft.hasContent
+            let channelID = inbox.channel.id
+            Task { await catalog.markRead(channelID, through: message.sequence) }
+            if reducesMotion, readsEmpty { return close(app: app) }
             if !reducesMotion {
                 leaving += read.filter { !leaving.contains($0) }
                 fade = 1
@@ -390,18 +393,17 @@ extension ChannelInbox {
             // The keyboard goes back to the reply, as a click inside gives it.
             browsing = nil
             pin(app: app)
-            let channelID = inbox.channel.id
-            Task { await catalog.markRead(channelID, through: message.sequence) }
         }
 
         /// Follows the fade of what a read took out.
         func faded(to shown: Double) { fade = shown }
 
-        /// Lets what a read took out go, so the rest close up.
-        func left() {
+        /// Lets what a read took out go, so the rest close up, or closes the inbox if it read the last.
+        func left(app: ToyApp) {
             leaving = []
             reading = nil
             fade = 1
+            if readsEmpty { close(app: app) }
         }
 
         /// Keeps the rows the messages took, which saying you're caught up holds once they've gone.
