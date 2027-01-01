@@ -99,10 +99,11 @@ extension ToyApp {
         return app.servers.shown.allSatisfy { $0.connection == .connected }
     }
 
-    /// The status bar's total and its words, then each server's section, its groups and their rows,
+    /// The status bar's Inbox and its words, then each server's section, its groups and their rows,
     /// one to a line.
     func printed(now: Date) -> String {
-        var lines = ["? \(StatusBar.Total(servers, open: openChannel).waiting) waiting · \(StatusBar.Summary(servers).words)"]
+        let inbox = StatusBar.InboxMark(Inboxes.shown(servers, open: openChannel)).attention
+        var lines = [(inbox.map { "\(Glyphs.mark($0)) Inbox · " } ?? "") + StatusBar.Summary(servers).words]
         for server in ChannelList.sections(servers, open: openChannel) {
             let connection = server.catalog.connection
             lines += ["", [server.name, connection.isFailing ? connection.word : nil, server.catalog.phase.message]

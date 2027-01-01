@@ -123,7 +123,7 @@ struct Composer: View {
 
     /// The web's words for what to write, naming the lead while a request waits on you.
     private var placeholder: String {
-        if model.request != nil, let lead = model.store.roster.first { return "Reply to \(lead.name), or @mention an agent" }
+        if model.isRequested, let lead = model.store.roster.first { return "Reply to \(lead.name), or @mention an agent" }
         return "Message #\(model.store.state?.channel.name.lowercased().replacing(" ", with: "-") ?? model.store.id), or @mention an agent"
     }
 
@@ -191,7 +191,7 @@ struct Composer: View {
                 Text(" ").foregroundStyle(border)
             }
             Rule().foregroundStyle(border)
-            if model.request != nil {
+            if model.isRequested {
                 Text(" \(Text("? Input needed").foregroundStyle(theme.waiting)) ").lineLimit(1).layoutPriority(1)
                     .onTapGesture { revealRequest() }
                     .hoverEffectDisabled(false)

@@ -17,13 +17,16 @@ final class DemoServer {
     let address: String
     private let process: Process
 
-    init(_ fixture: Fixture = .demo) async throws {
+    /// With `fillsInboxes`, the studio demo's channels have messages for you, as `TOY_BOX_DEMO_INBOX=1` fills them:
+    /// Studio demo has two requests open, and Release checklist five updates you haven't read.
+    init(_ fixture: Fixture = .demo, fillsInboxes: Bool = false) async throws {
         let checkout = try Self.checkout()
         let port = try Self.freePort()
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/env")
         process.arguments = ["bun", checkout.appending(path: "scripts/demo-server/\(fixture.rawValue)").path]
-        process.environment = ProcessInfo.processInfo.environment.merging(["TOY_BOX_DEMO_PORT": "\(port)"]) { $1 }
+        process.environment = ProcessInfo.processInfo.environment
+            .merging(["TOY_BOX_DEMO_PORT": "\(port)"].merging(fillsInboxes ? ["TOY_BOX_DEMO_INBOX": "1"] : [:]) { $1 }) { $1 }
         let output = Pipe()
         process.standardOutput = output
         process.standardError = output
@@ -74,6 +77,8 @@ final class DemoServer {
             let purpose: String?
             /// Pinned, archived, or none for a recent channel.
             let group: String?
+            /// How far you've read it.
+            let seenThrough: Int
         }
 
         struct Member: Decodable {

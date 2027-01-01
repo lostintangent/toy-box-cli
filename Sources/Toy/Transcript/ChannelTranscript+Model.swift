@@ -80,8 +80,8 @@ extension ChannelTranscript {
         @ObservationIgnored private let revealer = TranscriptReveal()
         /// Following older history and each match to reveal, while Find is open.
         @ObservationIgnored private var finding: [Task<Void, Never>] = []
-        /// Paging back to the open request, until it's in view.
-        @ObservationIgnored private var revealingRequest: Task<Void, Never>?
+        /// Paging back to a message, until it's in view.
+        @ObservationIgnored private var revealing: Task<Void, Never>?
         /// The messages on their way when the store last changed, which tell when you start a post.
         @ObservationIgnored private var sending: [UUID]
         /// Whether the next rows built go to the latest, as a post you start does.
@@ -111,7 +111,7 @@ extension ChannelTranscript {
 
         isolated deinit {
             observing?.cancel()
-            revealingRequest?.cancel()
+            revealing?.cancel()
             for task in finding { task.cancel() }
         }
 
@@ -121,9 +121,9 @@ extension ChannelTranscript {
         /// Follows a change to the store: its rows, the landing once it connects, and reading through the newest message
         /// while it shows.
         private func storeChanged() {
-            // Your reply has arrived once the request no longer waits on you, and its fade starts.
-            if let answer = answering, answer.arrived == nil, store.request?.id != answer.messageID {
-                answering?.arrived = now()
+            // Your reply is on its way once the request no longer waits on you, and its fade starts.
+            if let answer = answering, answer.replied == nil, !store.requests.contains(where: { $0.sequence == answer.request }) {
+                answering?.replied = now()
             }
             // A post you start goes to the latest, by the rule every client shares.
             if ChannelOutbox.Message.startsPost(in: store.sending, after: sending) { jumpsToLatest = true }
@@ -158,6 +158,8 @@ extension ChannelTranscript {
             var filter: TranscriptFilter
             var bookmarks: [Int]
             var sending: [UUID]
+            /// The newest request a reply on its way answers, which reads as replied.
+            var replied: Int
             var showsOlderHistory: Bool
         }
 
@@ -168,12 +170,13 @@ extension ChannelTranscript {
             let unreadAfter = visit.unreadAfter(in: store)
             let inputs = Inputs(messages: store.messages, roster: store.roster.flatMap { [$0.id, $0.name] },
                                 unreadAfter: unreadAfter, filter: filter, bookmarks: store.bookmarks,
-                                sending: store.sending.map(\.id), showsOlderHistory: store.hasOlderMessages)
+                                sending: store.sending.map(\.id), replied: store.repliedThrough,
+                                showsOlderHistory: store.hasOlderMessages)
             guard inputs != builtInputs || landsOnBuild else { return }
             builtInputs = inputs
             let built = builder.rows(inputs.messages, lead: lead, members: Array(store.roster.dropFirst()),
                                      unreadAfter: unreadAfter, filter: filter, bookmarks: inputs.bookmarks,
-                                     calendar: calendar)
+                                     answered: inputs.replied, calendar: calendar)
             let items = TranscriptItem.items(built)
             if landsOnBuild {
                 landsOnBuild = false
@@ -253,14 +256,14 @@ extension ChannelTranscript {
             select(last)
         }
 
-        /// Browses on the open request, as ⌃R and Jump to Input Needed do: paging back to it if it's older than what's
-        /// loaded, switching to All if Yours leaves it out, and putting its top a row below the transcript's.
-        func browseRequest() {
-            guard let sequence = store.requestSequence else { return }
-            revealingRequest?.cancel()
+        /// Browses on the message at `sequence`, as ⌃R does on the open request and a message's time in an inbox does on
+        /// it: paging back to it if it's older than what's loaded, switching to All if Yours leaves it out, and putting
+        /// its top a row below the transcript's.
+        func browse(at sequence: Int) {
+            revealing?.cancel()
             let token = interaction.reveal(sequence: sequence)
             let (revealer, store, interaction) = (revealer, store, interaction)
-            revealingRequest = Task { [weak self] in
+            revealing = Task { [weak self] in
                 _ = await revealer.run(sequence, token: token, store: store, interaction: interaction,
                                        isCurrent: { !Task.isCancelled },
                                        shows: { self?.rowID(of: $0) != nil },
@@ -272,7 +275,7 @@ extension ChannelTranscript {
         }
 
         func stopBrowsing() {
-            revealingRequest?.cancel()
+            revealing?.cancel()
             if let selected { lastSelected = selected }
             selected = nil
             menu = nil
@@ -392,9 +395,9 @@ extension ChannelTranscript {
         /// Whether a message's actions are open in its menu, which the status bar follows.
         var showsMenu: Bool { menu != nil }
 
-        /// Marks the quick reply at `index` as your answer to `request`, whose chip shows it until your reply arrives.
-        func choose(_ index: Int, of request: ChannelMessage) {
-            answering = Answer(messageID: request.id, reply: index)
+        /// Marks a quick reply as your answer to its request, whose chip shows it until your reply is on its way.
+        func choose(_ choice: QuickReplies.Choice) {
+            answering = Answer(request: choice.request, reply: choice.index)
             changed()
         }
 

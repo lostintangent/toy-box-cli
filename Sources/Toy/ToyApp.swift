@@ -86,8 +86,8 @@ public final class ToyApp: App {
         settings = saves ? defaults : nil
         widths = (defaults.dictionary(forKey: Self.widthsKey) as? [String: Int] ?? [:])
             .reduce(into: [:]) { widths, saved in Pane(rawValue: saved.key).map { widths[$0] = saved.value } }
-        // A typed reply left mid-way in the list's request goes to the channel's draft, where it's kept.
-        channelList.requests.draft = { [unowned self] in self.draft(for: $0) }
+        // A row's inbox replies in the channel's own draft, so its words are in the channel's composer too.
+        channelList.inbox.draft = { [unowned self] in self.draft(for: $0) }
     }
 
     /// Where `toy` keeps what it remembers across launches, or nil for a run that saves nothing.
@@ -155,8 +155,10 @@ public final class ToyApp: App {
         case reader
         /// The viewer, over everything above the status bar.
         case viewer
-        /// A waiting channel's request beside the list, pinned open.
-        case request
+        /// A channel's inbox beside the list, pinned open, with the keyboard in its reply.
+        case inbox
+        /// The messages in a channel's inbox, moving among them.
+        case inboxMessages
         /// The palette's field, or the keys panel.
         case palette
         /// A form or a question that manages a channel.
@@ -279,7 +281,7 @@ public final class ToyApp: App {
         let transcript = ChannelTranscript.Model(store: store, now: now, calendar: calendar, copiedCode: copiedCode)
         let composer = Composer.Model(store: store, draft: draft(for: store))
         // The chip you choose, by its number or a click, shows in the transcript until your reply arrives.
-        composer.chose = { [weak transcript] in transcript?.choose($1, of: $0) }
+        composer.chose = { [weak transcript] in transcript?.choose($0) }
         self.transcript = transcript
         self.composer = composer
         channelList.show(target)
@@ -299,12 +301,19 @@ public final class ToyApp: App {
 
     /// ⌃R: browses on the open request, closing Find, the reader or a drawer first so nothing covers it.
     func browseRequest() {
-        guard let transcript, transcript.store.requestSequence != nil else { return }
+        guard let sequence = transcript?.store.requestSequence else { return }
+        browse(at: sequence)
+    }
+
+    /// Browses the open channel on the message at `sequence`, paging back to it if it's older than what's loaded,
+    /// closing Find, the reader or a drawer first so nothing covers it.
+    func browse(at sequence: Int) {
+        guard let transcript else { return }
         if transcript.find.isPresented { stopFinding() }
         reader.close(app: self)
         closeDrawer()
         focus.current = .transcript
-        transcript.browseRequest()
+        transcript.browse(at: sequence)
     }
 
     func stopFinding() {

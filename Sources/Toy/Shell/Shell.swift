@@ -156,7 +156,12 @@ struct Shell: View {
                 // The frame's first row is a margin, as the panes' is. Each channel's transcript is a view of its own,
                 // so nothing it kept of the last channel, such as its size or its rows' heights, carries over.
                 ChannelTranscript(model: transcript, accent: accent, reply: reply, view: view,
-                                  answer: { _, index in app.composer?.answer(choosing: index) },
+                                  answer: { choice in
+                                      // A choice that joins your reply gives the composer the keyboard, so Enter sends it.
+                                      guard app.composer?.choose(choice) == true else { return }
+                                      transcript.stopBrowsing()
+                                      app.focus.current = .composer
+                                  },
                                   read: { app.reader.open($0, in: transcript.store, app: app) }).id(app.openChannel)
                     .padding(.top, 1)
                     .focused(app.focus, equals: .transcript)

@@ -9,8 +9,9 @@ enum MessageParts {}
 
 extension MessageParts {
     /// A request that waits on you: its words on the amber wash with an amber edge, a blank row above and below,
-    /// then its quick replies as numbered chips and how to answer. A click on a chip sends it, as its number does, and
-    /// the chip you chose takes the selection's fill. Once your reply arrives the wash fades to the canvas.
+    /// then its quick replies as numbered chips and how to answer. A click on a chip picks it, as its number does: it
+    /// sends, and takes the selection's fill, or while several requests are open it joins your reply. Once your reply
+    /// is on its way the wash fades to the canvas.
     struct Request: View {
         let message: ChannelMessage
         /// Its words, less the mentions that lead them.
@@ -23,7 +24,7 @@ extension MessageParts {
 
         var body: some View {
             let theme = context.theme
-            let replies = message.suggestedReplies
+            let quickReplies = context.quickReplies
             // The wash's own margins: two columns inside its edge and two at its end.
             let width = max(1, context.textWidth - 4)
             VStack(alignment: .leading, spacing: 0) {
@@ -31,19 +32,51 @@ extension MessageParts {
                 Markdown(text, agents: context.agents, theme: theme, highlight: context.highlight(message), width: width,
                          copies: context.copies)
                 Text(" ")
-                if !replies.isEmpty {
-                    Chips(labels: replies.enumerated().map { index, label in
-                        Text("\(Text("\(index + 1)").bold().foregroundStyle(theme.waiting)) \(label)")
-                    }, widths: replies.enumerated().map { ColumnWidth.of("\($0.offset + 1) \($0.element)") }, width: width,
-                          theme: theme, choose: { context.answer(message, $0) }, selected: chosen)
-                    Text(replies.count == 1 ? "Press 1, or type a reply" : "Press 1–\(replies.count), or type a reply")
-                        .foregroundStyle(theme.secondary)
+                if !message.suggestedReplies.isEmpty {
+                    QuickReplyChips(request: message, quickReplies: quickReplies, width: width, theme: theme,
+                                    selected: chosen, choose: context.answer)
+                    if let keys = quickReplies.keys(of: message) {
+                        Text(quickReplies.joins(message.sequence) ? "Press \(keys) to add to your reply"
+                             : "Press \(keys), or type a reply")
+                            .foregroundStyle(theme.secondary)
+                    }
                     Text(" ")
                 }
             }
             .padding(.horizontal, 2)
             .background(theme.faded(theme.request, shown: shown))
             .overlay(alignment: .leading) { Bar("▎").foregroundStyle(theme.faded(theme.requestEdge, shown: shown)) }
+        }
+    }
+
+    /// A request's quick replies as chips on the raise, each with its number in bold amber, numbered on across the
+    /// open requests, and `+` in the secondary ink after its words while a choice joins your reply. One past 9 has no
+    /// number, and a click still picks it. While its server isn't connected they wait in the secondary ink and take
+    /// no clicks.
+    struct QuickReplyChips: View {
+        let request: ChannelMessage
+        let quickReplies: QuickReplies
+        let width: Int
+        let theme: Theme
+        var isConnected = true
+        /// The quick reply chosen, which takes the selection's fill.
+        var selected: Int?
+        let choose: @MainActor (QuickReplies.Choice) -> Void
+
+        var body: some View {
+            let replies = request.suggestedReplies
+            let ink = isConnected ? theme.waiting : theme.secondary
+            let words = isConnected ? Color.default : theme.secondary
+            let joins = quickReplies.joins(request.sequence) ? " +" : ""
+            let numbers = replies.indices.map { quickReplies.number($0, of: request.sequence).map { "\($0) " } ?? "" }
+            let labels = replies.indices.map { index in
+                Text("\(Text(numbers[index]).bold().foregroundStyle(ink))\(Text(replies[index]).foregroundStyle(words))\(Text(joins).foregroundStyle(theme.secondary))")
+            }
+            Chips(labels: labels, widths: replies.indices.map { ColumnWidth.of(numbers[$0] + replies[$0] + joins) },
+                  width: width, theme: theme, choose: { index in
+                      guard isConnected else { return }
+                      choose(QuickReplies.Choice(request: request.sequence, index: index, words: replies[index]))
+                  }, selected: selected)
         }
     }
 

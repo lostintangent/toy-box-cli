@@ -70,10 +70,11 @@ extension ChannelList {
 
     /// The lines of every section in a list `width` columns wide, with the open channel and the cursor marked, and a
     /// blank row after each channel unless `isShort` says every row counts. A server whose first load is running shows
-    /// placeholder rows once `showsPlaceholders` says it's run long enough.
-    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, answering: ChannelTarget? = nil,
-                      menu: ChannelTarget? = nil, showsPlaceholders: Bool = false, width: Int, isShort: Bool = false,
-                      theme: Theme, now: Date, calendar: Calendar) -> [Line] {
+    /// placeholder rows once `showsPlaceholders` says it's run long enough. A row whose reply just sent wears the
+    /// check `checks` holds for it.
+    static func lines(of sections: [Server], open: ChannelTarget?, cursor: Line.ID?, inbox: ChannelTarget? = nil,
+                      menu: ChannelTarget? = nil, checks: CardChecks? = nil, showsPlaceholders: Bool = false,
+                      width: Int, isShort: Bool = false, theme: Theme, now: Date, calendar: Calendar) -> [Line] {
         var lines: [Line] = []
         func spaced(_ line: Line) {
             lines.append(line)
@@ -84,7 +85,7 @@ extension ChannelList {
             if !lines.isEmpty, case .space? = lines.last {} else if !lines.isEmpty { lines.append(.gap(server.id)) }
             let accent = theme.accent(server.catalog.accentColor)
             lines.append(.server(ServerHeading(server: server.id, name: server.name, connection: server.catalog.connection,
-                                               isFolded: server.isFolded, waits: server.isFolded && server.waits,
+                                               isFolded: server.isFolded, mark: server.isFolded ? server.mark : nil,
                                                isLoadingLong: showsPlaceholders && server.isLoading,
                                                hasCursor: cursor == .server(server.id), accent: accent, theme: theme)))
             if server.isLoading, showsPlaceholders {
@@ -101,7 +102,8 @@ extension ChannelList {
                     let time = row.updatedAt.map { ChannelActivityTime.label(for: $0, now: now, calendar: calendar) } ?? ""
                     spaced(.channel(ChannelRow(row: row, time: time, isPinned: group.kind == .pinned,
                                                isOpen: row.target == open,
-                                               isLit: [answering, menu].contains(row.target),
+                                               isLit: [inbox, menu].contains(row.target),
+                                               isSent: checks?[row.target] == .sent,
                                                hasCursor: cursor == .channel(row.target), width: width, accent: accent,
                                                theme: theme)))
                 }
@@ -112,15 +114,17 @@ extension ChannelList {
 
     /// A channel's two lines. The first has its tile, its name, bold while it waits on you or is unread, and
     /// its time, with a pin before it while it's pinned. The second has its folder or purpose, the stack of who's
-    /// working with how many more, and its attention. The open channel wears the selection's fill, and the cursor the
+    /// working with how many more, and its one mark. The open channel wears the selection's fill, and the cursor the
     /// accent's bar.
     struct ChannelRow: View, Equatable {
         let row: Row
         let time: String
         let isPinned: Bool
         let isOpen: Bool
-        /// Whether its request is open beside the list, or its menu, which keeps it lit as the pointer lit it.
+        /// Whether its inbox is open beside the list, or its menu, which keeps it lit as the pointer lit it.
         var isLit = false
+        /// Whether its reply just sent from its inbox, so it wears the check in the finished green until it settles.
+        var isSent = false
         let hasCursor: Bool
         /// The list's width, edge included, which decides how many faces the stack shows.
         let width: Int
@@ -190,7 +194,8 @@ extension ChannelList {
                             .layoutPriority(1)
                         }
                         Text(" ")
-                        row.attention.map { Glyphs.attention($0, theme: theme) } ?? Text(" ")
+                        (isSent ? Glyphs.attention(.finished, theme: theme) : row.attention.map { Glyphs.attention($0, theme: theme) })
+                            ?? Text(" ")
                         Text(" ")
                     }
                 }
@@ -200,14 +205,15 @@ extension ChannelList {
 
     /// A server's heading: its name in bold secondary ink, led by `!` while it can't connect, or a spinner while
     /// it reconnects or its first load has run long, saying so after its name. It ends with its mark in the attention
-    /// column, `▾` while it's open and `▸` while it's folded, and a folded one has `?` two columns before the mark
-    /// while one of its channels waits on you, so the mark never moves.
+    /// column, `▾` while it's open and `▸` while it's folded, and a folded one marks what its rows would two columns
+    /// before it, `?` or `•`, so the fold's mark never moves.
     struct ServerHeading: View, Equatable {
         let server: URL
         let name: String
         let connection: ChannelCatalogStore.Connection
         let isFolded: Bool
-        let waits: Bool
+        /// What its folded rows mark.
+        let mark: Channel.Attention?
         let isLoadingLong: Bool
         let hasCursor: Bool
         let accent: Color
@@ -230,7 +236,7 @@ extension ChannelList {
                 case .connecting, .connected: EmptyView()
                 }
                 Spacer(minLength: 1)
-                if waits { Text("\(Glyphs.attention(.waiting, theme: theme)) ") }
+                if let mark { Text("\(Glyphs.attention(mark, theme: theme)) ") }
                 Text("\(Text(isFolded ? "▸" : "▾").foregroundStyle(theme.secondary)) ")
             }
         }

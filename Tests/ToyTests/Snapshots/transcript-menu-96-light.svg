@@ -677,10 +677,10 @@
 <text x="279 288 297 306 315 324" y="716" fill="#6a6a6a">choose</text>
 <rect x="360" y="702" width="18" height="18" fill="#f7f7f7"/>
 <text x="360" y="716" fill="#000000" font-weight="bold">⎋</text>
-<rect x="378" y="702" width="387" height="18" fill="#f7f7f7"/>
+<rect x="378" y="702" width="405" height="18" fill="#f7f7f7"/>
 <text x="378 387 396 405 414" y="716" fill="#6a6a6a">close</text>
-<rect x="765" y="702" width="54" height="18" fill="#f7f7f7"/>
-<text x="765 783" y="716" fill="#ab4f09" font-weight="bold">?2</text>
+<rect x="783" y="702" width="36" height="18" fill="#f7f7f7"/>
+<text x="783" y="716" fill="#ab4f09" font-weight="bold">?</text>
 <rect x="819" y="702" width="27" height="18" fill="#f7f7f7"/>
 <text x="819 828" y="716" fill="#000000" font-weight="bold">⌃O</text>
 <rect x="846" y="702" width="18" height="18" fill="#f7f7f7"/>

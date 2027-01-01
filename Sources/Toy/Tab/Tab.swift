@@ -2,7 +2,7 @@ import Starling
 import ToyBoxClient
 import ToyBoxKit
 
-/// What `toy` shows outside its own cells, through the terminal: the tab's title, as `? 2 · Launch site`; its progress
+/// What `toy` shows outside its own cells, through the terminal: the tab's title, as `? 3 · Launch site`; its progress
 /// indicator, while agents work in the open channel; and the notifications, which Starling posts only while the
 /// terminal isn't focused. A reader or a form leaves the title as it is.
 struct Tab: View {
@@ -22,13 +22,14 @@ struct Tab: View {
         .terminalProgress(Self.isWorking(app))
     }
 
-    /// The channels waiting on you, counted as the status bar counts them, then the open channel's name, or `toy` with
-    /// none open.
+    /// The Inbox's mark and how many channels it holds, since the tab is what you see of `toy` from elsewhere, then the
+    /// open channel's name, or `toy` with none open.
     static func title(_ app: ToyApp) -> String {
-        let waiting = StatusBar.Total(app.servers, open: app.openChannel).waiting
         let name = app.openListedChannel?.name
         let title = name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "toy"
-        return waiting > 0 ? "? \(waiting) · \(title)" : title
+        let inbox = Inboxes.shown(app)
+        guard let mark = StatusBar.InboxMark(inbox).attention else { return title }
+        return "\(Glyphs.mark(mark)) \(inbox.count) · \(title)"
     }
 
     /// Whether agents work in the open channel, as its presence row says.

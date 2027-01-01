@@ -41,8 +41,11 @@ extension Composer {
             if isEmpty == draft.hasContent { isEmpty = !draft.hasContent }
         }
 
-        /// The request waiting on your reply, while there is one.
-        var request: ChannelMessage? { store.request }
+        /// Whether a request waits on your reply.
+        var isRequested: Bool { !store.requests.isEmpty }
+
+        /// The open requests' quick replies, numbered on across them.
+        var quickReplies: QuickReplies { QuickReplies(store.requests) }
 
         /// Who the draft will reach, as delivery works it out: the lead without mentions, and otherwise whoever it
         /// mentions, or nobody when its mentions match no one.
@@ -63,7 +66,7 @@ extension Composer {
         }
 
         /// Enter sends, or completes the mention the menu is on, as Tab does, and ↑ and ↓ move in the menu. With
-        /// nothing written, 1 to 4 answer the waiting request with that quick reply.
+        /// nothing written, a number picks the open requests' quick reply it names.
         func press(_ key: Key) -> KeyPress.Result {
             if draft.error != nil { draft.error = nil }
             if let mention {
@@ -91,10 +94,9 @@ extension Composer {
                 guard let last = draft.attachments.last else { return .ignored }
                 draft.removeAttachment(id: last.id)
                 return .handled
-            case Key("1"), Key("2"), Key("3"), Key("4"):
-                guard !draft.hasContent, let replies = request?.suggestedReplies, case .character(let digit) = key.code,
-                      let number = digit.wholeNumberValue, replies.indices.contains(number - 1) else { return .ignored }
-                answer(choosing: number - 1)
+            case _ where key.digit != nil:
+                guard !draft.hasContent, let choice = quickReplies.choice(for: key) else { return .ignored }
+                choose(choice)
                 return .handled
             default:
                 return .ignored
@@ -191,17 +193,25 @@ extension Composer {
             return true
         }
 
-        /// Sends the waiting request's quick reply at `index` as its answer, and tells `chose`, so the transcript shows
-        /// which you chose.
-        func answer(choosing index: Int) {
-            guard let request, request.suggestedReplies.indices.contains(index), let outbox = store.outbox else { return }
-            chose(request, index)
-            let (store, reply) = (store, request.suggestedReplies[index])
-            Task { await outbox.send(reply, to: store.id, on: store.api.baseURL) }
+        /// Picks a quick reply. While its request is the one open, it sends as written, as its answer, and tells
+        /// `chose`, so the transcript shows which you chose. Otherwise it joins the draft, as the apps join it, with
+        /// the cursor after it, and says so.
+        @discardableResult
+        func choose(_ choice: QuickReplies.Choice) -> Bool {
+            guard store.choiceSends, store.requests.contains(where: { $0.sequence == choice.request }) else {
+                session.addToReply(choice.words)
+                cursor = draft.text.count
+                return true
+            }
+            guard let outbox = store.outbox else { return false }
+            chose(choice)
+            let store = store
+            Task { await outbox.send(choice.words, to: store.id, on: store.api.baseURL, answering: choice.request) }
+            return false
         }
 
         /// Told which quick reply you chose for a request.
-        @ObservationIgnored var chose: @MainActor (ChannelMessage, Int) -> Void = { _, _ in }
+        @ObservationIgnored var chose: @MainActor (QuickReplies.Choice) -> Void = { _ in }
 
         /// Starts the draft with `@name `, as Reply does in the Apple apps.
         func reply(to agent: ChannelAgent) {

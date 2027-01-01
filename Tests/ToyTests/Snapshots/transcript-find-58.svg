@@ -707,10 +707,10 @@
 <rect x="108.0" y="702.0" width="4.5" height="18.0" fill="#6d4ee6"/>
 <rect x="126" y="702" width="144" height="18" fill="#31343c"/>
 <text x="126 135 144 153 162 171 189 198 207 216 252" y="716" fill="#ffffff" font-weight="bold">Launchsite⏎</text>
-<rect x="270" y="702" width="153" height="18" fill="#31343c"/>
+<rect x="270" y="702" width="171" height="18" fill="#31343c"/>
 <text x="270 279 288 297 315 324 333 342 351" y="716" fill="#b1b2b5">nextmatch</text>
-<rect x="423" y="702" width="54" height="18" fill="#31343c"/>
-<text x="423 441" y="716" fill="#fbbf24" font-weight="bold">?2</text>
+<rect x="441" y="702" width="36" height="18" fill="#31343c"/>
+<text x="441" y="716" fill="#fbbf24" font-weight="bold">?</text>
 <rect x="477" y="702" width="27" height="18" fill="#31343c"/>
 <text x="477 486" y="716" fill="#ffffff" font-weight="bold">⌃O</text>
 <rect x="504" y="702" width="18" height="18" fill="#31343c"/>

@@ -12,12 +12,12 @@ extension ToyBench {
         let other = try await StandInServer(named: "studio", channels: 99, peers: [])
         let hub = try await StandInServer(named: "mini", channels: 98, peers: [server, other.address])
         let terminal = try PseudoTerminal(toy, arguments: [hub.address], environment: ["TOY_DATA": data])
-        // The fixture's channels that need you count in the status bar once it's in, and the fixture and the other
+        // The fixture's channels that need you light the status bar's Inbox once it's in, and the fixture and the other
         // server are the hub's peers together, so the dot that says every server is connected means all three are.
         // The composer's keys say toy has landed, so ⌥N can't race the channel it lands on.
         let landed = try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need") && bar.contains("⌃G editor")
+            return bar.contains("●") && bar.contains("Inbox") && bar.contains("⌃G editor")
         }
         // The longest name the status bar holds, since one channel's name can hold another's.
         @Sendable func named(_ screen: String) -> Channel? {

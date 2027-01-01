@@ -4,8 +4,8 @@ import ToyBoxClient
 import ToyBoxKit
 
 /// The channel list: a section for each server, with its pinned and recent channels and a closed
-/// Archived, each row with what needs you and who's working, as the Apple apps' sidebar lists them, and
-/// `+ New channel` at its foot.
+/// Archived, each row with its one mark for what's there for you and who's working, as the Apple apps' sidebar lists
+/// them, and `+ New channel` at its foot. Each row opens its channel's inbox beside it.
 /// It reads the servers' stores as it draws, so it holds nothing of theirs.
 struct ChannelList: View {
     let app: ToyApp
@@ -23,19 +23,18 @@ struct ChannelList: View {
         let model = app.channelList
         let sections = Self.sections(app.servers, open: app.openChannel, filter: model.filter ?? "",
                                      folded: model.folded, openArchives: model.openArchives)
-        let hasFocus = [.channelList, .channelListFilter, .request].contains(app.focus.current)
+        let hasFocus = [.channelList, .channelListFilter, .inbox, .inboxMessages].contains(app.focus.current)
         let cursor = Self.cursor(model.cursor, in: sections, isFiltering: model.filter != nil)
-        let waiting = Self.waiting(app)
         let lines = { (showsPlaceholders: Bool) in
             List(Self.lines(of: sections, open: app.openChannel, cursor: hasFocus ? cursor : nil,
-                            answering: model.requests.open, menu: model.menu, showsPlaceholders: showsPlaceholders,
-                            width: width, isShort: Panes.isShort(rows: size.rows), theme: theme, now: app.now(),
-                            calendar: app.calendar),
+                            inbox: model.inbox.open, menu: model.menu, checks: model.inbox.checks,
+                            showsPlaceholders: showsPlaceholders, width: width, isShort: Panes.isShort(rows: size.rows),
+                            theme: theme, now: app.now(), calendar: app.calendar),
                  selection: Binding(get: { cursor }, set: { model.cursor = $0 })) { line in
                 if case .channel(let row) = line {
-                    request(row.row.target, waiting: waiting,
-                            on: menu(on: line.onTapGesture { model.click(line.id, app: app) }, of: row.row.target,
-                                     accent: row.accent))
+                    inbox(row.row.target,
+                          on: menu(on: line.onTapGesture { model.click(line.id, app: app) }, of: row.row.target,
+                                   accent: row.accent))
                 } else if line.isStop {
                     line.onTapGesture { model.click(line.id, app: app) }
                 } else {
@@ -87,8 +86,9 @@ struct ChannelList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().foregroundStyle(theme.rule)
         }
-        // A request answered, here or anywhere else, or replaced, closes once its answer is on its way.
-        .onChange(of: model.requests.stands(in: waiting)) { _, stands in if !stands { model.requests.close(app: app) } }
+        // An inbox that closed as its reply sent gives the keyboard back, and the open channel's opens nothing.
+        .onChange(of: model.inbox.open) { _, open in if open == nil { model.inbox.closed(app: app) } }
+        .onChange(of: app.openChannel) { _, open in if open != nil, model.inbox.open == open { model.inbox.close(app: app) } }
         .frame(width: width)
         .background(theme.panel)
         // The filter and the list share the keyboard, so typing filters and ↑ and ↓ move through what's left.
@@ -96,26 +96,24 @@ struct ChannelList: View {
         .onKeyPress { key in model.press(key, sections: sections, isDrawer: isDrawer, app: app) }
     }
 
-    /// A channel's row, which presents its request beside the list while the pointer rests on it, if it's waiting on
-    /// you. Every waiting row shares the one open request, so one shows at a time. Where there are 40 columns or more
-    /// beside the list, it sits a column right of the list's edge with its top on the row's first line, up to 50 wide.
-    /// Otherwise it sits under the row, a column in from the frame.
-    @ViewBuilder private func request(_ target: ChannelTarget, waiting: [ChannelTarget: ChannelWaitingRequest],
-                                      on row: some View) -> some View {
-        let requests = app.channelList.requests
-        let cards = requests.cards
+    /// A channel's row, which presents its inbox beside the list while the pointer rests on it, unless it's the open
+    /// channel, whose transcript already shows it all. Every row shares the one open inbox, so one shows at a time.
+    /// Where there are 40 columns or more beside the list, it sits a column right of the list's edge with its top on the
+    /// row's first line, up to 50 wide. Otherwise it sits under the row, a column in from the frame.
+    @ViewBuilder private func inbox(_ target: ChannelTarget, on row: some View) -> some View {
+        let inbox = app.channelList.inbox
         let beside = size.columns - width - 1
-        if let entry = waiting[target] ?? cards.replying.flatMap({ $0.target == target ? $0 : nil }) {
-            let isOpen = Binding(get: { requests.open == target },
-                                 set: { $0 ? requests.show(target) : requests.close(app: app) })
+        if target != app.openChannel {
+            let isOpen = Binding(get: { inbox.open == target },
+                                 set: { $0 ? inbox.show(target) : inbox.open == target ? inbox.close(app: app) : () })
             if beside >= 40 {
-                // The row ends a column short of the list's edge, and the popover a column past it.
+                // The row ends a column short of the list's edge, and the inbox a column past it.
                 row.popover(isPresented: isOpen, arrowEdge: .trailing, presentsOnHover: true) {
-                    RequestPopover(entry: entry, app: app, width: min(50, beside - 1)).padding(.leading, 2)
+                    ChannelInbox(target: target, app: app, width: min(50, beside - 1)).padding(.leading, 2)
                 }
             } else {
                 row.popover(isPresented: isOpen, arrowEdge: .bottom, presentsOnHover: true) {
-                    RequestPopover(entry: entry, app: app, width: max(1, size.columns - 2)).padding(.leading, 1)
+                    ChannelInbox(target: target, app: app, width: max(1, size.columns - 2)).padding(.leading, 1)
                 }
             }
         } else {
@@ -124,15 +122,21 @@ struct ChannelList: View {
     }
 
     /// A channel's row, with the Mac's sidebar actions for it in the menu a right-click opens, in its words and order:
-    /// Pin or Unpin, Archive or Unarchive, Edit and, set apart, Delete. They have no keys, as the Mac's have none, so a
-    /// stray key in the list never starts one.
+    /// Mark as Read, set apart, while it has something to clear, then Pin or Unpin, Archive or Unarchive, Edit and, set
+    /// apart, Delete. They have no keys, as the Mac's have none, so a stray key in the list never starts one.
     private func menu(on row: some View, of target: ChannelTarget, accent: Color) -> some View {
         let model = app.channelList
         let isOpen = Binding(get: { model.menu == target },
                              set: { if $0 { model.menu = target } else if model.menu == target { model.menu = nil } })
         return row.contextMenu(isPresented: isOpen) {
             if let catalog = app.servers.catalogs.first(at: target.serverURL),
-               let group = catalog.channels.first(where: { $0.id == target.channelID }).map(\.group) {
+               let listed = catalog.channels.first(where: { $0.id == target.channelID }) {
+                let group = listed.group
+                if ChannelListing(catalog: catalog, openChannelIDs: catalog.openChannelIDs(app.openChannel))
+                    .channel(listed).canMarkRead {
+                    Button("Mark as Read") { Task<Void, Never> { await catalog.markRead(target.channelID) } }
+                    Divider()
+                }
                 Button(group == .pinned ? "Unpin Channel" : "Pin Channel") {
                     Self.file(target.channelID, in: group == .pinned ? nil : .pinned, of: catalog)
                 }
@@ -156,14 +160,6 @@ struct ChannelList: View {
     static func file(_ channelID: String, in group: Channel.Group?, of catalog: ChannelCatalogStore) {
         let change: FieldChange<Channel.Group> = group.map { .set($0) } ?? .clear
         Task<Void, Never> { await catalog.edit(EditChannelInput(group: change), for: channelID) }
-    }
-
-    /// Every server's waiting requests whose words are known, by channel, which a row can answer from beside the list.
-    /// The open channel's is left out, as the Mac leaves out its selection's, since its transcript shows it.
-    static func waiting(_ app: ToyApp) -> [ChannelTarget: ChannelWaitingRequest] {
-        let entries = app.servers.shown.flatMap { $0.waitingRequests(openChannelIDs: $0.openChannelIDs(app.openChannel)) }
-            .filter { $0.request != nil && $0.target != app.openChannel }
-        return Dictionary(entries.map { ($0.target, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// What the list says when it has no channels to show: that none match the filter, or, once every server has
@@ -192,8 +188,9 @@ extension ChannelList {
     struct Server {
         let catalog: ChannelCatalogStore
         let isFolded: Bool
-        /// Whether any of its channels outside Archived waits for you, which a folded section shows.
-        let waits: Bool
+        /// What a folded section marks for the rows it hides: waiting while any of them waits on you, otherwise
+        /// unread while one other than the open channel holds a message for you. Archived channels mark neither.
+        let mark: Channel.Attention?
         /// The groups with channels in them, or nil until the server's channels first load. A folded
         /// section has none.
         let groups: [Group]?
@@ -207,7 +204,8 @@ extension ChannelList {
             self.catalog = catalog
             self.isFolded = isFolded
             let openChannelIDs = catalog.openChannelIDs(open)
-            waits = catalog.waitingRequests(openChannelIDs: openChannelIDs).contains { $0.channel.group != .archived }
+            let listing = ChannelListing(catalog: catalog, openChannelIDs: openChannelIDs)
+            mark = listing.collapsedAttention
             guard catalog.isLoaded else {
                 groups = nil
                 return
@@ -216,7 +214,6 @@ extension ChannelList {
                 groups = []
                 return
             }
-            let listing = ChannelListing(catalog: catalog, openChannelIDs: openChannelIDs)
             let channels = catalog.channels.filter { $0.matches(query) }
             func rows(_ group: Channel.Group?) -> [Row] {
                 channels.filter { $0.group == group }.compactMap { Row($0, in: catalog, listing: listing) }
@@ -250,7 +247,7 @@ extension ChannelList {
         }
     }
 
-    /// A channel as the list shows it: the channel, what needs you there and who's working in it.
+    /// A channel as the list shows it: the channel, its mark and who's working in it.
     struct Row: Equatable {
         let target: ChannelTarget
         /// The channel as its own stream has it while it's open, and as the list has it otherwise.

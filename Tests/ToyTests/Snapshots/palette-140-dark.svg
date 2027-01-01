@@ -379,15 +379,15 @@
 <rect x="306" y="180" width="27" height="18" fill="#373b42"/>
 <path d="M310.5,180.0 L310.5,189.0 M310.5,189.0 L310.5,198.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="333" y="180" width="9" height="18" fill="#373b42"/>
-<rect x="337.5" y="180.0" width="4.5" height="18.0" fill="#d14d72"/>
-<rect x="342" y="180" width="9" height="18" fill="#d14d72"/>
-<text x="342" y="194" fill="#ffffff" font-weight="bold">B</text>
+<rect x="337.5" y="180.0" width="4.5" height="18.0" fill="#3e63dd"/>
+<rect x="342" y="180" width="9" height="18" fill="#3e63dd"/>
+<text x="342" y="194" fill="#ffffff" font-weight="bold">W</text>
 <rect x="351" y="180" width="18" height="18" fill="#373b42"/>
-<rect x="351.0" y="180.0" width="4.5" height="18.0" fill="#d14d72"/>
+<rect x="351.0" y="180.0" width="4.5" height="18.0" fill="#3e63dd"/>
 <rect x="369" y="180" width="459" height="18" fill="#373b42"/>
-<text x="369 378 387 405 414 423 432" y="194" fill="#ffffff">Bugbash</text>
+<text x="369 378 387 396 405 414 432 441 450 459 468 477" y="194" fill="#ffffff">Weeklydigest</text>
 <rect x="828" y="180" width="18" height="18" fill="#373b42"/>
-<text x="828" y="194" fill="#34d399" font-weight="bold">✓</text>
+<text x="828" y="194" fill="#7db5fb" font-weight="bold">•</text>
 <rect x="846" y="180" width="99" height="18" fill="#373b42"/>
 <text x="846 855 864 873 882 891 900 909 918 927" y="194" fill="#b1b2b5">mac-studio</text>
 <rect x="945" y="180" width="9" height="18" fill="#373b42"/>
@@ -401,15 +401,15 @@
 <rect x="306" y="198" width="27" height="18" fill="#373b42"/>
 <path d="M310.5,198.0 L310.5,207.0 M310.5,207.0 L310.5,216.0 " stroke="#53565d" stroke-width="1" fill="none"/>
 <rect x="333" y="198" width="9" height="18" fill="#373b42"/>
-<rect x="337.5" y="198.0" width="4.5" height="18.0" fill="#3e63dd"/>
-<rect x="342" y="198" width="9" height="18" fill="#3e63dd"/>
-<text x="342" y="212" fill="#ffffff" font-weight="bold">W</text>
+<rect x="337.5" y="198.0" width="4.5" height="18.0" fill="#d14d72"/>
+<rect x="342" y="198" width="9" height="18" fill="#d14d72"/>
+<text x="342" y="212" fill="#ffffff" font-weight="bold">B</text>
 <rect x="351" y="198" width="18" height="18" fill="#373b42"/>
-<rect x="351.0" y="198.0" width="4.5" height="18.0" fill="#3e63dd"/>
+<rect x="351.0" y="198.0" width="4.5" height="18.0" fill="#d14d72"/>
 <rect x="369" y="198" width="459" height="18" fill="#373b42"/>
-<text x="369 378 387 396 405 414 432 441 450 459 468 477" y="212" fill="#ffffff">Weeklydigest</text>
+<text x="369 378 387 405 414 423 432" y="212" fill="#ffffff">Bugbash</text>
 <rect x="828" y="198" width="18" height="18" fill="#373b42"/>
-<text x="828" y="212" fill="#7db5fb" font-weight="bold">•</text>
+<text x="828" y="212" fill="#34d399" font-weight="bold">✓</text>
 <rect x="846" y="198" width="99" height="18" fill="#373b42"/>
 <text x="846 855 864 873 882 891 900 909 918 927" y="212" fill="#b1b2b5">mac-studio</text>
 <rect x="945" y="198" width="9" height="18" fill="#373b42"/>
@@ -927,12 +927,12 @@
 <rect x="108.0" y="738.0" width="4.5" height="18.0" fill="#473b84"/>
 <rect x="126" y="738" width="144" height="18" fill="#2c3038"/>
 <text x="126 135 144 153 162 171 189 198 207 216 252" y="752" fill="#898b8f" font-weight="bold">Launchsite⎋</text>
-<rect x="270" y="738" width="810" height="18" fill="#2c3038"/>
+<rect x="270" y="738" width="855" height="18" fill="#2c3038"/>
 <text x="270 279 288 297 306" y="752" fill="#66686e">close</text>
-<rect x="1080" y="738" width="36" height="18" fill="#2c3038"/>
-<text x="1080 1098" y="752" fill="#876e2d" font-weight="bold">?2</text>
-<rect x="1116" y="738" width="99" height="18" fill="#2c3038"/>
-<text x="1116 1125 1134 1143 1161 1170 1179" y="752" fill="#876e2d">needyou</text>
+<rect x="1125" y="738" width="18" height="18" fill="#2c3038"/>
+<text x="1125" y="752" fill="#876e2d" font-weight="bold">?</text>
+<rect x="1143" y="738" width="72" height="18" fill="#2c3038"/>
+<text x="1143 1152 1161 1170 1179" y="752" fill="#876e2d">Inbox</text>
 <rect x="1215" y="738" width="27" height="18" fill="#2c3038"/>
 <text x="1215 1224" y="752" fill="#898b8f" font-weight="bold">⌃O</text>
 <rect x="1242" y="738" width="18" height="18" fill="#2c3038"/>

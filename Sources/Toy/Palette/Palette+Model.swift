@@ -19,7 +19,7 @@ extension Palette {
 
         var isOpen: Bool { query != nil }
 
-        /// Remembers a channel just opened, which leads the palette's channels after those that need you.
+        /// Remembers a channel just opened, which leads the palette's channels after those in the Inbox.
         func visit(_ target: ChannelTarget) {
             recents.removeAll { $0 == target }
             recents.insert(target, at: 0)
@@ -70,7 +70,7 @@ extension Palette {
 
         /// What the palette offers for `query`, at most `rows` of it: the channels on every server, the actions, and
         /// the open channel's artifacts, agents and tasks, in that order, each group ranked as the Mac ranks its
-        /// channel choices. With nothing typed, the channels that need you lead, then the ones opened recently.
+        /// channel choices. With nothing typed, the Inbox's channels lead in its order, then the ones opened recently.
         static func items(_ query: String, app: ToyApp, panes: Panes, theme: Theme, tmux: TmuxClient?, rows: Int) -> [Item] {
             var groups: [[Item]] = []
             func add(_ group: [Item], limit: Int = .max) {
@@ -101,10 +101,10 @@ extension Palette {
                     .attention(choice.channel)
             }
             if query.isEmpty {
-                // Those that need you, waiting first, then the recent ones, leaving out what's archived.
-                let rank = { (choice: ChannelCatalogStore.Choice) in
-                    attention(choice).flatMap { [.waiting, .finished, .unread].firstIndex(of: $0) } ?? 3
-                }
+                // The Inbox's channels in its order, so Enter goes where the Inbox would, then the recent ones, leaving
+                // out what's archived.
+                let inbox = Dictionary(Inboxes.shown(app).enumerated().map { ($1.target, $0) }, uniquingKeysWith: min)
+                let rank = { (choice: ChannelCatalogStore.Choice) in inbox[choice.target] ?? inbox.count }
                 ordered = ordered.filter { $0.channel.group != .archived }.enumerated()
                     .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
             }

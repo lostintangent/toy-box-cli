@@ -66,9 +66,11 @@ struct TranscriptRow: View, Equatable {
         let open: @MainActor (ChannelAttachment) -> Void
         /// Opens a shared artifact in the reader, as a click on its title does.
         let read: @MainActor (ChannelArtifact) -> Void
-        /// Sends the quick reply at an index as the answer to the waiting request, as a click on its chip does.
-        let answer: @MainActor (ChannelMessage, Int) -> Void
-        /// The quick reply you chose for a request, and when your reply arrived, which its fade runs from.
+        /// The open requests' quick replies, numbered on across them.
+        let quickReplies: QuickReplies
+        /// Picks a quick reply, as a click on its chip does.
+        let answer: @MainActor (QuickReplies.Choice) -> Void
+        /// The quick reply you chose for a request, and when your reply went on its way, which its fade runs from.
         let answering: ChannelTranscript.Answer?
         /// What a click on a code block's Copy Code copies through.
         let copies: CopiedCode
@@ -90,7 +92,7 @@ struct TranscriptRow: View, Equatable {
              view: @escaping @MainActor (ChannelMessage, Int) -> Void,
              open: @escaping @MainActor (ChannelAttachment) -> Void,
              read: @escaping @MainActor (ChannelArtifact) -> Void,
-             answer: @escaping @MainActor (ChannelMessage, Int) -> Void, answering: ChannelTranscript.Answer?,
+             answer: @escaping @MainActor (QuickReplies.Choice) -> Void, answering: ChannelTranscript.Answer?,
              copies: CopiedCode, reactors: ChannelTranscript.Reactors?,
              showReactors: @escaping @MainActor (ChannelTranscript.Reactors?) -> Void) {
             self.agents = agents
@@ -112,6 +114,7 @@ struct TranscriptRow: View, Equatable {
             self.view = view
             self.open = open
             self.read = read
+            quickReplies = QuickReplies(store.requests)
             self.answer = answer
             self.answering = answering
             self.copies = copies
@@ -127,7 +130,8 @@ struct TranscriptRow: View, Equatable {
                 && lhs.today == rhs.today
                 && lhs.calendar == rhs.calendar && lhs.pictures === rhs.pictures
                 && lhs.find?.query == rhs.find?.query && lhs.find?.matches == rhs.find?.matches
-                && lhs.find?.current == rhs.find?.current && lhs.answering == rhs.answering && lhs.copies === rhs.copies
+                && lhs.find?.current == rhs.find?.current && lhs.quickReplies == rhs.quickReplies && lhs.answering == rhs.answering
+                && lhs.copies === rhs.copies
                 && lhs.reactors == rhs.reactors
         }
 
@@ -230,8 +234,8 @@ private struct DividerLine: View {
 
 /// One message of an agent's run. The run's first has the agent's tile in the avatar column and a header with
 /// their name, who it's to and the time. A later one has a header only when who it's to changes. A request you
-/// answered fades as design.md's Answering a request says: once your reply arrives its wash fades to the canvas over
-/// 300 ms as `? Needs your reply` gives way to `✓ Replied`, and its quick replies close up as the fade ends.
+/// answered fades as design.md's Answering a request says: once your reply is on its way its wash fades to the canvas
+/// over 300 ms as `? Needs your reply` gives way to `✓ Replied`, and its quick replies close up as the fade ends.
 private struct AgentEntry: View {
     let agentID: String
     let entry: AgentRunEntry
@@ -245,13 +249,13 @@ private struct AgentEntry: View {
     static let fade: TimeInterval = 0.3
 
     var body: some View {
-        let answer = context.answering.flatMap { $0.messageID == entry.message.id ? $0 : nil }
-        if entry.request != .pending, let arrived = answer?.arrived, !reduceMotion {
-            let end = arrived.addingTimeInterval(Self.fade)
+        let answer = context.answering.flatMap { $0.request == entry.message.sequence ? $0 : nil }
+        if entry.request != .pending, let replied = answer?.replied, !reduceMotion {
+            let end = replied.addingTimeInterval(Self.fade)
             TimelineView(.explicit([end])) { settled in
                 if settled.date < end {
                     TimelineView(.periodic(by: .milliseconds(16))) { tick in
-                        drawn(fading: min(1, max(0, tick.date.timeIntervalSince(arrived) / Self.fade)),
+                        drawn(fading: min(1, max(0, tick.date.timeIntervalSince(replied) / Self.fade)),
                               chosen: answer?.reply)
                     }
                 } else {

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Starling
+import ToyBoxClient
 import ToyBoxKit
 
 extension ChannelList {
@@ -17,8 +18,8 @@ extension ChannelList {
         var folded: Set<URL> = []
         var openArchives: Set<URL> = []
         @ObservationIgnored let scroll = ScrollPosition()
-        /// The waiting channel's request open beside the list.
-        let requests = RequestPopover.Model()
+        /// The channel whose inbox is open beside the list.
+        let inbox = ChannelInbox.Model()
         /// The channel whose menu a right-click opened.
         var menu: ChannelTarget?
 
@@ -30,9 +31,10 @@ extension ChannelList {
             switch key {
             case Key(.enter): activate(app: app)
             case Key(" ") where filter == nil:
-                // Space opens the request of the waiting channel the cursor's on, pinned, as Space previews in Finder.
-                guard case .channel(let target)? = cursor, ChannelList.waiting(app)[target] != nil else { return .ignored }
-                requests.pin(target, app: app)
+                // Space opens the inbox of the channel the cursor's on, pinned, as Space previews in Finder. The open
+                // channel's transcript already shows it all.
+                guard case .channel(let target)? = cursor, target != app.openChannel else { return .ignored }
+                inbox.pin(target, app: app)
             case Key("/") where filter == nil: startFilter(app: app)
             case Key(.escape) where filter != nil: endFilter(app: app)
             case Key(.escape) where app.composer != nil:
@@ -111,10 +113,27 @@ extension ChannelList {
                 .flatMap { $0.groups ?? [] }.flatMap(\.rows)
         }
 
-        /// Whether the cursor is on a waiting channel whose request Space opens beside the list.
-        func answers(app: ToyApp) -> Bool {
+        /// Whether the cursor is on a channel whose inbox Space opens beside the list: any but the open channel.
+        func opensInbox(app: ToyApp) -> Bool {
             guard case .channel(let target)? = cursor else { return false }
-            return ChannelList.waiting(app)[target] != nil
+            return target != app.openChannel
+        }
+
+        /// Opens the first channel in the Inbox's order as its row's inbox, as a click on the status bar's Inbox does,
+        /// with the list shown and its cursor on that row. The open channel's inbox is its transcript, so when only it
+        /// waits on you, the click browses on its request, as ⌃R does.
+        func openInbox(isDocked: Bool, app: ToyApp) {
+            guard let first = Inboxes.shown(app).first(where: { $0.target != app.openChannel }) else {
+                return app.browseRequest()
+            }
+            if isDocked { isHiddenWhenDocked = false } else {
+                if app.drawer == .overview { app.closeDrawer() }
+                app.drawer = .channelList
+            }
+            filter = nil
+            if let server = app.servers.catalogs.first(at: first.target.serverURL)?.api.baseURL { folded.remove(server) }
+            show(first.target)
+            inbox.pin(first.target, app: app)
         }
 
         /// What Enter does on the cursor's line, as the status bar names it: opens a channel, or folds or opens a

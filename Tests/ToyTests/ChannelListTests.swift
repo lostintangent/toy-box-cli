@@ -2,15 +2,21 @@ import Foundation
 import Starling
 import StarlingTesting
 import Testing
+import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
 @Suite(.timeLimit(.minutes(1)))
 struct ChannelListTests {
-    private func channel(_ name: String, group: Channel.Group? = nil, waiting: Bool = false) -> Channel {
-        Channel(id: name.lowercased(), name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
-                latestSequence: 3, seenThrough: 3, requestSequence: waiting ? 3 : nil, group: group,
-                updatedAt: "2026-12-08T12:00:00Z")
+    /// A channel read through its 3rd message, with a request after it while it's `waiting`, or a message for you
+    /// while it's `unread`.
+    private func channel(_ name: String, group: Channel.Group? = nil, waiting: Bool = false, unread: Bool = false) -> Channel {
+        let message = ChannelMessage(id: "message-4", sequence: 4, timestamp: "2026-12-08T12:00:00Z",
+                                     sender: .agent(name.lowercased()), content: .text("Which week?"),
+                                     request: waiting ? true : nil)
+        return Channel(id: name.lowercased(), name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
+                       latestSequence: waiting || unread ? 4 : 3, seenThrough: 3, requestSequence: waiting ? 4 : nil,
+                       inbox: waiting || unread ? [message] : [], group: group, updatedAt: "2026-12-08T12:00:00Z")
     }
 
     private func live(_ catalog: ChannelCatalog) async throws -> ToyApp {
@@ -72,17 +78,51 @@ struct ChannelListTests {
         }
     }
 
-    @Test func aFoldedServerShowsOnlyThatAChannelOutsideArchivedWaits() async throws {
+    /// Mark as Read leads a channel's menu, set apart, while it has something to clear, and reads the whole channel,
+    /// so its dot goes at once. A quiet channel's menu leaves it out.
+    @Test func markAsReadLeadsTheMenuOfAChannelWithSomethingToClear() async throws {
+        let app = try await Studio.app()
+        let host = TestHost(size: Size(columns: 140, rows: 40), playing: .dark) { app.body }
+        host.click(at: try #require(host.point(of: "Recipe box")), button: .right)
+        #expect(!host.screen.contains("Mark as Read"))
+        host.press(.escape)
+        host.click(at: try #require(host.point(of: "Weekly digest")), button: .right)
+        let lines = host.screen.split(separator: "\n", omittingEmptySubsequences: false)
+        let read = try #require(lines.firstIndex { $0.contains("Mark as Read") })
+        #expect(lines[read + 1].contains("───"))
+        #expect(lines[read + 2].contains("Pin Channel"))
+        host.click(at: try #require(host.point(of: "Mark as Read")))
+        let catalog = try #require(app.servers.catalogs.first)
+        for await isRead in Observations({ catalog.channels.first { $0.id == "weekly-digest" }?.inbox.isEmpty })
+        where isRead == true { break }
+        #expect(await FakeServer.read(through: 10, in: "weekly-digest", on: catalog.api.baseURL.absoluteString))
+        host.update()
+        let digest = try #require(host.screen.split(separator: "\n").first { $0.contains("Summarize the week") })
+        #expect(!digest.contains("•"))
+    }
+
+    /// A folded server marks what its rows would: `?` while a channel waits on you, otherwise `•` while one other
+    /// than the open channel holds a message for you. Archived channels mark neither.
+    @Test func aFoldedServerMarksWhatItsChannelsOutsideArchivedHoldForYou() async throws {
         let quiet = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
             channel("Plans"), channel("Lisbon", group: .archived, waiting: true),
         ]))
         let id = try #require(quiet.servers.shown.first?.api.baseURL)
         let folded = try #require(ChannelList.sections(quiet.servers, open: nil, folded: [id]).first)
         #expect(folded.groups?.isEmpty == true)
-        #expect(!folded.waits)
+        #expect(folded.mark == nil)
 
-        let waiting = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [channel("Plans", waiting: true)]))
-        #expect(ChannelList.sections(waiting.servers, open: nil).first?.waits == true)
+        let unread = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
+            channel("Plans", unread: true), channel("Lisbon", group: .archived, waiting: true),
+        ]))
+        #expect(ChannelList.sections(unread.servers, open: nil).first?.mark == .unread)
+        let plans = try #require(unread.servers.catalogs.first?.target("plans"))
+        #expect(ChannelList.sections(unread.servers, open: plans).first?.mark == nil)
+
+        let waiting = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
+            channel("Plans", waiting: true), channel("Recipes", unread: true),
+        ]))
+        #expect(ChannelList.sections(waiting.servers, open: nil).first?.mark == .waiting)
     }
 
     /// A server's heading ends with `▾` while it's open and `▸` while it's folded, with `?` before it while a folded
@@ -178,11 +218,16 @@ struct ChannelListTests {
         #expect(!host.screen.contains("Bug bash"))
     }
 
-    @Test func theTotalLeavesArchivedChannelsOut() async throws {
-        let app = try await live(ChannelCatalog(
-            lead: FakeServer.lead,
-            channels: [channel("Plans", waiting: true), channel("Lisbon", group: .archived, waiting: true)]
-        ))
-        #expect(StatusBar.Total(app.servers, open: nil).waiting == 1)
+    /// The Inbox lists the channels with something for you, those waiting on you first, and leaves out archived
+    /// channels, and the open channel unless it waits on you.
+    @Test func theInboxLeavesArchivedChannelsAndTheOpenChannelsMessagesOut() async throws {
+        let app = try await live(ChannelCatalog(lead: FakeServer.lead, channels: [
+            channel("Recipes", unread: true), channel("Plans", waiting: true),
+            channel("Lisbon", group: .archived, waiting: true),
+        ]))
+        let catalog = try #require(app.servers.catalogs.first)
+        #expect(Inboxes.shown(app.servers, open: nil).map(\.target.channelID) == ["plans", "recipes"])
+        #expect(Inboxes.shown(app.servers, open: catalog.target("recipes")).map(\.target.channelID) == ["plans"])
+        #expect(Inboxes.shown(app.servers, open: catalog.target("plans")).map(\.target.channelID) == ["plans", "recipes"])
     }
 }

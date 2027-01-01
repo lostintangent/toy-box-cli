@@ -498,14 +498,14 @@
 <text x="477 486 495 504" y="536" fill="#b1b2b5">open</text>
 <rect x="540" y="522" width="18" height="18" fill="#31343c"/>
 <text x="540" y="536" fill="#ffffff" font-weight="bold">␣</text>
-<rect x="558" y="522" width="81" height="18" fill="#31343c"/>
-<text x="558 567 576 585 594 603" y="536" fill="#b1b2b5">answer</text>
-<rect x="639" y="522" width="18" height="18" fill="#31343c"/>
-<text x="639" y="536" fill="#ffffff" font-weight="bold">⎋</text>
-<rect x="657" y="522" width="108" height="18" fill="#31343c"/>
-<text x="657 666 675 684 693" y="536" fill="#b1b2b5">close</text>
-<rect x="765" y="522" width="54" height="18" fill="#31343c"/>
-<text x="765 783" y="536" fill="#fbbf24" font-weight="bold">?2</text>
+<rect x="558" y="522" width="72" height="18" fill="#31343c"/>
+<text x="558 567 576 585 594" y="536" fill="#b1b2b5">inbox</text>
+<rect x="630" y="522" width="18" height="18" fill="#31343c"/>
+<text x="630" y="536" fill="#ffffff" font-weight="bold">⎋</text>
+<rect x="648" y="522" width="135" height="18" fill="#31343c"/>
+<text x="648 657 666 675 684" y="536" fill="#b1b2b5">close</text>
+<rect x="783" y="522" width="36" height="18" fill="#31343c"/>
+<text x="783" y="536" fill="#fbbf24" font-weight="bold">?</text>
 <rect x="819" y="522" width="27" height="18" fill="#31343c"/>
 <text x="819 828" y="536" fill="#ffffff" font-weight="bold">⌃O</text>
 <rect x="846" y="522" width="18" height="18" fill="#31343c"/>

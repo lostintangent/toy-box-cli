@@ -4,8 +4,8 @@ import ToyBoxClient
 import ToyBoxKit
 
 /// The status bar, the frame's last row: the channel list's toggle, the connection and the open channel, the keys that
-/// matter where you are, which drop from the end as the bar narrows, what needs you across every server, and the
-/// overview's toggle. Each toggle pictures its pane beside its key, its half filled while the pane shows and an empty
+/// matter where you are, which drop from the end as the bar narrows, the Inbox across every server, and the overview's
+/// toggle. Each toggle pictures its pane beside its key, its half filled while the pane shows and an empty
 /// `□` while it's hidden, and a click only shows or hides it, where the key moves the keyboard first. The toggles
 /// never drop.
 struct StatusBar: View {
@@ -25,16 +25,16 @@ struct StatusBar: View {
         let panes = Panes(columns: size.columns, widths: app.widths)
         let channel = summary.connection == .connected ? app.openListedChannel : nil
         let isYours = app.transcript?.filter == .yours
-        let total = Total(app.servers, open: app.openChannel)
         let isCompact = size.columns < 100
+        let inbox = InboxMark(Inboxes.shown(app), isCompact: isCompact)
         let listKey = Glyphs.key("⌃B", tmux: capabilities.tmux)
         let showsList = panes.isChannelListDocked ? !app.channelList.isHiddenWhenDocked : app.drawer == .channelList
         let showsOverview = app.transcript != nil
             && (panes.isOverviewDocked ? !app.overview.isHiddenWhenDocked : app.drawer == .overview)
-        // The list's toggle and three columns, and at the other end three columns, the total and three more, and the
+        // The list's toggle and three columns, and at the other end three columns, the Inbox and three more, and the
         // overview's toggle and its column.
         let ends = 1 + 2 + ColumnWidth.of(listKey) + 3 + 3 + ColumnWidth.of("⌃O") + 3
-            + (total.waiting > 0 ? total.columns(isCompact: isCompact) + 3 : 0)
+            + (inbox.attention != nil ? inbox.columns + 3 : 0)
         // While every server is connected the bar names none of them, however many there are.
         let words = summary.connection == .connected && !app.servers.shown.isEmpty ? "" : summary.words
         // The connection's mark and a column, then the channel's tile, a column and its name, or the servers' words.
@@ -73,8 +73,9 @@ struct StatusBar: View {
                 report(update, isCompact: isCompact).lineLimit(1).truncationMode(.tail)
                 Text("   ")
             }
-            if total.waiting > 0 {
-                total.drawn(isCompact: isCompact)
+            if inbox.attention != nil {
+                // A click opens the first channel in the Inbox's order as its row's inbox.
+                inbox.onTapGesture { app.channelList.openInbox(isDocked: panes.isChannelListDocked, app: app) }
                 Text("   ")
             }
             toggle(showsOverview ? "◨" : "□", isShown: showsOverview, key: "⌃O", keyFirst: true)
@@ -168,8 +169,8 @@ struct StatusBar: View {
                                                          pictures: app.viewer.shown?.pictures.count ?? 0,
                                                          writes: app.composer != nil, reaches: reaches,
                                                          isEmpty: app.composer?.isEmpty == true,
-                                                         answers: app.channelList.answers(app: app),
-                                                         request: app.channelList.requests.keys(app: app))))
+                                                         opensInbox: app.channelList.opensInbox(app: app),
+                                                         inbox: app.channelList.inbox.keys(app: app))))
             .map { (key: Glyphs.key($0.key, tmux: capabilities.tmux), word: $0.word) }
         // While a chip's reactors are open, Esc closes them.
         if app.transcript?.reactors != nil, [.composer, .transcript].contains(app.focus.current) {
@@ -192,14 +193,14 @@ struct StatusBar: View {
 
     private static func keys(for focused: ToyApp.Focused?, panes: Panes, enter: String?,
                              message: (views: Bool, replies: Bool), pictures: Int, writes: Bool,
-                             reaches: (list: Bool, overview: Bool), isEmpty: Bool, answers: Bool,
-                             request: [(key: String, word: String)]) -> [(key: String, word: String)] {
+                             reaches: (list: Bool, overview: Bool), isEmpty: Bool, opensInbox: Bool,
+                             inbox: [(key: String, word: String)]) -> [(key: String, word: String)] {
         let arrows = (reaches.list ? "←" : "") + (reaches.overview ? "→" : "")
         return switch focused {
         case .channelList?, nil:
             // The list's toggle shows ⌃B, so the keys leave it out. Docked, Esc goes back to writing.
             [("↑↓", "move")] + (writes ? [("→", "messages")] : []) + [("⏎", enter ?? "open")]
-                + (answers ? [("␣", "answer")] : []) + [("/", "filter"), ("⌃N", "new")]
+                + (opensInbox ? [("␣", "inbox")] : []) + [("/", "filter"), ("⌃N", "new")]
                 + (!panes.isChannelListDocked ? [("⎋", "close")] : writes ? [("⎋", "write")] : [])
         case .channelListFilter?: [("↑↓", "move"), ("⏎", "open"), ("⎋", "clear")]
         case .transcript?:
@@ -216,7 +217,7 @@ struct StatusBar: View {
         // Find's field shows its own keys, and Enter's is the one it has no room for.
         case .find?: [("⏎", "next match")]
         case .reader?: [("↑↓", "scroll"), ("⎋", "back")]
-        case .request?: request
+        case .inbox?, .inboxMessages?: inbox
         case .palette?: [("⎋", "close")]
         case .management?: [("⎋", "cancel")]
         case .overview?:
@@ -252,43 +253,44 @@ extension StatusBar {
 }
 
 extension StatusBar {
-    /// What needs you across every server: the channels waiting for your reply. Archived channels keep asking, but the
-    /// total leaves them out, as every summary of the list does. Who's working is presence's to say.
-    struct Total: Equatable {
-        /// The channels waiting for your reply. One whose reply is on its way no longer counts.
-        let waiting: Int
+    /// The Inbox, summing up every channel as the apps' tray does: `? Inbox` in amber while any channel waits on your
+    /// reply, `• Inbox` in the unread blue while any holds a message for you, and nothing once you're caught up. Its
+    /// mark is bold, and under 100 columns it stands alone, so the keys keep their room. It never counts, since the tray
+    /// doesn't. Who's working is presence's to say.
+    struct InboxMark: View, Equatable {
+        let attention: Channel.Attention?
+        var isCompact = false
 
-        init(_ servers: ChannelServers, open: ChannelTarget?) {
-            waiting = servers.shown.reduce(0) { total, catalog in
-                total + catalog.waitingRequests(openChannelIDs: catalog.openChannelIDs(open))
-                    .count { $0.channel.group != .archived }
+        init(_ inboxes: [Inbox], isCompact: Bool = false) {
+            attention = inboxes.contains { !$0.channel.requests.isEmpty } ? .waiting : inboxes.isEmpty ? nil : .unread
+            self.isCompact = isCompact
+        }
+
+        /// The columns it takes while it shows.
+        var columns: Int { isCompact ? 1 : ColumnWidth.of("? Inbox") }
+
+        @Environment(\.theme) private var theme
+
+        var body: some View {
+            if let attention {
+                let ink = attention == .waiting ? theme.waiting : theme.unread
+                let mark = Glyphs.attention(attention, theme: theme)
+                (isCompact ? mark : Text("\(mark) \(Text("Inbox").foregroundStyle(ink))")).lineLimit(1)
             }
         }
+    }
+}
 
-        /// The columns the total takes as `drawn(isCompact:)` draws it.
-        func columns(isCompact: Bool) -> Int {
-            waiting > 0 ? ColumnWidth.of("? \(waiting)\(words(isCompact: isCompact))") : 0
+extension Inboxes {
+    /// Every channel with something for you, in the Inbox's order: those waiting on your reply first, then the most
+    /// recently active. Archived channels leave it, as they leave the Dock's badge, and so does the open channel unless
+    /// it waits on you, since reading its transcript is what clears it.
+    static func shown(_ app: ToyApp) -> [Inbox] { shown(app.servers, open: app.openChannel) }
+
+    static func shown(_ servers: ChannelServers, open: ChannelTarget?) -> [Inbox] {
+        let listed = Inboxes().listed(in: servers.shown) {
+            ChannelListing(catalog: $0, openChannelIDs: $0.openChannelIDs(open))
         }
-
-        /// The total: `? 2 need you` in amber with its number in bold, or only `? 2` when compact, under 100 columns.
-        /// With nothing waiting it shows nothing.
-        func drawn(isCompact: Bool) -> some View { Drawn(waiting: waiting, words: words(isCompact: isCompact)) }
-
-        private func words(isCompact: Bool) -> String {
-            isCompact ? "" : waiting == 1 ? " needs you" : " need you"
-        }
-
-        private struct Drawn: View {
-            let waiting: Int
-            let words: String
-
-            @Environment(\.theme) private var theme
-
-            var body: some View {
-                if waiting > 0 {
-                    Text("\(Text("? \(waiting)").bold())\(words)").foregroundStyle(theme.waiting).lineLimit(1)
-                }
-            }
-        }
+        return (listed ?? []).filter { $0.target != open || !$0.channel.requests.isEmpty }
     }
 }

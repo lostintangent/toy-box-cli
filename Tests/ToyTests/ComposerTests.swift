@@ -85,9 +85,10 @@ struct ComposerTests {
         #expect(app.focus.current == .composer)
     }
 
-    /// Answering a request plays its motion: the chip you chose takes the selection's fill, and once your reply arrives
-    /// the request's tag gives way to `✓ Replied` as its wash fades, and its quick replies close up as the fade ends,
-    /// 300 ms after it arrived. Under reduced motion it's answered at once.
+    /// Answering a request plays its motion: the chip you chose takes the selection's fill, and once your reply is on
+    /// its way the request's tag gives way to `✓ Replied` as its wash fades, and its quick replies close up as the
+    /// fade ends, 300 ms later. Under reduced motion it's answered at once. The server refuses the first reply, so the test
+    /// waits for the reply the stream brings too.
     @Test(arguments: [false, true])
     func answeringARequestFadesIt(reduceMotion: Bool) async throws {
         let app = try await Studio.app()
@@ -97,12 +98,12 @@ struct ComposerTests {
         app.focus.current = .composer
         host.press(Key("2"))
         #expect(transcript.answering?.reply == 1)
-        #expect(host.screen.contains("? Needs your reply"))
         let address = transcript.store.api.baseURL.absoluteString
         FakeServer.send(ChannelMessage(id: "message-10", sequence: 10, timestamp: "2026-12-08T19:45:00Z", sender: .user,
                                        content: .text("Ship B")),
                         revision: 10, in: "launch-site", on: address)
-        for await _ in Observations({ transcript.version }) where transcript.answering?.arrived != nil { break }
+        for await _ in Observations({ transcript.version })
+        where transcript.answering?.replied != nil && transcript.store.messages.last?.sequence == 10 { break }
         host.update()
         if reduceMotion {
             #expect(host.screen.contains("✓ Replied"))
@@ -213,7 +214,7 @@ struct ComposerTests {
         #expect(draft.attachments.isEmpty)
     }
 
-    /// At 80 by 24 the status bar names the open channel with what needs you at its far end, as it does at any size,
+    /// At 80 by 24 the status bar names the open channel with the Inbox's bare mark at its far end,
     /// the tray leaves the composer's top edge, and the field grows to 3 lines at most.
     @Test func underTwentyFiveRowsTheTrayLeaves() async throws {
         let app = try await Studio.busyApp()
@@ -225,7 +226,7 @@ struct ComposerTests {
         let rows = host.screen.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         #expect(!rows[0].contains("Launch site"))
         #expect(rows[23].contains("Launch site"))
-        #expect(rows[23].contains("? 2"))
+        #expect(rows[23].contains("⌃K commands") && rows[23].contains("?   ⌃O"))
         #expect(!host.screen.contains("Tasks"))
         try expectSnapshot(host.svg(), named: "composer-80x24-dark")
         composer.draft.text = "One\nTwo\nThree\nFour\nFive"

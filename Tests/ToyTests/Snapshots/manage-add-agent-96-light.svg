@@ -1022,10 +1022,10 @@
 <rect x="108.0" y="702.0" width="4.5" height="18.0" fill="#bdaff4"/>
 <rect x="126" y="702" width="144" height="18" fill="#fbfbfb"/>
 <text x="126 135 144 153 162 171 189 198 207 216 252" y="716" fill="#8c8c8c" font-weight="bold">Launchsite⎋</text>
-<rect x="270" y="702" width="495" height="18" fill="#fbfbfb"/>
+<rect x="270" y="702" width="513" height="18" fill="#fbfbfb"/>
 <text x="270 279 288 297 306 315" y="716" fill="#bcbcbc">cancel</text>
-<rect x="765" y="702" width="54" height="18" fill="#fbfbfb"/>
-<text x="765 783" y="716" fill="#d9b090" font-weight="bold">?2</text>
+<rect x="783" y="702" width="36" height="18" fill="#fbfbfb"/>
+<text x="783" y="716" fill="#d9b090" font-weight="bold">?</text>
 <rect x="819" y="702" width="27" height="18" fill="#fbfbfb"/>
 <text x="819 828" y="716" fill="#8c8c8c" font-weight="bold">⌃O</text>
 <rect x="846" y="702" width="18" height="18" fill="#fbfbfb"/>

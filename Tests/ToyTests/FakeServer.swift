@@ -8,7 +8,8 @@ import ToyBoxKit
 /// `host(_:catalog:)`, so tests never reach a real server. A host without a server is one that
 /// can't be reached. A server streams its catalog's snapshot and holds the stream open, or with no catalog, opens the
 /// stream and never sends one, as a slow first load does. A channel it holds streams its state's snapshot the same
-/// way, has no history before it, or history that fails to load, and takes reads and bookmarks. It refuses the first
+/// way, has no history before it, or history that fails to load, and takes bookmarks. Every channel takes reads,
+/// answering with how far it's read. It refuses the first
 /// message posted to a channel and leaves later ones unanswered, so a test can show Not sent and Sending.
 /// It makes a channel posted to it, which `created(on:)` counts, answers an edit to a channel's group with the channel
 /// in that group, and notes how far each channel is read, which
@@ -189,16 +190,20 @@ nonisolated final class FakeServer: URLProtocol {
             Self.streamsLock.withLock { _ in Self.streams[url.host ?? "", default: []].append(self) }
         case let path where path.hasPrefix("/api/v1/channels/"):
             let parts = path.split(separator: "/").map(String.init)
-            guard parts.count >= 4, let state = answers.channels[parts[3]] else { return notFound() }
+            // A channel in the catalog without a state of its own takes reads, edits and messages, but doesn't stream.
+            let listed = answers.catalog?.channels.first { parts.count >= 4 && $0.id == parts[3] }
+            let state = parts.count >= 4 ? answers.channels[parts[3]] : nil
+            guard parts.count >= 4, state != nil || listed != nil else { return notFound() }
             switch parts.dropFirst(4).first {
             case nil where request.httpMethod == "PATCH":
                 // Pinning and archiving, which send the channel's group, or null for none.
                 let sent = request.httpBodyStream.map(Self.read)
                     .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-                guard var channel = answers.catalog?.channels.first(where: { $0.id == parts[3] }) else { return notFound() }
+                guard var channel = listed else { return notFound() }
                 channel.group = (sent?["group"] as? String).flatMap(Channel.Group.init(rawValue:))
                 respond("application/json", try! JSONEncoder().encode(channel), finishes: true)
             case nil:
+                guard let state else { return notFound() }
                 let snapshot = try! JSONEncoder().encode(ChannelSnapshot(revision: state.revision, state: state))
                 respond("text/event-stream", Data("data: ".utf8) + snapshot + Data("\n\n".utf8), finishes: false)
                 Self.streamsLock.withLock { _ in Self.streams["\(url.host ?? "")/\(parts[3])", default: []].append(self) }
@@ -208,22 +213,22 @@ nonisolated final class FakeServer: URLProtocol {
             case "messages" where answers.historyFails:
                 respond("application/json", Data(#"{"error":"Unavailable"}"#.utf8), status: 500, finishes: true)
             case "messages":
-                respond("application/json", Data(#"{"revision":\#(state.revision),"messages":[]}"#.utf8), finishes: true)
+                respond("application/json", Data(#"{"revision":\#(state?.revision ?? 0),"messages":[]}"#.utf8), finishes: true)
             case "read":
                 struct Read: Decodable { let sequence: Int }
-                if let sequence = request.httpBodyStream.map(Self.read)
-                    .flatMap({ try? JSONDecoder().decode(Read.self, from: $0) })?.sequence {
-                    let reached = Self.hosts.withLock { hosts -> [Reader] in
-                        guard var answers = hosts[url.host ?? ""] else { return [] }
-                        answers.reads[parts[3]] = max(answers.reads[parts[3]] ?? 0, sequence)
-                        let reached = answers.readers.filter { $0.channel == parts[3] && $0.sequence <= sequence }
-                        answers.readers.removeAll { $0.channel == parts[3] && $0.sequence <= sequence }
-                        hosts[url.host ?? ""] = answers
-                        return reached
-                    }
-                    for reader in reached { reader.continuation.resume() }
+                let sequence = request.httpBodyStream.map(Self.read)
+                    .flatMap({ try? JSONDecoder().decode(Read.self, from: $0) })?.sequence
+                let (seen, reached) = Self.hosts.withLock { hosts -> (Int, [Reader]) in
+                    guard var answers = hosts[url.host ?? ""] else { return (0, []) }
+                    let seen = max(answers.reads[parts[3]] ?? 0, sequence ?? 0)
+                    answers.reads[parts[3]] = seen
+                    let reached = answers.readers.filter { $0.channel == parts[3] && $0.sequence <= seen }
+                    answers.readers.removeAll { $0.channel == parts[3] && $0.sequence <= seen }
+                    hosts[url.host ?? ""] = answers
+                    return (seen, reached)
                 }
-                respond("application/json", Data(#"{"seenThrough":\#(state.channel.latestSequence)}"#.utf8), finishes: true)
+                for reader in reached { reader.continuation.resume() }
+                respond("application/json", Data(#"{"seenThrough":\#(seen)}"#.utf8), finishes: true)
             case "bookmarks":
                 respond("application/json", Data(), finishes: true)
             default: notFound()

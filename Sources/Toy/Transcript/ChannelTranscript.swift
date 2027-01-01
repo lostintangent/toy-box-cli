@@ -15,8 +15,8 @@ struct ChannelTranscript: View {
     let reply: (ChannelAgent) -> Void
     /// Shows a message's picture at an index in the viewer, or nil where pictures are files.
     let view: ((ChannelMessage, Int) -> Void)?
-    /// Sends the quick reply at an index as the answer to the waiting request.
-    let answer: (ChannelMessage, Int) -> Void
+    /// Picks one of the open requests' quick replies.
+    let answer: (QuickReplies.Choice) -> Void
     /// Opens a shared artifact in the reader.
     let read: (ChannelArtifact) -> Void
 
@@ -31,7 +31,7 @@ struct ChannelTranscript: View {
                                             columns: Int(place.visibleSize.width), rows: Int(place.visibleSize.height),
                                             now: model.now(), calendar: model.calendar, pictures: model.pictures,
                                             find: model.find, view: { view?($0, $1) }, open: { model.open($0) },
-                                            read: { read($0) }, answer: { answer($0, $1) }, answering: model.answering,
+                                            read: { read($0) }, answer: { answer($0) }, answering: model.answering,
                                             copies: model.copiedCode, reactors: model.reactors,
                                             showReactors: { model.showReactors($0) })
         Viewport(model.shown(), id: \.id, top: \.top, offset: Int(place.contentOffset.y),
@@ -70,12 +70,12 @@ struct ChannelTranscript: View {
         }
     }
 
-    /// The quick reply you chose for a request, by its message, and once your reply arrives, when, which the request's
-    /// fade runs from.
+    /// The quick reply you chose for a request, by the request's sequence, and once your reply is on its way, when,
+    /// which the request's fade runs from.
     struct Answer: Equatable {
-        let messageID: String
+        let request: Int
         let reply: Int
-        var arrived: Date?
+        var replied: Date?
     }
 
     /// The reaction chip whose reactors are open, by its message and its kind.

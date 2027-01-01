@@ -6,21 +6,22 @@ import ToyBoxClient
 import ToyBoxKit
 @testable import Toy
 
-/// The terminal's tab while `toy` runs: its title and progress follow what needs you and the open channel, and a
-/// new request or finished tasks notify once, only while you're away, in ToyBoxKit's words.
+/// The terminal's tab while `toy` runs: its title and progress follow the Inbox and the open channel, and a new
+/// request or finished tasks notify once, only while you're away, in ToyBoxKit's words.
 @Suite(.timeLimit(.minutes(1)))
 struct TabTests {
-    /// Launch site is open while Ada and Iris work in it, and two channels wait on you.
-    @Test func theTitleCountsWhatNeedsYouAndProgressRunsWhileAgentsWork() async throws {
+    /// Launch site is open while Ada and Iris work in it, and two channels wait on you. The title wears the Inbox's
+    /// mark and counts the channels it holds, which leave out the open channel's messages but not its request.
+    @Test func theTitleMarksTheInboxAndCountsItsChannels() async throws {
         let app = try await Studio.app()
         let host = TestHost(size: Size(columns: 140, rows: 40), reduceMotion: true,
                             capabilities: Capabilities(progressReports: true, colorDepth: .truecolor)) { app.body }
-        #expect(host.terminal.title == "? 2 · Launch site")
+        #expect(host.terminal.title == "? 4 · Launch site")
         #expect(host.terminal.showsProgress)
 
-        app.open(try #require(app.servers.catalogs.first?.target("bug-bash")))
+        app.open(try #require(app.servers.catalogs.first?.target("weekly-digest")))
         host.update()
-        #expect(host.terminal.title == "? 2 · Bug bash")
+        #expect(host.terminal.title == "? 3 · Weekly digest")
         #expect(!host.terminal.showsProgress)
     }
 
@@ -29,10 +30,10 @@ struct TabTests {
                      request: (sequence: Int, text: String)? = nil) -> Channel {
             Channel(id: id, name: name, model: ModelConfiguration(provider: "codex", name: "gpt-5.5"),
                     latestSequence: latest, seenThrough: seen, completedSequence: completed, requestSequence: request?.sequence,
-                    request: request.map {
-                        ChannelMessage(id: "message-\($0.sequence)", sequence: $0.sequence, timestamp: "2026-12-08T12:00:00Z",
-                                       sender: .agent(id), content: .text($0.text), request: true)
-                    }, updatedAt: "2026-12-08T12:00:00Z")
+                    inbox: request.map {
+                        [ChannelMessage(id: "message-\($0.sequence)", sequence: $0.sequence, timestamp: "2026-12-08T12:00:00Z",
+                                        sender: .agent(id), content: .text($0.text), request: true)]
+                    } ?? [], updatedAt: "2026-12-08T12:00:00Z")
         }
         func catalog(_ channels: Channel...) -> ChannelCatalog { ChannelCatalog(lead: FakeServer.lead, channels: channels) }
         let address = FakeServer.host(FakeServer.server(named: "Studio"), catalog: catalog(

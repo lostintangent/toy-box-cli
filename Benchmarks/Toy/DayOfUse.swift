@@ -22,10 +22,10 @@ extension ToyBench {
         let terminal = try PseudoTerminal(toy, arguments: [hub.address],
                                           environment: ["TOY_DATA": data, "COLORTERM": "truecolor"],
                                           size: Size(columns: 200, rows: 50), answers: ghostty)
-        // Every server is live, the fixture's requests are counted, and toy has landed, with the composer's keys.
+        // Every server is live, the fixture's requests light the Inbox, and toy has landed, with the composer's keys.
         try await terminal.wait(for: "three servers live, and toy landed") { screen in
             let bar = statusBar(of: screen)
-            return bar.contains("●") && bar.contains("need") && bar.contains("⌃G editor")
+            return bar.contains("●") && bar.contains("Inbox") && bar.contains("⌃G editor")
         }
         // Each key waits for what it shows, since an Esc sent right before another key reads as Alt with it.
         func press(_ key: Key, until what: String, _ shows: @escaping @Sendable (TestTerminal) -> Bool) async throws {
