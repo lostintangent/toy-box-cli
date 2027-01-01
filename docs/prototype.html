@@ -1243,8 +1243,9 @@ function audience(text) {
   return { label: known.length === 2 ? known.map((a) => a.name).join(" and ") : known.map((a) => a.name).join(", "), agents: known };
 }
 function drawComposer(g, L, T, x, y, w, fieldLines) {
+  // Under a layer it keeps its accent edge, dimmed with the frame, since the keyboard comes back here, but no caret.
   const focused = S.focus === "composer" && !S.layer;
-  const edge = { fg: focused ? T.accent : T.rule };
+  const edge = { fg: S.focus === "composer" ? T.accent : T.rule };
   const h = fieldLines + 2; g.box(x, y, w, h, edge);
   // The tray rides the top edge. The tasks hold its far corner, as "? Input needed" holds the bottom's, and the
   // newest artifact and the preview take the rest from the left. Each words sit one space in from the corners.

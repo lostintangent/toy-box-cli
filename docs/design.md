@@ -45,6 +45,8 @@ A docked pane sits on the panel surface, with one column of rule at its inner ed
 
 **Drawers** slide in from their edge over the transcript and dim everything under them to 45% of its color. Esc, the drawer's own key, or a click on the dimmed transcript closes one. Only one drawer is open at a time. A docked pane that has the keyboard when the terminal narrows past where it docks becomes a drawer and keeps the keyboard, so a key never goes to a pane you can't see.
 
+**What has the keyboard keeps its mark under whatever opens over it,** a menu, the palette, the keys, the viewer, a form or a question. The list's or the overview's row keeps the mark its cursor gives it, and the composer its accent border, dimmed with the frame where the frame dims, since that's where the keyboard goes back when it closes.
+
 **A click gives the keyboard to what it lands on,** as a click on a Mac text field does, so Esc is never the only way back to writing.
 
 | A click on | Does |
