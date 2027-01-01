@@ -672,8 +672,8 @@ function readThrough(p, index) {
   later(220, () => {
     const left = inboxLive(p.channel), c = CHANNELS[p.channel];
     c.attention = left.some((it) => it.request) ? "waiting" : left.length ? "unread" : null;
-    // You're caught up, and it closes 3 seconds later while the reply is empty.
-    if (!left.length) later(3000, () => { if (S.peek === p && !p.draft) S.peek = null; });
+    // Reading the last with the reply empty closes it as the fade ends. With words in the reply it says you're caught up.
+    if (!left.length && !p.draft) S.peek = null;
   });
 }
 // A reply, or a suggested reply that sends: the popover closes and its row wears the done check for 2 seconds.
