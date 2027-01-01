@@ -575,7 +575,6 @@ function drawRequestPeek(g, L, T) {
   const p = S.peek, row = p && LIST_ROWS[p.channel];
   if (!row || !L.list || S.layer || p.channel === S.selectedChannel) return;
   const items = inboxLive(p.channel), asks = items.filter((it) => it.request).length;
-  if (items.length) p.held = true;
   // Beside the list when 40 columns are free there, as the Mac's popover sits beside its row. Otherwise under the
   // row, across the frame, or over it when there's no room under.
   const right = row.x + row.w + 1, room = L.cols - right - 1, beside = room >= 40;
@@ -616,8 +615,10 @@ function drawRequestPeek(g, L, T) {
   // Past 24 rows the messages scroll, and past fewer where the room is short, since they give up rows first. They open
   // scrolled so the newest request's quick replies show, or at the top without one.
   const fixed = 2 + 1 + 1 + field + 1 + (items.length || caughtUp ? 0 : -1);
-  const content = caughtUp ? 1 : lines.length, most = Math.max(1, Math.min(24, L.bottom - L.top - fixed));
+  // Emptied elsewhere, it keeps the rows its messages held, so the reply stays where it was.
+  const content = caughtUp ? p.held : lines.length, most = Math.max(1, Math.min(24, L.bottom - L.top - fixed));
   const shownRows = Math.min(content, most);
+  if (items.length) p.held = shownRows;
   if (p.scroll == null) { let last = -1; lines.forEach((l, i) => { if (l.chips) last = i; }); p.scroll = last < 0 ? 0 : Math.max(0, last + 2 - shownRows); }
   const top = Math.max(0, Math.min(p.scroll, content - shownRows));
   const h = fixed + (items.length || caughtUp ? shownRows : 0);
@@ -630,7 +631,7 @@ function drawRequestPeek(g, L, T) {
   let yy = y + 2;
   if (caughtUp) {
     const words = "✓ You’re caught up";
-    g.text(x + Math.floor((w - len(words)) / 2), yy, words, { fg: T.secondary, bg }); yy++;
+    g.text(x + Math.floor((w - len(words)) / 2), yy + Math.floor((shownRows - 1) / 2), words, { fg: T.secondary, bg }); yy += shownRows;
   } else for (const l of lines.slice(top, top + shownRows)) {
     const it = items[l.item], sel = p.browsing != null && p.browsing === l.item, lit = S.hover === "inbox:" + l.item && !it?.request;
     const rb = sel ? T.selection : lit ? T.hover(bg) : bg;
